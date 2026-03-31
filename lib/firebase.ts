@@ -2,12 +2,13 @@ import { initializeApp, getApps } from 'firebase/app'
 import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore'
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyDoOpFZXOlOwSaeLt3Rv2ewhIcMNDlHEyY",
+  authDomain: "blox-web.firebaseapp.com",
+  projectId: "blox-web",
+  storageBucket: "blox-web.firebasestorage.app",
+  messagingSenderId: "756213196300",
+  appId: "1:756213196300:web:b1069efa8efd0bc9e1b029",
+  measurementId: "G-KKGD5PBXM2"
 }
 
 // Initialize Firebase only if not already initialized
