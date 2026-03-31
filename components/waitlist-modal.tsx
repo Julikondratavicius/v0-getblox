@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from 'react'
-import { saveWaitlist } from '@/lib/firebase'
+import { saveWaitlist } from '@/lib/waitlist'
 
 interface WaitlistModalProps {
   isOpen: boolean
