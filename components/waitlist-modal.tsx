@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { saveWaitlist } from '@/lib/waitlist'
 
 interface WaitlistModalProps {
@@ -9,9 +10,10 @@ interface WaitlistModalProps {
   spotsLeft: number
 }
 
-type ModalState = 'form' | 'loading' | 'success'
+type ModalState = 'form' | 'loading'
 
 export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps) {
+  const router = useRouter()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [nameError, setNameError] = useState(false)
@@ -40,16 +42,19 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
 
     try {
       await saveWaitlist(name.trim(), email.trim())
-      setModalState('success')
-    } catch {
+      localStorage.setItem('blox_name', name.trim())
+      localStorage.setItem('blox_email', email.trim())
+      onClose()
+      router.push('/gracias')
+    } catch (error) {
+      console.error('Error:', error)
       setModalState('form')
-      alert('Hubo un error. Por favor, intentá de nuevo.')
+      alert('Hubo un error. Por favor intentá de nuevo.')
     }
   }
 
   const handleClose = () => {
     onClose()
-    // Reset state after closing animation
     setTimeout(() => {
       setName('')
       setEmail('')
@@ -75,21 +80,17 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
           ✕
         </button>
 
-        {modalState === 'success' ? (
-          <SuccessContent name={name} onClose={handleClose} />
-        ) : (
-          <FormContent
-            name={name}
-            email={email}
-            setName={setName}
-            setEmail={setEmail}
-            nameError={nameError}
-            emailError={emailError}
-            spotsLeft={spotsLeft}
-            onSubmit={handleSubmit}
-            isLoading={modalState === 'loading'}
-          />
-        )}
+        <FormContent
+          name={name}
+          email={email}
+          setName={setName}
+          setEmail={setEmail}
+          nameError={nameError}
+          emailError={emailError}
+          spotsLeft={spotsLeft}
+          onSubmit={handleSubmit}
+          isLoading={modalState === 'loading'}
+        />
       </div>
     </div>
   )
@@ -192,51 +193,5 @@ function FormContent({
         Sin spam. Cancelás cuando quieras.
       </p>
     </>
-  )
-}
-
-function SuccessContent({ name, onClose }: { name: string; onClose: () => void }) {
-  const firstName = name.split(' ')[0]
-  
-  return (
-    <div className="flex flex-col items-center text-center gap-3">
-      <div className="w-[62px] h-[62px] rounded-full bg-primary/10 border-2 border-primary/25 flex items-center justify-center text-3xl">
-        🎉
-      </div>
-      <h3 className="font-sans font-bold text-xl text-foreground">
-        ¡Bienvenido{firstName ? `, ${firstName}` : ''}!
-      </h3>
-      <p className="font-sans text-sm text-muted leading-relaxed max-w-[300px]">
-        Tu lugar fundador está reservado. Te enviamos un email con los próximos pasos.
-      </p>
-
-      <ul className="flex flex-col gap-2 w-full text-left">
-        <li className="flex items-start gap-2.5 font-sans text-[0.78rem] text-muted leading-relaxed">
-          <span className="w-5 h-5 rounded-full bg-primary/10 text-primary font-mono text-[0.6rem] font-bold flex items-center justify-center shrink-0 border border-primary/20">
-            1
-          </span>
-          Revisá tu email (puede tardar 2 min)
-        </li>
-        <li className="flex items-start gap-2.5 font-sans text-[0.78rem] text-muted leading-relaxed">
-          <span className="w-5 h-5 rounded-full bg-primary/10 text-primary font-mono text-[0.6rem] font-bold flex items-center justify-center shrink-0 border border-primary/20">
-            2
-          </span>
-          Activá tu cuenta con el link
-        </li>
-        <li className="flex items-start gap-2.5 font-sans text-[0.78rem] text-muted leading-relaxed">
-          <span className="w-5 h-5 rounded-full bg-primary/10 text-primary font-mono text-[0.6rem] font-bold flex items-center justify-center shrink-0 border border-primary/20">
-            3
-          </span>
-          Configurá tu perfil y empezá
-        </li>
-      </ul>
-
-      <button
-        onClick={onClose}
-        className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-sans text-lg font-normal mt-2"
-      >
-        Entendido →
-      </button>
-    </div>
   )
 }
