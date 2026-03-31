@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from 'react'
-import { addToWaitlist } from '@/lib/firebase'
+import { saveWaitlist } from '@/lib/firebase'
 
 interface WaitlistModalProps {
   isOpen: boolean
@@ -39,14 +39,8 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
     setModalState('loading')
 
     try {
-      const result = await addToWaitlist({ name: name.trim(), email: email.trim() })
-      
-      if (result.success) {
-        setModalState('success')
-      } else {
-        setModalState('form')
-        alert('Hubo un error. Por favor, intentá de nuevo.')
-      }
+      await saveWaitlist(name.trim(), email.trim())
+      setModalState('success')
     } catch {
       setModalState('form')
       alert('Hubo un error. Por favor, intentá de nuevo.')
