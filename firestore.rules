@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Nadie puede leer ni escribir directamente desde el browser
+    // Solo el servidor (firebase-admin) tiene acceso
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
