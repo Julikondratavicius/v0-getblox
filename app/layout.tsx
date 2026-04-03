@@ -53,7 +53,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es" className={`${outfit.variable} ${dmMono.variable}`}>
-      <body className="font-sans antialiased overflow-x-hidden">
+      <head>
+        <link
+          rel="stylesheet"
+          href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap"
+        />
+      </head>
+      <body className="[font-family:var(--font-outfit)] antialiased overflow-x-hidden">
         {children}
         <Analytics />
       </body>

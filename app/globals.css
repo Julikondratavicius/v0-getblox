@@ -4,6 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  --font-general-sans: 'General Sans', ui-sans-serif, sans-serif;
   --blox-primary: #2a6b4a;
   --blox-primary-dark: #1e5238;
   --background: #fafaf8;

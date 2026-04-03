@@ -1,35 +1,143 @@
 "use client"
 
-interface HeroProps {
-  onOpenModal: () => void
+import { useState } from 'react'
+import { saveWaitlist } from '@/lib/waitlist'
+
+const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
+
+/** El API exige nombre ≥ 2 caracteres; el hero solo pide email. */
+function nameForApi(email: string): string {
+  const local = email.split('@')[0]?.replace(/[.+_-]/g, ' ').trim() || ''
+  if (local.length >= 2) return local.slice(0, 100)
+  return 'Miembro Blox'
 }
 
-export function Hero({ onOpenModal }: HeroProps) {
+export function Hero() {
+  const [email, setEmail] = useState('')
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
+  const [errorMsg, setErrorMsg] = useState('')
+
+  const handleJoin = async () => {
+    setErrorMsg('')
+    if (!isValidEmail(email.trim())) {
+      setStatus('error')
+      setErrorMsg('Ingresá un email válido para continuar.')
+      return
+    }
+
+    setStatus('loading')
+    try {
+      const trimmed = email.trim()
+      await saveWaitlist(nameForApi(trimmed), trimmed)
+      localStorage.setItem('blox_email', trimmed)
+      localStorage.setItem('blox_name', nameForApi(trimmed))
+      setStatus('success')
+    } catch (err) {
+      setStatus('error')
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Ingresá un email válido para continuar.'
+      )
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (status !== 'loading' && status !== 'success') handleJoin()
+    }
+  }
+
+  const showInputError = status === 'error' && errorMsg
+
   return (
     <section className="py-20 md:py-28 px-5 md:px-16 text-center max-w-[1408px] mx-auto">
       <div className="max-w-[768px] mx-auto">
-        <h1 className="font-sans font-medium text-4xl md:text-[56px] leading-[1.2] tracking-tight text-foreground mb-6 animate-fade-up">
-          La plataforma que <span className="text-primary">escala tu negocio</span> de entrenamiento
+        <h1 className="font-[family-name:var(--font-general-sans)] font-medium text-4xl md:text-[56px] leading-[1.2] tracking-tight text-[#1a1a1a] mb-6 animate-fade-up">
+          La plataforma que <span className="text-[#2a6b4a]">escala tu negocio</span> de entrenamiento
         </h1>
-        
-        <p className="font-sans font-normal text-lg leading-relaxed text-muted max-w-[650px] mx-auto mb-8 animate-fade-up-delay-1">
+
+        <p className="font-[family-name:var(--font-outfit)] font-normal text-lg leading-relaxed text-[#1a1a1a] max-w-[650px] mx-auto mb-8 animate-fade-up-delay-1">
           Gestioná tus alumnos, automatizá tus cobros y mantené tu criterio profesional, todo desde un solo lugar. Sin vueltas.
         </p>
 
-        <div className="flex gap-4 items-center justify-center flex-wrap animate-fade-up-delay-2">
-          <button
-            onClick={onOpenModal}
-            className="bg-primary text-primary-foreground text-lg font-normal px-6 h-12 rounded-xl inline-flex items-center hover:bg-blox-primary-dark hover:-translate-y-0.5 transition-all shadow-[0_4px_18px_rgba(42,107,74,0.25)] hover:shadow-[0_6px_24px_rgba(42,107,74,0.3)]"
+        {status === 'success' ? (
+          <div
+            className="mx-auto max-w-[560px] rounded-xl px-5 py-4 text-left animate-fade-up-delay-2"
+            style={{ backgroundColor: '#f4f9f4' }}
           >
-            Quiero ser Miembro Fundador
-          </button>
-          <button
-            onClick={() => document.getElementById('beneficios')?.scrollIntoView({ behavior: 'smooth' })}
-            className="bg-secondary text-secondary-foreground text-lg font-normal px-6 h-12 rounded-xl inline-flex items-center hover:bg-[#e8e7e1] transition-all"
-          >
-            Ver cómo funciona
-          </button>
-        </div>
+            <p className="font-[family-name:var(--font-outfit)] text-base font-medium text-[#1a1a1a]">
+              ¡Listo! Revisá tu correo para los próximos pasos.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-4 animate-fade-up-delay-2">
+            <div className="flex flex-col sm:flex-row items-center gap-4 w-full max-w-[560px] sm:max-w-none sm:w-auto justify-center">
+              <div className="w-full sm:w-[375px] flex flex-col items-stretch">
+                <input
+                  type="email"
+                  autoComplete="email"
+                  placeholder="Tu email para reservar el lugar"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value)
+                    if (status === 'error') {
+                      setStatus('idle')
+                      setErrorMsg('')
+                    }
+                  }}
+                  onKeyDown={handleKeyDown}
+                  disabled={status === 'loading'}
+                  aria-invalid={showInputError ? true : undefined}
+                  className={[
+                    'h-12 w-full rounded-xl border bg-[#faf9f6] px-4 font-[family-name:var(--font-outfit)] text-base text-[#1a1a1a]',
+                    'placeholder:text-[#8f8e8b]',
+                    'border-[#f7f4e8]',
+                    'focus:outline-none focus:ring-2 focus:ring-[#2a6b4a] focus:ring-offset-0',
+                    'disabled:opacity-60',
+                    showInputError ? 'border-red-400' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                />
+                {showInputError && (
+                  <p className="mt-1.5 text-left font-[family-name:var(--font-outfit)] text-sm text-red-500">
+                    {errorMsg}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleJoin}
+                disabled={status === 'loading'}
+                className="h-12 shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-lg font-medium text-white transition-colors hover:bg-[#235a3e] disabled:opacity-60 disabled:pointer-events-none font-[family-name:var(--font-general-sans)] w-full sm:w-auto min-w-[min(100%,280px)]"
+              >
+                {status === 'loading' ? (
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <>
+                    Unirme a la waitlist
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      aria-hidden
+                    >
+                      <path
+                        d="M3 8H13M13 8L9 4M13 8L9 12"
+                        stroke="white"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="mt-5 flex items-center justify-center gap-2 text-[13px] text-muted-foreground animate-fade-up-delay-3">
           <span className="text-[#d48c00] text-sm tracking-wider">★★★★★</span>
@@ -63,7 +171,7 @@ function DashboardMockup() {
       <div className="flex flex-1 min-h-0">
         {/* Sidebar */}
         <div className="hidden md:block bg-[#151515] w-[200px] shrink-0 border-r border-white/5 py-4">
-          <div className="font-sans font-bold italic text-[0.95rem] text-white px-4 pb-3.5 border-b border-white/5 mb-3">
+          <div className="font-[family-name:var(--font-outfit)] font-bold italic text-[0.95rem] text-white px-4 pb-3.5 border-b border-white/5 mb-3">
             Blox
           </div>
           <div className="font-mono text-[0.5rem] tracking-[0.14em] uppercase text-white/20 px-4 py-3">
@@ -87,7 +195,7 @@ function DashboardMockup() {
               <div className="text-[0.72rem] text-white/40">Buenos días, Rodrigo 👋</div>
               <div className="font-semibold text-base text-white">Tu semana en un vistazo</div>
             </div>
-            <button className="bg-primary text-white font-sans text-[0.7rem] font-semibold px-3 py-1.5 rounded-lg hidden sm:block">
+            <button className="bg-primary text-white font-[family-name:var(--font-outfit)] text-[0.7rem] font-semibold px-3 py-1.5 rounded-lg hidden sm:block">
               + Nuevo cliente
             </button>
           </div>

@@ -23,7 +23,7 @@ export default function Home() {
       <Navbar onOpenModal={openModal} />
       <UrgencyStrip spotsLeft={spotsLeft} />
       <main>
-        <Hero onOpenModal={openModal} />
+        <Hero />
         <LogosStrip />
         <WhySection />
         <FeaturesSection />
