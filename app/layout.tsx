@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Outfit, DM_Mono } from 'next/font/google'
+import { Outfit, DM_Mono, DM_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
@@ -13,6 +13,13 @@ const dmMono = DM_Mono({
   subsets: ["latin"],
   weight: ['400', '500'],
   variable: '--font-dm-mono',
+  display: 'swap',
+})
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  variable: '--font-dm-sans',
   display: 'swap',
 })
 
@@ -52,14 +59,14 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es" className={`${outfit.variable} ${dmMono.variable}`}>
+    <html lang="es" className={`${outfit.variable} ${dmMono.variable} ${dmSans.variable}`}>
       <head>
         <link
           rel="stylesheet"
           href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap"
         />
       </head>
-      <body className="[font-family:var(--font-outfit)] antialiased overflow-x-hidden">
+      <body className="[font-family:var(--font-outfit)] scroll-smooth antialiased overflow-x-hidden">
         {children}
         <Analytics />
       </body>
