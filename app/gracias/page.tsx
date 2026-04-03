@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { saveWaitlist } from '@/lib/waitlist'
+import { saveWaitlistProfile } from '@/lib/waitlist'
 
 const BG = '#F8F7F4'
 const PRIMARY = '#2a6b4a'
@@ -41,15 +41,18 @@ export default function GraciasPage() {
     setHydrated(true)
   }, [])
 
-  const displayName = name?.trim() ? name.trim().split(/\s+/)[0] : ''
-  const canSubmit = Boolean(rol && dolor && clientes && name && email)
+  const displayName = name?.trim()
+    ? name.trim().split(/\s+/)[0]
+    : email?.split('@')[0] ?? ''
+
+  const canSubmit = Boolean(rol && dolor && clientes && email?.trim())
 
   const handleFinish = async () => {
-    if (!name?.trim() || !email?.trim() || !rol || !dolor || !clientes) return
+    if (!email?.trim() || !rol || !dolor || !clientes) return
     setSubmitError(null)
     setSubmitting(true)
     try {
-      await saveWaitlist(name.trim(), email.trim(), { rol, dolor, clientes })
+      await saveWaitlistProfile(email.trim(), { rol, dolor, clientes })
       setPageState('done')
     } catch (e) {
       console.error(e)
@@ -70,7 +73,7 @@ export default function GraciasPage() {
     )
   }
 
-  if (!name?.trim() || !email?.trim()) {
+  if (!email?.trim()) {
     return (
       <div
         className="min-h-screen flex flex-col items-center justify-center px-6 text-center font-sans max-w-md mx-auto"

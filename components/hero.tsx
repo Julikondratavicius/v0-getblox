@@ -5,11 +5,9 @@ import { saveWaitlist } from '@/lib/waitlist'
 
 const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
-/** El API exige nombre ≥ 2 caracteres; el hero solo pide email. */
-function nameForApi(email: string): string {
-  const local = email.split('@')[0]?.replace(/[.+_-]/g, ' ').trim() || ''
-  if (local.length >= 2) return local.slice(0, 100)
-  return 'Miembro Blox'
+function displayLabelFromEmail(value: string) {
+  const local = value.split('@')[0]?.trim() || ''
+  return local || 'Usuario'
 }
 
 export function Hero() {
@@ -17,7 +15,8 @@ export function Hero() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
 
-  const handleJoin = async () => {
+  const handleJoin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
     setErrorMsg('')
     if (!isValidEmail(email.trim())) {
       setStatus('error')
@@ -28,22 +27,17 @@ export function Hero() {
     setStatus('loading')
     try {
       const trimmed = email.trim()
-      await saveWaitlist(nameForApi(trimmed), trimmed)
+      const result = await saveWaitlist(trimmed)
+      console.log('[waitlist hero]', result)
       localStorage.setItem('blox_email', trimmed)
-      localStorage.setItem('blox_name', nameForApi(trimmed))
+      localStorage.setItem('blox_name', displayLabelFromEmail(trimmed))
       setStatus('success')
+      setEmail('')
     } catch (err) {
       setStatus('error')
       setErrorMsg(
         err instanceof Error ? err.message : 'Ingresá un email válido para continuar.'
       )
-    }
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      if (status !== 'loading' && status !== 'success') handleJoin()
     }
   }
 
@@ -70,11 +64,15 @@ export function Hero() {
             </p>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-4 animate-fade-up-delay-2">
+          <form
+            onSubmit={(e) => void handleJoin(e)}
+            className="flex flex-col items-center gap-4 animate-fade-up-delay-2"
+          >
             <div className="flex flex-col sm:flex-row items-center gap-4 w-full max-w-[560px] sm:max-w-none sm:w-auto justify-center">
               <div className="w-full sm:w-[375px] flex flex-col items-stretch">
                 <input
                   type="email"
+                  name="email"
                   autoComplete="email"
                   placeholder="Tu email para reservar el lugar"
                   value={email}
@@ -85,7 +83,6 @@ export function Hero() {
                       setErrorMsg('')
                     }
                   }}
-                  onKeyDown={handleKeyDown}
                   disabled={status === 'loading'}
                   aria-invalid={showInputError ? true : undefined}
                   className={[
@@ -107,8 +104,7 @@ export function Hero() {
               </div>
 
               <button
-                type="button"
-                onClick={handleJoin}
+                type="submit"
                 disabled={status === 'loading'}
                 className="h-12 shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-lg font-medium text-white transition-colors hover:bg-[#235a3e] disabled:opacity-60 disabled:pointer-events-none font-[family-name:var(--font-general-sans)] w-full sm:w-auto min-w-[min(100%,280px)]"
               >
@@ -136,7 +132,7 @@ export function Hero() {
                 )}
               </button>
             </div>
-          </div>
+          </form>
         )}
 
         <div className="mt-5 flex items-center justify-center gap-2 text-[13px] text-muted-foreground animate-fade-up-delay-3">

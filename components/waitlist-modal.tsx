@@ -12,28 +12,26 @@ interface WaitlistModalProps {
 
 type ModalState = 'form' | 'loading'
 
+function displayNameFromEmail(email: string) {
+  const local = email.split('@')[0]?.trim() || ''
+  return local || 'Usuario'
+}
+
 export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps) {
   const router = useRouter()
-  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [nameError, setNameError] = useState(false)
   const [emailError, setEmailError] = useState(false)
   const [modalState, setModalState] = useState<ModalState>('form')
 
-  const validateEmail = (email: string) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  const validateEmail = (value: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
   }
 
-  const handleSubmit = async () => {
-    setNameError(false)
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
     setEmailError(false)
 
-    if (!name.trim()) {
-      setNameError(true)
-      return
-    }
-
-    if (!validateEmail(email)) {
+    if (!validateEmail(email.trim())) {
       setEmailError(true)
       return
     }
@@ -41,9 +39,11 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
     setModalState('loading')
 
     try {
-      await saveWaitlist(name.trim(), email.trim())
-      localStorage.setItem('blox_name', name.trim())
-      localStorage.setItem('blox_email', email.trim())
+      const trimmed = email.trim()
+      const result = await saveWaitlist(trimmed)
+      console.log('[waitlist modal]', result)
+      localStorage.setItem('blox_email', trimmed)
+      localStorage.setItem('blox_name', displayNameFromEmail(trimmed))
       onClose()
       router.push('/gracias')
     } catch (error) {
@@ -56,9 +56,7 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
   const handleClose = () => {
     onClose()
     setTimeout(() => {
-      setName('')
       setEmail('')
-      setNameError(false)
       setEmailError(false)
       setModalState('form')
     }, 300)
@@ -81,11 +79,8 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
         </button>
 
         <FormContent
-          name={name}
           email={email}
-          setName={setName}
           setEmail={setEmail}
-          nameError={nameError}
           emailError={emailError}
           spotsLeft={spotsLeft}
           onSubmit={handleSubmit}
@@ -97,28 +92,22 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
 }
 
 function FormContent({
-  name,
   email,
-  setName,
   setEmail,
-  nameError,
   emailError,
   spotsLeft,
   onSubmit,
   isLoading,
 }: {
-  name: string
   email: string
-  setName: (v: string) => void
   setEmail: (v: string) => void
-  nameError: boolean
   emailError: boolean
   spotsLeft: number
-  onSubmit: () => void
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
   isLoading: boolean
 }) {
   return (
-    <>
+    <form onSubmit={onSubmit} className="contents">
       <div className="w-[50px] h-[50px] rounded-[14px] bg-primary/10 border border-primary/20 flex items-center justify-center text-2xl mb-4">
         🚀
       </div>
@@ -134,29 +123,14 @@ function FormContent({
         Quedan {spotsLeft} lugares fundadores
       </div>
 
-      <div className="mb-3">
-        <label className="font-sans text-[0.7rem] font-semibold text-muted mb-1 block">
-          Tu nombre
-        </label>
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Rodrigo Pérez"
-          className={`w-full px-3.5 py-2.5 border-[1.5px] rounded-xl bg-background text-foreground font-sans text-sm outline-none transition-all ${
-            nameError 
-              ? 'border-destructive animate-shake' 
-              : 'border-border-dark focus:border-primary focus:shadow-[0_0_0_3px_rgba(42,107,74,0.1)]'
-          }`}
-        />
-      </div>
-
       <div className="mb-4">
         <label className="font-sans text-[0.7rem] font-semibold text-muted mb-1 block">
           Email
         </label>
         <input
           type="email"
+          name="email"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="rodrigo@gmail.com"
@@ -169,7 +143,7 @@ function FormContent({
       </div>
 
       <button
-        onClick={onSubmit}
+        type="submit"
         disabled={isLoading}
         className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-sans text-lg font-normal flex items-center justify-center gap-2 shadow-[0_4px_16px_rgba(42,107,74,0.2)] hover:bg-blox-primary-dark transition-all disabled:opacity-65 disabled:cursor-not-allowed"
       >
@@ -192,6 +166,6 @@ function FormContent({
       <p className="font-sans text-[0.66rem] text-muted-foreground text-center mt-3">
         Sin spam. Cancelás cuando quieras.
       </p>
-    </>
+    </form>
   )
 }

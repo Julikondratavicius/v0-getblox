@@ -3,12 +3,6 @@
 import { useState } from 'react'
 import { saveWaitlist } from '@/lib/waitlist'
 
-function nameForApi(email: string): string {
-  const local = email.split('@')[0]?.replace(/[.+_-]/g, ' ').trim() || ''
-  if (local.length >= 2) return local.slice(0, 100)
-  return 'Miembro Blox'
-}
-
 export function WaitlistForm() {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>(
@@ -18,7 +12,8 @@ export function WaitlistForm() {
 
   const isValid = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
     if (!isValid(email.trim())) {
       setStatus('error')
       setErrorMsg('Ingresá un email válido para continuar.')
@@ -27,9 +22,12 @@ export function WaitlistForm() {
     setStatus('loading')
     try {
       const trimmed = email.trim()
-      await saveWaitlist(nameForApi(trimmed), trimmed)
+      const result = await saveWaitlist(trimmed)
+      console.log('[waitlist]', result)
       setStatus('success')
+      setEmail('')
     } catch (err: unknown) {
+      console.error('[waitlist]', err)
       setStatus('error')
       setErrorMsg(
         err instanceof Error
@@ -59,22 +57,21 @@ export function WaitlistForm() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-1.5 w-full">
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex flex-col items-center gap-1.5 w-full"
+    >
       <div className="flex flex-col sm:flex-row items-start gap-4 justify-center w-full">
         <div className="flex flex-col gap-1.5 w-full sm:w-auto">
           <input
             type="email"
+            name="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => {
               setEmail(e.target.value)
               setStatus('idle')
               setErrorMsg('')
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                void handleSubmit()
-              }
             }}
             placeholder="Tu email para reservar el lugar"
             className={[
@@ -93,8 +90,7 @@ export function WaitlistForm() {
           )}
         </div>
         <button
-          type="button"
-          onClick={() => void handleSubmit()}
+          type="submit"
           disabled={status === 'loading'}
           className="flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[#2a6b4a] px-6 py-3 font-[family-name:var(--font-general-sans)] font-medium text-lg text-white whitespace-nowrap transition-colors hover:bg-[#235a3e] disabled:opacity-70 w-full sm:w-auto justify-center"
         >
@@ -112,6 +108,6 @@ export function WaitlistForm() {
           )}
         </button>
       </div>
-    </div>
+    </form>
   )
 }
