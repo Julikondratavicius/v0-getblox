@@ -5,8 +5,12 @@ export const runtime = 'nodejs'
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Leer el body
-    const body = await request.json()
+    let body: Record<string, unknown>
+    try {
+      body = (await request.json()) as Record<string, unknown>
+    } catch {
+      return NextResponse.json({ error: 'Body JSON inválido' }, { status: 400 })
+    }
     const { name, email, rol, dolor, clientes } = body
 
     // Perfil post-registro: actualizar documento existente por email (no choca con duplicados)
@@ -62,18 +66,20 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Validaciones básicas en el servidor
-    if (!name || typeof name !== 'string' || name.trim().length < 2) {
+    const nameStr = typeof name === 'string' ? name : ''
+    const emailStr = typeof email === 'string' ? email : ''
+    if (nameStr.trim().length < 2) {
       return NextResponse.json({ error: 'Nombre inválido' }, { status: 400 })
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!email || !emailRegex.test(email)) {
+    if (!emailRegex.test(emailStr)) {
       return NextResponse.json({ error: 'Email inválido' }, { status: 400 })
     }
 
     // 3. Sanitizar
-    const cleanName = name.trim().slice(0, 100)
-    const cleanEmail = email.trim().toLowerCase().slice(0, 200)
+    const cleanName = nameStr.trim().slice(0, 100)
+    const cleanEmail = emailStr.trim().toLowerCase().slice(0, 200)
 
     // 4. Verificar duplicados
     const existing = await adminDb
@@ -100,18 +106,36 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Waitlist error:', error)
+    const message =
+      error instanceof Error ? error.message : String(error)
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : undefined
+    console.error('[api/waitlist POST]', code ?? '', message, error)
+
+    const hint =
+      process.env.NODE_ENV === 'development'
+        ? message
+        : undefined
+
     return NextResponse.json(
-      { error: 'Error interno. Intentá de nuevo.' },
+      {
+        error: 'Error interno. Intentá de nuevo.',
+        ...(hint ? { hint } : {}),
+      },
       { status: 500 }
     )
   }
 }
 
-// Solo acepta POST
+/**
+ * GET no registra waitlist; algunos navegadores o herramientas hacen GET (prefetch,
+ * abrir la URL, etc.). Respondemos 200 sin "error" para no mezclar con fallos reales.
+ */
 export async function GET() {
   return NextResponse.json(
-    { error: 'Método no permitido' },
-    { status: 405 }
+    { ok: true, message: 'Usá POST con JSON { name, email } para registrarte.' },
+    { status: 200 }
   )
 }
