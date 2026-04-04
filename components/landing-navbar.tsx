@@ -30,7 +30,7 @@ export function LandingNavbar() {
       transition={reduce ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
       aria-label="Principal"
     >
-      <BloxLogoLink width={90} height={42} priority />
+      <BloxLogoLink priority />
       <div className="flex items-center gap-3 sm:gap-5">
         <a
           href="#why"

@@ -4,9 +4,18 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
+/** Dimensiones intrínsecas de `public/logo-blox.svg` (viewBox). */
+const LOGO_BLOX_NATURAL = { w: 135, h: 63 } as const
+
+const DEFAULT_WIDTH_PX = 88
+
+function heightForWidth(widthPx: number) {
+  return Math.round((widthPx * LOGO_BLOX_NATURAL.h) / LOGO_BLOX_NATURAL.w)
+}
+
 type BloxLogoLinkProps = {
-  width: number
-  height: number
+  /** Ancho en pantalla (px); el alto sigue el ratio 135:63 del SVG. Por defecto 88. */
+  widthPx?: number
   priority?: boolean
   className?: string
   imgClassName?: string
@@ -14,12 +23,14 @@ type BloxLogoLinkProps = {
 
 /** Logo oficial Blox → siempre a la home (/). */
 export function BloxLogoLink({
-  width,
-  height,
+  widthPx = DEFAULT_WIDTH_PX,
   priority = false,
   className,
   imgClassName,
 }: BloxLogoLinkProps) {
+  const w = widthPx
+  const h = heightForWidth(w)
+
   return (
     <Link
       href="/"
@@ -31,10 +42,10 @@ export function BloxLogoLink({
       <Image
         src="/logo-blox.svg"
         alt="Blox"
-        width={width}
-        height={height}
+        width={w}
+        height={h}
         priority={priority}
-        className={cn('h-auto w-auto object-contain object-left', imgClassName)}
+        className={cn('h-auto max-w-full object-contain object-left', imgClassName)}
       />
     </Link>
   )
