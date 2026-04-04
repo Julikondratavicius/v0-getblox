@@ -1,10 +1,25 @@
+'use client'
+
+import { motion } from 'framer-motion'
 import { Star } from 'lucide-react'
 import { WaitlistForm } from '@/components/waitlist-form'
+import { useSafeAnimation } from '@/utils/useReducedMotion'
 
 export function LandingCta() {
+  const { shouldReduce, yIn, duration } = useSafeAnimation()
+
   return (
-    <section className="bg-[var(--color-section-alt)] px-4 py-28 sm:px-16">
-      <div className="mx-auto flex max-w-[768px] flex-col items-center gap-8">
+    <section
+      id="lista"
+      className="bg-[var(--color-section-alt)] px-4 py-28 sm:px-16 scroll-mt-28"
+    >
+      <motion.div
+        className="mx-auto flex max-w-[768px] flex-col items-center gap-8"
+        initial={shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: yIn(32) }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-60px' }}
+        transition={{ duration: duration(0.65), ease: 'easeOut' }}
+      >
         <div className="flex items-center justify-center gap-1">
           <Star className="size-[18px] text-[var(--color-primary)]" strokeWidth={2} aria-hidden />
           <p className="font-[family-name:var(--font-outfit)] text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
@@ -20,8 +35,8 @@ export function LandingCta() {
           Olvidate de los mensajes perdidos y los cobros manuales. Es hora de tener un negocio
           que funcione tan bien como tus entrenamientos.
         </p>
-        <WaitlistForm />
-      </div>
+        <WaitlistForm variant="cta" />
+      </motion.div>
     </section>
   )
 }

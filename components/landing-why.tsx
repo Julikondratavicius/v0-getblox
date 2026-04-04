@@ -1,4 +1,8 @@
+'use client'
+
+import { motion, useReducedMotion } from 'framer-motion'
 import { MessageSquare, Wallet, Sparkles, Zap } from 'lucide-react'
+import { useSafeAnimation } from '@/utils/useReducedMotion'
 
 const CARDS = [
   {
@@ -22,8 +26,11 @@ const CARDS = [
 ] as const
 
 export function LandingWhy() {
+  const { shouldReduce, yIn, duration } = useSafeAnimation()
+  const reduce = useReducedMotion() ?? false
+
   return (
-    <section id="why" className="mx-auto max-w-[1280px] px-4 py-20 sm:px-16">
+    <section id="why" className="mx-auto max-w-[1280px] px-4 py-20 sm:px-16 scroll-mt-28">
       <div className="flex flex-col gap-20">
         <div className="flex flex-col gap-8">
           <div className="flex items-center gap-1">
@@ -45,25 +52,43 @@ export function LandingWhy() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {CARDS.map((card) => {
+          {CARDS.map((card, index) => {
             const CardIcon = card.Icon
             return (
-            <div
-              key={card.title}
-              className="flex flex-col gap-8 rounded-[12px] border border-border bg-card p-8"
-            >
-              <div className="flex size-12 items-center justify-center text-[var(--color-primary)]" aria-hidden>
-                <CardIcon className="size-12" strokeWidth={1.25} />
-              </div>
-              <div className="flex flex-col gap-6">
-                <h3 className="font-[family-name:var(--font-outfit)] text-2xl font-medium leading-[1.3] text-foreground">
-                  {card.title}
-                </h3>
-                <p className="font-[family-name:var(--font-outfit)] text-base font-normal leading-[1.5] text-muted-foreground">
-                  {card.body}
-                </p>
-              </div>
-            </div>
+              <motion.div
+                key={card.title}
+                className="flex flex-col gap-8 rounded-[12px] border border-border bg-card p-8"
+                initial={
+                  shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: yIn(28) }
+                }
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-60px' }}
+                transition={{
+                  duration: duration(0.55),
+                  delay: shouldReduce ? 0 : index * 0.1,
+                  ease: 'easeOut',
+                }}
+                whileHover={
+                  reduce
+                    ? undefined
+                    : {
+                        y: -4,
+                        boxShadow: '0 12px 32px rgba(0,0,0,0.08)',
+                      }
+                }
+              >
+                <div className="flex size-12 items-center justify-center text-[var(--color-primary)]" aria-hidden>
+                  <CardIcon className="size-12" strokeWidth={1.25} />
+                </div>
+                <div className="flex flex-col gap-6">
+                  <h3 className="font-[family-name:var(--font-outfit)] text-2xl font-medium leading-[1.3] text-foreground">
+                    {card.title}
+                  </h3>
+                  <p className="font-[family-name:var(--font-outfit)] text-base font-normal leading-[1.5] text-muted-foreground">
+                    {card.body}
+                  </p>
+                </div>
+              </motion.div>
             )
           })}
         </div>

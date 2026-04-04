@@ -39,7 +39,7 @@ export function LandingFooter() {
                     <li key={label}>
                       <a
                         href="#"
-                        className="font-[family-name:var(--font-dm-sans)] text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                        className="footer-link font-[family-name:var(--font-dm-sans)] text-[13px] font-medium text-muted-foreground hover:text-foreground"
                       >
                         {label}
                       </a>
