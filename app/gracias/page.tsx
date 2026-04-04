@@ -4,9 +4,6 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { saveWaitlistProfile } from '@/lib/waitlist'
 
-const BG = '#F8F7F4'
-const PRIMARY = '#2a6b4a'
-
 const ROL_OPTIONS = [
   'Entrenador independiente (Personal Trainer)',
   'Dueño de Gimnasio / Box',
@@ -64,27 +61,21 @@ export default function GraciasPage() {
 
   if (!hydrated) {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center font-sans"
-        style={{ backgroundColor: BG }}
-      >
-        <span className="text-muted text-sm">Cargando…</span>
+      <div className="min-h-screen flex items-center justify-center font-sans bg-background">
+        <span className="text-muted-foreground text-sm">Cargando…</span>
       </div>
     )
   }
 
   if (!email?.trim()) {
     return (
-      <div
-        className="min-h-screen flex flex-col items-center justify-center px-6 text-center font-sans max-w-md mx-auto"
-        style={{ backgroundColor: BG }}
-      >
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center font-sans max-w-md mx-auto bg-background">
         <p className="text-foreground mb-4">
           No encontramos tus datos de registro. Volvé al inicio y unite a la lista.
         </p>
         <Link
           href="/"
-          className="text-[#2a6b4a] font-semibold underline underline-offset-2"
+          className="text-[var(--color-primary)] font-semibold underline underline-offset-2"
         >
           Ir al inicio
         </Link>
@@ -94,33 +85,26 @@ export default function GraciasPage() {
 
   if (pageState === 'done') {
     return (
-      <div
-        className="min-h-screen font-sans animate-fade-up"
-        style={{ backgroundColor: BG }}
-      >
+      <div className="min-h-screen font-sans animate-fade-up bg-background">
         <div className="mx-auto max-w-[560px] px-6 py-10 md:py-[40px] text-center">
           <div className="flex justify-center mb-6">
-            <div
-              className="w-[72px] h-[72px] rounded-full flex items-center justify-center text-4xl"
-              style={{ backgroundColor: 'rgba(42,107,74,0.12)' }}
-            >
+            <div className="w-[72px] h-[72px] rounded-full flex items-center justify-center text-4xl bg-[var(--color-avatar-bg)]">
               ✅
             </div>
           </div>
           <h1 className="text-2xl md:text-[1.75rem] font-bold text-foreground mb-3 tracking-tight">
             ¡Todo listo{displayName ? `, ${displayName}` : ''}!
           </h1>
-          <p className="text-muted text-sm md:text-base leading-relaxed mb-8 max-w-[440px] mx-auto">
+          <p className="text-muted-foreground text-sm md:text-base font-normal leading-relaxed mb-8 max-w-[440px] mx-auto">
             Te avisamos cuando abramos la Beta. Seguinos en Instagram para ver las novedades.
           </p>
           <a
             href="#"
-            className="inline-flex w-full max-w-md mx-auto items-center justify-center py-3.5 rounded-xl font-sans text-base text-white transition-opacity hover:opacity-95"
-            style={{ backgroundColor: PRIMARY }}
+            className="inline-flex w-full max-w-md mx-auto items-center justify-center h-12 rounded-[12px] font-sans text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-95 bg-[var(--color-primary)]"
           >
             Seguir en Instagram →
           </a>
-          <p className="text-muted-foreground text-[0.7rem] mt-6">
+          <p className="text-[color:var(--color-text-muted)] text-[0.7rem] mt-6">
             Podés cerrar esta ventana
           </p>
         </div>
@@ -129,23 +113,20 @@ export default function GraciasPage() {
   }
 
   return (
-    <div
-      className="min-h-screen font-sans animate-fade-up"
-      style={{ backgroundColor: BG }}
-    >
+    <div className="min-h-screen font-sans animate-fade-up bg-background">
       <div className="mx-auto max-w-[560px] px-6 py-10 md:py-[40px]">
         <div className="text-center mb-10">
           <div className="text-5xl mb-4">🎉</div>
           <h1 className="text-2xl md:text-[1.65rem] font-bold text-foreground mb-3 tracking-tight">
             ¡Estás en la lista{displayName ? `, ${displayName}` : ''}!
           </h1>
-          <p className="text-muted text-sm md:text-base leading-relaxed max-w-[480px] mx-auto">
+          <p className="text-muted-foreground text-sm md:text-base font-normal leading-relaxed max-w-[480px] mx-auto">
             Respondé 3 preguntas rápidas para que podamos priorizarte en la Beta.
           </p>
         </div>
 
         <section className="mb-8">
-          <p className="font-semibold text-foreground text-sm mb-3">
+          <p className="font-medium text-foreground text-base mb-3 font-sans">
             ¿Cuál es tu rol principal?
           </p>
           <div className="flex flex-col gap-2">
@@ -161,7 +142,7 @@ export default function GraciasPage() {
         </section>
 
         <section className="mb-8">
-          <p className="font-semibold text-foreground text-sm mb-3">
+          <p className="font-medium text-foreground text-base mb-3 font-sans">
             ¿Qué es lo que más tiempo te quita hoy?
           </p>
           <div className="flex flex-col gap-2">
@@ -177,7 +158,7 @@ export default function GraciasPage() {
         </section>
 
         <section className="mb-8">
-          <p className="font-semibold text-foreground text-sm mb-3">
+          <p className="font-medium text-foreground text-base mb-3 font-sans">
             ¿A cuántas personas entrenás actualmente?
           </p>
           <div className="flex flex-col gap-2">
@@ -202,8 +183,7 @@ export default function GraciasPage() {
           type="button"
           disabled={!canSubmit || submitting}
           onClick={handleFinish}
-          className="w-full py-3.5 rounded-xl font-sans text-base text-white flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
-          style={{ backgroundColor: PRIMARY }}
+          className="w-full h-12 rounded-[12px] font-sans text-sm font-semibold text-primary-foreground flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity bg-[var(--color-primary)] hover:opacity-95"
         >
           {submitting ? (
             <>
@@ -234,11 +214,12 @@ function RadioCard({
       role="radio"
       aria-checked={selected}
       onClick={onSelect}
-      className="w-full text-left px-4 py-3 rounded-[12px] text-sm text-foreground transition-all duration-200 border-[1.5px]"
-      style={{
-        borderColor: selected ? PRIMARY : 'rgba(0,0,0,0.10)',
-        backgroundColor: selected ? 'rgba(42,107,74,0.06)' : 'transparent',
-      }}
+      className={[
+        'w-full text-left px-4 py-3 rounded-[12px] text-sm font-normal font-sans text-foreground transition-all duration-200',
+        selected
+          ? 'border-2 border-[var(--color-primary)] bg-[var(--color-avatar-bg)]'
+          : 'border border-[var(--color-border)] bg-transparent',
+      ].join(' ')}
     >
       {label}
     </button>

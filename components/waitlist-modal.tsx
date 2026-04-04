@@ -114,7 +114,7 @@ function FormContent({
       <h3 className="font-sans font-bold text-2xl text-foreground mb-1.5 tracking-tight">
         Quiero mi lugar
       </h3>
-      <p className="font-sans text-sm text-muted mb-4 leading-relaxed">
+      <p className="font-sans text-sm text-muted-foreground mb-4 leading-relaxed">
         Plan Fundador · 14 días gratis, sin tarjeta.
       </p>
 
@@ -124,7 +124,7 @@ function FormContent({
       </div>
 
       <div className="mb-4">
-        <label className="font-sans text-[0.7rem] font-semibold text-muted mb-1 block">
+        <label className="font-sans text-[0.7rem] font-semibold text-muted-foreground mb-1 block">
           Email
         </label>
         <input

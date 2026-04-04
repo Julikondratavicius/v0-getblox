@@ -27,17 +27,17 @@ export function LandingWhy() {
       <div className="flex flex-col gap-20">
         <div className="flex flex-col gap-8">
           <div className="flex items-center gap-1">
-            <Zap className="size-[18px] text-[#2a6b4a]" strokeWidth={2} aria-hidden />
-            <p className="font-[family-name:var(--font-outfit)] text-xs font-medium uppercase tracking-wider text-[#2a6b4a]">
+            <Zap className="size-[18px] text-[var(--color-primary)]" strokeWidth={2} aria-hidden />
+            <p className="font-[family-name:var(--font-outfit)] text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
               ¿Porqué blox?
             </p>
           </div>
           <div className="flex flex-col gap-2">
-            <h2 className="font-[family-name:var(--font-general-sans)] text-[36px] font-medium leading-[1.2] text-[#1a1a1a] sm:text-[48px] md:text-[56px]">
+            <h2 className="font-[family-name:var(--font-general-sans)] text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[56px]">
               Blox nace para que{' '}
-              <span className="text-[#2a6b4a]">recuperes tu tiempo</span>
+              <span className="text-[var(--color-primary)]">recuperes tu tiempo</span>
             </h2>
-            <p className="w-full max-w-[686px] font-[family-name:var(--font-outfit)] text-lg leading-[1.5] text-[#666]">
+            <p className="w-full max-w-[686px] font-[family-name:var(--font-outfit)] text-lg leading-[1.5] text-muted-foreground">
               No somos otra plataforma que te dice cómo trabajar. Somos el apoyo que necesitás
               para que tu negocio crezca sin que vos pierdas la cabeza (ni el toque humano).
             </p>
@@ -50,16 +50,16 @@ export function LandingWhy() {
             return (
             <div
               key={card.title}
-              className="flex flex-col gap-8 rounded-[12px] border border-[#f2f1ec] bg-white p-8"
+              className="flex flex-col gap-8 rounded-[12px] border border-border bg-card p-8"
             >
-              <div className="flex size-12 items-center justify-center text-[#2a6b4a]" aria-hidden>
+              <div className="flex size-12 items-center justify-center text-[var(--color-primary)]" aria-hidden>
                 <CardIcon className="size-12" strokeWidth={1.25} />
               </div>
               <div className="flex flex-col gap-6">
-                <h3 className="font-[family-name:var(--font-outfit)] text-2xl font-medium leading-[1.3] text-[#1a1a1a]">
+                <h3 className="font-[family-name:var(--font-outfit)] text-2xl font-medium leading-[1.3] text-foreground">
                   {card.title}
                 </h3>
-                <p className="font-[family-name:var(--font-outfit)] text-base font-normal leading-[1.5] text-[#666]">
+                <p className="font-[family-name:var(--font-outfit)] text-base font-normal leading-[1.5] text-muted-foreground">
                   {card.body}
                 </p>
               </div>

@@ -51,7 +51,7 @@ export function WhySection() {
           <h2 className="font-sans font-medium text-3xl md:text-5xl leading-tight tracking-tight text-foreground">
             Blox nace para que <span className="text-primary">recuperes tu tiempo</span>
           </h2>
-          <p className="font-sans font-normal text-lg leading-relaxed text-muted mt-2">
+          <p className="font-sans font-normal text-lg leading-relaxed text-muted-foreground mt-2">
             No somos otra plataforma que te dice cómo trabajar. Somos el apoyo que necesitás para que tu negocio crezca sin que vos pierdas la cabeza (ni el toque humano).
           </p>
         </div>
@@ -68,7 +68,7 @@ export function WhySection() {
               <h3 className="font-sans font-medium text-2xl leading-snug text-foreground mb-6">
                 {problem.title}
               </h3>
-              <p className="font-sans font-normal text-base leading-relaxed text-muted">
+              <p className="font-sans font-normal text-base leading-relaxed text-muted-foreground">
                 {problem.description}
               </p>
             </div>

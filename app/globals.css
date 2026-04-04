@@ -5,29 +5,41 @@
 
 :root {
   --font-general-sans: 'General Sans', ui-sans-serif, sans-serif;
-  --blox-primary: #2a6b4a;
+
+  /* Blox dashboard tokens — landing + /gracias */
+  --color-bg: #fafaf8;
+  --color-surface: #ffffff;
+  --color-border: #edece7;
+  --color-primary: #2a6b4a;
+  --color-text-primary: #5e5d5c;
+  --color-text-secondary: #8f8e8b;
+  --color-text-muted: #b7b9b9;
+  --color-avatar-bg: #f4f9f4;
+  --color-section-alt: #f4f3ef;
+
+  --blox-primary: var(--color-primary);
   --blox-primary-dark: #1e5238;
-  --background: #fafaf8;
-  --background-alt: #f4f3ef;
-  --foreground: #1a1a1a;
-  --card: #ffffff;
-  --card-foreground: #1a1a1a;
-  --popover: #ffffff;
-  --popover-foreground: #1a1a1a;
-  --primary: #2a6b4a;
+  --background: var(--color-bg);
+  --background-alt: var(--color-section-alt);
+  --foreground: var(--color-text-primary);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text-primary);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text-primary);
+  --primary: var(--color-primary);
   --primary-foreground: #ffffff;
-  --secondary: #f4f3ef;
-  --secondary-foreground: #2a6b4a;
-  --muted: #666666;
-  --muted-foreground: #999999;
-  --accent: #f4f3ef;
-  --accent-foreground: #1a1a1a;
+  --secondary: var(--color-section-alt);
+  --secondary-foreground: var(--color-primary);
+  --muted: var(--color-section-alt);
+  --muted-foreground: var(--color-text-secondary);
+  --accent: var(--color-section-alt);
+  --accent-foreground: var(--color-text-primary);
   --destructive: #c0392b;
   --destructive-foreground: #ffffff;
-  --border: #f2f1ec;
-  --border-dark: rgba(0,0,0,0.10);
-  --input: #f2f1ec;
-  --ring: #2a6b4a;
+  --border: var(--color-border);
+  --border-dark: rgba(0, 0, 0, 0.1);
+  --input: var(--color-border);
+  --ring: var(--color-primary);
   --radius: 0.75rem;
 }
 

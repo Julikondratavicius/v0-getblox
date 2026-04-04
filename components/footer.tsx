@@ -5,7 +5,7 @@ export function Footer() {
         <div className="flex flex-col md:flex-row items-start justify-between gap-8 mb-10">
           <div className="flex flex-col gap-3">
             <div className="font-sans font-bold italic text-xl text-foreground">Blox</div>
-            <p className="font-sans text-xs text-muted leading-relaxed max-w-[206px]">
+            <p className="font-sans text-xs text-muted-foreground leading-relaxed max-w-[206px]">
               El sistema operativo del entrenador independiente. Hecho en LATAM.
             </p>
           </div>
