@@ -66,7 +66,7 @@ export default function RootLayout({
           href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap"
         />
       </head>
-      <body className="[font-family:var(--font-outfit)] scroll-smooth antialiased overflow-x-hidden">
+      <body className="font-sans scroll-smooth antialiased overflow-x-hidden">
         {children}
         <Analytics />
       </body>

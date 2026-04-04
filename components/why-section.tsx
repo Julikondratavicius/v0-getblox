@@ -48,7 +48,7 @@ export function WhySection() {
           <div className="flex items-center gap-1 font-sans font-medium text-xs tracking-wider uppercase text-primary mb-0">
             <span className="text-sm">❓</span>¿Por qué Blox?
           </div>
-          <h2 className="font-sans font-medium text-3xl md:text-5xl leading-tight tracking-tight text-foreground">
+          <h2 className="font-medium text-3xl md:text-5xl leading-tight tracking-tight text-foreground">
             Blox nace para que <span className="text-primary">recuperes tu tiempo</span>
           </h2>
           <p className="font-sans font-normal text-lg leading-relaxed text-muted-foreground mt-2">
@@ -65,7 +65,7 @@ export function WhySection() {
               <div className="w-12 h-12 bg-secondary rounded-lg flex items-center justify-center text-2xl mb-8">
                 {problem.icon}
               </div>
-              <h3 className="font-sans font-medium text-2xl leading-snug text-foreground mb-6">
+              <h3 className="font-medium text-2xl leading-snug text-foreground mb-6">
                 {problem.title}
               </h3>
               <p className="font-sans font-normal text-base leading-relaxed text-muted-foreground">

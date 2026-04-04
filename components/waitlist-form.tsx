@@ -71,7 +71,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
           strokeLinejoin="round"
         />
       </svg>
-      <p className="font-[family-name:var(--font-outfit)] text-base text-[var(--color-primary)]">
+      <p className="text-base text-[var(--color-primary)]">
         ¡Listo! Te avisamos cuando abramos.
       </p>
     </motion.div>
@@ -101,7 +101,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
             placeholder="Tu email para reservar el lugar"
             className={[
               'waitlist-email-input h-12 w-full sm:w-[375px] rounded-xl px-4 py-2',
-              'font-[family-name:var(--font-outfit)] text-base text-foreground placeholder:text-muted-foreground',
+              'text-base text-foreground placeholder:text-muted-foreground',
               'bg-background',
               status === 'error'
                 ? 'border border-red-400'
@@ -109,7 +109,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
             ].join(' ')}
           />
           {status === 'error' && (
-            <p className="font-[family-name:var(--font-outfit)] text-sm text-red-500">
+            <p className="text-sm text-red-500">
               {errorMsg}
             </p>
           )}
@@ -117,7 +117,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
         <motion.button
           type="submit"
           disabled={status === 'loading'}
-          className="flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-3 font-[family-name:var(--font-general-sans)] font-medium text-lg text-white whitespace-nowrap transition-colors hover:bg-[#235a3e] disabled:opacity-70 w-full sm:w-auto justify-center"
+          className="flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-3 font-medium text-lg text-white whitespace-nowrap transition-colors hover:bg-[#235a3e] disabled:opacity-70 w-full sm:w-auto justify-center"
           whileHover={reduce || status === 'loading' ? undefined : hoverPrimary}
           whileTap={reduce || status === 'loading' ? undefined : { scale: variant === 'cta' ? 0.97 : 0.96 }}
           transition={{ duration: 0.15, ease: 'easeInOut' }}

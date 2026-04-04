@@ -22,14 +22,14 @@ export function LandingFooter() {
         <div className="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-12">
           <div className="flex flex-col gap-3">
             <BloxLogoLink priority={false} />
-            <p className="w-full max-w-[206px] font-[family-name:var(--font-dm-sans)] text-[12.5px] leading-[1.65] text-muted-foreground">
+            <p className="w-full max-w-[206px] text-[12.5px] leading-[1.65] text-muted-foreground">
               El sistema operativo del entrenador independiente. Hecho en LATAM.
             </p>
           </div>
           <div className="flex flex-wrap gap-12">
             {linkCols.map((col) => (
               <div key={col.title} className="flex flex-col gap-3">
-                <p className="font-[family-name:var(--font-dm-mono)] text-[10px] uppercase tracking-widest text-muted-foreground">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                   {col.title}
                 </p>
                 <ul className="flex flex-col gap-2">
@@ -37,7 +37,7 @@ export function LandingFooter() {
                     <li key={label}>
                       <a
                         href="#"
-                        className="footer-link font-[family-name:var(--font-dm-sans)] text-[13px] font-medium text-muted-foreground hover:text-foreground"
+                        className="footer-link text-[13px] font-medium text-muted-foreground hover:text-foreground"
                       >
                         {label}
                       </a>
@@ -49,10 +49,10 @@ export function LandingFooter() {
           </div>
         </div>
         <div className="flex flex-col gap-2 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-[family-name:var(--font-dm-mono)] text-[11.5px] text-muted-foreground">
+          <p className="font-mono text-[11.5px] text-muted-foreground">
             © 2026 Blox. Todos los derechos reservados.
           </p>
-          <p className="font-[family-name:var(--font-dm-sans)] text-[11.5px] text-muted-foreground">
+          <p className="text-[11.5px] text-muted-foreground">
             🌎 Hecho en LATAM
           </p>
         </div>

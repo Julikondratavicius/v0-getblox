@@ -35,16 +35,16 @@ export function LandingWhy() {
         <div className="flex flex-col gap-8">
           <div className="flex items-center gap-1">
             <Zap className="size-[18px] text-[var(--color-primary)]" strokeWidth={2} aria-hidden />
-            <p className="font-[family-name:var(--font-outfit)] text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
+            <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
               ¿Porqué blox?
             </p>
           </div>
           <div className="flex flex-col gap-2">
-            <h2 className="font-[family-name:var(--font-general-sans)] text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[56px]">
+            <h2 className="text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[56px]">
               Blox nace para que{' '}
               <span className="text-[var(--color-primary)]">recuperes tu tiempo</span>
             </h2>
-            <p className="w-full max-w-[686px] font-[family-name:var(--font-outfit)] text-lg leading-[1.5] text-muted-foreground">
+            <p className="w-full max-w-[686px] text-lg leading-[1.5] text-muted-foreground">
               No somos otra plataforma que te dice cómo trabajar. Somos el apoyo que necesitás
               para que tu negocio crezca sin que vos pierdas la cabeza (ni el toque humano).
             </p>
@@ -81,10 +81,10 @@ export function LandingWhy() {
                   <CardIcon className="size-12" strokeWidth={1.25} />
                 </div>
                 <div className="flex flex-col gap-6">
-                  <h3 className="font-[family-name:var(--font-outfit)] text-2xl font-medium leading-[1.3] text-foreground">
+                  <h3 className="text-2xl font-medium leading-[1.3] text-foreground">
                     {card.title}
                   </h3>
-                  <p className="font-[family-name:var(--font-outfit)] text-base font-normal leading-[1.5] text-muted-foreground">
+                  <p className="text-base font-normal leading-[1.5] text-muted-foreground">
                     {card.body}
                   </p>
                 </div>

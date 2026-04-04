@@ -33,7 +33,7 @@ export function CTASection({ onOpenModal }: CTASectionProps) {
         <div className="flex items-center justify-center gap-1 font-sans font-medium text-xs tracking-wider uppercase text-primary">
           <span>☰</span>Sumate a la lista de espera
         </div>
-        <h2 className="font-sans font-medium text-3xl md:text-5xl leading-tight tracking-tight text-foreground mt-2 mb-6">
+        <h2 className="font-medium text-3xl md:text-5xl leading-tight tracking-tight text-foreground mt-2 mb-6">
           El caos no escala,<br /><span className="text-primary">Tu negocio sí</span>
         </h2>
         <p className="font-sans font-normal text-lg leading-relaxed text-muted max-w-[644px] mx-auto mb-8">

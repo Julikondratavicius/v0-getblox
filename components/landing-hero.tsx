@@ -27,26 +27,22 @@ export function LandingHero() {
           className="rounded-[20px] bg-[var(--color-avatar-bg)] px-4 py-1"
           {...enter(16, 0.5, 0)}
         >
-          <p className="text-center font-[family-name:var(--font-outfit)] text-sm text-[var(--color-primary)]">
+          <p className="text-center text-sm text-[var(--color-primary)]">
             El sistema que los mejores entrenadores de LATAM necesitaban. Disponible
             pronto.
           </p>
         </motion.div>
 
         <div className="flex flex-col items-center gap-6 text-center">
-          <motion.div
-            className="w-full max-w-[884px] text-[40px] leading-[1.2] sm:text-[52px] md:text-[64px]"
+          <motion.h1
+            className="w-full max-w-[884px] text-[40px] font-medium leading-[1.2] sm:text-[52px] md:text-[64px]"
             {...enter(20, 0.55, 0.1)}
           >
-            <p className="font-[family-name:var(--font-general-sans)] font-medium text-foreground">
-              Gestioná más clientes.
-            </p>
-            <p className="font-[family-name:var(--font-general-sans)] font-medium text-[var(--color-primary)]">
-              Trabajá menos horas.
-            </p>
-          </motion.div>
+            <span className="block text-foreground">Gestioná más clientes.</span>
+            <span className="block text-[var(--color-primary)]">Trabajá menos horas.</span>
+          </motion.h1>
           <motion.p
-            className="w-full max-w-[592px] font-[family-name:var(--font-outfit)] text-lg leading-[1.5] text-foreground"
+            className="w-full max-w-[592px] text-lg leading-[1.5] text-foreground"
             {...enter(20, 0.55, 0.2)}
           >
             Gestioná tus alumnos, automatizá tus cobros y mantené tu criterio profesional,

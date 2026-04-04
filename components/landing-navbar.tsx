@@ -37,13 +37,13 @@ export function LandingNavbar() {
       <div className="flex items-center gap-3 sm:gap-5">
         <a
           href="#why"
-          className="font-[family-name:var(--font-general-sans)] px-2 py-1 text-sm font-medium text-[#0f3e17]"
+          className="px-2 py-1 text-sm font-medium text-[#0f3e17]"
         >
           ¿Porqué Blox?
         </a>
         <a
           href="#features"
-          className="font-[family-name:var(--font-general-sans)] px-2 py-1 text-sm font-medium text-[#0f3e17]"
+          className="px-2 py-1 text-sm font-medium text-[#0f3e17]"
         >
           Funcionalidades
         </a>

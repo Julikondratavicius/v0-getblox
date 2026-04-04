@@ -80,8 +80,16 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
   }
+  /* Títulos: General Sans (carga vía Fontshare en layout). */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-general-sans);
+  }
+  /* Cuerpo y descripciones heredan Outfit desde --font-sans / body. */
 }
 
 /* Custom animations */

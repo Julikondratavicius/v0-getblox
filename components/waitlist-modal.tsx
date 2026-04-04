@@ -111,7 +111,7 @@ function FormContent({
       <div className="w-[50px] h-[50px] rounded-[14px] bg-primary/10 border border-primary/20 flex items-center justify-center text-2xl mb-4">
         🚀
       </div>
-      <h3 className="font-sans font-bold text-2xl text-foreground mb-1.5 tracking-tight">
+      <h3 className="font-bold text-2xl text-foreground mb-1.5 tracking-tight">
         Quiero mi lugar
       </h3>
       <p className="font-sans text-sm text-muted-foreground mb-4 leading-relaxed">

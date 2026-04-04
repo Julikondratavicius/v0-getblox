@@ -30,7 +30,7 @@ export function FeaturesSection() {
           <div className="flex items-center gap-1 font-sans font-medium text-xs tracking-wider uppercase text-primary justify-center mb-0">
             <span className="text-sm">⊞</span>Funcionalidades
           </div>
-          <h2 className="font-sans font-medium text-3xl md:text-5xl leading-tight tracking-tight text-foreground">
+          <h2 className="font-medium text-3xl md:text-5xl leading-tight tracking-tight text-foreground">
             Gestioná tu negocio, <span className="text-primary">en un solo lugar</span>
           </h2>
         </div>
@@ -85,7 +85,7 @@ function FeatureRow({
   return (
     <div className={`reveal grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-20 items-center`}>
       <div className={flip ? 'md:order-2' : ''}>
-        <h3 className="font-sans font-medium text-3xl md:text-[40px] leading-tight text-foreground mb-6">
+        <h3 className="font-medium text-3xl md:text-[40px] leading-tight text-foreground mb-6">
           {title}
         </h3>
         <p className="font-sans font-normal text-lg leading-relaxed text-muted">

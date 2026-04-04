@@ -46,11 +46,11 @@ export function Hero() {
   return (
     <section className="py-20 md:py-28 px-5 md:px-16 text-center max-w-[1408px] mx-auto">
       <div className="max-w-[768px] mx-auto">
-        <h1 className="font-[family-name:var(--font-general-sans)] font-medium text-4xl md:text-[56px] leading-[1.2] tracking-tight text-[#1a1a1a] mb-6 animate-fade-up">
+        <h1 className="font-medium text-4xl md:text-[56px] leading-[1.2] tracking-tight text-[#1a1a1a] mb-6 animate-fade-up">
           La plataforma que <span className="text-[#2a6b4a]">escala tu negocio</span> de entrenamiento
         </h1>
 
-        <p className="font-[family-name:var(--font-outfit)] font-normal text-lg leading-relaxed text-[#1a1a1a] max-w-[650px] mx-auto mb-8 animate-fade-up-delay-1">
+        <p className="font-normal text-lg leading-relaxed text-[#1a1a1a] max-w-[650px] mx-auto mb-8 animate-fade-up-delay-1">
           Gestioná tus alumnos, automatizá tus cobros y mantené tu criterio profesional, todo desde un solo lugar. Sin vueltas.
         </p>
 
@@ -59,7 +59,7 @@ export function Hero() {
             className="mx-auto max-w-[560px] rounded-xl px-5 py-4 text-left animate-fade-up-delay-2"
             style={{ backgroundColor: '#f4f9f4' }}
           >
-            <p className="font-[family-name:var(--font-outfit)] text-base font-medium text-[#1a1a1a]">
+            <p className="text-base font-medium text-[#1a1a1a]">
               ¡Listo! Revisá tu correo para los próximos pasos.
             </p>
           </div>
@@ -86,7 +86,7 @@ export function Hero() {
                   disabled={status === 'loading'}
                   aria-invalid={showInputError ? true : undefined}
                   className={[
-                    'h-12 w-full rounded-xl border bg-[#faf9f6] px-4 font-[family-name:var(--font-outfit)] text-base text-[#1a1a1a]',
+                    'h-12 w-full rounded-xl border bg-[#faf9f6] px-4 text-base text-[#1a1a1a]',
                     'placeholder:text-[#8f8e8b]',
                     'border-[#f7f4e8]',
                     'focus:outline-none focus:ring-2 focus:ring-[#2a6b4a] focus:ring-offset-0',
@@ -97,7 +97,7 @@ export function Hero() {
                     .join(' ')}
                 />
                 {showInputError && (
-                  <p className="mt-1.5 text-left font-[family-name:var(--font-outfit)] text-sm text-red-500">
+                  <p className="mt-1.5 text-left text-sm text-red-500">
                     {errorMsg}
                   </p>
                 )}
@@ -106,7 +106,7 @@ export function Hero() {
               <button
                 type="submit"
                 disabled={status === 'loading'}
-                className="h-12 shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-lg font-medium text-white transition-colors hover:bg-[#235a3e] disabled:opacity-60 disabled:pointer-events-none font-[family-name:var(--font-general-sans)] w-full sm:w-auto min-w-[min(100%,280px)]"
+                className="h-12 shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-lg font-medium text-white transition-colors hover:bg-[#235a3e] disabled:opacity-60 disabled:pointer-events-none w-full sm:w-auto min-w-[min(100%,280px)]"
               >
                 {status === 'loading' ? (
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -167,7 +167,7 @@ function DashboardMockup() {
       <div className="flex flex-1 min-h-0">
         {/* Sidebar */}
         <div className="hidden md:block bg-[#151515] w-[200px] shrink-0 border-r border-white/5 py-4">
-          <div className="font-[family-name:var(--font-outfit)] font-bold italic text-[0.95rem] text-white px-4 pb-3.5 border-b border-white/5 mb-3">
+          <div className="font-bold italic text-[0.95rem] text-white px-4 pb-3.5 border-b border-white/5 mb-3">
             Blox
           </div>
           <div className="font-mono text-[0.5rem] tracking-[0.14em] uppercase text-white/20 px-4 py-3">
@@ -191,7 +191,7 @@ function DashboardMockup() {
               <div className="text-[0.72rem] text-white/40">Buenos días, Rodrigo 👋</div>
               <div className="font-semibold text-base text-white">Tu semana en un vistazo</div>
             </div>
-            <button className="bg-primary text-white font-[family-name:var(--font-outfit)] text-[0.7rem] font-semibold px-3 py-1.5 rounded-lg hidden sm:block">
+            <button className="bg-primary text-white text-[0.7rem] font-semibold px-3 py-1.5 rounded-lg hidden sm:block">
               + Nuevo cliente
             </button>
           </div>
