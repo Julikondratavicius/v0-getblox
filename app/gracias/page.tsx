@@ -10,7 +10,7 @@ function GraciasHeader() {
   return (
     <header className="shrink-0 border-b border-border bg-background px-4 py-4 sm:px-6">
       <div className="mx-auto w-full max-w-[560px]">
-        <BloxLogoLink imgClassName="h-9 w-auto sm:h-10" />
+        <BloxLogoLink width={90} height={42} priority />
       </div>
     </header>
   )

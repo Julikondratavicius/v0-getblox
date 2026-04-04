@@ -21,7 +21,7 @@ export function LandingFooter() {
       <div className="mx-auto flex max-w-[1280px] flex-col gap-12">
         <div className="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-12">
           <div className="flex flex-col gap-3">
-            <BloxLogoLink imgClassName="h-9 w-auto max-h-10 sm:h-10" />
+            <BloxLogoLink width={74} height={35} priority={false} />
             <p className="w-full max-w-[206px] font-[family-name:var(--font-dm-sans)] text-[12.5px] leading-[1.65] text-muted-foreground">
               El sistema operativo del entrenador independiente. Hecho en LATAM.
             </p>
