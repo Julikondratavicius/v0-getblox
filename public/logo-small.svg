@@ -1,3 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="54" height="46" viewBox="0 0 54 46" fill="none">
-  <text x="0" y="34" font-family="General Sans, system-ui, sans-serif" font-size="24" font-weight="600" font-style="italic" fill="#2a6b4a">Blox</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none" aria-hidden="true">
+  <g fill="#2a6b4a">
+    <rect x="0" y="8" width="15" height="15" rx="4" opacity="0.92"/>
+    <rect x="19" y="8" width="15" height="15" rx="4"/>
+    <rect x="0" y="27" width="15" height="15" rx="4"/>
+    <rect x="19" y="27" width="15" height="15" rx="4" opacity="0.88"/>
+  </g>
+  <text
+    x="46"
+    y="34"
+    fill="#302F2B"
+    font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+    font-size="28"
+    font-weight="700"
+    letter-spacing="-0.02em"
+  >Blox</text>
 </svg>

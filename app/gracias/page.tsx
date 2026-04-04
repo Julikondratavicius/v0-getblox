@@ -3,7 +3,18 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { BloxLogoLink } from '@/components/blox-logo-link'
 import { saveWaitlistProfile } from '@/lib/waitlist'
+
+function GraciasHeader() {
+  return (
+    <header className="shrink-0 border-b border-border bg-background px-4 py-4 sm:px-6">
+      <div className="mx-auto w-full max-w-[560px]">
+        <BloxLogoLink imgClassName="h-9 w-auto sm:h-10" />
+      </div>
+    </header>
+  )
+}
 
 const ROL_OPTIONS = [
   'Entrenador independiente (Personal Trainer)',
@@ -63,35 +74,43 @@ export default function GraciasPage() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen flex items-center justify-center font-sans bg-background">
-        <span className="text-muted-foreground text-sm">Cargando…</span>
+      <div className="min-h-screen flex flex-col font-sans bg-background">
+        <GraciasHeader />
+        <div className="flex flex-1 items-center justify-center">
+          <span className="text-muted-foreground text-sm">Cargando…</span>
+        </div>
       </div>
     )
   }
 
   if (!email?.trim()) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center font-sans max-w-md mx-auto bg-background">
-        <p className="text-foreground mb-4">
-          No encontramos tus datos de registro. Volvé al inicio y unite a la lista.
-        </p>
-        <Link
-          href="/"
-          className="text-[var(--color-primary)] font-semibold underline underline-offset-2"
-        >
-          Ir al inicio
-        </Link>
+      <div className="min-h-screen flex flex-col font-sans bg-background">
+        <GraciasHeader />
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center max-w-md mx-auto w-full">
+          <p className="text-foreground mb-4">
+            No encontramos tus datos de registro. Volvé al inicio y unite a la lista.
+          </p>
+          <Link
+            href="/"
+            className="text-[var(--color-primary)] font-semibold underline underline-offset-2"
+          >
+            Ir al inicio
+          </Link>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen font-sans bg-background">
-      <AnimatePresence mode="wait">
+    <div className="min-h-screen flex flex-col font-sans bg-background">
+      <GraciasHeader />
+      <div className="flex-1">
+        <AnimatePresence mode="wait">
         {pageState === 'done' ? (
           <motion.div
             key="done"
-            className="min-h-screen"
+            className="w-full"
             initial={reduce ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? undefined : { opacity: 0, y: -20 }}
@@ -137,7 +156,7 @@ export default function GraciasPage() {
         ) : (
           <motion.div
             key="questions"
-            className="min-h-screen"
+            className="w-full"
             initial={reduce ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? undefined : { opacity: 0, y: -20 }}
@@ -240,7 +259,8 @@ export default function GraciasPage() {
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>
+      </div>
     </div>
   )
 }

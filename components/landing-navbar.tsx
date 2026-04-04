@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { BloxLogoLink } from '@/components/blox-logo-link'
 
 export function LandingNavbar() {
   const [scrolled, setScrolled] = useState(false)
@@ -29,11 +30,7 @@ export function LandingNavbar() {
       transition={reduce ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
       aria-label="Principal"
     >
-      <img
-        src="/logo.svg"
-        alt="Blox"
-        className="h-[46px] w-[78px] object-contain"
-      />
+      <BloxLogoLink imgClassName="h-9 w-auto max-h-10 sm:h-10 sm:max-h-11" />
       <div className="flex items-center gap-3 sm:gap-5">
         <a
           href="#why"
