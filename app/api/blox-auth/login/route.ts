@@ -34,11 +34,29 @@ export async function POST(request: NextRequest) {
 
   let role: BloxRole | null = null
   if (area === 'admin') {
-    const expected = process.env.BLOX_ADMIN_PASSWORD ?? ''
-    if (expected && safeEqual(password, expected)) role = 'admin'
+    const expected = (process.env.BLOX_ADMIN_PASSWORD ?? '').trim()
+    if (!expected) {
+      return NextResponse.json(
+        {
+          error:
+            'Falta BLOX_ADMIN_PASSWORD en las variables de entorno. Agregala en .env.local (o en Vercel) con la misma clave que BLOX_AUTH_SECRET.',
+        },
+        { status: 503 },
+      )
+    }
+    if (safeEqual(password, expected)) role = 'admin'
   } else if (area === 'entrenar' || area === 'client') {
-    const expected = process.env.BLOX_CLIENT_PASSWORD ?? ''
-    if (expected && safeEqual(password, expected)) role = 'client'
+    const expected = (process.env.BLOX_CLIENT_PASSWORD ?? '').trim()
+    if (!expected) {
+      return NextResponse.json(
+        {
+          error:
+            'Falta BLOX_CLIENT_PASSWORD en las variables de entorno (.env.local o Vercel).',
+        },
+        { status: 503 },
+      )
+    }
+    if (safeEqual(password, expected)) role = 'client'
   } else {
     return NextResponse.json({ error: 'Área inválida' }, { status: 400 })
   }

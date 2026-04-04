@@ -6,7 +6,8 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const secret = process.env.BLOX_AUTH_SECRET
 
-  if (!secret) {
+  // Desactivá con BLOX_AUTH_DISABLE=true en .env.local si querés entrar sin login (solo desarrollo).
+  if (!secret || process.env.BLOX_AUTH_DISABLE === 'true') {
     return NextResponse.next()
   }
 
