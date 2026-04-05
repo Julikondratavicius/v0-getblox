@@ -21,9 +21,9 @@ export function LandingHero() {
   return (
     <header
       id="waitlist"
-      className="bg-background px-4 pb-[120px] pt-[80px] sm:px-16 scroll-mt-28"
+      className="scroll-mt-28 bg-background px-[64px] pb-[120px] pt-[80px]"
     >
-      <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-8">
+      <div className="mx-auto flex max-w-[1280px] flex-col items-center">
         <motion.div
           className="rounded-[20px] bg-[var(--color-avatar-bg)] px-4 py-1"
           {...enter(16, 0.5, 0)}
@@ -34,7 +34,7 @@ export function LandingHero() {
           </p>
         </motion.div>
 
-        <div className="flex flex-col items-center gap-6 text-center">
+        <div className="mt-1 flex flex-col items-center gap-6 text-center">
           <motion.h1
             className="w-full max-w-[884px] text-[40px] font-medium leading-[1.2] sm:text-[52px] md:text-[64px]"
             {...enter(20, 0.55, 0.1)}
@@ -51,18 +51,21 @@ export function LandingHero() {
           </motion.p>
         </div>
 
-        <motion.div className="w-full flex justify-center" {...enter(16, 0.5, 0.3)}>
+        <motion.div
+          className="mt-8 flex w-full justify-center"
+          {...enter(16, 0.5, 0.3)}
+        >
           <WaitlistForm variant="hero" />
         </motion.div>
 
-        <div className="flex w-full items-end justify-center rounded-[20px] bg-[var(--color-border)] px-4 pt-12 sm:px-16 sm:pt-20">
-          <div className="relative h-[min(512px,50vh)] w-full max-w-[1066px] overflow-hidden rounded-tl-lg rounded-tr-lg sm:h-[512px]">
+        <div className="mt-8 flex w-full shrink-0 flex-col items-center justify-center rounded-[20px] bg-[#edece7] px-[80px] pt-[80px]">
+          <div className="relative h-[512px] w-full max-w-[1066px] overflow-hidden rounded-tl-lg rounded-tr-lg">
             <Image
               src="/adminblox-misclientes.svg"
               alt="Panel del entrenador"
-              width={1066}
-              height={512}
-              className="h-full w-full object-cover object-top"
+              fill
+              className="object-cover object-top"
+              sizes="(max-width: 1066px) 100vw, 1066px"
               priority
             />
           </div>

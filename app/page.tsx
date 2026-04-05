@@ -10,7 +10,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background">
       <LandingNavbar />
-      <main>
+      <main className="mt-[110px]">
         <LandingHero />
         <LandingQuote />
         <LandingWhy />
