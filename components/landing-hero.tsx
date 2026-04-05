@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { WaitlistForm } from '@/components/waitlist-form'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
@@ -55,11 +56,14 @@ export function LandingHero() {
         </motion.div>
 
         <div className="flex w-full items-end justify-center rounded-[20px] bg-[var(--color-border)] px-4 pt-12 sm:px-16 sm:pt-20">
-          <div className="h-[min(512px,50vh)] w-full max-w-[1066px] overflow-hidden rounded-tl-lg rounded-tr-lg sm:h-[512px]">
-            <img
-              src="/app-screenshot.svg"
+          <div className="relative h-[min(512px,50vh)] w-full max-w-[1066px] overflow-hidden rounded-tl-lg rounded-tr-lg sm:h-[512px]">
+            <Image
+              src="/adminblox-misclientes.svg"
               alt="Panel del entrenador"
-              className="h-[112%] w-full object-cover object-top"
+              width={1066}
+              height={512}
+              className="h-full w-full object-cover object-top"
+              priority
             />
           </div>
         </div>
