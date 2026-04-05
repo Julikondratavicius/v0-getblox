@@ -24,26 +24,15 @@ const dmSans = DM_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'Blox — La plataforma que escala tu negocio de entrenamiento',
-  description: 'Gestioná tus alumnos, automatizá tus cobros y mantené tu criterio profesional, todo desde un solo lugar. Sin vueltas. Hecho en LATAM para entrenadores personales.',
+  title: 'Blox — Gestioná más clientes. Trabajá menos horas.',
+  description:
+    'El sistema operativo del entrenador independiente. Gestioná tus alumnos, automatizá tus cobros y mantené tu criterio profesional. Hecho en LATAM.',
   generator: 'v0.app',
   keywords: ['entrenador personal', 'personal trainer', 'gestión de clientes', 'LATAM', 'fitness', 'cobros automatizados'],
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: '/favicon.svg',
+    shortcut: '/favicon.svg',
+    apple: '/favicon.svg',
   },
 }
 
@@ -61,6 +50,8 @@ export default function RootLayout({
   return (
     <html lang="es" className={`${outfit.variable} ${dmMono.variable} ${dmSans.variable}`}>
       <head>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="shortcut icon" href="/favicon.svg" />
         <link
           rel="stylesheet"
           href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap"
