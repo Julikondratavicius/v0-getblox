@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LayoutDashboard, Users, Library } from 'lucide-react'
-import { SignOutButton } from '@/components/auth/sign-out-button'
 import { cn } from '@/lib/utils'
 
 const NAV = [
@@ -46,7 +45,12 @@ export function AdminSidebar() {
           )
         })}
         <div className="mt-auto border-t border-slate-200 pt-3">
-          <SignOutButton variant="sidebar" redirectTo="/admin/login" auth="firebase" />
+          <Link
+            href="/"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+          >
+            ← Volver al sitio
+          </Link>
         </div>
       </nav>
     </aside>

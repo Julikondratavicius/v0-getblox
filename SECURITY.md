@@ -7,9 +7,8 @@
 
 ## Si filtraste una clave
 
-1. **Rotá** la clave en Google Cloud / Firebase (Service accounts → eliminar clave antigua, generar una nueva).
-2. Actualizá `.env.local` y el dashboard del host con la clave nueva.
-3. Si llegó a un commit público, asumí que está comprometida aunque borres el archivo después.
+1. **Rotá** la clave en el proveedor correspondiente (dashboard del servicio) y actualizá `.env.local` / variables del host.
+2. Si llegó a un commit público, asumí que está comprometida aunque borres el archivo después.
 
 ## Reportar vulnerabilidades
 

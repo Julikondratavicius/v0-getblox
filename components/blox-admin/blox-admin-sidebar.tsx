@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LayoutDashboard, Users, Library, CreditCard, type LucideIcon } from 'lucide-react'
-import { SignOutButton } from '@/components/auth/sign-out-button'
 import { cn } from '@/lib/utils'
 
 type NavItem = { href: string; label: string; icon: LucideIcon; end?: boolean }
@@ -72,12 +71,12 @@ export function BloxAdminSidebar() {
           </div>
         ))}
         <div className="mt-auto border-t border-[var(--border)] pt-3">
-          <SignOutButton
-            variant="sidebar"
-            redirectTo="/blox/admin"
-            auth="firebase"
-            className="!rounded-[40px] !text-[var(--text-body)] hover:!bg-[var(--bg)] hover:!text-[var(--text-title)]"
-          />
+          <Link
+            href="/"
+            className="flex w-full items-center gap-2 rounded-[40px] px-3 py-2.5 text-sm font-semibold text-[var(--text-body)] transition-colors hover:bg-[var(--bg)] hover:text-[var(--text-title)]"
+          >
+            ← Volver al sitio
+          </Link>
         </div>
       </nav>
     </aside>

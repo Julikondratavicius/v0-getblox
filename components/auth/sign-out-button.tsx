@@ -6,26 +6,19 @@ import { LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type Props = {
-  redirectTo: '/admin/login' | '/entrenar/login' | '/blox/admin/login' | '/blox/admin'
+  redirectTo: '/admin/login' | '/entrenar/login' | '/admin' | '/'
   className?: string
   variant?: 'sidebar' | 'inline'
-  /** Panel /admin con Firebase; el resto usa cookie blox_session. */
-  auth?: 'cookie' | 'firebase'
 }
 
-export function SignOutButton({ redirectTo, className, variant = 'inline', auth = 'cookie' }: Props) {
+export function SignOutButton({ redirectTo, className, variant = 'inline' }: Props) {
   const router = useRouter()
   const [pending, setPending] = React.useState(false)
 
   async function onClick() {
     setPending(true)
     try {
-      if (auth === 'firebase') {
-        const { logout: firebaseLogout } = await import('@/lib/firebase/auth-actions')
-        await firebaseLogout()
-      } else {
-        await fetch('/api/blox-auth/logout', { method: 'POST' })
-      }
+      await fetch('/api/blox-auth/logout', { method: 'POST' })
       router.push(redirectTo)
       router.refresh()
     } finally {

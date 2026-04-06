@@ -1,5 +1,5 @@
-import { TrainerAuthGuard } from '@/components/firebase/trainer-auth-guard'
-
-export default function TrainerLayout({ children }: { children: React.ReactNode }) {
-  return <TrainerAuthGuard>{children}</TrainerAuthGuard>
+export default function TrainerLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return <>{children}</>
 }
