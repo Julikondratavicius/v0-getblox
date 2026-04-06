@@ -3,46 +3,19 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() {
-      return request.auth != null;
+    function isOwner(trainerId) {
+      return request.auth != null && request.auth.uid == trainerId;
     }
 
-    function isTrainer(trainerId) {
-      return isSignedIn() && request.auth.uid == trainerId;
-    }
-
-    function emailLooksValid(email) {
-      return email is string
-        && email.size() > 3
-        && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
-    }
-
-    // Perfil del entrenador: solo el dueño del uid
     match /trainers/{trainerId} {
-      allow read: if isTrainer(trainerId);
-      allow create: if isTrainer(trainerId);
-      allow update: if isTrainer(trainerId);
-      allow delete: if isTrainer(trainerId);
+      allow read, write: if isOwner(trainerId);
 
-      // Clientes: solo el trainer dueño
       match /clients/{clientId} {
-        allow read, update, delete: if isTrainer(trainerId);
-
-        allow create: if isTrainer(trainerId)
-          && request.resource.data.keys().hasAll(['name', 'email', 'createdAt'])
-          && request.resource.data.name is string
-          && request.resource.data.name.size() > 0
-          && emailLooksValid(request.resource.data.email)
-          && request.resource.data.createdAt == request.time;
+        allow read, write: if isOwner(trainerId);
       }
 
-      // Rutinas: solo el trainer dueño
       match /routines/{routineId} {
-        allow read, update, delete: if isTrainer(trainerId);
-
-        allow create: if isTrainer(trainerId)
-          && request.resource.data.keys().hasAny(['createdAt'])
-          && request.resource.data.createdAt == request.time;
+        allow read, write: if isOwner(trainerId);
       }
     }
 

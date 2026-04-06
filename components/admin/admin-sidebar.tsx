@@ -46,7 +46,7 @@ export function AdminSidebar() {
           )
         })}
         <div className="mt-auto border-t border-slate-200 pt-3">
-          <SignOutButton variant="sidebar" redirectTo="/admin/login" />
+          <SignOutButton variant="sidebar" redirectTo="/admin/login" auth="firebase" />
         </div>
       </nav>
     </aside>

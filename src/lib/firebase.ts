@@ -1,5 +1,2 @@
-/**
- * Re-export del cliente Firebase (config + auth + Firestore helpers).
- * Implementación viva en `lib/firebase/`, alineada al alias `@/lib`.
- */
+/** Re-export modular desde la capa TS para imports `@/lib/firebase` o `src/lib/firebase.ts`. */
 export * from '@/lib/firebase'

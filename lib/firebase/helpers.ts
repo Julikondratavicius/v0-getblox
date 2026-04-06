@@ -58,3 +58,12 @@ export async function createTrainerRoutine(
     return ref.id
   })
 }
+
+/** Alias explícito para el panel admin / Blox */
+export async function addClient(trainerId: string, clientData: CreateTrainerClientInput): Promise<string> {
+  return createTrainerClient(trainerId, clientData)
+}
+
+export async function addRoutine(trainerId: string, routineData: CreateTrainerRoutineInput): Promise<string> {
+  return createTrainerRoutine(trainerId, routineData)
+}

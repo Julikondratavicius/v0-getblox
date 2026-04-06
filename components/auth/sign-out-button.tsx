@@ -9,16 +9,23 @@ type Props = {
   redirectTo: '/admin/login' | '/entrenar/login' | '/blox/admin/login'
   className?: string
   variant?: 'sidebar' | 'inline'
+  /** Panel /admin con Firebase; el resto usa cookie blox_session. */
+  auth?: 'cookie' | 'firebase'
 }
 
-export function SignOutButton({ redirectTo, className, variant = 'inline' }: Props) {
+export function SignOutButton({ redirectTo, className, variant = 'inline', auth = 'cookie' }: Props) {
   const router = useRouter()
   const [pending, setPending] = React.useState(false)
 
   async function onClick() {
     setPending(true)
     try {
-      await fetch('/api/blox-auth/logout', { method: 'POST' })
+      if (auth === 'firebase') {
+        const { logout: firebaseLogout } = await import('@/lib/firebase/auth-actions')
+        await firebaseLogout()
+      } else {
+        await fetch('/api/blox-auth/logout', { method: 'POST' })
+      }
       router.push(redirectTo)
       router.refresh()
     } finally {

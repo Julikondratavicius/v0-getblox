@@ -1,19 +1,24 @@
 import {
-  createUserWithEmailAndPassword,
   GoogleAuthProvider,
-  signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithEmailAndPassword,
   signOut,
   updateProfile,
+  createUserWithEmailAndPassword,
   type User,
 } from 'firebase/auth'
 import { getFirebaseAuth } from '@/lib/firebase/config'
 
-export async function loginWithGoogle(): Promise<User> {
+export async function signInWithGoogle(): Promise<User> {
   const auth = getFirebaseAuth()
   const provider = new GoogleAuthProvider()
   const { user } = await signInWithPopup(auth, provider)
   return user
+}
+
+/** @deprecated Usar signInWithGoogle */
+export async function loginWithGoogle(): Promise<User> {
+  return signInWithGoogle()
 }
 
 export async function registerWithEmail(email: string, password: string, displayName?: string): Promise<User> {
@@ -31,7 +36,12 @@ export async function loginWithEmailPassword(email: string, password: string): P
   return user
 }
 
-export async function logoutFirebase(): Promise<void> {
+export async function logout(): Promise<void> {
   const auth = getFirebaseAuth()
   await signOut(auth)
+}
+
+/** @deprecated Usar logout */
+export async function logoutFirebase(): Promise<void> {
+  return logout()
 }

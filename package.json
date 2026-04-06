@@ -76,6 +76,9 @@
     "onlyBuiltDependencies": [
       "protobufjs",
       "sharp"
+    ],
+    "ignoredBuiltDependencies": [
+      "@firebase/util"
     ]
   }
 }

@@ -21,13 +21,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  if (pathname.startsWith('/admin/login')) {
-    if (role === 'admin') {
-      return NextResponse.redirect(new URL('/admin', request.url))
-    }
-    return NextResponse.next()
-  }
-
   if (pathname.startsWith('/entrenar/login')) {
     if (role === 'client') {
       return NextResponse.redirect(new URL('/entrenar', request.url))
@@ -39,16 +32,6 @@ export async function middleware(request: NextRequest) {
     if (role !== 'admin') {
       const url = request.nextUrl.clone()
       url.pathname = '/blox/admin/login'
-      url.searchParams.set('next', pathname)
-      return NextResponse.redirect(url)
-    }
-    return NextResponse.next()
-  }
-
-  if (pathname.startsWith('/admin')) {
-    if (role !== 'admin') {
-      const url = request.nextUrl.clone()
-      url.pathname = '/admin/login'
       url.searchParams.set('next', pathname)
       return NextResponse.redirect(url)
     }
@@ -69,10 +52,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/admin/:path*',
-    '/entrenar/:path*',
-    '/blox/admin',
-    '/blox/admin/:path*',
-  ],
+  matcher: ['/entrenar/:path*', '/blox/admin', '/blox/admin/:path*'],
 }
