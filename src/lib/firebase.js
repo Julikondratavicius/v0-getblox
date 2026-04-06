@@ -1,5 +1,5 @@
 /**
- * Cliente Firebase (browser) — variables públicas sustituidas en build.
+ * Cliente Firebase (browser) — NEXT_PUBLIC_* sustituidas en build.
  * No uses FIREBASE_PRIVATE_KEY aquí (solo Node / firebase-admin).
  */
 
@@ -7,7 +7,7 @@ import { getApps, initializeApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
-let missingConfigLogged = false
+let configErrorLogged = false
 
 function env(name) {
   const v = process.env[name]
@@ -21,6 +21,7 @@ function env(name) {
 
 /** @returns {import('firebase/app').FirebaseOptions | null} */
 function readFirebaseConfig() {
+  const missing = []
   const apiKey = env('NEXT_PUBLIC_FIREBASE_API_KEY')
   const authDomain = env('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN')
   const projectId = env('NEXT_PUBLIC_FIREBASE_PROJECT_ID')
@@ -28,7 +29,21 @@ function readFirebaseConfig() {
   const messagingSenderId = env('NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID')
   const appId = env('NEXT_PUBLIC_FIREBASE_APP_ID')
 
-  if (!apiKey || !authDomain || !projectId || !storageBucket || !messagingSenderId || !appId) {
+  if (!apiKey) missing.push('NEXT_PUBLIC_FIREBASE_API_KEY')
+  if (!authDomain) missing.push('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN')
+  if (!projectId) missing.push('NEXT_PUBLIC_FIREBASE_PROJECT_ID')
+  if (!storageBucket) missing.push('NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET')
+  if (!messagingSenderId) missing.push('NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID')
+  if (!appId) missing.push('NEXT_PUBLIC_FIREBASE_APP_ID')
+
+  if (missing.length > 0) {
+    if (!configErrorLogged) {
+      configErrorLogged = true
+      console.error(
+        '[Firebase] Variables NEXT_PUBLIC_FIREBASE_* incompletas o vacías:',
+        missing.join(', '),
+      )
+    }
     return null
   }
 
@@ -44,42 +59,55 @@ function readFirebaseConfig() {
 
 /** @type {import('firebase/app').FirebaseApp | null} */
 let appSingleton = null
-/** @type {import('firebase/auth').Auth | null} */
-let authSingleton = null
 
-export function getFirebaseApp() {
+/** Instancias públicas; null hasta primer init exitoso en el cliente. */
+/** @type {import('firebase/auth').Auth | null} */
+export let auth = null
+/** @type {import('firebase/firestore').Firestore | null} */
+export let db = null
+
+/**
+ * Asegura app + auth + db en el navegador. En SSR devuelve null (no lanza).
+ * @returns {import('firebase/app').FirebaseApp | null}
+ */
+function ensureFirebase() {
   if (typeof window === 'undefined') {
-    throw new Error('Firebase: solo disponible en el cliente')
-  }
-  const opts = readFirebaseConfig()
-  if (!opts) {
-    if (!missingConfigLogged) {
-      missingConfigLogged = true
-      console.error('[Firebase] No se pudo inicializar el cliente web')
-    }
-    appSingleton = null
-    authSingleton = null
     return null
   }
-  if (appSingleton) return appSingleton
-  const existing = getApps()[0]
-  if (existing) {
-    appSingleton = existing
-    return appSingleton
+
+  const opts = readFirebaseConfig()
+  if (!opts) {
+    appSingleton = null
+    auth = null
+    db = null
+    return null
   }
-  appSingleton = initializeApp(opts)
+
+  if (!appSingleton) {
+    const existing = getApps()[0]
+    if (existing) {
+      appSingleton = existing
+    } else {
+      appSingleton = initializeApp(opts)
+      console.log('Firebase inicializado correctamente')
+    }
+    auth = getAuth(appSingleton)
+    db = getFirestore(appSingleton)
+  }
+
   return appSingleton
 }
 
+export function getFirebaseApp() {
+  return ensureFirebase()
+}
+
 export function getFirebaseAuth() {
-  const app = getFirebaseApp()
-  if (!app) return null
-  if (!authSingleton) authSingleton = getAuth(app)
-  return authSingleton
+  ensureFirebase()
+  return auth
 }
 
 export function getFirestoreDb() {
-  const app = getFirebaseApp()
-  if (!app) return null
-  return getFirestore(app)
+  ensureFirebase()
+  return db
 }

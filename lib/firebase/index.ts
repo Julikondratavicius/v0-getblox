@@ -1,4 +1,6 @@
 export {
+  auth,
+  db,
   getFirebaseApp,
   getFirebaseAuth,
   getFirestoreDb,
