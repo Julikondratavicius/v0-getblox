@@ -12,7 +12,7 @@ const SECTIONS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Gestión',
     items: [
-      { href: '/blox/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+      { href: '/blox/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
       { href: '/blox/admin/clientes', label: 'Mis clientes', icon: Users },
     ],
   },
@@ -74,7 +74,7 @@ export function BloxAdminSidebar() {
         <div className="mt-auto border-t border-[var(--border)] pt-3">
           <SignOutButton
             variant="sidebar"
-            redirectTo="/blox/admin/login"
+            redirectTo="/blox/admin"
             auth="firebase"
             className="!rounded-[40px] !text-[var(--text-body)] hover:!bg-[var(--bg)] hover:!text-[var(--text-title)]"
           />

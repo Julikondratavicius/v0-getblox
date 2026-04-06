@@ -12,7 +12,7 @@ export function BloxAdminAuthGuard({ children }: { children: React.ReactNode }) 
   React.useEffect(() => {
     if (!ready) return
     if (user) return
-    router.replace(`/blox/admin/login?next=${encodeURIComponent(pathname)}`)
+    router.replace(`/blox/admin?next=${encodeURIComponent(pathname)}`)
   }, [user, ready, router, pathname])
 
   if (!ready) {

@@ -1,26 +1,14 @@
-import { Suspense } from 'react'
-import { BloxAdminLoginForm } from '@/components/blox-admin/blox-admin-login-form'
+import { redirect } from 'next/navigation'
 
-export const metadata = {
-  title: 'Acceso — Panel Blox',
-}
-
-function Fallback() {
-  return (
-    <div className="blox-admin flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="blox-panel h-48 w-full max-w-md animate-pulse bg-[var(--surface)]" />
-    </div>
-  )
-}
-
-export default function BloxAdminLoginPage() {
-  return (
-    <div className="blox-admin flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="blox-panel w-full max-w-md p-8 shadow-sm">
-        <Suspense fallback={<Fallback />}>
-          <BloxAdminLoginForm />
-        </Suspense>
-      </div>
-    </div>
-  )
+/** Compatibilidad: el acceso PF vive en /blox/admin */
+export default async function BloxAdminLoginLegacyRedirectPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>
+}) {
+  const q = await searchParams
+  if (typeof q.next === 'string' && q.next.length > 0) {
+    redirect(`/blox/admin?next=${encodeURIComponent(q.next)}`)
+  }
+  redirect('/blox/admin')
 }

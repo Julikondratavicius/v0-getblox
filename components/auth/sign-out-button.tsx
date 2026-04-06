@@ -6,7 +6,7 @@ import { LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type Props = {
-  redirectTo: '/admin/login' | '/entrenar/login' | '/blox/admin/login'
+  redirectTo: '/admin/login' | '/entrenar/login' | '/blox/admin/login' | '/blox/admin'
   className?: string
   variant?: 'sidebar' | 'inline'
   /** Panel /admin con Firebase; el resto usa cookie blox_session. */
