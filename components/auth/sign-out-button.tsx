@@ -6,7 +6,7 @@ import { LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type Props = {
-  redirectTo: '/admin/login' | '/entrenar/login'
+  redirectTo: '/admin/login' | '/entrenar/login' | '/blox/admin/login'
   className?: string
   variant?: 'sidebar' | 'inline'
 }

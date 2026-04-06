@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  let body: { area?: string; password?: string }
+  let body: { area?: string; password?: string; email?: string }
   try {
     body = await request.json()
   } catch {
@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
 
   const area = body.area
   const password = typeof body.password === 'string' ? body.password : ''
+  const emailRaw = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
 
   let role: BloxRole | null = null
   if (area === 'admin') {
@@ -43,6 +44,13 @@ export async function POST(request: NextRequest) {
         },
         { status: 503 },
       )
+    }
+    const configuredEmail = (process.env.BLOX_ADMIN_EMAIL ?? '').trim().toLowerCase()
+    if (configuredEmail && emailRaw && emailRaw !== configuredEmail) {
+      return NextResponse.json({ error: 'Credenciales incorrectas' }, { status: 401 })
+    }
+    if (configuredEmail && !emailRaw) {
+      return NextResponse.json({ error: 'Ingresá tu email' }, { status: 400 })
     }
     if (safeEqual(password, expected)) role = 'admin'
   } else if (area === 'entrenar' || area === 'client') {

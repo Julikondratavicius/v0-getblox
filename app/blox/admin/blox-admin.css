@@ -1,0 +1,251 @@
+/* Blox admin — design system (Satoshi loaded in layout) */
+.blox-admin {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --border: #edece7;
+  --primary: #2a6b4a;
+  --primary-light: #f4f9f4;
+  --text-title: #302f2b;
+  --text-body: #5e5d5c;
+  --text-muted: #8f8e8b;
+  --text-off: #c1c0bb;
+  --font: 'Satoshi', system-ui, sans-serif;
+
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text-body);
+}
+
+.blox-admin h1,
+.blox-admin h2,
+.blox-admin h3 {
+  font-family: var(--font);
+  color: var(--text-title);
+}
+
+.blox-admin .blox-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.blox-admin .blox-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.blox-admin .blox-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.blox-admin .blox-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-title);
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.blox-admin .blox-btn-secondary:hover:not(:disabled) {
+  background: var(--primary-light);
+}
+
+.blox-admin .blox-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-body);
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.blox-admin .blox-btn-ghost:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.blox-admin .blox-input,
+.blox-admin .blox-select,
+.blox-admin .blox-textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-title);
+  font-family: var(--font);
+  font-size: 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.blox-admin .blox-input {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.blox-admin .blox-select {
+  height: 40px;
+  padding: 0 10px;
+}
+
+.blox-admin .blox-textarea {
+  min-height: 88px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.blox-admin .blox-input:focus-visible,
+.blox-admin .blox-select:focus-visible,
+.blox-admin .blox-textarea:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(42, 107, 74, 0.12);
+}
+
+.blox-admin .blox-card {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.blox-admin .blox-panel {
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.blox-admin .blox-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 100px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+/* Side modal — nuevo cliente */
+.side-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: none;
+}
+
+.side-modal-overlay.open {
+  display: block;
+}
+
+.side-modal {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 480px;
+  max-width: 100vw;
+  height: 100vh;
+  background: var(--surface);
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.1);
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  font-family: var(--font);
+}
+
+.side-modal-overlay.open .side-modal {
+  transform: translateX(0);
+}
+
+.side-modal-header {
+  padding: 24px 24px 0;
+  flex-shrink: 0;
+}
+
+.side-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.side-modal-footer {
+  padding: 16px 24px 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+/* Exercise library drawer (mismo patrón) */
+.exercise-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(3px);
+  z-index: 1100;
+  display: none;
+}
+
+.exercise-drawer-overlay.open {
+  display: block;
+}
+
+.exercise-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 420px;
+  max-width: 100vw;
+  height: 100vh;
+  background: var(--surface);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.08);
+  z-index: 1101;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.28s ease;
+}
+
+.exercise-drawer-overlay.open .exercise-drawer {
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-modal,
+  .exercise-drawer {
+    transition: none;
+  }
+}
