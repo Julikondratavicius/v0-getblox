@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useFirebaseAuth } from '@/components/firebase/firebase-auth-provider'
 import { AuthWellnessAlert } from '@/components/firebase/auth-wellness-alert'
-import { isFirebaseClientConfigured, loginTrainer, registerTrainer } from '@/lib/firebase'
+import { loginTrainer, registerTrainer } from '@/lib/firebase'
 
 export function AdminFirebaseLogin() {
   const router = useRouter()
@@ -51,18 +51,6 @@ export function AdminFirebaseLogin() {
     } finally {
       setPending(false)
     }
-  }
-
-  if (!isFirebaseClientConfigured()) {
-    return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-        <p className="font-medium">Firebase no está configurado</p>
-        <p className="mt-2 text-amber-800">
-          Definí las variables <code className="rounded bg-white px-1">NEXT_PUBLIC_FIREBASE_*</code> en Vercel o en{' '}
-          <code className="rounded bg-white px-1">.env.local</code>. Activá email/contraseña en Authentication.
-        </p>
-      </div>
-    )
   }
 
   if (!ready) {

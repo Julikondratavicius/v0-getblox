@@ -4,11 +4,7 @@ import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useFirebaseAuth } from '@/components/firebase/firebase-auth-provider'
 import { AuthWellnessAlert } from '@/components/firebase/auth-wellness-alert'
-import {
-  isFirebaseClientConfigured,
-  loginTrainer,
-  registerTrainer,
-} from '@/lib/firebase'
+import { loginTrainer, registerTrainer } from '@/lib/firebase'
 
 export function BloxAdminLoginForm() {
   const router = useRouter()
@@ -59,15 +55,6 @@ export function BloxAdminLoginForm() {
     } finally {
       setPending(false)
     }
-  }
-
-  if (!isFirebaseClientConfigured()) {
-    return (
-      <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--primary-light)] px-3 py-2 text-xs text-[var(--text-body)]">
-        Definí las variables <code className="rounded bg-[var(--surface)] px-1">NEXT_PUBLIC_FIREBASE_*</code> en
-        Vercel. En Firebase Authentication habilitá el método email/contraseña.
-      </p>
-    )
   }
 
   if (!ready) {

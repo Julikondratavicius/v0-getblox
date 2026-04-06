@@ -5,6 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore'
 let cachedDb: Firestore | null = null
 
 /**
+ * Solo para Node/API routes. No exponer FIREBASE_PRIVATE_KEY al bundle del cliente.
  * Vercel y otros hosts suelen guardar la PEM en una sola línea con `\n` literales.
  * También puede llegar entre comillas si se pegó mal en el dashboard.
  */

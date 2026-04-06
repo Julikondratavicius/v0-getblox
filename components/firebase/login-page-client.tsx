@@ -4,7 +4,6 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useFirebaseAuth } from '@/components/firebase/firebase-auth-provider'
 import { AuthWellnessAlert } from '@/components/firebase/auth-wellness-alert'
-import { isFirebaseClientConfigured } from '@/lib/firebase/config'
 import { loginTrainer, registerTrainer } from '@/lib/firebase/auth-actions'
 import { isPermissionDenied, PERMISSION_DENIED_MESSAGE } from '@/lib/firebase/errors'
 
@@ -49,19 +48,6 @@ export function LoginPageClient() {
     } finally {
       setPending(false)
     }
-  }
-
-  if (!isFirebaseClientConfigured()) {
-    return (
-      <div className="mx-auto max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-        <p className="font-semibold">Firebase no está configurado</p>
-        <p className="mt-2 text-amber-800">
-          Definí las variables{' '}
-          <code className="rounded bg-white px-1">NEXT_PUBLIC_FIREBASE_*</code> en{' '}
-          <code className="rounded bg-white px-1">.env.local</code> o en Vercel.
-        </p>
-      </div>
-    )
   }
 
   if (!ready || user) {
