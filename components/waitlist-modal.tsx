@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
 import {
   isLandingHoneypotFilled,
@@ -15,15 +14,9 @@ interface WaitlistModalProps {
   spotsLeft: number
 }
 
-type ModalState = 'form' | 'loading'
-
-function displayNameFromEmail(email: string) {
-  const local = email.split('@')[0]?.trim() || ''
-  return local || 'Usuario'
-}
+type ModalState = 'form' | 'loading' | 'success'
 
 export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps) {
-  const router = useRouter()
   const [email, setEmail] = useState('')
   const [honeypot, setHoneypot] = useState('')
   const [emailError, setEmailError] = useState(false)
@@ -49,10 +42,9 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
     if (isLandingHoneypotFilled(honeypot)) {
       setModalState('loading')
       await new Promise((r) => setTimeout(r, 400))
-      localStorage.setItem('blox_email', trimmed)
-      localStorage.setItem('blox_name', displayNameFromEmail(trimmed))
-      onClose()
-      router.push('/gracias')
+      setModalState('success')
+      setEmail('')
+      setHoneypot('')
       return
     }
 
@@ -62,12 +54,10 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
     }
 
     setModalState('loading')
-
     await sendWaitlistToMakeWebhook(trimmed)
-    localStorage.setItem('blox_email', trimmed)
-    localStorage.setItem('blox_name', displayNameFromEmail(trimmed))
-    onClose()
-    router.push('/gracias')
+    setModalState('success')
+    setEmail('')
+    setHoneypot('')
   }
 
   const handleClose = () => {
@@ -84,30 +74,57 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
   if (!isOpen) return null
 
   return (
-    <div 
-      className="fixed inset-0 z-[1000] bg-black/30 backdrop-blur-md flex items-center justify-center p-5 transition-opacity duration-300"
+    <div
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/30 p-5 backdrop-blur-md transition-opacity duration-300"
       onClick={(e) => e.target === e.currentTarget && handleClose()}
     >
-      <div className="bg-card rounded-[20px] p-10 max-w-[430px] w-full shadow-[0_32px_80px_rgba(0,0,0,0.12)] relative animate-fade-up">
-        <button 
+      <div className="relative w-full max-w-[430px] animate-fade-up rounded-[20px] bg-card p-10 shadow-[0_32px_80px_rgba(0,0,0,0.12)]">
+        <button
+          type="button"
           onClick={handleClose}
-          className="absolute top-3.5 right-3.5 w-[30px] h-[30px] rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary transition-colors"
+          className="absolute right-3.5 top-3.5 flex h-[30px] w-[30px] items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary"
           aria-label="Cerrar"
         >
           ✕
         </button>
 
-        <FormContent
-          email={email}
-          setEmail={setEmail}
-          honeypot={honeypot}
-          setHoneypot={setHoneypot}
-          emailError={emailError}
-          rateMsg={rateMsg}
-          spotsLeft={spotsLeft}
-          onSubmit={handleSubmit}
-          isLoading={modalState === 'loading'}
-        />
+        {modalState === 'success' ? (
+          <div className="pt-2 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <path
+                  d="M6 12L10.5 16.5L18 9"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+            <p className="text-base font-medium text-foreground">
+              ¡Listo! Te avisamos cuando abramos.
+            </p>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="mt-6 w-full rounded-xl bg-primary py-3.5 font-sans text-lg font-normal text-primary-foreground shadow-[0_4px_16px_rgba(42,107,74,0.2)] transition-all hover:bg-blox-primary-dark"
+            >
+              Cerrar
+            </button>
+          </div>
+        ) : (
+          <FormContent
+            email={email}
+            setEmail={setEmail}
+            honeypot={honeypot}
+            setHoneypot={setHoneypot}
+            emailError={emailError}
+            rateMsg={rateMsg}
+            spotsLeft={spotsLeft}
+            onSubmit={handleSubmit}
+            isLoading={modalState === 'loading'}
+          />
+        )}
       </div>
     </div>
   )
@@ -136,24 +153,24 @@ function FormContent({
 }) {
   return (
     <form onSubmit={onSubmit} className="contents">
-      <div className="w-[50px] h-[50px] rounded-[14px] bg-primary/10 border border-primary/20 flex items-center justify-center text-2xl mb-4">
+      <div className="mb-4 flex h-[50px] w-[50px] items-center justify-center rounded-[14px] border border-primary/20 bg-primary/10 text-2xl">
         🚀
       </div>
-      <h3 className="font-bold text-2xl text-foreground mb-1.5 tracking-tight">
+      <h3 className="mb-1.5 text-2xl font-bold tracking-tight text-foreground">
         Quiero mi lugar
       </h3>
-      <p className="font-sans text-sm text-muted-foreground mb-4 leading-relaxed">
+      <p className="mb-4 font-sans text-sm leading-relaxed text-muted-foreground">
         Plan Fundador · 14 días gratis, sin tarjeta.
       </p>
 
-      <div className="inline-flex items-center gap-1.5 font-mono text-[0.64rem] font-semibold text-destructive bg-destructive/10 border border-destructive/20 px-2.5 py-1 rounded-full mb-4">
-        <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse-dot" />
+      <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-destructive/20 bg-destructive/10 px-2.5 py-1 font-mono text-[0.64rem] font-semibold text-destructive">
+        <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-destructive" />
         Quedan {spotsLeft} lugares fundadores
       </div>
 
       <LandingHoneypotInput value={honeypot} onChange={setHoneypot} />
       <div className="mb-4">
-        <label className="font-sans text-[0.7rem] font-semibold text-muted-foreground mb-1 block">
+        <label className="mb-1 block font-sans text-[0.7rem] font-semibold text-muted-foreground">
           Email
         </label>
         <input
@@ -163,9 +180,9 @@ function FormContent({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="rodrigo@gmail.com"
-          className={`w-full px-3.5 py-2.5 border-[1.5px] rounded-xl bg-background text-foreground font-sans text-sm outline-none transition-all ${
-            emailError 
-              ? 'border-destructive animate-shake' 
+          className={`w-full rounded-xl border-[1.5px] bg-background px-3.5 py-2.5 font-sans text-sm text-foreground outline-none transition-all ${
+            emailError
+              ? 'animate-shake border-destructive'
               : 'border-border-dark focus:border-primary focus:shadow-[0_0_0_3px_rgba(42,107,74,0.1)]'
           }`}
         />
@@ -179,11 +196,11 @@ function FormContent({
       <button
         type="submit"
         disabled={isLoading}
-        className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-sans text-lg font-normal flex items-center justify-center gap-2 shadow-[0_4px_16px_rgba(42,107,74,0.2)] hover:bg-blox-primary-dark transition-all disabled:opacity-65 disabled:cursor-not-allowed"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 font-sans text-lg font-normal text-primary-foreground shadow-[0_4px_16px_rgba(42,107,74,0.2)] transition-all hover:bg-blox-primary-dark disabled:cursor-not-allowed disabled:opacity-65"
       >
         {isLoading ? (
           <>
-            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
             Procesando…
           </>
         ) : (
@@ -192,12 +209,12 @@ function FormContent({
       </button>
 
       {isLoading && (
-        <div className="h-0.5 bg-border rounded-full overflow-hidden mt-3">
-          <div className="h-full bg-primary rounded-full animate-bar-in" />
+        <div className="mt-3 h-0.5 overflow-hidden rounded-full bg-border">
+          <div className="animate-bar-in h-full rounded-full bg-primary" />
         </div>
       )}
 
-      <p className="font-sans text-[0.66rem] text-muted-foreground text-center mt-3">
+      <p className="mt-3 text-center font-sans text-[0.66rem] text-muted-foreground">
         Sin spam. Cancelás cuando quieras.
       </p>
     </form>

@@ -10,11 +10,6 @@ import {
 
 const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
-function displayLabelFromEmail(value: string) {
-  const local = value.split('@')[0]?.trim() || ''
-  return local || 'Usuario'
-}
-
 export function Hero() {
   const [email, setEmail] = useState('')
   const [honeypot, setHoneypot] = useState('')
@@ -33,9 +28,6 @@ export function Hero() {
     if (isLandingHoneypotFilled(honeypot)) {
       setStatus('loading')
       await new Promise((r) => setTimeout(r, 400))
-      const trimmed = email.trim()
-      localStorage.setItem('blox_email', trimmed)
-      localStorage.setItem('blox_name', displayLabelFromEmail(trimmed))
       setStatus('success')
       setEmail('')
       setHoneypot('')
@@ -51,8 +43,6 @@ export function Hero() {
     setStatus('loading')
     const trimmed = email.trim()
     await sendWaitlistToMakeWebhook(trimmed)
-    localStorage.setItem('blox_email', trimmed)
-    localStorage.setItem('blox_name', displayLabelFromEmail(trimmed))
     setStatus('success')
     setEmail('')
     setHoneypot('')
