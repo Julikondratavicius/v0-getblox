@@ -1,7 +1,12 @@
 "use client"
 
 import { useState } from 'react'
-import { saveWaitlist } from '@/lib/waitlist'
+import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
+import {
+  isLandingHoneypotFilled,
+  sendWaitlistToMakeWebhook,
+  tryConsumeWaitlistRateSlot,
+} from '@/lib/landing-waitlist-submit'
 
 const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
@@ -12,6 +17,7 @@ function displayLabelFromEmail(value: string) {
 
 export function Hero() {
   const [email, setEmail] = useState('')
+  const [honeypot, setHoneypot] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -24,21 +30,32 @@ export function Hero() {
       return
     }
 
-    setStatus('loading')
-    try {
+    if (isLandingHoneypotFilled(honeypot)) {
+      setStatus('loading')
+      await new Promise((r) => setTimeout(r, 400))
       const trimmed = email.trim()
-      const result = await saveWaitlist(trimmed)
-      console.log('[waitlist hero]', result)
       localStorage.setItem('blox_email', trimmed)
       localStorage.setItem('blox_name', displayLabelFromEmail(trimmed))
       setStatus('success')
       setEmail('')
-    } catch (err) {
-      setStatus('error')
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Ingresá un email válido para continuar.'
-      )
+      setHoneypot('')
+      return
     }
+
+    if (!tryConsumeWaitlistRateSlot()) {
+      setStatus('error')
+      setErrorMsg('Demasiados intentos, esperá un momento')
+      return
+    }
+
+    setStatus('loading')
+    const trimmed = email.trim()
+    await sendWaitlistToMakeWebhook(trimmed)
+    localStorage.setItem('blox_email', trimmed)
+    localStorage.setItem('blox_name', displayLabelFromEmail(trimmed))
+    setStatus('success')
+    setEmail('')
+    setHoneypot('')
   }
 
   const showInputError = status === 'error' && errorMsg
@@ -66,8 +83,9 @@ export function Hero() {
         ) : (
           <form
             onSubmit={(e) => void handleJoin(e)}
-            className="flex flex-col items-center gap-4 animate-fade-up-delay-2"
+            className="relative flex flex-col items-center gap-4 animate-fade-up-delay-2"
           >
+            <LandingHoneypotInput value={honeypot} onChange={setHoneypot} />
             <div className="flex flex-col sm:flex-row items-center gap-4 w-full max-w-[560px] sm:max-w-none sm:w-auto justify-center">
               <div className="w-full sm:w-[375px] flex flex-col items-stretch">
                 <input

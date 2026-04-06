@@ -4,7 +4,12 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { BloxLogoLink } from '@/components/blox-logo-link'
+import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
 import { saveWaitlistProfile } from '@/lib/waitlist'
+import {
+  isLandingHoneypotFilled,
+  tryConsumeProfileRateSlot,
+} from '@/lib/landing-waitlist-submit'
 
 function GraciasHeader() {
   return (
@@ -43,6 +48,7 @@ export default function GraciasPage() {
   const [clientes, setClientes] = useState<string>('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [honeypot, setHoneypot] = useState('')
   const reduce = useReducedMotion() ?? false
 
   useEffect(() => {
@@ -60,6 +66,17 @@ export default function GraciasPage() {
   const handleFinish = async () => {
     if (!email?.trim() || !rol || !dolor || !clientes) return
     setSubmitError(null)
+
+    if (isLandingHoneypotFilled(honeypot)) {
+      setPageState('done')
+      return
+    }
+
+    if (!tryConsumeProfileRateSlot()) {
+      setSubmitError('Demasiados intentos, esperá un momento')
+      return
+    }
+
     setSubmitting(true)
     try {
       await saveWaitlistProfile(email.trim(), { rol, dolor, clientes })
@@ -156,12 +173,13 @@ export default function GraciasPage() {
         ) : (
           <motion.div
             key="questions"
-            className="w-full"
+            className="relative w-full"
             initial={reduce ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? undefined : { opacity: 0, y: -20 }}
             transition={reduce ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
           >
+            <LandingHoneypotInput value={honeypot} onChange={setHoneypot} />
             <div className="mx-auto max-w-[560px] px-6 py-10 md:py-[40px]">
               <div className="text-center mb-10">
                 <div className="text-5xl mb-4">🎉</div>

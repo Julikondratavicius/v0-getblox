@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { BloxAdminAccessGate } from '@/components/blox-admin/blox-admin-access-gate'
 import './blox-admin.css'
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default function BloxAdminLayout({
         rel="stylesheet"
         href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap"
       />
-      {children}
+      <BloxAdminAccessGate>{children}</BloxAdminAccessGate>
     </>
   )
 }

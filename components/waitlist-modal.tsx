@@ -2,7 +2,12 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { saveWaitlist } from '@/lib/waitlist'
+import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
+import {
+  isLandingHoneypotFilled,
+  sendWaitlistToMakeWebhook,
+  tryConsumeWaitlistRateSlot,
+} from '@/lib/landing-waitlist-submit'
 
 interface WaitlistModalProps {
   isOpen: boolean
@@ -20,7 +25,9 @@ function displayNameFromEmail(email: string) {
 export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps) {
   const router = useRouter()
   const [email, setEmail] = useState('')
+  const [honeypot, setHoneypot] = useState('')
   const [emailError, setEmailError] = useState(false)
+  const [rateMsg, setRateMsg] = useState<string | null>(null)
   const [modalState, setModalState] = useState<ModalState>('form')
 
   const validateEmail = (value: string) => {
@@ -30,34 +37,46 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setEmailError(false)
+    setRateMsg(null)
 
     if (!validateEmail(email.trim())) {
       setEmailError(true)
       return
     }
 
-    setModalState('loading')
+    const trimmed = email.trim()
 
-    try {
-      const trimmed = email.trim()
-      const result = await saveWaitlist(trimmed)
-      console.log('[waitlist modal]', result)
+    if (isLandingHoneypotFilled(honeypot)) {
+      setModalState('loading')
+      await new Promise((r) => setTimeout(r, 400))
       localStorage.setItem('blox_email', trimmed)
       localStorage.setItem('blox_name', displayNameFromEmail(trimmed))
       onClose()
       router.push('/gracias')
-    } catch (error) {
-      console.error('Error:', error)
-      setModalState('form')
-      alert('Hubo un error. Por favor intentá de nuevo.')
+      return
     }
+
+    if (!tryConsumeWaitlistRateSlot()) {
+      setRateMsg('Demasiados intentos, esperá un momento')
+      return
+    }
+
+    setModalState('loading')
+
+    await sendWaitlistToMakeWebhook(trimmed)
+    localStorage.setItem('blox_email', trimmed)
+    localStorage.setItem('blox_name', displayNameFromEmail(trimmed))
+    onClose()
+    router.push('/gracias')
   }
 
   const handleClose = () => {
     onClose()
     setTimeout(() => {
       setEmail('')
+      setHoneypot('')
       setEmailError(false)
+      setRateMsg(null)
       setModalState('form')
     }, 300)
   }
@@ -81,7 +100,10 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
         <FormContent
           email={email}
           setEmail={setEmail}
+          honeypot={honeypot}
+          setHoneypot={setHoneypot}
           emailError={emailError}
+          rateMsg={rateMsg}
           spotsLeft={spotsLeft}
           onSubmit={handleSubmit}
           isLoading={modalState === 'loading'}
@@ -94,14 +116,20 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
 function FormContent({
   email,
   setEmail,
+  honeypot,
+  setHoneypot,
   emailError,
+  rateMsg,
   spotsLeft,
   onSubmit,
   isLoading,
 }: {
   email: string
   setEmail: (v: string) => void
+  honeypot: string
+  setHoneypot: (v: string) => void
   emailError: boolean
+  rateMsg: string | null
   spotsLeft: number
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
   isLoading: boolean
@@ -123,6 +151,7 @@ function FormContent({
         Quedan {spotsLeft} lugares fundadores
       </div>
 
+      <LandingHoneypotInput value={honeypot} onChange={setHoneypot} />
       <div className="mb-4">
         <label className="font-sans text-[0.7rem] font-semibold text-muted-foreground mb-1 block">
           Email
@@ -140,6 +169,11 @@ function FormContent({
               : 'border-border-dark focus:border-primary focus:shadow-[0_0_0_3px_rgba(42,107,74,0.1)]'
           }`}
         />
+        {rateMsg ? (
+          <p className="mt-1.5 font-sans text-sm text-red-600" role="alert">
+            {rateMsg}
+          </p>
+        ) : null}
       </div>
 
       <button

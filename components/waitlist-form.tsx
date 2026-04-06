@@ -2,7 +2,12 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { saveWaitlist } from '@/lib/waitlist'
+import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
+import {
+  isLandingHoneypotFilled,
+  sendWaitlistToMakeWebhook,
+  tryConsumeWaitlistRateSlot,
+} from '@/lib/landing-waitlist-submit'
 
 type WaitlistFormProps = {
   variant?: 'hero' | 'cta'
@@ -10,6 +15,7 @@ type WaitlistFormProps = {
 
 export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
   const [email, setEmail] = useState('')
+  const [honeypot, setHoneypot] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>(
     'idle'
   )
@@ -25,22 +31,28 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
       setErrorMsg('Ingresá un email válido para continuar.')
       return
     }
-    setStatus('loading')
-    try {
-      const trimmed = email.trim()
-      const result = await saveWaitlist(trimmed)
-      console.log('[waitlist]', result)
+
+    if (isLandingHoneypotFilled(honeypot)) {
+      setStatus('loading')
+      await new Promise((r) => setTimeout(r, 400))
       setStatus('success')
       setEmail('')
-    } catch (err: unknown) {
-      console.error('[waitlist]', err)
-      setStatus('error')
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Error al registrarse. Intentá de nuevo.'
-      )
+      setHoneypot('')
+      return
     }
+
+    if (!tryConsumeWaitlistRateSlot()) {
+      setStatus('error')
+      setErrorMsg('Demasiados intentos, esperá un momento')
+      return
+    }
+
+    setStatus('loading')
+    const trimmed = email.trim()
+    await sendWaitlistToMakeWebhook(trimmed)
+    setStatus('success')
+    setEmail('')
+    setHoneypot('')
   }
 
   const hoverPrimary =
@@ -81,13 +93,14 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
     <motion.form
       key="form"
       onSubmit={(e) => void handleSubmit(e)}
-      className="flex flex-col items-center gap-1.5 w-full"
+      className="relative flex w-full flex-col items-center gap-1.5"
       initial={reduce ? false : { opacity: 1, scale: 1 }}
       exit={reduce ? undefined : { opacity: 0, scale: 0.95 }}
       transition={reduce ? { duration: 0 } : { duration: 0.25, ease: 'easeOut' }}
     >
-      <div className="flex flex-col sm:flex-row items-start gap-4 justify-center w-full">
-        <div className="flex flex-col gap-1.5 w-full sm:w-auto">
+      <LandingHoneypotInput value={honeypot} onChange={setHoneypot} />
+      <div className="flex w-full flex-col items-start justify-center gap-4 sm:flex-row">
+        <div className="flex w-full flex-col gap-1.5 sm:w-auto">
           <input
             type="email"
             name="email"
