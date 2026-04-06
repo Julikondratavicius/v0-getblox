@@ -2,17 +2,21 @@
 
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { BloxAdminGoogleButton } from '@/components/blox-admin/blox-admin-google-button'
+import { useFirebaseAuth } from '@/components/firebase/firebase-auth-provider'
+import {
+  isFirebaseClientConfigured,
+  loginWithEmailPassword,
+  signInWithGoogle,
+} from '@/lib/firebase'
 
 export function BloxAdminLoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { user, ready } = useFirebaseAuth()
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [error, setError] = React.useState<string | null>(null)
   const [pending, setPending] = React.useState(false)
-
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? ''
 
   const afterAuth = React.useCallback(async () => {
     const next = searchParams.get('next')
@@ -28,86 +32,85 @@ export function BloxAdminLoginForm() {
     router.refresh()
   }, [router, searchParams])
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  React.useEffect(() => {
+    if (!ready || !user) return
+    void afterAuth()
+  }, [ready, user, afterAuth])
+
+  async function onGoogle() {
     setError(null)
     setPending(true)
     try {
-      const res = await fetch('/api/blox-auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          area: 'admin',
-          email: email.trim(),
-          password,
-        }),
-      })
-      const data = (await res.json().catch(() => ({}))) as { error?: string }
-      if (!res.ok) {
-        setError(data.error ?? 'No se pudo iniciar sesión')
-        return
-      }
-      await afterAuth()
+      await signInWithGoogle()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo iniciar sesión con Google.')
     } finally {
       setPending(false)
     }
   }
 
-  const onGoogleCredential = React.useCallback(
-    async (credential: string) => {
-      setError(null)
-      setPending(true)
-      try {
-        const res = await fetch('/api/blox-auth/google', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ credential }),
-        })
-        const data = (await res.json().catch(() => ({}))) as { error?: string }
-        if (!res.ok) {
-          setError(data.error ?? 'No se pudo iniciar sesión con Google')
-          return
-        }
-        await afterAuth()
-      } finally {
-        setPending(false)
-      }
-    },
-    [afterAuth],
-  )
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setPending(true)
+    try {
+      await loginWithEmailPassword(email, password)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Credenciales incorrectas o cuenta inexistente.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  if (!isFirebaseClientConfigured()) {
+    return (
+      <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--primary-light)] px-3 py-2 text-xs text-[var(--text-body)]">
+        Definí las variables{' '}
+        <code className="rounded bg-[var(--surface)] px-1">NEXT_PUBLIC_FIREBASE_*</code> (consola Firebase →
+        configuración del proyecto). La autenticación Google usa el mismo proyecto; habilitá el proveedor Google en
+        Firebase Authentication.
+      </p>
+    )
+  }
+
+  if (!ready) {
+    return <div className="h-40 animate-pulse rounded-lg bg-[var(--bg)]" aria-hidden />
+  }
+
+  if (user) {
+    return (
+      <div className="py-8 text-center text-sm text-[var(--text-muted)]">Redirigiendo al panel…</div>
+    )
+  }
 
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold text-[var(--text-title)]">Panel Blox</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
-          Accedé con tu cuenta de Google o con email y contraseña.
+          Entrá con Google o con email y contraseña (cuenta creada en Firebase Authentication).
         </p>
       </header>
 
-      {clientId ? (
-        <div className="space-y-3">
-          <BloxAdminGoogleButton onCredential={onGoogleCredential} disabled={pending} />
-          <div className="relative py-2">
-            <div className="absolute inset-0 flex items-center" aria-hidden>
-              <span className="w-full border-t border-[var(--border)]" />
-            </div>
-            <div className="relative flex justify-center">
-              <span className="bg-[var(--surface)] px-2 text-xs font-medium text-[var(--text-off)]">
-                o con email
-              </span>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--primary-light)] px-3 py-2 text-xs text-[var(--text-body)]">
-          Para habilitar “Continuar con Google”, definí{' '}
-          <code className="rounded bg-[var(--surface)] px-1">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> en{' '}
-          <code className="rounded bg-[var(--surface)] px-1">.env.local</code>.
-        </p>
-      )}
+      <button
+        type="button"
+        onClick={() => void onGoogle()}
+        disabled={pending}
+        className="blox-btn-primary w-full"
+      >
+        {pending ? 'Abriendo…' : 'Continuar con Google'}
+      </button>
 
-      <form onSubmit={onSubmit} className="space-y-4">
+      <div className="relative py-2">
+        <div className="absolute inset-0 flex items-center" aria-hidden>
+          <span className="w-full border-t border-[var(--border)]" />
+        </div>
+        <div className="relative flex justify-center">
+          <span className="bg-[var(--surface)] px-2 text-xs font-medium text-[var(--text-off)]">o con email</span>
+        </div>
+      </div>
+
+      <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
         <div className="space-y-1.5">
           <label htmlFor="blox-admin-email" className="text-sm font-semibold text-[var(--text-title)]">
             Email

@@ -75,6 +75,7 @@ export function BloxAdminSidebar() {
           <SignOutButton
             variant="sidebar"
             redirectTo="/blox/admin/login"
+            auth="firebase"
             className="!rounded-[40px] !text-[var(--text-body)] hover:!bg-[var(--bg)] hover:!text-[var(--text-title)]"
           />
         </div>
