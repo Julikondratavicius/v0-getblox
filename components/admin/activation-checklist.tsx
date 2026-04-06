@@ -20,7 +20,7 @@ export function ActivationChecklist() {
   const completed = STEPS.filter((s) => done[s.id]).length
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-xl border border-slate-200 bg-white p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
         <h2 className="font-[family-name:var(--font-general-sans)] text-base font-semibold text-slate-900">
           Checklist de activación

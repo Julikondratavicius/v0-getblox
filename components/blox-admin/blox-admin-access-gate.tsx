@@ -53,7 +53,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
       >
         <form
           onSubmit={onSubmit}
-          className="w-full max-w-[400px] rounded-[20px] border border-[#edece7] bg-white p-8 shadow-sm"
+          className="w-full max-w-[400px] rounded-xl border border-[#edece7] bg-white p-8"
         >
           <div className="mb-6 flex justify-center">
             <Image src="/logo-blox.svg" alt="Blox" width={120} height={40} className="h-10 w-auto" />

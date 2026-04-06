@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import { BloxAdminTopbar } from '@/components/blox-admin/blox-admin-topbar'
+import { BloxAdminPageHeading } from '@/components/blox-admin/blox-admin-page-heading'
 import { RutinasListClient } from '@/components/blox-admin/rutinas-list-client'
 
 export default function BloxAdminRutinasPage() {
   return (
-    <>
-      <BloxAdminTopbar
+    <div className="px-8 py-[28px]" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+      <BloxAdminPageHeading
         title="Rutinas"
         subtitle="Biblioteca de rutinas que diseñás para tus clientes."
         actions={
@@ -14,9 +14,7 @@ export default function BloxAdminRutinasPage() {
           </Link>
         }
       />
-      <div className="p-6 md:p-10">
-        <RutinasListClient />
-      </div>
-    </>
+      <RutinasListClient />
+    </div>
   )
 }

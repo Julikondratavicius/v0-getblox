@@ -16,7 +16,7 @@ export function RutinasListClient() {
 
   if (list.length === 0) {
     return (
-      <div className="blox-panel p-8 text-center">
+      <div className="blox-panel rounded-xl p-8 text-center">
         <p className="text-sm text-[var(--text-muted)]">
           Todavía no creaste rutinas. Empezá con una plantilla personalizada.
         </p>
@@ -35,7 +35,7 @@ export function RutinasListClient() {
       {list.map((r) => (
         <li
           key={r.id}
-          className="blox-card flex flex-wrap items-center justify-between gap-4 px-4 py-3 shadow-sm"
+          className="blox-card flex flex-wrap items-center justify-between gap-4 rounded-xl px-4 py-3"
         >
           <div>
             <p className="font-semibold text-[var(--text-title)]">{r.name}</p>

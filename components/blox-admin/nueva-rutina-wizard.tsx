@@ -361,7 +361,7 @@ export function NuevaRutinaWizard() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)] px-6 py-3">
+      <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-white px-6 py-3">
         <button
           type="button"
           className="blox-btn-ghost mb-2"
