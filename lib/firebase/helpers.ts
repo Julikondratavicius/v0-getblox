@@ -6,6 +6,7 @@ import {
   type DocumentData,
 } from 'firebase/firestore'
 import { getFirestoreDb } from '@/lib/firebase/config'
+import { FirebaseClientUnavailableError } from '@/lib/firebase/client-unavailable'
 import { withFirestorePermissionsHandling } from '@/lib/firebase/errors'
 
 /** Limpia espacios en nombres y normaliza email (Firestore + reglas esperan email en minúsculas). */
@@ -31,6 +32,10 @@ export async function createTrainerClient(
 ): Promise<string> {
   return withFirestorePermissionsHandling(async () => {
     const db = getFirestoreDb()
+    if (!db) {
+      console.error('[Firebase] createTrainerClient: Firestore no disponible')
+      throw new FirebaseClientUnavailableError()
+    }
     const clean = sanitizeClientPayload(data)
     const ref = doc(collection(db, 'trainers', trainerUid, 'clients'))
     const payload: DocumentData = {
@@ -50,6 +55,10 @@ export async function createTrainerRoutine(
 ): Promise<string> {
   return withFirestorePermissionsHandling(async () => {
     const db = getFirestoreDb()
+    if (!db) {
+      console.error('[Firebase] createTrainerRoutine: Firestore no disponible')
+      throw new FirebaseClientUnavailableError()
+    }
     const ref = doc(collection(db, 'trainers', trainerUid, 'routines'))
     await setDoc(ref, {
       ...data,

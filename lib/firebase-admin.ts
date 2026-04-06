@@ -29,7 +29,8 @@ export function getAdminDb(): Firestore {
   const privateKey = normalizePrivateKey(process.env.FIREBASE_PRIVATE_KEY)
 
   if (!projectId || !clientEmail || !privateKey) {
-    throw new Error('Firebase Admin: faltan variables de entorno')
+    console.error('[Firebase Admin] No se pudo inicializar el SDK de servidor')
+    throw new Error('Servicio no disponible')
   }
 
   const app =

@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useFirebaseAuth } from '@/components/firebase/firebase-auth-provider'
 import { AuthWellnessAlert } from '@/components/firebase/auth-wellness-alert'
-import { loginTrainer, registerTrainer } from '@/lib/firebase'
+import { isFirebaseClientUnavailableError, loginTrainer, registerTrainer } from '@/lib/firebase'
 
 export function BloxAdminLoginForm() {
   const router = useRouter()
@@ -51,6 +51,10 @@ export function BloxAdminLoginForm() {
         await loginTrainer(email, password)
       }
     } catch (err) {
+      if (isFirebaseClientUnavailableError(err)) {
+        console.error(err)
+        return
+      }
       setError(err instanceof Error ? err.message : 'No pudimos continuar. Probá de nuevo.')
     } finally {
       setPending(false)

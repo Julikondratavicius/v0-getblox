@@ -5,5 +5,4 @@ export {
   getFirebaseApp,
   getFirebaseAuth,
   getFirestoreDb,
-  isFirebaseClientConfigured,
 } from '@/src/lib/firebase.js'

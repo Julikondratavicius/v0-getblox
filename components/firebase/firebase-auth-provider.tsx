@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { onAuthStateChanged, type User } from 'firebase/auth'
-import { getFirebaseAuth, isFirebaseClientConfigured } from '@/lib/firebase/config'
+import { getFirebaseAuth } from '@/lib/firebase/config'
 import { ensureTrainerDocument } from '@/lib/firebase/sync-trainer'
 
 export type FirebaseAuthState = {
@@ -16,12 +16,12 @@ export function FirebaseAuthProvider({ children }: { children: React.ReactNode }
   const [state, setState] = React.useState<FirebaseAuthState>({ user: null, ready: false })
 
   React.useEffect(() => {
-    if (!isFirebaseClientConfigured()) {
+    const auth = getFirebaseAuth()
+    if (!auth) {
       setState({ user: null, ready: true })
       return
     }
 
-    const auth = getFirebaseAuth()
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (user) {
         try {

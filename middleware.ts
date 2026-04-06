@@ -4,13 +4,11 @@ import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
-  const secret = process.env.BLOX_AUTH_SECRET
-
-  // Desactivá con BLOX_AUTH_DISABLE=true en .env.local si querés entrar sin login (solo desarrollo).
-  if (!secret || process.env.BLOX_AUTH_DISABLE === 'true') {
+  if (process.env.BLOX_AUTH_DISABLE === 'true') {
     return NextResponse.next()
   }
 
+  const secret = process.env.BLOX_AUTH_SECRET ?? ''
   const token = request.cookies.get(BLOX_SESSION_COOKIE)?.value
   const role = await verifySessionToken(token, secret)
 

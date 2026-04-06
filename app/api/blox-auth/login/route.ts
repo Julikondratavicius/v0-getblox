@@ -13,14 +13,10 @@ function safeEqual(a: string, b: string): boolean {
   }
 }
 
+const GENERIC_UNAVAILABLE = { error: 'Servicio no disponible' } as const
+
 export async function POST(request: NextRequest) {
-  const secret = process.env.BLOX_AUTH_SECRET
-  if (!secret) {
-    return NextResponse.json(
-      { error: 'BLOX_AUTH_SECRET no está configurado' },
-      { status: 503 },
-    )
-  }
+  const secret = (process.env.BLOX_AUTH_SECRET ?? '').trim()
 
   let body: { area?: string; password?: string; email?: string }
   try {
@@ -37,13 +33,8 @@ export async function POST(request: NextRequest) {
   if (area === 'admin') {
     const expected = (process.env.BLOX_ADMIN_PASSWORD ?? '').trim()
     if (!expected) {
-      return NextResponse.json(
-        {
-          error:
-            'Falta BLOX_ADMIN_PASSWORD en las variables de entorno. Agregala en .env.local (o en Vercel) con la misma clave que BLOX_AUTH_SECRET.',
-        },
-        { status: 503 },
-      )
+      console.error('[blox-auth] Área admin no disponible')
+      return NextResponse.json(GENERIC_UNAVAILABLE, { status: 503 })
     }
     const configuredEmail = (process.env.BLOX_ADMIN_EMAIL ?? '').trim().toLowerCase()
     if (configuredEmail && emailRaw && emailRaw !== configuredEmail) {
@@ -56,13 +47,8 @@ export async function POST(request: NextRequest) {
   } else if (area === 'entrenar' || area === 'client') {
     const expected = (process.env.BLOX_CLIENT_PASSWORD ?? '').trim()
     if (!expected) {
-      return NextResponse.json(
-        {
-          error:
-            'Falta BLOX_CLIENT_PASSWORD en las variables de entorno (.env.local o Vercel).',
-        },
-        { status: 503 },
-      )
+      console.error('[blox-auth] Área cliente no disponible')
+      return NextResponse.json(GENERIC_UNAVAILABLE, { status: 503 })
     }
     if (safeEqual(password, expected)) role = 'client'
   } else {
@@ -71,6 +57,11 @@ export async function POST(request: NextRequest) {
 
   if (!role) {
     return NextResponse.json({ error: 'Credenciales incorrectas' }, { status: 401 })
+  }
+
+  if (!secret) {
+    console.error('[blox-auth] Sesión no disponible')
+    return NextResponse.json(GENERIC_UNAVAILABLE, { status: 503 })
   }
 
   const token = await createSessionToken({ role, secret })

@@ -1,4 +1,5 @@
 import { FirebaseError } from 'firebase/app'
+import { isFirebaseClientUnavailableError } from '@/lib/firebase/client-unavailable'
 
 export const PERMISSION_DENIED_MESSAGE =
   'No tenés permiso para acceder a este dato. Si creés que es un error, cerrá sesión y volvé a entrar, o contactá soporte.'
@@ -32,6 +33,7 @@ export async function withFirestorePermissionsHandling<T>(fn: () => Promise<T>):
   try {
     return await fn()
   } catch (e) {
+    if (isFirebaseClientUnavailableError(e)) throw e
     throw firestoreFriendlyError(e)
   }
 }

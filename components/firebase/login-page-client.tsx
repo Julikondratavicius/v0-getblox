@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useFirebaseAuth } from '@/components/firebase/firebase-auth-provider'
 import { AuthWellnessAlert } from '@/components/firebase/auth-wellness-alert'
 import { loginTrainer, registerTrainer } from '@/lib/firebase/auth-actions'
+import { isFirebaseClientUnavailableError } from '@/lib/firebase/client-unavailable'
 import { isPermissionDenied, PERMISSION_DENIED_MESSAGE } from '@/lib/firebase/errors'
 
 export function LoginPageClient() {
@@ -38,6 +39,10 @@ export function LoginPageClient() {
         await loginTrainer(email, password)
       }
     } catch (e: unknown) {
+      if (isFirebaseClientUnavailableError(e)) {
+        console.error(e)
+        return
+      }
       setError(
         isPermissionDenied(e)
           ? PERMISSION_DENIED_MESSAGE

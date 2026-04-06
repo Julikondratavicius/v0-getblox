@@ -8,6 +8,10 @@ import { getFirestoreDb } from '@/lib/firebase/config'
  */
 export async function ensureTrainerDocument(user: User): Promise<void> {
   const db = getFirestoreDb()
+  if (!db) {
+    console.error('[Firebase] ensureTrainerDocument: Firestore no disponible')
+    return
+  }
   const ref = doc(db, 'trainers', user.uid)
   const snap = await getDoc(ref)
 

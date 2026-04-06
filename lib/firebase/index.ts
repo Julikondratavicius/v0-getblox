@@ -2,8 +2,11 @@ export {
   getFirebaseApp,
   getFirebaseAuth,
   getFirestoreDb,
-  isFirebaseClientConfigured,
 } from '@/lib/firebase/config'
+export {
+  FirebaseClientUnavailableError,
+  isFirebaseClientUnavailableError,
+} from '@/lib/firebase/client-unavailable'
 export {
   loginTrainer,
   loginWithEmailPassword,

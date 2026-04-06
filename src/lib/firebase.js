@@ -1,19 +1,18 @@
 /**
- * Cliente Firebase (browser) — solo variables públicas.
- * Next.js reemplaza process.env.NEXT_PUBLIC_* en build; reiniciá `next dev` tras editar .env.local
- *
- * NO uses aquí FIREBASE_PRIVATE_KEY ni credenciales de servicio (solo en API / firebase-admin).
+ * Cliente Firebase (browser) — variables públicas sustituidas en build.
+ * No uses FIREBASE_PRIVATE_KEY aquí (solo Node / firebase-admin).
  */
 
 import { getApps, initializeApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
+let missingConfigLogged = false
+
 function env(name) {
   const v = process.env[name]
   if (v == null) return ''
   const s = String(v).trim()
-  // Quitar comillas envueltas si quedaron (p. ej. copia manual)
   if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
     return s.slice(1, -1).trim()
   }
@@ -45,10 +44,8 @@ function readFirebaseConfig() {
 
 /** @type {import('firebase/app').FirebaseApp | null} */
 let appSingleton = null
-
-export function isFirebaseClientConfigured() {
-  return readFirebaseConfig() !== null
-}
+/** @type {import('firebase/auth').Auth | null} */
+let authSingleton = null
 
 export function getFirebaseApp() {
   if (typeof window === 'undefined') {
@@ -56,9 +53,13 @@ export function getFirebaseApp() {
   }
   const opts = readFirebaseConfig()
   if (!opts) {
-    throw new Error(
-      'Faltan variables NEXT_PUBLIC_FIREBASE_* en .env.local (las 6 de la consola Firebase). Reiniciá el servidor de desarrollo.',
-    )
+    if (!missingConfigLogged) {
+      missingConfigLogged = true
+      console.error('[Firebase] No se pudo inicializar el cliente web')
+    }
+    appSingleton = null
+    authSingleton = null
+    return null
   }
   if (appSingleton) return appSingleton
   const existing = getApps()[0]
@@ -71,9 +72,14 @@ export function getFirebaseApp() {
 }
 
 export function getFirebaseAuth() {
-  return getAuth(getFirebaseApp())
+  const app = getFirebaseApp()
+  if (!app) return null
+  if (!authSingleton) authSingleton = getAuth(app)
+  return authSingleton
 }
 
 export function getFirestoreDb() {
-  return getFirestore(getFirebaseApp())
+  const app = getFirebaseApp()
+  if (!app) return null
+  return getFirestore(app)
 }
