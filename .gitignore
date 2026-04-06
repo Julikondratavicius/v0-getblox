@@ -7,8 +7,19 @@ __v0_jsx-dev-runtime.ts
 .vercel/
 next.user-config.*
 
-# Environment variables
+# --- Secretos y entorno (no subir al repo público) ---
+# Solo .env.example va versionado, con placeholders.
+.env
+.env.*
+!.env.example
 .env*.local
+
+# Credenciales Firebase / GCP (JSON de service account, etc.)
+*-firebase-adminsdk-*.json
+**/serviceAccount*.json
+**/service-account*.json
+credentials.json
+*.pem
 
 # Common ignores
 node_modules
