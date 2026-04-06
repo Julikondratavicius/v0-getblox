@@ -1,0 +1,75 @@
+'use client'
+
+import { useState } from 'react'
+import {
+  DEMO_ROUTINE_DAYS,
+  DEMO_ROUTINE_META,
+  exerciseMetaLine,
+} from '@/lib/blox-app/demo-data'
+import { cn } from '@/lib/utils'
+
+export function BloxAppRoutineClient() {
+  const [activeIndex, setActiveIndex] = useState(0)
+  const day = DEMO_ROUTINE_DAYS[activeIndex]
+  if (!day) return null
+
+  return (
+    <div className="px-4 pb-6 pt-6">
+      <header className="mb-5">
+        <h1 className="text-xl font-bold text-[#302f2b]">{DEMO_ROUTINE_META.name}</h1>
+        <p className="mt-1 text-sm text-[#8f8e8b]">
+          Asignada por {DEMO_ROUTINE_META.trainerName}
+        </p>
+        <p className="mt-0.5 text-sm text-[#8f8e8b]">
+          Semana {DEMO_ROUTINE_META.weekCurrent} de {DEMO_ROUTINE_META.weekTotal}
+        </p>
+      </header>
+
+      <div className="-mx-4 mb-6 overflow-x-auto px-4">
+        <div className="flex min-w-min gap-6 border-b border-[#edece7]">
+          {DEMO_ROUTINE_DAYS.map((d, i) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => setActiveIndex(i)}
+              className={cn(
+                'shrink-0 border-b-2 pb-3 text-sm font-semibold transition-colors',
+                i === activeIndex
+                  ? 'border-[#2a6b4a] text-[#2a6b4a]'
+                  : 'border-transparent text-[#8f8e8b]',
+              )}
+            >
+              {d.tabLabel}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-8">
+        <h2 className="text-lg font-bold text-[#302f2b]">
+          {day.tabLabel} — {day.title}
+        </h2>
+        {day.sections.map((section) => (
+          <section key={section.name}>
+            <h3 className="mb-3 text-[15px] font-bold text-[#302f2b]">{section.name}</h3>
+            <ul className="space-y-3">
+              {section.exercises.map((ex) => (
+                <li
+                  key={ex.id}
+                  className="rounded-xl border border-[#edece7] bg-white p-4"
+                  style={{ borderRadius: 12 }}
+                >
+                  <p className="font-semibold text-[#302f2b]">{ex.name}</p>
+                  <p className="mt-1 text-[13px] text-[#8f8e8b]">{exerciseMetaLine(ex)}</p>
+                  {ex.notes ? (
+                    <p className="mt-2 text-[13px] leading-snug text-[#5e5d5c]">{ex.notes}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}

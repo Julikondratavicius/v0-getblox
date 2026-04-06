@@ -1,0 +1,51 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { ClipboardList, Home, UserRound } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+const NAV = [
+  { href: '/blox/app', label: 'Home', icon: Home, match: (p: string) => p === '/blox/app' || p === '/blox/app/' },
+  { href: '/blox/app/rutina', label: 'Rutina', icon: ClipboardList, match: (p: string) => p.startsWith('/blox/app/rutina') },
+  { href: '/blox/app/perfil', label: 'Perfil', icon: UserRound, match: (p: string) => p.startsWith('/blox/app/perfil') },
+]
+
+export function BloxAppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const hideNav = pathname.startsWith('/blox/app/sesion')
+
+  return (
+    <div className="blox-app relative min-h-screen">
+      <div className={cn('mx-auto min-h-screen w-full max-w-[390px]', !hideNav && 'pb-16')}>{children}</div>
+
+      {!hideNav && (
+        <nav
+          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#edece7] bg-white"
+          style={{ height: 64 }}
+          aria-label="Navegación principal"
+        >
+          <ul className="mx-auto flex h-full max-w-[390px] items-stretch justify-around px-2">
+            {NAV.map(({ href, label, icon: Icon, match }) => {
+              const active = match(pathname)
+              return (
+                <li key={href} className="flex flex-1">
+                  <Link
+                    href={href}
+                    className={cn(
+                      'flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold',
+                      active ? 'text-[#2a6b4a]' : 'text-[#8f8e8b]',
+                    )}
+                  >
+                    <Icon className="size-6 shrink-0" strokeWidth={active ? 2.25 : 2} aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      )}
+    </div>
+  )
+}

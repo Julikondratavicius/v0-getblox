@@ -6,7 +6,8 @@ import { LandingFeatures } from '@/components/landing-features'
 import { LandingCta } from '@/components/landing-cta'
 import { LandingFooter } from '@/components/landing-footer'
 
-export default function Home() {
+/** Web pública getblox.io — solo componentes landing; sin admin ni blox-app. */
+export default function LandingHome() {
   return (
     <div className="min-h-screen bg-background">
       <LandingNavbar />

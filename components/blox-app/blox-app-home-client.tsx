@@ -1,0 +1,82 @@
+'use client'
+
+import Link from 'next/link'
+import { ArrowRight, Check } from 'lucide-react'
+import {
+  DEMO_CLIENT,
+  DEMO_ROUTINE_META,
+  DEMO_STREAK_DAYS,
+  DEMO_TODAY_DAY_ID,
+  DEMO_WEEK_CIRCLES,
+  DEMO_WEEK_SUMMARY,
+  getDayById,
+} from '@/lib/blox-app/demo-data'
+
+export function BloxAppHomeClient() {
+  const today = getDayById(DEMO_TODAY_DAY_ID)
+  if (!today) return null
+
+  const exerciseCount = today.sections.reduce((n, s) => n + s.exercises.length, 0)
+  const estMin = 45
+
+  return (
+    <div className="px-4 pb-6 pt-6">
+      <header className="mb-6">
+        <h1 className="text-[22px] font-bold leading-tight text-[#302f2b]">
+          Hola, {DEMO_CLIENT.name.split(' ')[0]} 👋
+        </h1>
+        <p className="mt-1 text-sm text-[#8f8e8b]">Tu rutina de hoy</p>
+      </header>
+
+      <section
+        className="mb-8 rounded-xl border border-[#edece7] bg-white p-5"
+        style={{ borderRadius: 12 }}
+      >
+        <h2 className="text-base font-bold text-[#302f2b]">
+          {today.tabLabel} — {today.title}
+        </h2>
+        <p className="mt-1 text-[13px] text-[#8f8e8b]">
+          {exerciseCount} ejercicios · ~{estMin} min
+        </p>
+        <Link
+          href="/blox/app/sesion"
+          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-[#2a6b4a] text-base font-semibold text-white transition-colors hover:bg-[#235a3e]"
+        >
+          Empezar sesión
+          <ArrowRight className="size-5" aria-hidden />
+        </Link>
+      </section>
+
+      <section className="mb-6">
+        <div className="flex justify-between gap-1">
+          {DEMO_WEEK_CIRCLES.map(({ short, state }) => (
+            <div
+              key={short}
+              className="flex flex-1 flex-col items-center gap-2"
+              title={short}
+            >
+              <div
+                className={[
+                  'flex size-9 items-center justify-center rounded-full text-xs font-semibold',
+                  state === 'done' && 'bg-[#2a6b4a] text-white',
+                  state === 'today' && 'border-2 border-[#2a6b4a] bg-transparent text-[#2a6b4a]',
+                  state === 'upcoming' && 'border border-[#edece7] bg-[#fafaf8] text-[#8f8e8b]',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {state === 'done' ? <Check className="size-4" strokeWidth={3} aria-hidden /> : short}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-center text-[13px] text-[#8f8e8b]">{DEMO_WEEK_SUMMARY}</p>
+      </section>
+
+      <p className="text-sm font-semibold text-[#302f2b]">🔥 Racha: {DEMO_STREAK_DAYS} días seguidos</p>
+      <p className="mt-4 text-[13px] text-[#8f8e8b]">
+        Rutina: {DEMO_ROUTINE_META.name} · {DEMO_ROUTINE_META.trainerName}
+      </p>
+    </div>
+  )
+}

@@ -1,0 +1,18 @@
+/* App cliente /blox/app — tokens alineados al spec; solo Satoshi vía layout. */
+.blox-app {
+  --blox-app-bg: #fafaf8;
+  --blox-app-surface: #ffffff;
+  --blox-app-border: #edece7;
+  --blox-app-primary: #2a6b4a;
+  --blox-app-primary-light: #f4f9f4;
+  --blox-app-text-title: #302f2b;
+  --blox-app-text-body: #5e5d5c;
+  --blox-app-text-muted: #8f8e8b;
+  font-family: 'Satoshi', system-ui, sans-serif;
+  background: var(--blox-app-bg);
+  color: var(--blox-app-text-body);
+}
+
+.blox-app * {
+  box-shadow: none !important;
+}
