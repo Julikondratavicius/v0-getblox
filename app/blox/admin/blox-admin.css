@@ -1,3 +1,8 @@
+/* Fondo de página detrás del panel (gaps y overscroll) */
+body:has(.blox-admin) {
+  background-color: #fafaf8;
+}
+
 /* Blox admin — Satoshi, flat (sin box-shadow), radios máx. 12px cards / 8px controles */
 .blox-admin {
   --bg: #fafaf8;
