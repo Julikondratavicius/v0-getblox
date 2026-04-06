@@ -4,7 +4,7 @@ import { RutinasListClient } from '@/components/blox-admin/rutinas-list-client'
 
 export default function BloxAdminRutinasPage() {
   return (
-    <div className="px-8 py-[28px]" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+    <div className="p-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
       <BloxAdminPageHeading
         title="Rutinas"
         subtitle="Biblioteca de rutinas que diseñás para tus clientes."

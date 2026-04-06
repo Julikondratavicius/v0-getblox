@@ -221,23 +221,23 @@ export function ClientesPageClient() {
   const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 
   return (
-    <div className="px-8 py-[28px]" style={font}>
-      <div className="flex flex-row items-center justify-between">
-        <h1 className="text-2xl font-bold text-[#302f2b]">Mis clientes</h1>
+    <div className="p-6" style={font}>
+      <div className="flex flex-row flex-wrap items-start justify-between gap-4">
+        <h1 className="text-2xl font-medium text-[#302f2b]">Mis clientes</h1>
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="inline-flex h-[42px] items-center gap-2 rounded-lg border-none bg-[#2a6b4a] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#235a3e]"
+          className="inline-flex h-10 items-center gap-2 rounded-xl border-none bg-[#2a6b4a] px-6 text-[15px] font-bold text-[#faf9f6] transition-colors hover:bg-[#235a3e]"
         >
-          <Plus className="size-4" strokeWidth={2.5} aria-hidden />
+          <Plus className="size-6" strokeWidth={2.5} aria-hidden />
           Nuevo cliente
         </button>
       </div>
 
-      <div className="mt-5 flex flex-row flex-wrap items-center gap-3">
-        <div className="relative">
+      <div className="mt-6 flex flex-row flex-wrap items-center gap-10">
+        <div className="relative min-w-0 flex-1 sm:max-w-[416px]">
           <span
-            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8f8e8b]"
+            className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#8f8e8b]"
             aria-hidden
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -250,33 +250,30 @@ export function ClientesPageClient() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre"
-            className="h-[42px] w-[320px] max-w-full rounded-lg border border-[#edece7] bg-white py-0 pl-10 pr-3.5 text-sm text-[#302f2b] outline-none placeholder:text-[#8f8e8b] focus:border-[#2a6b4a]"
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-white py-2 pl-11 pr-4 text-base text-[#302f2b] outline-none placeholder:text-[#8f8e8b] focus:border-[#2a6b4a]"
             autoComplete="off"
           />
         </div>
         <button
           type="button"
           onClick={() => toast.message('Filtros disponibles próximamente')}
-          className="inline-flex h-[42px] items-center gap-1.5 rounded-lg border border-[#edece7] bg-white px-4 text-sm font-medium text-[#5e5d5c] transition-colors hover:bg-[#fafaf8]"
+          className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border border-[#edece7] bg-white px-3 py-2 text-base font-normal text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
         >
-          <Filter className="size-4 text-[#5e5d5c]" strokeWidth={2} aria-hidden />
+          <Filter className="size-6 text-[#8f8e8b]" strokeWidth={2} aria-hidden />
           Filtros
         </button>
       </div>
 
-      <div
-        className="mt-5 overflow-hidden rounded-xl border border-[#edece7] bg-white"
-        style={{ borderRadius: 12 }}
-      >
+      <div className="mt-6 overflow-hidden rounded-xl border border-[#edece7] bg-white">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-left">
             <thead>
-              <tr className="border-b border-[#edece7] bg-[#fafaf8]">
+              <tr className="border-b border-[#edece7] bg-white">
                 {['Cliente', 'Adherencia', 'Suscripción', 'Nivel de Actividad', 'Última actividad', 'Acciones'].map(
                   (h) => (
                     <th
                       key={h}
-                      className="px-4 py-3.5 text-left text-[13px] font-semibold text-[#8f8e8b]"
+                      className="px-4 py-2.5 text-left text-[15px] font-medium text-[#4a5051]"
                     >
                       {h}
                     </th>
@@ -290,38 +287,38 @@ export function ClientesPageClient() {
                   key={row.id}
                   className="border-b border-[#edece7] transition-colors last:border-b-0 hover:bg-[#fafaf8]"
                 >
-                  <td className="px-4 py-4 align-middle text-sm text-[#5e5d5c]">
-                    <div className="flex items-center gap-3">
+                  <td className="px-4 py-3 align-middle text-sm text-[#5e5d5c]">
+                    <div className="flex items-center gap-2">
                       <span
-                        className="flex size-9 shrink-0 items-center justify-center rounded-full text-[#2a6b4a]"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#2a6b4a]"
                         style={{ background: '#f4f9f4' }}
                       >
                         {row.isDemo ? (
-                          <UserRound className="size-[18px]" strokeWidth={2} aria-hidden />
+                          <UserRound className="size-8" strokeWidth={1.75} aria-hidden />
                         ) : (
                           <span className="text-xs font-semibold">{initials(row.name)}</span>
                         )}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#302f2b]">{row.name}</p>
-                        <p className="text-[13px] text-[#8f8e8b]">{row.email}</p>
+                        <p className="text-base font-medium leading-5 text-[#6e7374]">{row.name}</p>
+                        <p className="text-[15px] leading-5 text-[#929697]">{row.email}</p>
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-4 align-middle">
+                  <td className="px-4 py-3 align-middle">
                     <div className="flex items-center gap-2">
                       <AdherenceRing pct={row.adherence} />
                       <span className="text-sm font-semibold text-[#302f2b]">{row.adherence}%</span>
                     </div>
                   </td>
-                  <td className="px-4 py-4 align-middle">
+                  <td className="px-4 py-3 align-middle">
                     <SubscriptionBadge s={row.subscription} />
                   </td>
-                  <td className="px-4 py-4 align-middle">
+                  <td className="px-4 py-3 align-middle">
                     <ActivityCell a={row.activity} />
                   </td>
-                  <td className="px-4 py-4 align-middle text-sm text-[#5e5d5c]">{row.lastActivity}</td>
-                  <td className="px-4 py-4 align-middle">
+                  <td className="px-4 py-3 align-middle text-sm text-[#5e5d5c]">{row.lastActivity}</td>
+                  <td className="px-4 py-3 align-middle">
                     <button
                       type="button"
                       className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-[#8f8e8b] transition-colors hover:text-[#5e5d5c]"
