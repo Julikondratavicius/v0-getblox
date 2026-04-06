@@ -3,18 +3,21 @@
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useFirebaseAuth } from '@/components/firebase/firebase-auth-provider'
+import { AuthWellnessAlert } from '@/components/firebase/auth-wellness-alert'
 import {
   isFirebaseClientConfigured,
-  loginWithEmailPassword,
-  signInWithGoogle,
+  loginTrainer,
+  registerTrainer,
 } from '@/lib/firebase'
 
 export function BloxAdminLoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { user, ready } = useFirebaseAuth()
+  const [mode, setMode] = React.useState<'login' | 'register'>('login')
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
+  const [name, setName] = React.useState('')
   const [error, setError] = React.useState<string | null>(null)
   const [pending, setPending] = React.useState(false)
 
@@ -37,26 +40,22 @@ export function BloxAdminLoginForm() {
     void afterAuth()
   }, [ready, user, afterAuth])
 
-  async function onGoogle() {
-    setError(null)
-    setPending(true)
-    try {
-      await signInWithGoogle()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo iniciar sesión con Google.')
-    } finally {
-      setPending(false)
-    }
-  }
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (mode === 'register' && !name.trim()) {
+      setError('Necesitamos tu nombre para crear tu perfil.')
+      return
+    }
     setPending(true)
     try {
-      await loginWithEmailPassword(email, password)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Credenciales incorrectas o cuenta inexistente.')
+      if (mode === 'register') {
+        await registerTrainer(email, password, name)
+      } else {
+        await loginTrainer(email, password)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos continuar. Probá de nuevo.')
     } finally {
       setPending(false)
     }
@@ -65,10 +64,8 @@ export function BloxAdminLoginForm() {
   if (!isFirebaseClientConfigured()) {
     return (
       <p className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--primary-light)] px-3 py-2 text-xs text-[var(--text-body)]">
-        Definí las variables{' '}
-        <code className="rounded bg-[var(--surface)] px-1">NEXT_PUBLIC_FIREBASE_*</code> (consola Firebase →
-        configuración del proyecto). La autenticación Google usa el mismo proyecto; habilitá el proveedor Google en
-        Firebase Authentication.
+        Definí las variables <code className="rounded bg-[var(--surface)] px-1">NEXT_PUBLIC_FIREBASE_*</code> en
+        Vercel. En Firebase Authentication habilitá el método email/contraseña.
       </p>
     )
   }
@@ -88,29 +85,53 @@ export function BloxAdminLoginForm() {
       <header>
         <h1 className="text-2xl font-semibold text-[var(--text-title)]">Panel Blox</h1>
         <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
-          Entrá con Google o con email y contraseña (cuenta creada en Firebase Authentication).
+          Entrá o registrate con email y contraseña (Firebase Authentication).
         </p>
       </header>
 
-      <button
-        type="button"
-        onClick={() => void onGoogle()}
-        disabled={pending}
-        className="blox-btn-primary w-full"
-      >
-        {pending ? 'Abriendo…' : 'Continuar con Google'}
-      </button>
+      {error ? <AuthWellnessAlert message={error} /> : null}
 
-      <div className="relative py-2">
-        <div className="absolute inset-0 flex items-center" aria-hidden>
-          <span className="w-full border-t border-[var(--border)]" />
-        </div>
-        <div className="relative flex justify-center">
-          <span className="bg-[var(--surface)] px-2 text-xs font-medium text-[var(--text-off)]">o con email</span>
-        </div>
+      <div className="flex gap-2 text-sm font-semibold">
+        <button
+          type="button"
+          className={`flex-1 rounded-[10px] py-2.5 ${mode === 'login' ? 'bg-[var(--primary)] text-white' : 'blox-btn-ghost !h-auto py-2.5'}`}
+          onClick={() => {
+            setMode('login')
+            setError(null)
+          }}
+        >
+          Iniciar sesión
+        </button>
+        <button
+          type="button"
+          className={`flex-1 rounded-[10px] py-2.5 ${mode === 'register' ? 'bg-[var(--primary)] text-white' : 'blox-btn-ghost !h-auto py-2.5'}`}
+          onClick={() => {
+            setMode('register')
+            setError(null)
+          }}
+        >
+          Registrarse
+        </button>
       </div>
 
       <form onSubmit={(e) => void onSubmit(e)} className="space-y-4">
+        {mode === 'register' ? (
+          <div className="space-y-1.5">
+            <label htmlFor="blox-reg-name" className="text-sm font-semibold text-[var(--text-title)]">
+              Nombre completo
+            </label>
+            <input
+              id="blox-reg-name"
+              name="name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required={mode === 'register'}
+              className="blox-input"
+              placeholder="Tu nombre"
+            />
+          </div>
+        ) : null}
         <div className="space-y-1.5">
           <label htmlFor="blox-admin-email" className="text-sm font-semibold text-[var(--text-title)]">
             Email
@@ -135,20 +156,16 @@ export function BloxAdminLoginForm() {
             id="blox-admin-password"
             name="password"
             type="password"
-            autoComplete="current-password"
+            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            minLength={6}
             className="blox-input"
           />
         </div>
-        {error ? (
-          <p className="text-sm text-red-600" role="alert">
-            {error}
-          </p>
-        ) : null}
         <button type="submit" className="blox-btn-primary w-full" disabled={pending}>
-          {pending ? 'Entrando…' : 'Entrar'}
+          {pending ? 'Procesando…' : mode === 'register' ? 'Crear cuenta' : 'Entrar'}
         </button>
       </form>
     </div>

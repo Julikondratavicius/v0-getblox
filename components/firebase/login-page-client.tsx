@@ -3,12 +3,9 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useFirebaseAuth } from '@/components/firebase/firebase-auth-provider'
+import { AuthWellnessAlert } from '@/components/firebase/auth-wellness-alert'
 import { isFirebaseClientConfigured } from '@/lib/firebase/config'
-import {
-  loginWithEmailPassword,
-  loginWithGoogle,
-  registerWithEmail,
-} from '@/lib/firebase/auth-actions'
+import { loginTrainer, registerTrainer } from '@/lib/firebase/auth-actions'
 import { isPermissionDenied, PERMISSION_DENIED_MESSAGE } from '@/lib/firebase/errors'
 
 export function LoginPageClient() {
@@ -27,30 +24,28 @@ export function LoginPageClient() {
     }
   }, [ready, user, router])
 
-  async function onGoogle() {
-    setError(null)
-    setPending(true)
-    try {
-      await loginWithGoogle()
-    } catch (e: unknown) {
-      setError(isPermissionDenied(e) ? PERMISSION_DENIED_MESSAGE : friendlyAuthMessage(e))
-    } finally {
-      setPending(false)
-    }
-  }
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (mode === 'register' && !name.trim()) {
+      setError('Necesitamos tu nombre para crear tu perfil.')
+      return
+    }
     setPending(true)
     try {
       if (mode === 'register') {
-        await registerWithEmail(email, password, name || undefined)
+        await registerTrainer(email, password, name)
       } else {
-        await loginWithEmailPassword(email, password)
+        await loginTrainer(email, password)
       }
     } catch (e: unknown) {
-      setError(isPermissionDenied(e) ? PERMISSION_DENIED_MESSAGE : friendlyAuthMessage(e))
+      setError(
+        isPermissionDenied(e)
+          ? PERMISSION_DENIED_MESSAGE
+          : e instanceof Error
+            ? e.message
+            : 'No pudimos continuar. Probá de nuevo.',
+      )
     } finally {
       setPending(false)
     }
@@ -63,7 +58,7 @@ export function LoginPageClient() {
         <p className="mt-2 text-amber-800">
           Definí las variables{' '}
           <code className="rounded bg-white px-1">NEXT_PUBLIC_FIREBASE_*</code> en{' '}
-          <code className="rounded bg-white px-1">.env.local</code> y reiniciá el servidor.
+          <code className="rounded bg-white px-1">.env.local</code> o en Vercel.
         </p>
       </div>
     )
@@ -81,35 +76,29 @@ export function LoginPageClient() {
     <div className="mx-auto w-full max-w-md space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Entrar a Blox</h1>
-        <p className="mt-2 text-sm text-slate-600">Usá Google o creá una cuenta con email.</p>
+        <p className="mt-2 text-sm text-slate-600">Creá tu cuenta o iniciá sesión con email y contraseña.</p>
       </div>
 
-      <button
-        type="button"
-        onClick={() => void onGoogle()}
-        disabled={pending}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-800 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
-      >
-        Continuar con Google
-      </button>
-
-      <div className="relative py-2 text-center text-xs text-slate-500">
-        <span className="bg-[#fafaf8] px-2 relative z-10">o con email</span>
-        <div className="absolute inset-x-0 top-1/2 border-t border-slate-200" />
-      </div>
+      {error ? <AuthWellnessAlert message={error} /> : null}
 
       <div className="flex gap-2 text-sm">
         <button
           type="button"
           className={`flex-1 rounded-lg py-2 font-medium ${mode === 'login' ? 'bg-[#2a6b4a] text-white' : 'bg-slate-100 text-slate-700'}`}
-          onClick={() => setMode('login')}
+          onClick={() => {
+            setMode('login')
+            setError(null)
+          }}
         >
           Iniciar sesión
         </button>
         <button
           type="button"
           className={`flex-1 rounded-lg py-2 font-medium ${mode === 'register' ? 'bg-[#2a6b4a] text-white' : 'bg-slate-100 text-slate-700'}`}
-          onClick={() => setMode('register')}
+          onClick={() => {
+            setMode('register')
+            setError(null)
+          }}
         >
           Registrarse
         </button>
@@ -119,7 +108,7 @@ export function LoginPageClient() {
         {mode === 'register' ? (
           <div className="space-y-1">
             <label className="text-sm font-medium text-slate-800" htmlFor="reg-name">
-              Nombre
+              Nombre completo
             </label>
             <input
               id="reg-name"
@@ -127,6 +116,7 @@ export function LoginPageClient() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoComplete="name"
+              required={mode === 'register'}
             />
           </div>
         ) : null}
@@ -159,11 +149,6 @@ export function LoginPageClient() {
             autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
           />
         </div>
-        {error ? (
-          <p className="text-sm text-red-600" role="alert">
-            {error}
-          </p>
-        ) : null}
         <button
           type="submit"
           disabled={pending}
@@ -174,24 +159,4 @@ export function LoginPageClient() {
       </form>
     </div>
   )
-}
-
-function friendlyAuthMessage(e: unknown): string {
-  if (e && typeof e === 'object' && 'code' in e) {
-    const code = String((e as { code?: string }).code)
-    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
-      return 'Email o contraseña incorrectos.'
-    }
-    if (code === 'auth/email-already-in-use') {
-      return 'Ese email ya está registrado. Probá iniciar sesión.'
-    }
-    if (code === 'auth/weak-password') {
-      return 'La contraseña debe tener al menos 6 caracteres.'
-    }
-    if (code === 'auth/popup-closed-by-user') {
-      return 'Cerraste la ventana de Google. Probá de nuevo.'
-    }
-  }
-  if (e instanceof Error) return e.message
-  return 'No pudimos completar el acceso. Probá de nuevo.'
 }

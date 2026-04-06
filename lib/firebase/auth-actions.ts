@@ -1,39 +1,55 @@
 import {
-  GoogleAuthProvider,
-  signInWithPopup,
+  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
-  createUserWithEmailAndPassword,
   type User,
 } from 'firebase/auth'
-import { getFirebaseAuth } from '@/lib/firebase/config'
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { getFirebaseAuth, getFirestoreDb } from '@/lib/firebase/config'
+import { authErrorToWellnessMessage } from '@/lib/firebase/auth-messages'
 
-export async function signInWithGoogle(): Promise<User> {
+/**
+ * Registro: crea usuario en Auth y documento trainers/{uid} con name, email, createdAt, plan.
+ */
+export async function registerTrainer(
+  email: string,
+  password: string,
+  name: string,
+): Promise<User> {
   const auth = getFirebaseAuth()
-  const provider = new GoogleAuthProvider()
-  const { user } = await signInWithPopup(auth, provider)
-  return user
-}
-
-/** @deprecated Usar signInWithGoogle */
-export async function loginWithGoogle(): Promise<User> {
-  return signInWithGoogle()
-}
-
-export async function registerWithEmail(email: string, password: string, displayName?: string): Promise<User> {
-  const auth = getFirebaseAuth()
-  const cred = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password)
-  if (displayName?.trim()) {
-    await updateProfile(cred.user, { displayName: displayName.trim() })
+  const db = getFirestoreDb()
+  const trimmedName = name.replace(/\s+/g, ' ').trim()
+  if (!trimmedName) {
+    throw new Error('Necesitamos tu nombre para crear tu perfil de entrenador.')
   }
-  return cred.user
+
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password)
+    await updateProfile(cred.user, { displayName: trimmedName })
+
+    const ref = doc(db, 'trainers', cred.user.uid)
+    await setDoc(ref, {
+      name: trimmedName,
+      email: cred.user.email?.trim().toLowerCase() ?? '',
+      createdAt: serverTimestamp(),
+      plan: 'free',
+    })
+
+    return cred.user
+  } catch (e) {
+    throw new Error(authErrorToWellnessMessage(e))
+  }
 }
 
-export async function loginWithEmailPassword(email: string, password: string): Promise<User> {
+export async function loginTrainer(email: string, password: string): Promise<User> {
   const auth = getFirebaseAuth()
-  const { user } = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password)
-  return user
+  try {
+    const { user } = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password)
+    return user
+  } catch (e) {
+    throw new Error(authErrorToWellnessMessage(e))
+  }
 }
 
 export async function logout(): Promise<void> {
@@ -44,4 +60,18 @@ export async function logout(): Promise<void> {
 /** @deprecated Usar logout */
 export async function logoutFirebase(): Promise<void> {
   return logout()
+}
+
+/** @deprecated Usar loginTrainer */
+export async function loginWithEmailPassword(email: string, password: string): Promise<User> {
+  return loginTrainer(email, password)
+}
+
+/** @deprecated Usar registerTrainer */
+export async function registerWithEmail(
+  email: string,
+  password: string,
+  displayName?: string,
+): Promise<User> {
+  return registerTrainer(email, password, displayName ?? '')
 }

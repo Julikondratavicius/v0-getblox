@@ -5,13 +5,14 @@ export {
   isFirebaseClientConfigured,
 } from '@/lib/firebase/config'
 export {
-  loginWithGoogle,
+  loginTrainer,
   loginWithEmailPassword,
   logout,
   logoutFirebase,
+  registerTrainer,
   registerWithEmail,
-  signInWithGoogle,
 } from '@/lib/firebase/auth-actions'
+export { authErrorToWellnessMessage } from '@/lib/firebase/auth-messages'
 export { ensureTrainerDocument } from '@/lib/firebase/sync-trainer'
 export {
   addClient,

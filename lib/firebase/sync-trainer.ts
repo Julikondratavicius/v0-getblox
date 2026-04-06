@@ -3,9 +3,8 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore'
 import { getFirestoreDb } from '@/lib/firebase/config'
 
 /**
- * Sincroniza trainers/{uid} con setDoc + merge.
- * Nuevo: name, email, photoURL, createdAt, plan: 'free'.
- * Existente: solo name, email, photoURL (no se pisa `plan` ni `createdAt`).
+ * Tras el login: asegura trainers/{uid}. Si no existe, crea con plan free.
+ * Si existe, actualiza solo name y email (no pisa plan ni createdAt).
  */
 export async function ensureTrainerDocument(user: User): Promise<void> {
   const db = getFirestoreDb()
@@ -14,7 +13,6 @@ export async function ensureTrainerDocument(user: User): Promise<void> {
 
   const name = (user.displayName ?? '').trim()
   const email = (user.email ?? '').trim().toLowerCase()
-  const photoURL = user.photoURL ?? ''
 
   if (!snap.exists()) {
     await setDoc(
@@ -22,7 +20,6 @@ export async function ensureTrainerDocument(user: User): Promise<void> {
       {
         name,
         email,
-        photoURL,
         createdAt: serverTimestamp(),
         plan: 'free',
       },
@@ -36,7 +33,6 @@ export async function ensureTrainerDocument(user: User): Promise<void> {
     {
       name,
       email,
-      photoURL,
     },
     { merge: true },
   )
