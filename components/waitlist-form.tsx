@@ -5,9 +5,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
 import {
   isLandingHoneypotFilled,
-  sendWaitlistToMakeWebhook,
+  saveWaitlist,
   tryConsumeWaitlistRateSlot,
-} from '@/lib/landing-waitlist-submit'
+} from '@/lib/waitlist'
 
 type WaitlistFormProps = {
   variant?: 'hero' | 'cta'
@@ -49,10 +49,15 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
 
     setStatus('loading')
     const trimmed = email.trim()
-    await sendWaitlistToMakeWebhook(trimmed)
-    setStatus('success')
-    setEmail('')
-    setHoneypot('')
+    try {
+      await saveWaitlist(trimmed)
+      setStatus('success')
+      setEmail('')
+      setHoneypot('')
+    } catch (err) {
+      setStatus('error')
+      setErrorMsg(err instanceof Error ? err.message : 'Error al registrarse')
+    }
   }
 
   const hoverPrimary =

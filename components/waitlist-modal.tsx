@@ -4,9 +4,9 @@ import { useState } from 'react'
 import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
 import {
   isLandingHoneypotFilled,
-  sendWaitlistToMakeWebhook,
+  saveWaitlist,
   tryConsumeWaitlistRateSlot,
-} from '@/lib/landing-waitlist-submit'
+} from '@/lib/waitlist'
 
 interface WaitlistModalProps {
   isOpen: boolean
@@ -54,10 +54,15 @@ export function WaitlistModal({ isOpen, onClose, spotsLeft }: WaitlistModalProps
     }
 
     setModalState('loading')
-    await sendWaitlistToMakeWebhook(trimmed)
-    setModalState('success')
-    setEmail('')
-    setHoneypot('')
+    try {
+      await saveWaitlist(trimmed)
+      setModalState('success')
+      setEmail('')
+      setHoneypot('')
+    } catch (err) {
+      setModalState('form')
+      setRateMsg(err instanceof Error ? err.message : 'Error al registrarse')
+    }
   }
 
   const handleClose = () => {

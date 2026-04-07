@@ -4,9 +4,9 @@ import { useState } from 'react'
 import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
 import {
   isLandingHoneypotFilled,
-  sendWaitlistToMakeWebhook,
+  saveWaitlist,
   tryConsumeWaitlistRateSlot,
-} from '@/lib/landing-waitlist-submit'
+} from '@/lib/waitlist'
 
 const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
@@ -42,10 +42,15 @@ export function Hero() {
 
     setStatus('loading')
     const trimmed = email.trim()
-    await sendWaitlistToMakeWebhook(trimmed)
-    setStatus('success')
-    setEmail('')
-    setHoneypot('')
+    try {
+      await saveWaitlist(trimmed)
+      setStatus('success')
+      setEmail('')
+      setHoneypot('')
+    } catch (err) {
+      setStatus('error')
+      setErrorMsg(err instanceof Error ? err.message : 'Error al registrarse')
+    }
   }
 
   const showInputError = status === 'error' && errorMsg
