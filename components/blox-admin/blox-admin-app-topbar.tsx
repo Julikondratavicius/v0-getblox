@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { Bell, ChevronDown, ChevronLeft, ChevronRight, LogOut, UserRound, User } from 'lucide-react'
 import { BLOX_ADMIN_AUTH_STORAGE_KEY } from '@/components/blox-admin/blox-admin-access-gate'
+import { useBloxAdminNav } from '@/components/blox-admin/blox-admin-nav-context'
+import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +15,8 @@ import {
 
 /** Barra superior + menú perfil (Figma node 96:3332). */
 export function BloxAdminAppTopbar() {
+  const { goBack, goForward, canGoBack, canGoForward } = useBloxAdminNav()
+
   function handleLogout() {
     try {
       sessionStorage.removeItem(BLOX_ADMIN_AUTH_STORAGE_KEY)
@@ -31,17 +35,31 @@ export function BloxAdminAppTopbar() {
       <div className="flex items-center">
         <button
           type="button"
-          className="flex size-6 items-center justify-center text-[#8f8e8b] transition-colors hover:text-[#5e5d5c]"
+          disabled={!canGoBack}
+          className={cn(
+            'flex size-6 items-center justify-center text-[#8f8e8b] transition-colors',
+            canGoBack ? 'hover:text-[#5e5d5c]' : 'cursor-not-allowed opacity-35',
+          )}
           aria-label="Atrás"
-          onClick={() => window.history.back()}
+          aria-disabled={!canGoBack}
+          onClick={() => {
+            if (canGoBack) goBack()
+          }}
         >
           <ChevronLeft className="size-6" strokeWidth={2} />
         </button>
         <button
           type="button"
-          className="flex size-6 items-center justify-center text-[#8f8e8b] transition-colors hover:text-[#5e5d5c]"
+          disabled={!canGoForward}
+          className={cn(
+            'flex size-6 items-center justify-center text-[#8f8e8b] transition-colors',
+            canGoForward ? 'hover:text-[#5e5d5c]' : 'cursor-not-allowed opacity-35',
+          )}
           aria-label="Adelante"
-          onClick={() => window.history.forward()}
+          aria-disabled={!canGoForward}
+          onClick={() => {
+            if (canGoForward) goForward()
+          }}
         >
           <ChevronRight className="size-6" strokeWidth={2} />
         </button>
