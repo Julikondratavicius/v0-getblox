@@ -4,7 +4,7 @@ import * as React from 'react'
 import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { BloxClient } from '@/lib/blox-admin/types'
-import { createClient as insertClientRow } from '@/lib/createClient'
+import { createClient as insertClientRow, supabaseErrorMessage } from '@/lib/createClient'
 import { getSupabaseBrowser } from '@/lib/supabaseClient'
 
 type Props = {
@@ -18,11 +18,18 @@ function mapRowToBloxClient(row: {
   id: string
   name: string
   email: string | null
-  training_days: string | null
+  training_days?: string | null
+  training_days_per_week?: number | null
   whatsapp: string | null
   notes: string | null
 }): BloxClient {
-  const d = row.training_days != null && row.training_days !== '' ? parseInt(row.training_days, 10) : NaN
+  const fromText =
+    row.training_days != null && row.training_days !== '' ? parseInt(row.training_days, 10) : NaN
+  const d = Number.isFinite(fromText)
+    ? fromText
+    : row.training_days_per_week != null
+      ? row.training_days_per_week
+      : NaN
   return {
     id: row.id,
     name: row.name,
@@ -89,7 +96,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
       onClose()
     } catch (err) {
       console.error(err)
-      toast.error('Error al crear cliente')
+      toast.error(supabaseErrorMessage(err))
     } finally {
       setSaving(false)
     }

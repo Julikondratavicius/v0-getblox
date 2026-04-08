@@ -9,8 +9,21 @@ export type CreateClientPayload = {
   notes: string
 }
 
+/** Mensaje legible para toasts (PostgREST / Supabase). */
+export function supabaseErrorMessage(err: unknown): string {
+  if (err && typeof err === 'object') {
+    const o = err as { message?: string; details?: string; hint?: string }
+    const parts = [o.message, o.details, o.hint].filter((x): x is string => typeof x === 'string' && x.length > 0)
+    if (parts.length) return parts.join(' — ')
+  }
+  if (err instanceof Error) return err.message
+  return 'Error al crear cliente'
+}
+
 /**
- * Crea un registro en `public.clients` desde el navegador, sin Auth (trainer_id demo fijo).
+ * Insert en `public.clients` sin Auth (trainer_id demo).
+ * Usa columnas de la migración base: `training_days_per_week` (int), no `training_days`,
+ * para que funcione aunque no hayas corrido migraciones extra.
  */
 export async function createClient(payload: CreateClientPayload) {
   const supabase = getSupabaseBrowser()
@@ -20,6 +33,9 @@ export async function createClient(payload: CreateClientPayload) {
     )
   }
 
+  const daysInt = parseInt(payload.training_days, 10)
+  const trainingDaysPerWeek = Number.isFinite(daysInt) ? daysInt : null
+
   const { data, error } = await supabase
     .from('clients')
     .insert([
@@ -27,7 +43,7 @@ export async function createClient(payload: CreateClientPayload) {
         name: payload.name.trim(),
         email: payload.email.trim(),
         trainer_id: DEMO_TRAINER_ID,
-        training_days: payload.training_days.trim() || null,
+        training_days_per_week: trainingDaysPerWeek,
         whatsapp: payload.whatsapp.trim(),
         notes: payload.notes.trim(),
       },
