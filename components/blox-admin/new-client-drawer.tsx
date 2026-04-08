@@ -2,20 +2,45 @@
 
 import * as React from 'react'
 import { Plus, X } from 'lucide-react'
+import { toast } from 'sonner'
 import type { BloxClient } from '@/lib/blox-admin/types'
+import { createClient as insertClientRow } from '@/lib/createClient'
+import supabase from '@/lib/supabaseClient'
 
 type Props = {
   open: boolean
   onClose: () => void
-  onSave: (client: Omit<BloxClient, 'id' | 'avatarUrl' | 'currentRoutineName'>) => void
+  /** Se llama al guardar OK en Supabase para actualizar la tabla local. */
+  onSaved: (client: BloxClient) => void
 }
 
-export function NewClientDrawer({ open, onClose, onSave }: Props) {
+function mapRowToBloxClient(row: {
+  id: string
+  name: string
+  email: string | null
+  training_days: string | null
+  whatsapp: string | null
+  notes: string | null
+}): BloxClient {
+  const d = row.training_days != null && row.training_days !== '' ? parseInt(row.training_days, 10) : NaN
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email?.trim() ?? '',
+    trainingDaysPerWeek: Number.isFinite(d) ? d : null,
+    whatsapp: row.whatsapp?.trim() ?? '',
+    notes: row.notes?.trim() ?? '',
+    currentRoutineName: null,
+  }
+}
+
+export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   const [name, setName] = React.useState('')
   const [email, setEmail] = React.useState('')
   const [days, setDays] = React.useState<string>('3')
   const [whatsapp, setWhatsapp] = React.useState('')
   const [notes, setNotes] = React.useState('')
+  const [saving, setSaving] = React.useState(false)
 
   React.useEffect(() => {
     if (!open) return
@@ -33,22 +58,43 @@ export function NewClientDrawer({ open, onClose, onSave }: Props) {
       setDays('3')
       setWhatsapp('')
       setNotes('')
+      setSaving(false)
     }
   }, [open])
 
-  function submit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const n = name.trim()
-    if (!n) return
-    const d = parseInt(days, 10)
-    onSave({
-      name: n,
-      email: email.trim(),
-      trainingDaysPerWeek: Number.isFinite(d) ? d : null,
-      whatsapp: whatsapp.trim(),
-      notes: notes.trim(),
-    })
-    onClose()
+    if (!n || saving) return
+
+    setSaving(true)
+    try {
+      const { data: userData, error: authError } = await supabase.auth.getUser()
+      if (authError || !userData.user) {
+        toast.error('No hay sesión de entrenador. Iniciá sesión con Supabase Auth.')
+        return
+      }
+
+      const trainer_id = userData.user.id
+
+      const row = await insertClientRow({
+        name: n,
+        email: email.trim(),
+        trainer_id,
+        training_days: days,
+        whatsapp: whatsapp.trim(),
+        notes: notes.trim(),
+      })
+
+      onSaved(mapRowToBloxClient(row))
+      toast.success('Cliente creado correctamente')
+      onClose()
+    } catch (err) {
+      console.error(err)
+      toast.error('Error al crear cliente')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -80,7 +126,7 @@ export function NewClientDrawer({ open, onClose, onSave }: Props) {
             <X className="size-4" />
           </button>
         </div>
-        <form onSubmit={submit}>
+        <form onSubmit={handleSubmit}>
           <div className="side-modal-body">
             <div className="space-y-1.5">
               <label htmlFor="nc-name" className="text-sm font-semibold text-[var(--text-title)]">
@@ -152,12 +198,12 @@ export function NewClientDrawer({ open, onClose, onSave }: Props) {
             </div>
           </div>
           <div className="side-modal-footer">
-            <button type="button" className="blox-btn-ghost" onClick={onClose}>
+            <button type="button" className="blox-btn-ghost" onClick={onClose} disabled={saving}>
               Cancelar
             </button>
-            <button type="submit" className="blox-btn-primary">
+            <button type="submit" className="blox-btn-primary" disabled={saving}>
               <Plus className="size-4" aria-hidden />
-              Agregar cliente
+              {saving ? 'Guardando…' : 'Agregar cliente'}
             </button>
           </div>
         </form>

@@ -194,15 +194,8 @@ export function ClientesPageClient() {
     saveClients(next)
   }
 
-  function addClient(data: Omit<BloxClient, 'id' | 'avatarUrl' | 'currentRoutineName'>) {
-    const id = crypto.randomUUID()
-    const row: BloxClient = {
-      ...data,
-      id,
-      currentRoutineName: null,
-    }
-    persist([row, ...clients])
-    toast.success(`Cliente “${data.name}” agregado`)
+  function onClientSavedFromSupabase(row: BloxClient) {
+    persist([row, ...clients.filter((c) => c.id !== row.id)])
   }
 
   const baseRows: ClientRow[] = React.useMemo(() => {
@@ -338,7 +331,11 @@ export function ClientesPageClient() {
         ) : null}
       </div>
 
-      <NewClientDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} onSave={addClient} />
+      <NewClientDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        onSaved={onClientSavedFromSupabase}
+      />
     </div>
   )
 }
