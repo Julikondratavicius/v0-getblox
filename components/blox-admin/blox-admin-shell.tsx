@@ -8,7 +8,7 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="blox-admin box-border flex min-h-screen gap-3 bg-[#fafaf8] p-3">
       <BloxAdminSidebar />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white">
         <BloxAdminAppTopbar />
         <div className="min-h-0 flex-1 overflow-auto bg-white">{children}</div>
       </div>

@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import Image from 'next/image'
+import { BloxLogoLink } from '@/components/blox-logo-link'
 
-const STORAGE_KEY = 'blox_admin_auth'
+export const BLOX_ADMIN_AUTH_STORAGE_KEY = 'blox_admin_auth'
 const ACCESS_CODE = 'blox2026'
 
 export function BloxAdminAccessGate({ children }: { children: React.ReactNode }) {
@@ -14,7 +14,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
 
   React.useEffect(() => {
     try {
-      setUnlocked(sessionStorage.getItem(STORAGE_KEY) === 'true')
+      setUnlocked(sessionStorage.getItem(BLOX_ADMIN_AUTH_STORAGE_KEY) === 'true')
     } catch {
       setUnlocked(false)
     }
@@ -26,7 +26,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
     setError(false)
     if (code === ACCESS_CODE) {
       try {
-        sessionStorage.setItem(STORAGE_KEY, 'true')
+        sessionStorage.setItem(BLOX_ADMIN_AUTH_STORAGE_KEY, 'true')
       } catch {
         /* ignore */
       }
@@ -56,7 +56,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
           className="w-full max-w-[400px] rounded-xl border border-[#edece7] bg-white p-8"
         >
           <div className="mb-6 flex justify-center">
-            <Image src="/logo-blox.svg" alt="Blox" width={120} height={40} className="h-10 w-auto" />
+            <BloxLogoLink href="/" widthPx={120} className="justify-center" />
           </div>
           <p className="mb-4 text-center text-[15px] font-medium text-[#302f2b]">
             Ingresá tu código de acceso
