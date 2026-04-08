@@ -1,4 +1,5 @@
 import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
+import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 import { getSupabaseAnon } from '@/lib/supabase-anon'
 
 export type InsertClientInput = {
@@ -38,22 +39,17 @@ export async function insertClientRow(input: InsertClientInput): Promise<ClientR
     )
   }
 
-  const { data, error } = await supabase
-    .from('clients')
-    .insert([
-      {
-        name: input.name.trim(),
-        email: input.email.trim(),
-        trainer_id: input.trainer_id ?? DEMO_TRAINER_ID,
-        training_days:
-          input.training_days?.trim() ||
-          (input.training_days_per_week != null ? String(input.training_days_per_week) : null),
-        training_days_per_week: input.training_days_per_week ?? null,
-        whatsapp: input.whatsapp?.trim() ?? '',
-        notes: input.notes?.trim() ?? '',
-      },
-    ])
-    .select()
+  const { data, error } = await insertClientAdaptive(supabase, {
+    name: input.name.trim(),
+    email: input.email.trim(),
+    trainer_id: input.trainer_id ?? DEMO_TRAINER_ID,
+    training_days:
+      input.training_days?.trim() ||
+      (input.training_days_per_week != null ? String(input.training_days_per_week) : null),
+    training_days_per_week: input.training_days_per_week ?? null,
+    whatsapp: input.whatsapp?.trim() ?? '',
+    notes: input.notes?.trim() ?? '',
+  })
 
   if (error) {
     console.error('Error creando cliente:', error)

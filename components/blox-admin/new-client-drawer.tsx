@@ -20,8 +20,8 @@ function mapRowToBloxClient(row: {
   email: string | null
   training_days?: string | null
   training_days_per_week?: number | null
-  whatsapp: string | null
-  notes: string | null
+  whatsapp?: string | null
+  notes?: string | null
 }): BloxClient {
   const fromText =
     row.training_days != null && row.training_days !== '' ? parseInt(row.training_days, 10) : NaN

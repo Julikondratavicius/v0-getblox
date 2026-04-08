@@ -135,7 +135,7 @@ export function EjerciciosPageClient() {
                 <td colSpan={3} className="px-4 py-8 text-center text-[#8f8e8b]">
                   <p>
                     {rows.length === 0
-                      ? 'No hay ejercicios para mostrar. Si en Supabase Table Editor sí ves filas, casi siempre es RLS: el rol anon necesita una política de SELECT (ejecutá la migración 20260409120000 en el SQL Editor o desactivá RLS en exercises para probar).'
+                      ? 'No hay ejercicios para mostrar. Si en Table Editor sí ves filas: suele ser RLS (anon sin SELECT) o variables .env de otro proyecto. En SQL Editor podés ejecutar la migración 20260412120100_exercises_disable_rls.sql, o 20260409120000_exercises_rls_anon.sql para permitir SELECT a anon.'
                       : 'Ningún ejercicio coincide con la búsqueda.'}
                   </p>
                   {rows.length === 0 ? (

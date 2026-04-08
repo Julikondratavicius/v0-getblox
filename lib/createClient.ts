@@ -1,4 +1,5 @@
 import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
+import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 import { getSupabaseBrowser } from '@/lib/supabaseClient'
 
 export type CreateClientPayload = {
@@ -7,6 +8,17 @@ export type CreateClientPayload = {
   training_days: string
   whatsapp: string
   notes: string
+}
+
+/** Fila devuelta por `.select()` tras insert (columnas dependen del esquema remoto). */
+export type CreatedClientRow = {
+  id: string
+  name: string
+  email: string | null
+  training_days?: string | null
+  training_days_per_week?: number | null
+  whatsapp?: string | null
+  notes?: string | null
 }
 
 /** Mensaje legible para toasts (PostgREST / Supabase). */
@@ -25,7 +37,7 @@ export function supabaseErrorMessage(err: unknown): string {
  * Usa columnas de la migración base: `training_days_per_week` (int), no `training_days`,
  * para que funcione aunque no hayas corrido migraciones extra.
  */
-export async function createClient(payload: CreateClientPayload) {
+export async function createClient(payload: CreateClientPayload): Promise<CreatedClientRow> {
   const supabase = getSupabaseBrowser()
   if (!supabase) {
     throw new Error(
@@ -36,25 +48,24 @@ export async function createClient(payload: CreateClientPayload) {
   const daysInt = parseInt(payload.training_days, 10)
   const trainingDaysPerWeek = Number.isFinite(daysInt) ? daysInt : null
 
-  const { data, error } = await supabase
-    .from('clients')
-    .insert([
-      {
-        name: payload.name.trim(),
-        email: payload.email.trim(),
-        trainer_id: DEMO_TRAINER_ID,
-        training_days_per_week: trainingDaysPerWeek,
-        whatsapp: payload.whatsapp.trim(),
-        notes: payload.notes.trim(),
-      },
-    ])
-    .select()
-    .single()
+  const { data, error } = await insertClientAdaptive(supabase, {
+    name: payload.name.trim(),
+    email: payload.email.trim(),
+    trainer_id: DEMO_TRAINER_ID,
+    training_days_per_week: trainingDaysPerWeek,
+    whatsapp: payload.whatsapp.trim(),
+    notes: payload.notes.trim(),
+  })
 
   if (error) {
     console.error('Error creando cliente:', error)
     throw error
   }
 
-  return data
+  const row = Array.isArray(data) ? data[0] : data
+  if (!row || typeof row !== 'object') {
+    throw new Error('No se devolvió fila al crear cliente')
+  }
+
+  return row as CreatedClientRow
 }
