@@ -21,18 +21,29 @@ export function EjerciciosPageClient() {
   const [rows, setRows] = React.useState<ExerciseRow[]>([])
   const [query, setQuery] = React.useState('')
   const [loading, setLoading] = React.useState(true)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
 
   const load = React.useCallback(async () => {
     setLoading(true)
+    setLoadError(null)
     try {
       const res = await fetch('/api/blox-admin/exercises', { cache: 'no-store' })
-      const data = (await res.json()) as { ok?: boolean; data?: ExerciseRow[] }
+      const data = (await res.json()) as {
+        ok?: boolean
+        data?: ExerciseRow[]
+        error?: string
+        detail?: string
+        hint?: string
+      }
       setRows(data.ok && Array.isArray(data.data) ? data.data : [])
       if (!data.ok) {
+        const msg = [data.detail, data.hint].filter(Boolean).join(' ')
+        setLoadError(msg || data.error || 'Error desconocido')
         toast.error('No se pudieron cargar los ejercicios desde Supabase.')
       }
     } catch {
       setRows([])
+      setLoadError('Error de red')
       toast.error('Error de red al cargar ejercicios.')
     } finally {
       setLoading(false)
@@ -77,6 +88,16 @@ export function EjerciciosPageClient() {
         </button>
       </div>
 
+      {loadError ? (
+        <div
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-[14px] text-amber-950"
+          role="alert"
+        >
+          <p className="font-medium">No se pudo leer el catálogo</p>
+          <p className="mt-1 text-amber-900/90">{loadError}</p>
+        </div>
+      ) : null}
+
       <div className="mb-4 flex items-center gap-6">
         <input
           value={query}
@@ -112,9 +133,18 @@ export function EjerciciosPageClient() {
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={3} className="px-4 py-8 text-center text-[#8f8e8b]">
-                  {rows.length === 0
-                    ? 'No hay ejercicios en Supabase. Importá el catálogo o creá uno nuevo.'
-                    : 'Ningún ejercicio coincide con la búsqueda.'}
+                  <p>
+                    {rows.length === 0
+                      ? 'No hay ejercicios para mostrar. Si en Supabase Table Editor sí ves filas, casi siempre es RLS: el rol anon necesita una política de SELECT (ejecutá la migración 20260409120000 en el SQL Editor o desactivá RLS en exercises para probar).'
+                      : 'Ningún ejercicio coincide con la búsqueda.'}
+                  </p>
+                  {rows.length === 0 ? (
+                    <p className="mx-auto mt-3 max-w-xl text-[13px] text-[#8f8e8b]">
+                      También verificá que <code className="text-[#5e5d5c]">NEXT_PUBLIC_SUPABASE_URL</code> y la clave anónima en{' '}
+                      <code className="text-[#5e5d5c]">.env.local</code> sean del mismo proyecto donde importaste datos; en Vercel hay que
+                      definir esas variables y redeployar.
+                    </p>
+                  ) : null}
                 </td>
               </tr>
             ) : (
