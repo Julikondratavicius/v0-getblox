@@ -69,26 +69,16 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
 
     setSaving(true)
     try {
-      const supabase = getSupabaseBrowser()
-      if (!supabase) {
+      if (!getSupabaseBrowser()) {
         toast.error(
           'Supabase no está configurado. En Vercel: Settings → Environment Variables → NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (o publishable), luego redeploy.',
         )
         return
       }
 
-      const { data: userData, error: authError } = await supabase.auth.getUser()
-      if (authError || !userData.user) {
-        toast.error('No hay sesión de entrenador. Iniciá sesión con Supabase Auth.')
-        return
-      }
-
-      const trainer_id = userData.user.id
-
       const row = await insertClientRow({
         name: n,
         email: email.trim(),
-        trainer_id,
         training_days: days,
         whatsapp: whatsapp.trim(),
         notes: notes.trim(),

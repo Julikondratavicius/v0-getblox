@@ -1,9 +1,11 @@
+import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
 import { getSupabaseAnon } from '@/lib/supabase-anon'
 
 export type InsertClientInput = {
   name: string
   email: string
-  trainer_id: string
+  /** Si no se envía, se usa el UUID demo (mismo que el panel sin Auth). */
+  trainer_id?: string
   training_days?: string | null
   training_days_per_week?: number | null
   whatsapp?: string
@@ -42,7 +44,7 @@ export async function insertClientRow(input: InsertClientInput): Promise<ClientR
       {
         name: input.name.trim(),
         email: input.email.trim(),
-        trainer_id: input.trainer_id,
+        trainer_id: input.trainer_id ?? DEMO_TRAINER_ID,
         training_days:
           input.training_days?.trim() ||
           (input.training_days_per_week != null ? String(input.training_days_per_week) : null),

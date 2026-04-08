@@ -1,16 +1,16 @@
+import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
 import { getSupabaseBrowser } from '@/lib/supabaseClient'
 
 export type CreateClientPayload = {
   name: string
   email: string
-  trainer_id: string
   training_days: string
   whatsapp: string
   notes: string
 }
 
 /**
- * Crea un registro en `public.clients` desde el navegador (misma instancia que Auth).
+ * Crea un registro en `public.clients` desde el navegador, sin Auth (trainer_id demo fijo).
  */
 export async function createClient(payload: CreateClientPayload) {
   const supabase = getSupabaseBrowser()
@@ -26,7 +26,7 @@ export async function createClient(payload: CreateClientPayload) {
       {
         name: payload.name.trim(),
         email: payload.email.trim(),
-        trainer_id: payload.trainer_id,
+        trainer_id: DEMO_TRAINER_ID,
         training_days: payload.training_days.trim() || null,
         whatsapp: payload.whatsapp.trim(),
         notes: payload.notes.trim(),
