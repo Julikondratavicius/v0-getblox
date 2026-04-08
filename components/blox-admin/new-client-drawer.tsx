@@ -5,7 +5,7 @@ import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { BloxClient } from '@/lib/blox-admin/types'
 import { createClient as insertClientRow } from '@/lib/createClient'
-import supabase from '@/lib/supabaseClient'
+import { getSupabaseBrowser } from '@/lib/supabaseClient'
 
 type Props = {
   open: boolean
@@ -69,6 +69,14 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
 
     setSaving(true)
     try {
+      const supabase = getSupabaseBrowser()
+      if (!supabase) {
+        toast.error(
+          'Supabase no está configurado. En Vercel: Settings → Environment Variables → NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (o publishable), luego redeploy.',
+        )
+        return
+      }
+
       const { data: userData, error: authError } = await supabase.auth.getUser()
       if (authError || !userData.user) {
         toast.error('No hay sesión de entrenador. Iniciá sesión con Supabase Auth.')

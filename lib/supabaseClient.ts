@@ -1,16 +1,21 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY
+let cached: SupabaseClient | null | undefined
 
-if (!supabaseUrl || !supabaseKey) {
-  throw new Error(
-    'Supabase: faltan NEXT_PUBLIC_SUPABASE_URL y una clave pública (NEXT_PUBLIC_SUPABASE_ANON_KEY o NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY).',
-  )
+/**
+ * Cliente browser (variables NEXT_PUBLIC_*). Devuelve null si faltan env
+ * (p. ej. Vercel sin configurar) — no lanzar al importar módulos del admin.
+ */
+export function getSupabaseBrowser(): SupabaseClient | null {
+  if (cached !== undefined) return cached
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY
+  cached = url && key ? createClient(url, key) : null
+  return cached
 }
 
-export const supabase = createClient(supabaseUrl, supabaseKey)
-
-export default supabase
+export function isSupabaseBrowserConfigured(): boolean {
+  return getSupabaseBrowser() !== null
+}

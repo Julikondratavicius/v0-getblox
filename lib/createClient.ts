@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabaseClient'
+import { getSupabaseBrowser } from '@/lib/supabaseClient'
 
 export type CreateClientPayload = {
   name: string
@@ -13,6 +13,13 @@ export type CreateClientPayload = {
  * Crea un registro en `public.clients` desde el navegador (misma instancia que Auth).
  */
 export async function createClient(payload: CreateClientPayload) {
+  const supabase = getSupabaseBrowser()
+  if (!supabase) {
+    throw new Error(
+      'Supabase no configurado: NEXT_PUBLIC_SUPABASE_URL y clave pública en Vercel / .env.local.',
+    )
+  }
+
   const { data, error } = await supabase
     .from('clients')
     .insert([
