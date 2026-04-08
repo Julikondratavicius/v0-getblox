@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Bell, ChevronDown, ChevronLeft, ChevronRight, HelpCircle, LogOut, Settings, UserRound, User } from 'lucide-react'
+import { Bell, ChevronDown, ChevronLeft, ChevronRight, LogOut, UserRound, User } from 'lucide-react'
 import { BLOX_ADMIN_AUTH_STORAGE_KEY } from '@/components/blox-admin/blox-admin-access-gate'
 import {
   DropdownMenu,
@@ -90,28 +90,10 @@ export function BloxAdminAppTopbar() {
                 asChild
                 className="cursor-pointer gap-2 rounded-lg px-[14px] py-2.5 text-[17px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
               >
-                <Link href="/blox/admin/dashboard">
+                <Link href="/blox/admin/perfil">
                   <User className="size-5 shrink-0" strokeWidth={2} aria-hidden />
                   Perfil
                 </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                asChild
-                className="cursor-pointer gap-2 rounded-lg px-[14px] py-2.5 text-[17px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
-              >
-                <Link href="/blox/admin/dashboard">
-                  <Settings className="size-5 shrink-0" strokeWidth={2} aria-hidden />
-                  Configuración
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                asChild
-                className="cursor-pointer gap-2 rounded-lg px-[14px] py-2.5 text-[17px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
-              >
-                <a href="mailto:hola@getblox.io">
-                  <HelpCircle className="size-5 shrink-0" strokeWidth={2} aria-hidden />
-                  Ayuda y soporte
-                </a>
               </DropdownMenuItem>
               <DropdownMenuSeparator className="my-0 bg-[#edece7]" />
               <DropdownMenuItem

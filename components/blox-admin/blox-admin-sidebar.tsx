@@ -89,15 +89,6 @@ export function BloxAdminSidebar() {
             )
           })}
         </div>
-
-        <div className="mt-auto pt-4">
-          <Link
-            href="/"
-            className="flex h-12 items-center gap-3 rounded-full px-4 py-3 text-base font-medium text-[#c1c0bb] transition-colors hover:bg-[#fafaf8] hover:text-[#8f8e8b]"
-          >
-            ← Volver al sitio
-          </Link>
-        </div>
       </nav>
     </aside>
   )
