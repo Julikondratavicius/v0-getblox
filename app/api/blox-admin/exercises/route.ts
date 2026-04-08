@@ -7,8 +7,6 @@ type ExerciseRow = {
   id: string
   name: string
   muscle_group: string
-  video_url: string | null
-  measurement_type: string
 }
 
 export async function GET() {
@@ -23,7 +21,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from('exercises')
-    .select('id, name, muscle_group, video_url, measurement_type')
+    .select('id, name, muscle_group')
     .order('name', { ascending: true })
 
   if (error) {
@@ -40,8 +38,6 @@ export async function GET() {
     id: r.id,
     name: r.name,
     muscleGroup: r.muscle_group,
-    videoUrl: r.video_url ?? undefined,
-    measurementType: r.measurement_type as 'time' | 'distance' | 'reps_weight',
   }))
 
   return NextResponse.json({ ok: true, data: dataOut })
