@@ -3,6 +3,8 @@ export type LibraryExercise = {
   name: string
   muscleGroup?: string
   notes?: string
+  videoUrl?: string
+  measurementType?: 'time' | 'distance' | 'reps_weight'
 }
 
 export type RoutineExercise = {

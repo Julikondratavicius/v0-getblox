@@ -4,7 +4,12 @@ import * as React from 'react'
 import { X } from 'lucide-react'
 import type { LibraryExercise } from '@/lib/blox-admin/types'
 import { MUSCLE_GROUPS } from '@/lib/blox-admin/types'
-import { loadExercises, saveExercises } from '@/lib/blox-admin/storage'
+import {
+  loadExercises,
+  peekExercisesDisk,
+  persistCustomExercise,
+  setCustomExercisesOnly,
+} from '@/lib/blox-admin/storage'
 
 type Props = {
   open: boolean
@@ -29,7 +34,29 @@ export function ExerciseLibraryDrawer({ open, onClose, onPick }: Props) {
       setNewNotes('')
       return
     }
-    setList(loadExercises())
+    void (async () => {
+      try {
+        const res = await fetch('/api/blox-admin/exercises', { cache: 'no-store' })
+        const json = (await res.json()) as {
+          ok?: boolean
+          data?: LibraryExercise[]
+        }
+        if (json.ok && Array.isArray(json.data) && json.data.length > 0) {
+          const fromApi = json.data
+          const rawLocal = peekExercisesDisk()
+          const apiIds = new Set(fromApi.map((x) => x.id))
+          const customOnly = rawLocal.filter(
+            (l) => !apiIds.has(l.id) && !l.id.startsWith('seed-'),
+          )
+          setCustomExercisesOnly(customOnly)
+          setList([...fromApi, ...customOnly])
+          return
+        }
+      } catch {
+        /* usar local */
+      }
+      setList(loadExercises())
+    })()
   }, [open])
 
   React.useEffect(() => {
@@ -63,7 +90,7 @@ export function ExerciseLibraryDrawer({ open, onClose, onPick }: Props) {
     }
     const next = [item, ...list.filter((x) => x.id !== item.id)]
     setList(next)
-    saveExercises(next)
+    persistCustomExercise(item)
     onPick(item)
     onClose()
   }

@@ -64,6 +64,11 @@ export function saveClients(list: BloxClient[]) {
   writeJson(KEYS.clients, list)
 }
 
+/** Solo lectura de localStorage, sin escribir seeds de demo. */
+export function peekExercisesDisk(): LibraryExercise[] {
+  return readJson<LibraryExercise[]>(KEYS.exercises, [])
+}
+
 export function loadExercises(): LibraryExercise[] {
   const list = readJson<LibraryExercise[]>(KEYS.exercises, [])
   if (list.length === 0) {
@@ -74,6 +79,17 @@ export function loadExercises(): LibraryExercise[] {
 }
 
 export function saveExercises(list: LibraryExercise[]) {
+  writeJson(KEYS.exercises, list)
+}
+
+/** Solo ejercicios creados a mano (sin re-seedear). */
+export function persistCustomExercise(item: LibraryExercise) {
+  const raw = readJson<LibraryExercise[]>(KEYS.exercises, [])
+  writeJson(KEYS.exercises, [item, ...raw.filter((e) => e.id !== item.id)])
+}
+
+/** Cuando hay catálogo en Supabase: guardar en local solo custom (sin seeds demo). */
+export function setCustomExercisesOnly(list: LibraryExercise[]) {
   writeJson(KEYS.exercises, list)
 }
 
