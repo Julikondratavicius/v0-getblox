@@ -21,4 +21,5 @@ drop policy if exists "allow insert clients" on public.clients;
 create policy "allow insert clients"
   on public.clients
   for insert
+  to anon
   with check (true);
