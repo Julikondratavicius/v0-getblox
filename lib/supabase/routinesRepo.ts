@@ -1,0 +1,432 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
+import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine } from '@/lib/blox-admin/types'
+
+// ──────────────────────────────────────────────────────────────
+// Tipos de fila (espejan las migraciones de Supabase)
+// ──────────────────────────────────────────────────────────────
+
+export type RoutineRow = {
+  id: string
+  trainer_id: string
+  name: string
+  description: string | null
+  duration_weeks: number
+  start_date: string | null
+  share_token: string | null
+  status: 'draft' | 'active' | 'archived'
+  created_at: string
+  updated_at: string
+}
+
+export type RoutineDayRow = {
+  id: string
+  routine_id: string
+  name: string
+  order_index: number
+}
+
+export type RoutineSectionRow = {
+  id: string
+  day_id: string
+  name: string
+  order_index: number
+}
+
+export type RoutineExerciseRow = {
+  id: string
+  section_id: string
+  exercise_id: string | null
+  name: string
+  order_index: number
+  sets: number | null
+  reps: string | null
+  weight_kg: number | null
+  time_seconds: number | null
+  distance_m: number | null
+  rest_seconds: number | null
+  sets_reps_text: string | null
+  rest_text: string | null
+  notes: string | null
+}
+
+export type RoutineAssignmentRow = {
+  id: string
+  routine_id: string
+  client_id: string
+  assigned_at: string
+  unassigned_at: string | null
+}
+
+// ──────────────────────────────────────────────────────────────
+// Error helper
+// ──────────────────────────────────────────────────────────────
+
+export function supabaseErr(action: string, err: unknown): Error {
+  const msg =
+    err && typeof err === 'object' && 'message' in err
+      ? String((err as { message: unknown }).message)
+      : 'error desconocido'
+  return new Error(`[routinesRepo:${action}] ${msg}`)
+}
+
+// ──────────────────────────────────────────────────────────────
+// CREATE: guardar una rutina completa (wizard → Supabase)
+// ──────────────────────────────────────────────────────────────
+
+export type SaveRoutineInput = {
+  trainerId?: string                 // default: DEMO_TRAINER_ID
+  name: string
+  description?: string | null
+  durationWeeks: number
+  startDateIso: string | null
+  days: RoutineDay[]                 // del tipo local (wizard)
+  assignedClientIds: string[]
+  status?: RoutineRow['status']
+  shareToken?: string | null
+}
+
+/**
+ * Guarda una rutina completa en 5 pasos secuenciales.
+ * NO es transaccional (Supabase JS no expone tx) — si falla a medias,
+ * `rollbackRoutine(routineId)` borra todo vía ON DELETE CASCADE.
+ */
+export async function saveRoutine(
+  supabase: SupabaseClient,
+  input: SaveRoutineInput,
+): Promise<RoutineRow> {
+  const trainerId = input.trainerId ?? DEMO_TRAINER_ID
+
+  // 1) Insert routines
+  const { data: routine, error: eRoutine } = await supabase
+    .from('routines')
+    .insert({
+      trainer_id: trainerId,
+      name: input.name.trim(),
+      description: input.description ?? null,
+      duration_weeks: input.durationWeeks,
+      start_date: input.startDateIso ? input.startDateIso.slice(0, 10) : null,
+      share_token: input.shareToken ?? null,
+      status: input.status ?? 'active',
+    })
+    .select()
+    .single()
+
+  if (eRoutine || !routine) throw supabaseErr('insert routine', eRoutine)
+  const routineRow = routine as RoutineRow
+
+  try {
+    // 2) Insert routine_days (batch)
+    if (input.days.length > 0) {
+      const daysPayload = input.days.map((d, i) => ({
+        routine_id: routineRow.id,
+        name: d.name,
+        order_index: i,
+      }))
+      const { data: daysRows, error: eDays } = await supabase
+        .from('routine_days')
+        .insert(daysPayload)
+        .select()
+
+      if (eDays || !daysRows) throw supabaseErr('insert days', eDays)
+
+      // Mapa local_day_id (del wizard) → server_day_id (uuid real)
+      const dayIdMap = new Map<string, string>()
+      input.days.forEach((d, i) => {
+        const serverRow = (daysRows as RoutineDayRow[])[i]
+        if (serverRow) dayIdMap.set(d.id, serverRow.id)
+      })
+
+      // 3) Insert routine_sections (batch, flatten)
+      const sectionsPayload: Array<{ day_id: string; name: string; order_index: number }> = []
+      const sectionRef: Array<{ localId: string }> = []
+
+      input.days.forEach((d) => {
+        const serverDayId = dayIdMap.get(d.id)
+        if (!serverDayId) return
+        d.sections.forEach((s, i) => {
+          sectionsPayload.push({
+            day_id: serverDayId,
+            name: s.name,
+            order_index: i,
+          })
+          sectionRef.push({ localId: s.id })
+        })
+      })
+
+      const sectionIdMap = new Map<string, string>()
+      if (sectionsPayload.length > 0) {
+        const { data: sectionsRows, error: eSections } = await supabase
+          .from('routine_sections')
+          .insert(sectionsPayload)
+          .select()
+
+        if (eSections || !sectionsRows) throw supabaseErr('insert sections', eSections)
+        ;(sectionsRows as RoutineSectionRow[]).forEach((row, i) => {
+          const ref = sectionRef[i]
+          if (ref) sectionIdMap.set(ref.localId, row.id)
+        })
+      }
+
+      // 4) Insert routine_exercises (batch, flatten)
+      const exercisesPayload: Array<Record<string, unknown>> = []
+      input.days.forEach((d) => {
+        d.sections.forEach((s) => {
+          const serverSectionId = sectionIdMap.get(s.id)
+          if (!serverSectionId) return
+          s.exercises.forEach((ex, i) => {
+            exercisesPayload.push({
+              section_id: serverSectionId,
+              exercise_id: ex.libraryId ?? null,
+              name: ex.name,
+              order_index: i,
+              // Legacy text del wizard
+              sets_reps_text: ex.setsReps || null,
+              rest_text: ex.rest || null,
+              notes: ex.notes || '',
+              // Campos estructurados: el wizard actual no los parsea aún
+              sets: null,
+              reps: null,
+              weight_kg: null,
+              time_seconds: null,
+              distance_m: null,
+              rest_seconds: null,
+            })
+          })
+        })
+      })
+
+      if (exercisesPayload.length > 0) {
+        const { error: eEx } = await supabase.from('routine_exercises').insert(exercisesPayload)
+        if (eEx) throw supabaseErr('insert exercises', eEx)
+      }
+    }
+
+    // 5) Insert assignments
+    if (input.assignedClientIds.length > 0) {
+      const assignPayload = input.assignedClientIds.map((clientId) => ({
+        routine_id: routineRow.id,
+        client_id: clientId,
+      }))
+      const { error: eAssign } = await supabase.from('routine_assignments').insert(assignPayload)
+      if (eAssign) throw supabaseErr('insert assignments', eAssign)
+    }
+
+    return routineRow
+  } catch (err) {
+    // Rollback manual: borra la routine, CASCADE limpia el resto.
+    await rollbackRoutine(supabase, routineRow.id).catch(() => {})
+    throw err
+  }
+}
+
+/** Borra una rutina por id (CASCADE limpia days/sections/exercises/assignments). */
+export async function rollbackRoutine(supabase: SupabaseClient, routineId: string): Promise<void> {
+  await supabase.from('routines').delete().eq('id', routineId)
+}
+
+// ──────────────────────────────────────────────────────────────
+// READ: listar rutinas de un coach
+// ──────────────────────────────────────────────────────────────
+
+export async function listRoutinesByTrainer(
+  supabase: SupabaseClient,
+  trainerId: string = DEMO_TRAINER_ID,
+): Promise<RoutineRow[]> {
+  const { data, error } = await supabase
+    .from('routines')
+    .select('*')
+    .eq('trainer_id', trainerId)
+    .neq('status', 'archived')
+    .order('updated_at', { ascending: false })
+
+  if (error) throw supabaseErr('listRoutinesByTrainer', error)
+  return (data ?? []) as RoutineRow[]
+}
+
+// ──────────────────────────────────────────────────────────────
+// READ: rutina completa (con días, secciones y ejercicios)
+// ──────────────────────────────────────────────────────────────
+
+export type FullRoutine = {
+  routine: RoutineRow
+  days: Array<
+    RoutineDayRow & {
+      sections: Array<
+        RoutineSectionRow & {
+          exercises: RoutineExerciseRow[]
+        }
+      >
+    }
+  >
+  assignedClientIds: string[]
+}
+
+/**
+ * Trae una rutina completa con todo su árbol (1 query + 3 subqueries).
+ * Orden garantizado por order_index en todos los niveles.
+ */
+export async function getFullRoutine(
+  supabase: SupabaseClient,
+  routineId: string,
+): Promise<FullRoutine | null> {
+  const { data: routine, error: eR } = await supabase
+    .from('routines')
+    .select('*')
+    .eq('id', routineId)
+    .maybeSingle()
+
+  if (eR) throw supabaseErr('getFullRoutine:routine', eR)
+  if (!routine) return null
+
+  const [daysResp, assignResp] = await Promise.all([
+    supabase
+      .from('routine_days')
+      .select('*')
+      .eq('routine_id', routineId)
+      .order('order_index', { ascending: true }),
+    supabase
+      .from('routine_assignments')
+      .select('client_id')
+      .eq('routine_id', routineId)
+      .is('unassigned_at', null),
+  ])
+
+  if (daysResp.error) throw supabaseErr('getFullRoutine:days', daysResp.error)
+  if (assignResp.error) throw supabaseErr('getFullRoutine:assignments', assignResp.error)
+
+  const days = (daysResp.data ?? []) as RoutineDayRow[]
+  if (days.length === 0) {
+    return {
+      routine: routine as RoutineRow,
+      days: [],
+      assignedClientIds: (assignResp.data ?? []).map((a) => a.client_id as string),
+    }
+  }
+
+  const dayIds = days.map((d) => d.id)
+  const { data: sections, error: eS } = await supabase
+    .from('routine_sections')
+    .select('*')
+    .in('day_id', dayIds)
+    .order('order_index', { ascending: true })
+
+  if (eS) throw supabaseErr('getFullRoutine:sections', eS)
+  const sectionRows = (sections ?? []) as RoutineSectionRow[]
+  const sectionIds = sectionRows.map((s) => s.id)
+
+  let exerciseRows: RoutineExerciseRow[] = []
+  if (sectionIds.length > 0) {
+    const { data: exercises, error: eE } = await supabase
+      .from('routine_exercises')
+      .select('*')
+      .in('section_id', sectionIds)
+      .order('order_index', { ascending: true })
+
+    if (eE) throw supabaseErr('getFullRoutine:exercises', eE)
+    exerciseRows = (exercises ?? []) as RoutineExerciseRow[]
+  }
+
+  // Ensamblar árbol
+  const exercisesBySection = new Map<string, RoutineExerciseRow[]>()
+  exerciseRows.forEach((ex) => {
+    const arr = exercisesBySection.get(ex.section_id) ?? []
+    arr.push(ex)
+    exercisesBySection.set(ex.section_id, arr)
+  })
+
+  const sectionsByDay = new Map<
+    string,
+    Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>
+  >()
+  sectionRows.forEach((s) => {
+    const arr = sectionsByDay.get(s.day_id) ?? []
+    arr.push({ ...s, exercises: exercisesBySection.get(s.id) ?? [] })
+    sectionsByDay.set(s.day_id, arr)
+  })
+
+  return {
+    routine: routine as RoutineRow,
+    days: days.map((d) => ({ ...d, sections: sectionsByDay.get(d.id) ?? [] })),
+    assignedClientIds: (assignResp.data ?? []).map((a) => a.client_id as string),
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// READ: rutinas activas de un cliente
+// ──────────────────────────────────────────────────────────────
+
+export async function listRoutinesForClient(
+  supabase: SupabaseClient,
+  clientId: string,
+): Promise<RoutineRow[]> {
+  const { data, error } = await supabase
+    .from('routine_assignments')
+    .select('routine_id, routines(*)')
+    .eq('client_id', clientId)
+    .is('unassigned_at', null)
+
+  if (error) throw supabaseErr('listRoutinesForClient', error)
+  const rows = (data ?? []) as Array<{ routines: RoutineRow | null }>
+  return rows.map((r) => r.routines).filter((r): r is RoutineRow => r !== null)
+}
+
+// ──────────────────────────────────────────────────────────────
+// DELETE: archivar o borrar una rutina
+// ──────────────────────────────────────────────────────────────
+
+export async function archiveRoutine(supabase: SupabaseClient, routineId: string): Promise<void> {
+  const { error } = await supabase
+    .from('routines')
+    .update({ status: 'archived' })
+    .eq('id', routineId)
+  if (error) throw supabaseErr('archiveRoutine', error)
+}
+
+export async function deleteRoutine(supabase: SupabaseClient, routineId: string): Promise<void> {
+  const { error } = await supabase.from('routines').delete().eq('id', routineId)
+  if (error) throw supabaseErr('deleteRoutine', error)
+}
+
+// ──────────────────────────────────────────────────────────────
+// Converter: FullRoutine → SavedRoutine (tipo local del wizard)
+// Útil para hidratar el wizard con una rutina existente para editar.
+// ──────────────────────────────────────────────────────────────
+
+export function fullRoutineToSavedRoutine(full: FullRoutine): SavedRoutine {
+  const days: RoutineDay[] = full.days.map((d) => {
+    const sections: RoutineSection[] = d.sections.map((s) => {
+      const exercises: RoutineExercise[] = s.exercises.map((ex) => ({
+        id: ex.id,
+        name: ex.name,
+        setsReps: ex.sets_reps_text ?? '',
+        rest: ex.rest_text ?? '',
+        notes: ex.notes ?? '',
+        libraryId: ex.exercise_id ?? undefined,
+      }))
+      return {
+        id: s.id,
+        name: s.name,
+        collapsed: false,
+        exercises,
+      }
+    })
+    return {
+      id: d.id,
+      name: d.name,
+      collapsed: false,
+      sections,
+    }
+  })
+
+  return {
+    id: full.routine.id,
+    name: full.routine.name,
+    durationWeeks: full.routine.duration_weeks,
+    createdAt: full.routine.created_at,
+    days,
+    assignedClientIds: full.assignedClientIds,
+    startDateIso: full.routine.start_date,
+    shareToken: full.routine.share_token ?? undefined,
+  }
+}
