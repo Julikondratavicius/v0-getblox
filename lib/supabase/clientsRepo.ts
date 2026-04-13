@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
 import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 import { getSupabaseAnon } from '@/lib/supabase-anon'
@@ -58,3 +59,25 @@ export async function insertClientRow(input: InsertClientInput): Promise<ClientR
 
   return (data ?? []) as ClientRow[]
 }
+
+/**
+ * Lista los clientes de un entrenador desde Supabase.
+ * Usar en browser con `getSupabaseBrowser()` o en server con cualquier client.
+ */
+export async function listClientsByTrainer(
+  supabase: SupabaseClient,
+  trainerId: string = DEMO_TRAINER_ID,
+): Promise<ClientRow[]> {
+  const { data, error } = await supabase
+    .from('clients')
+    .select('*')
+    .eq('trainer_id', trainerId)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('[clientsRepo:listClientsByTrainer]', error)
+    throw new Error(`listClientsByTrainer: ${error.message}`)
+  }
+  return (data ?? []) as ClientRow[]
+}
+

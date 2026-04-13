@@ -17,14 +17,16 @@ import {
 } from 'lucide-react'
 import { ExerciseLibraryDrawer } from '@/components/blox-admin/exercise-library-drawer'
 import { moveDown, moveUp, reorder } from '@/lib/blox-admin/arrays'
-import { loadClients, loadRoutines, saveClients, saveRoutines } from '@/lib/blox-admin/storage'
+import { loadClients, saveClients } from '@/lib/blox-admin/storage'
+import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
+import { saveRoutine as saveRoutineToSupabase } from '@/lib/supabase/routinesRepo'
+import { getSupabaseBrowser } from '@/lib/supabaseClient'
 import type {
   BloxClient,
   LibraryExercise,
   RoutineDay,
   RoutineExercise,
   RoutineSection,
-  SavedRoutine,
 } from '@/lib/blox-admin/types'
 
 const WEEK = [
@@ -157,8 +159,43 @@ export function NuevaRutinaWizard() {
     exIdx: number
   } | null>(null)
 
+  const [saving, setSaving] = React.useState(false)
+
   React.useEffect(() => {
-    setClients(loadClients())
+    let cancelled = false
+    ;(async () => {
+      const supabase = getSupabaseBrowser()
+      if (!supabase) {
+        // Sin Supabase (dev sin env): fallback a seeds de localStorage.
+        if (!cancelled) setClients(loadClients())
+        return
+      }
+      try {
+        const rows = await listClientsByTrainer(supabase)
+        if (cancelled) return
+        // Convertimos ClientRow (Supabase) → BloxClient (tipo local del wizard)
+        const mapped: BloxClient[] = rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          email: r.email ?? '',
+          trainingDaysPerWeek: r.training_days_per_week ?? null,
+          whatsapp: r.whatsapp ?? '',
+          notes: r.notes ?? '',
+          avatarUrl: r.avatar_url ?? undefined,
+          currentRoutineName: r.current_routine_name,
+        }))
+        setClients(mapped)
+      } catch (err) {
+        console.error('[wizard] no se pudo listar clientes desde Supabase:', err)
+        if (!cancelled) {
+          toast.error('No se pudieron cargar los clientes. Usando lista local.')
+          setClients(loadClients())
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   React.useEffect(() => {
@@ -309,7 +346,8 @@ export function NuevaRutinaWizard() {
     return clients.filter((c) => c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q))
   }, [clients, clientQuery])
 
-  function saveRoutine(assign: boolean) {
+  async function saveRoutine(assign: boolean) {
+    if (saving) return
     const n = name.trim()
     if (!n) {
       toast.error('Escribí un nombre para la rutina')
@@ -320,38 +358,54 @@ export function NuevaRutinaWizard() {
       return
     }
 
+    const supabase = getSupabaseBrowser()
+    if (!supabase) {
+      toast.error('Supabase no está configurado. Revisá .env.local.')
+      return
+    }
+
+    setSaving(true)
     const ids = assign ? [...selClients] : []
-    const shareToken = shareLink && shareUrl ? shareUrl.split('/').pop() : undefined
-    const routine: SavedRoutine = {
-      id: crypto.randomUUID(),
-      name: n,
-      durationWeeks: durWeeksApprox(),
-      createdAt: new Date().toISOString(),
-      days: structuredClone(days),
-      assignedClientIds: ids,
-      startDateIso: activateNow ? new Date().toISOString() : new Date(`${startDate}T12:00:00`).toISOString(),
-      shareToken,
+    const shareToken = shareLink && shareUrl ? (shareUrl.split('/').pop() ?? null) : null
+
+    try {
+      await saveRoutineToSupabase(supabase, {
+        name: n,
+        description: null,
+        durationWeeks: durWeeksApprox(),
+        startDateIso: activateNow
+          ? new Date().toISOString()
+          : new Date(`${startDate}T12:00:00`).toISOString(),
+        days: structuredClone(days),
+        assignedClientIds: ids,
+        status: 'active',
+        shareToken,
+      })
+
+      // Mantenemos el cache de localStorage para que `currentRoutineName` se vea
+      // en /blox/admin/clientes (que todavía lee de localStorage — deuda técnica).
+      if (ids.length) {
+        const next = loadClients().map((c) =>
+          ids.includes(c.id) ? { ...c, currentRoutineName: n } : c,
+        )
+        saveClients(next)
+        const names = ids
+          .map((id) => clients.find((c) => c.id === id)?.name)
+          .filter(Boolean)
+          .join(', ')
+        toast.success(`Rutina "${n}" creada y asignada a ${names}`)
+      } else {
+        toast.success(`Rutina "${n}" guardada en tu biblioteca`)
+      }
+
+      router.push('/blox/admin/rutinas')
+      router.refresh()
+    } catch (err) {
+      console.error('[wizard] error guardando rutina:', err)
+      const msg = err instanceof Error ? err.message : 'Error desconocido'
+      toast.error(`No se pudo guardar la rutina: ${msg}`)
+      setSaving(false)
     }
-
-    saveRoutines([routine, ...loadRoutines()])
-
-    if (ids.length) {
-      const next = loadClients().map((c) =>
-        ids.includes(c.id) ? { ...c, currentRoutineName: n } : c,
-      )
-      saveClients(next)
-      setClients(next)
-      const names = ids
-        .map((id) => clients.find((c) => c.id === id)?.name)
-        .filter(Boolean)
-        .join(', ')
-      toast.success(`Rutina "${n}" creada y asignada a ${names}`)
-    } else {
-      toast.success(`Rutina "${n}" guardada en tu biblioteca`)
-    }
-
-    router.push('/blox/admin/rutinas')
-    router.refresh()
   }
 
   const endStr = format(endApprox(), "d 'de' MMMM yyyy", { locale: es })
@@ -974,12 +1028,22 @@ export function NuevaRutinaWizard() {
               ← Volver a información
             </button>
             {selClients.size === 0 ? (
-              <button type="button" className="blox-btn-secondary" onClick={() => saveRoutine(false)}>
-                Guardar sin asignar
+              <button
+                type="button"
+                className="blox-btn-secondary"
+                onClick={() => saveRoutine(false)}
+                disabled={saving}
+              >
+                {saving ? 'Guardando…' : 'Guardar sin asignar'}
               </button>
             ) : (
-              <button type="button" className="blox-btn-primary" onClick={() => saveRoutine(true)}>
-                Asignar y guardar →
+              <button
+                type="button"
+                className="blox-btn-primary"
+                onClick={() => saveRoutine(true)}
+                disabled={saving}
+              >
+                {saving ? 'Guardando…' : 'Asignar y guardar →'}
               </button>
             )}
           </footer>
