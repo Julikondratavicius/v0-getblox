@@ -5,7 +5,9 @@ import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { Filter, MoreVertical, Plus, UserRound } from 'lucide-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
-import { loadClients, saveClients } from '@/lib/blox-admin/storage'
+import { loadClients } from '@/lib/blox-admin/storage'
+import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
+import { getSupabaseBrowser } from '@/lib/supabaseClient'
 import type { BloxClient } from '@/lib/blox-admin/types'
 
 type Subscription = 'Activa' | 'Pendiente' | 'Cancelada'
@@ -186,12 +188,41 @@ export function ClientesPageClient() {
   const [search, setSearch] = React.useState('')
 
   React.useEffect(() => {
-    setClients(loadClients())
+    let cancelled = false
+    ;(async () => {
+      const supabase = getSupabaseBrowser()
+      if (!supabase) {
+        if (!cancelled) setClients(loadClients())
+        return
+      }
+      try {
+        const rows = await listClientsByTrainer(supabase)
+        if (cancelled) return
+        const mapped: BloxClient[] = rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          email: r.email ?? '',
+          trainingDaysPerWeek: r.training_days_per_week ?? null,
+          whatsapp: r.whatsapp ?? '',
+          notes: r.notes ?? '',
+          avatarUrl: r.avatar_url ?? undefined,
+          currentRoutineName: r.current_routine_name,
+        }))
+        setClients(mapped)
+      } catch {
+        if (!cancelled) {
+          toast.error('No se pudieron cargar los clientes. Usando lista local.')
+          setClients(loadClients())
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   function persist(next: BloxClient[]) {
     setClients(next)
-    saveClients(next)
   }
 
   function onClientSavedFromSupabase(row: BloxClient) {
