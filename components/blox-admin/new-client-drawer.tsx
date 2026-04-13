@@ -1,16 +1,31 @@
 'use client'
 
 import * as React from 'react'
-import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { BloxClient } from '@/lib/blox-admin/types'
 import { createClient as insertClientRow, supabaseErrorMessage } from '@/lib/createClient'
 import { getSupabaseBrowser } from '@/lib/supabaseClient'
 
+// ── Códigos de país (foco LATAM) ─────────────────────────────────────────────
+const COUNTRY_CODES = [
+  { code: '+54', flag: '🇦🇷', label: 'AR +54' },
+  { code: '+52', flag: '🇲🇽', label: 'MX +52' },
+  { code: '+57', flag: '🇨🇴', label: 'CO +57' },
+  { code: '+56', flag: '🇨🇱', label: 'CL +56' },
+  { code: '+598', flag: '🇺🇾', label: 'UY +598' },
+  { code: '+51', flag: '🇵🇪', label: 'PE +51' },
+  { code: '+55', flag: '🇧🇷', label: 'BR +55' },
+  { code: '+58', flag: '🇻🇪', label: 'VE +58' },
+  { code: '+593', flag: '🇪🇨', label: 'EC +593' },
+  { code: '+595', flag: '🇵🇾', label: 'PY +595' },
+  { code: '+591', flag: '🇧🇴', label: 'BO +591' },
+  { code: '+1', flag: '🇺🇸', label: 'US +1' },
+  { code: '+34', flag: '🇪🇸', label: 'ES +34' },
+]
+
 type Props = {
   open: boolean
   onClose: () => void
-  /** Se llama al guardar OK en Supabase para actualizar la tabla local. */
   onSaved: (client: BloxClient) => void
 }
 
@@ -44,27 +59,37 @@ function mapRowToBloxClient(row: {
 export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   const [name, setName] = React.useState('')
   const [email, setEmail] = React.useState('')
-  const [days, setDays] = React.useState<string>('3')
-  const [whatsapp, setWhatsapp] = React.useState('')
-  const [notes, setNotes] = React.useState('')
+  const [countryCode, setCountryCode] = React.useState('+54')
+  const [phone, setPhone] = React.useState('')
   const [saving, setSaving] = React.useState(false)
+  // Controla visibilidad del DOM para animación de salida
+  const [visible, setVisible] = React.useState(false)
 
+  // Escapa con teclado
   React.useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
+  // Animación de entrada/salida: 1 tick de delay para que la transición CSS aplique
+  React.useEffect(() => {
+    if (open) {
+      setVisible(true)
+    } else {
+      const t = setTimeout(() => setVisible(false), 180)
+      return () => clearTimeout(t)
+    }
+  }, [open])
+
+  // Reset form al cerrar
   React.useEffect(() => {
     if (!open) {
       setName('')
       setEmail('')
-      setDays('3')
-      setWhatsapp('')
-      setNotes('')
+      setCountryCode('+54')
+      setPhone('')
       setSaving(false)
     }
   }, [open])
@@ -72,27 +97,28 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const n = name.trim()
-    if (!n || saving) return
+    const em = email.trim()
+    if (!n || !em || saving) return
 
     setSaving(true)
     try {
       if (!getSupabaseBrowser()) {
-        toast.error(
-          'Supabase no está configurado. En Vercel: Settings → Environment Variables → NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (o publishable), luego redeploy.',
-        )
+        toast.error('Supabase no está configurado.')
         return
       }
 
+      const whatsappFull = phone.trim() ? `${countryCode} ${phone.trim()}` : ''
+
       const row = await insertClientRow({
         name: n,
-        email: email.trim(),
-        training_days: days,
-        whatsapp: whatsapp.trim(),
-        notes: notes.trim(),
+        email: em,
+        training_days: '3',
+        whatsapp: whatsappFull,
+        notes: '',
       })
 
       onSaved(mapRowToBloxClient(row))
-      toast.success('Cliente creado correctamente')
+      toast.success(`${n} agregado correctamente.`)
       onClose()
     } catch (err) {
       console.error(err)
@@ -102,113 +128,131 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
     }
   }
 
+  if (!visible && !open) return null
+
+  const isShowing = open && visible
+
   return (
+    // Overlay: fade in/out
     <div
-      className={`side-modal-overlay${open ? ' open' : ''}`}
       role="presentation"
-      aria-hidden={!open}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{
+        background: 'rgba(0,0,0,0.45)',
+        transition: 'opacity 180ms ease',
+        opacity: isShowing ? 1 : 0,
       }}
     >
+      {/* Modal card: scale + fade */}
       <div
-        className="side-modal"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="new-client-title"
+        aria-labelledby="agregar-cliente-title"
         onClick={(e) => e.stopPropagation()}
+        style={{
+          fontFamily: "'Satoshi', system-ui, sans-serif",
+          transition: 'opacity 180ms ease, transform 180ms ease',
+          opacity: isShowing ? 1 : 0,
+          transform: isShowing ? 'scale(1)' : 'scale(0.96)',
+        }}
+        className="w-full max-w-[500px] rounded-2xl bg-white shadow-2xl"
       >
-        <div className="side-modal-header flex items-start justify-between gap-3">
-          <h2 id="new-client-title" className="text-lg font-semibold text-[var(--text-title)]">
-            Nuevo cliente
+        {/* Header */}
+        <div className="px-8 pb-2 pt-8">
+          <h2 id="agregar-cliente-title" className="text-[20px] font-semibold text-[#1a1a1a]">
+            Agregar cliente
           </h2>
-          <button
-            type="button"
-            className="blox-btn-ghost !h-9 !w-9 !min-w-9 !p-0"
-            onClick={onClose}
-            aria-label="Cerrar"
-          >
-            <X className="size-4" />
-          </button>
+          <p className="mt-1 text-[14px] leading-snug text-[#6b7280]">
+            Completá los datos básicos y agregá tu primer cliente para empezar a
+            asignar rutinas y hacer seguimiento.
+          </p>
         </div>
+
+        {/* Form */}
         <form onSubmit={handleSubmit}>
-          <div className="side-modal-body">
-            <div className="space-y-1.5">
-              <label htmlFor="nc-name" className="text-sm font-semibold text-[var(--text-title)]">
-                Nombre completo <span className="text-red-600">*</span>
+          <div className="flex flex-col gap-5 px-8 pt-6">
+            {/* Nombre completo */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="nc-name" className="text-[14px] font-medium text-[#374151]">
+                Nombre completo
               </label>
               <input
                 id="nc-name"
-                className="blox-input"
+                type="text"
+                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                required
-                placeholder="ej. Martina Gómez"
+                placeholder="Escribí su nombre"
+                autoFocus
+                maxLength={100}
+                className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
               />
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="nc-email" className="text-sm font-semibold text-[var(--text-title)]">
+
+            {/* Email */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="nc-email" className="text-[14px] font-medium text-[#374151]">
                 Email
               </label>
               <input
                 id="nc-email"
                 type="email"
-                className="blox-input"
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="alumno@email.com"
+                placeholder="Escribí el email"
+                className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
               />
             </div>
-            <div className="space-y-1.5">
-              <label htmlFor="nc-days" className="text-sm font-semibold text-[var(--text-title)]">
-                Días de entrenamiento
+
+            {/* Teléfono (opcional) */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="nc-phone" className="text-[14px] font-medium text-[#374151]">
+                Número de teléfono{' '}
+                <span className="font-normal text-[#9ca3af]">(opcional)</span>
               </label>
-              <select
-                id="nc-days"
-                className="blox-select"
-                value={days}
-                onChange={(e) => setDays(e.target.value)}
-              >
-                {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                  <option key={n} value={String(n)}>
-                    {n} {n === 1 ? 'día' : 'días'} por semana
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="nc-wa" className="text-sm font-semibold text-[var(--text-title)]">
-                WhatsApp
-              </label>
-              <input
-                id="nc-wa"
-                type="tel"
-                className="blox-input"
-                value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
-                placeholder="+54 11 1234-5678"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="nc-notes" className="text-sm font-semibold text-[var(--text-title)]">
-                Notas / Patologías
-              </label>
-              <textarea
-                id="nc-notes"
-                className="blox-textarea"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="ej. Escoliosis leve, evitar carga axial alta…"
-              />
+              <div className="flex gap-2">
+                <select
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  className="h-11 rounded-xl border border-[#d1d5db] bg-white px-3 text-[15px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                  aria-label="Código de país"
+                >
+                  {COUNTRY_CODES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.flag} {c.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  id="nc-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Escribí su número"
+                  className="h-11 flex-1 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                />
+              </div>
             </div>
           </div>
-          <div className="side-modal-footer">
-            <button type="button" className="blox-btn-ghost" onClick={onClose} disabled={saving}>
-              Cancelar
+
+          {/* Footer */}
+          <div className="flex justify-end gap-3 px-8 py-6">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className="rounded-xl px-6 py-2.5 text-[15px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40"
+            >
+              Volver
             </button>
-            <button type="submit" className="blox-btn-primary" disabled={saving}>
-              <Plus className="size-4" aria-hidden />
-              {saving ? 'Guardando…' : 'Agregar cliente'}
+            <button
+              type="submit"
+              disabled={saving || !name.trim() || !email.trim()}
+              className="rounded-xl bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+            >
+              {saving ? 'Agregando…' : 'Agregar'}
             </button>
           </div>
         </form>
