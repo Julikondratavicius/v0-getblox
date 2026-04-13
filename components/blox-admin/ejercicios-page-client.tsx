@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Filter, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Filter, MoreVertical, Pencil, Plus, Trash2, ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { NuevoEjercicioDrawer } from '@/components/blox-admin/nuevo-ejercicio-drawer'
 
 type ExerciseRow = {
   id: string
@@ -20,6 +21,8 @@ type ExerciseRow = {
 export function EjerciciosPageClient() {
   const [rows, setRows] = React.useState<ExerciseRow[]>([])
   const [query, setQuery] = React.useState('')
+  const [muscleFilter, setMuscleFilter] = React.useState('')
+  const [drawerOpen, setDrawerOpen] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState<string | null>(null)
 
