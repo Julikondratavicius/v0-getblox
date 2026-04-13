@@ -1,71 +1,23 @@
 'use client'
 
 import * as React from 'react'
-import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { Filter, MoreVertical, Plus, UserRound } from 'lucide-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
-import { loadClients } from '@/lib/blox-admin/storage'
-import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
+import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
 import { getSupabaseBrowser } from '@/lib/supabaseClient'
+import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
 import type { BloxClient } from '@/lib/blox-admin/types'
 
-type Subscription = 'Activa' | 'Pendiente' | 'Cancelada'
-type Activity = 'Activo' | 'Inactivo' | 'En riesgo'
+// ── Tipos internos ───────────────────────────────────────────────────────────
 
-type ClientRow = {
-  id: string
-  isDemo: boolean
-  name: string
-  email: string
-  adherence: number
-  subscription: Subscription
-  activity: Activity
-  lastActivity: string
-}
+type UiState =
+  | { kind: 'loading' }
+  | { kind: 'empty' }
+  | { kind: 'loaded'; clients: BloxClient[] }
+  | { kind: 'error'; msg: string }
 
-const DEMO_ROWS: ClientRow[] = [
-  {
-    id: 'demo-ricardo',
-    isDemo: true,
-    name: 'Ricardo Flores',
-    email: 'ricardo.flores@gmail.com',
-    adherence: 80,
-    subscription: 'Activa',
-    activity: 'Activo',
-    lastActivity: '30/03/2026',
-  },
-  {
-    id: 'demo-valeria',
-    isDemo: true,
-    name: 'Valeria Guzmán',
-    email: 'valeria.guzmán@gmail.com',
-    adherence: 10,
-    subscription: 'Cancelada',
-    activity: 'Inactivo',
-    lastActivity: '16/03/2026',
-  },
-  {
-    id: 'demo-renata',
-    isDemo: true,
-    name: 'Renata Vega',
-    email: 'renata.vega@gmail.com',
-    adherence: 60,
-    subscription: 'Activa',
-    activity: 'Inactivo',
-    lastActivity: '06/03/2026',
-  },
-  {
-    id: 'demo-sofia',
-    isDemo: true,
-    name: 'Sofía Mendoza',
-    email: 'sofia.mendoza@gmail.com',
-    adherence: 40,
-    subscription: 'Pendiente',
-    activity: 'En riesgo',
-    lastActivity: '05/03/2026',
-  },
-]
+// ── Helpers ──────────────────────────────────────────────────────────────────
 
 function initials(name: string) {
   const p = name.trim().split(/\s+/).filter(Boolean)
@@ -74,196 +26,207 @@ function initials(name: string) {
   return (a + b).toUpperCase() || '?'
 }
 
-function clientToRow(c: BloxClient): ClientRow {
-  const d = c.trainingDaysPerWeek ?? 0
-  const adherence = Math.min(95, Math.max(5, 15 + d * 14))
-  let activity: Activity = 'Inactivo'
-  if (d >= 4) activity = 'Activo'
-  else if (d <= 1) activity = 'En riesgo'
+function rowToBloxClient(r: SupabaseClientRow): BloxClient {
   return {
-    id: c.id,
-    isDemo: false,
-    name: c.name,
-    email: c.email?.trim() || '—',
-    adherence,
-    subscription: 'Activa',
-    activity,
-    lastActivity: format(new Date(), 'dd/MM/yyyy'),
+    id: r.id,
+    name: r.name,
+    email: r.email ?? '',
+    trainingDaysPerWeek: r.training_days_per_week ?? null,
+    whatsapp: r.whatsapp ?? '',
+    notes: r.notes ?? '',
+    avatarUrl: r.avatar_url ?? undefined,
+    currentRoutineName: r.current_routine_name,
   }
 }
 
-function adherenceStrokeColor(pct: number) {
-  if (pct >= 60) return '#2a6b4a'
-  if (pct >= 30) return '#f59e0b'
-  return '#ef4444'
-}
-
-function AdherenceRing({ pct }: { pct: number }) {
-  const r = 10.5
-  const c = 2 * Math.PI * r
-  const dash = (pct / 100) * c
-  const color = adherenceStrokeColor(pct)
-  return (
-    <svg width={28} height={28} viewBox="0 0 28 28" className="shrink-0" aria-hidden>
-      <circle cx={14} cy={14} r={r} fill="none" stroke="#edece7" strokeWidth={3} />
-      <circle
-        cx={14}
-        cy={14}
-        r={r}
-        fill="none"
-        stroke={color}
-        strokeWidth={3}
-        strokeLinecap="round"
-        strokeDasharray={`${dash} ${c}`}
-        transform="rotate(-90 14 14)"
-      />
-    </svg>
-  )
-}
-
-function SubscriptionBadge({ s }: { s: Subscription }) {
-  const base = 'inline-block rounded-md px-3 py-1 text-xs font-semibold'
-  if (s === 'Activa') {
-    return (
-      <span
-        className={base}
-        style={{
-          background: 'rgba(42, 107, 74, 0.1)',
-          color: '#2a6b4a',
-          border: '1px solid rgba(42, 107, 74, 0.2)',
-        }}
-      >
-        Activa
-      </span>
-    )
-  }
-  if (s === 'Pendiente') {
-    return (
-      <span
-        className={base}
-        style={{
-          background: 'rgba(245, 158, 11, 0.1)',
-          color: '#92400e',
-          border: '1px solid rgba(245, 158, 11, 0.2)',
-        }}
-      >
-        Pendiente
-      </span>
-    )
-  }
-  return (
-    <span
-      className={base}
-      style={{
-        background: 'rgba(239, 68, 68, 0.1)',
-        color: '#b91c1c',
-        border: '1px solid rgba(239, 68, 68, 0.2)',
-      }}
-    >
-      Cancelada
-    </span>
-  )
-}
-
-function ActivityCell({ a }: { a: Activity }) {
-  const map = {
-    Activo: { dot: '#22c55e', text: '#22c55e', label: 'Activo' },
-    Inactivo: { dot: '#f59e0b', text: '#f59e0b', label: 'Inactivo' },
-    'En riesgo': { dot: '#ef4444', text: '#ef4444', label: 'En riesgo' },
-  } as const
-  const v = map[a]
-  return (
-    <div className="flex items-center gap-1.5">
-      <span className="size-[7px] shrink-0 rounded-full" style={{ background: v.dot }} aria-hidden />
-      <span className="text-[13px] font-medium" style={{ color: v.text }}>
-        {v.label}
-      </span>
-    </div>
-  )
-}
+// ── Componente principal ─────────────────────────────────────────────────────
 
 export function ClientesPageClient() {
-  const [clients, setClients] = React.useState<BloxClient[]>([])
-  const [drawerOpen, setDrawerOpen] = React.useState(false)
+  const [uiState, setUiState] = React.useState<UiState>({ kind: 'loading' })
+  const [modalOpen, setModalOpen] = React.useState(false)
   const [search, setSearch] = React.useState('')
 
+  // Carga inicial + suscripción Realtime
   React.useEffect(() => {
+    const supabase = getSupabaseBrowser()
+    if (!supabase) {
+      setUiState({ kind: 'empty' })
+      return
+    }
+
     let cancelled = false
-    ;(async () => {
-      const supabase = getSupabaseBrowser()
-      if (!supabase) {
-        if (!cancelled) setClients(loadClients())
-        return
-      }
-      try {
-        const rows = await listClientsByTrainer(supabase)
+
+    // Carga inicial
+    listClientsByTrainer(supabase)
+      .then((rows) => {
         if (cancelled) return
-        const mapped: BloxClient[] = rows.map((r) => ({
-          id: r.id,
-          name: r.name,
-          email: r.email ?? '',
-          trainingDaysPerWeek: r.training_days_per_week ?? null,
-          whatsapp: r.whatsapp ?? '',
-          notes: r.notes ?? '',
-          avatarUrl: r.avatar_url ?? undefined,
-          currentRoutineName: r.current_routine_name,
-        }))
-        setClients(mapped)
-      } catch {
-        if (!cancelled) {
-          toast.error('No se pudieron cargar los clientes. Usando lista local.')
-          setClients(loadClients())
+        if (rows.length === 0) {
+          setUiState({ kind: 'empty' })
+        } else {
+          setUiState({ kind: 'loaded', clients: rows.map(rowToBloxClient) })
         }
-      }
-    })()
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        const msg = err instanceof Error ? err.message : 'Error desconocido'
+        toast.error('No se pudieron cargar los clientes.')
+        setUiState({ kind: 'error', msg })
+      })
+
+    // Realtime: INSERT / UPDATE / DELETE en la tabla clients del entrenador
+    const channel = supabase
+      .channel('clientes-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'clients',
+          filter: `trainer_id=eq.${DEMO_TRAINER_ID}`,
+        },
+        (payload) => {
+          setUiState((prev) => {
+            const prevClients = prev.kind === 'loaded' ? prev.clients : []
+
+            if (payload.eventType === 'INSERT') {
+              const newRow = payload.new as SupabaseClientRow
+              const updated = [rowToBloxClient(newRow), ...prevClients.filter((c) => c.id !== newRow.id)]
+              return { kind: 'loaded', clients: updated }
+            }
+
+            if (payload.eventType === 'UPDATE') {
+              const updatedRow = payload.new as SupabaseClientRow
+              const updated = prevClients.map((c) =>
+                c.id === updatedRow.id ? rowToBloxClient(updatedRow) : c,
+              )
+              return { kind: 'loaded', clients: updated }
+            }
+
+            if (payload.eventType === 'DELETE') {
+              const deletedId = (payload.old as { id?: string }).id
+              if (!deletedId) return prev
+              const updated = prevClients.filter((c) => c.id !== deletedId)
+              return updated.length === 0 ? { kind: 'empty' } : { kind: 'loaded', clients: updated }
+            }
+
+            return prev
+          })
+        },
+      )
+      .subscribe()
+
     return () => {
       cancelled = true
+      void supabase.removeChannel(channel)
     }
   }, [])
 
-  function persist(next: BloxClient[]) {
-    setClients(next)
+  // Cuando se agrega un cliente desde el modal → actualizar estado local
+  function onClientSaved(client: BloxClient) {
+    setUiState((prev) => {
+      const prevClients = prev.kind === 'loaded' ? prev.clients : []
+      const updated = [client, ...prevClients.filter((c) => c.id !== client.id)]
+      return { kind: 'loaded', clients: updated }
+    })
   }
-
-  function onClientSavedFromSupabase(row: BloxClient) {
-    persist([row, ...clients.filter((c) => c.id !== row.id)])
-  }
-
-  const baseRows: ClientRow[] = React.useMemo(() => {
-    if (clients.length === 0) return DEMO_ROWS
-    return clients.map(clientToRow)
-  }, [clients])
-
-  const filtered = React.useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return baseRows
-    return baseRows.filter(
-      (r) => r.name.toLowerCase().includes(q) || r.email.toLowerCase().includes(q),
-    )
-  }, [baseRows, search])
 
   const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 
+  // ── Cargando ────────────────────────────────────────────────────────────────
+  if (uiState.kind === 'loading') {
+    return (
+      <div className="flex h-full min-h-[400px] items-center justify-center" style={font}>
+        <p className="text-[15px] text-[#9ca3af]">Cargando clientes…</p>
+      </div>
+    )
+  }
+
+  // ── Error ───────────────────────────────────────────────────────────────────
+  if (uiState.kind === 'error') {
+    return (
+      <div className="flex h-full min-h-[400px] items-center justify-center p-6" style={font}>
+        <p className="text-[15px] text-red-500">{uiState.msg}</p>
+      </div>
+    )
+  }
+
+  // ── Empty state ─────────────────────────────────────────────────────────────
+  if (uiState.kind === 'empty') {
+    return (
+      <div className="p-6" style={font}>
+        <div className="flex items-center justify-between">
+          <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          >
+            <Plus className="size-5" strokeWidth={2.5} aria-hidden />
+            Nuevo cliente
+          </button>
+        </div>
+
+        {/* Contenido vacío centrado */}
+        <div className="flex flex-col items-center justify-center py-32 text-center">
+          <p className="text-[17px] font-semibold text-[#302f2b]">
+            Todavía no agregaste clientes
+          </p>
+          <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-[#6b7280]">
+            Sumá tu primer cliente para poder asignarle rutinas, hacer seguimiento y gestionar
+            su progreso desde la plataforma.
+          </p>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[#2a6b4a] px-6 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          >
+            <Plus className="size-5" strokeWidth={2.5} aria-hidden />
+            Nuevo cliente
+          </button>
+        </div>
+
+        <NewClientDrawer
+          open={modalOpen}
+          onClose={() => setModalOpen(false)}
+          onSaved={onClientSaved}
+        />
+      </div>
+    )
+  }
+
+  // ── Tabla con clientes ──────────────────────────────────────────────────────
+
+  const { clients } = uiState
+
+  const filtered = React.useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return clients
+    return clients.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.email?.toLowerCase() ?? '').includes(q),
+    )
+  }, [clients, search])
+
   return (
     <div className="p-6" style={font}>
-      <div className="flex flex-row flex-wrap items-start justify-between gap-4">
-        <h1 className="text-2xl font-medium text-[#302f2b]">Mis clientes</h1>
+      {/* Encabezado */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>
         <button
           type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="inline-flex h-10 items-center gap-2 rounded-xl border-none bg-[#2a6b4a] px-6 text-[15px] font-bold text-[#faf9f6] transition-colors hover:bg-[#235a3e]"
+          onClick={() => setModalOpen(true)}
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
         >
-          <Plus className="size-6" strokeWidth={2.5} aria-hidden />
+          <Plus className="size-5" strokeWidth={2.5} aria-hidden />
           Nuevo cliente
         </button>
       </div>
 
-      <div className="mt-6 flex flex-row flex-wrap items-center gap-10">
+      {/* Búsqueda + filtros */}
+      <div className="mt-5 flex flex-wrap items-center gap-3">
         <div className="relative min-w-0 flex-1 sm:max-w-[416px]">
-          <span
-            className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#8f8e8b]"
-            aria-hidden
-          >
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]" aria-hidden>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.3-4.3" />
@@ -274,98 +237,116 @@ export function ClientesPageClient() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre"
-            className="h-10 w-full rounded-xl border border-[#edece7] bg-white py-2 pl-11 pr-4 text-base text-[#302f2b] outline-none placeholder:text-[#8f8e8b] focus:border-[#2a6b4a]"
             autoComplete="off"
+            className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-white py-2 pl-11 pr-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
         <button
           type="button"
           onClick={() => toast.message('Filtros disponibles próximamente')}
-          className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border border-[#edece7] bg-white px-3 py-2 text-base font-normal text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white px-4 text-[14px] text-[#6b7280] transition-colors hover:bg-[#f9fafb]"
         >
-          <Filter className="size-6 text-[#8f8e8b]" strokeWidth={2} aria-hidden />
+          <Filter className="size-4" strokeWidth={2} aria-hidden />
           Filtros
         </button>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-xl border border-[#edece7] bg-white">
+      {/* Tabla */}
+      <div className="mt-5 overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left">
+          <table className="w-full min-w-[760px] text-left">
             <thead>
-              <tr className="border-b border-[#edece7] bg-white">
-                {['Cliente', 'Adherencia', 'Suscripción', 'Nivel de Actividad', 'Última actividad', 'Acciones'].map(
-                  (h) => (
-                    <th
-                      key={h}
-                      className="px-4 py-2.5 text-left text-[15px] font-medium text-[#4a5051]"
-                    >
-                      {h}
-                    </th>
-                  ),
-                )}
+              <tr className="border-b border-[#e5e7eb]">
+                {['Cliente', 'Adherencia', 'Nivel de Actividad', 'Última actividad', 'Acciones'].map((h) => (
+                  <th
+                    key={h}
+                    className="px-5 py-3 text-[13px] font-medium text-[#6b7280]"
+                  >
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {filtered.map((row) => (
-                <tr
-                  key={row.id}
-                  className="border-b border-[#edece7] transition-colors last:border-b-0 hover:bg-[#fafaf8]"
-                >
-                  <td className="px-4 py-3 align-middle text-sm text-[#5e5d5c]">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#2a6b4a]"
-                        style={{ background: '#f4f9f4' }}
-                      >
-                        {row.isDemo ? (
-                          <UserRound className="size-8" strokeWidth={1.75} aria-hidden />
-                        ) : (
-                          <span className="text-xs font-semibold">{initials(row.name)}</span>
-                        )}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-base font-medium leading-5 text-[#6e7374]">{row.name}</p>
-                        <p className="text-[15px] leading-5 text-[#929697]">{row.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 align-middle">
-                    <div className="flex items-center gap-2">
-                      <AdherenceRing pct={row.adherence} />
-                      <span className="text-sm font-semibold text-[#302f2b]">{row.adherence}%</span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 align-middle">
-                    <SubscriptionBadge s={row.subscription} />
-                  </td>
-                  <td className="px-4 py-3 align-middle">
-                    <ActivityCell a={row.activity} />
-                  </td>
-                  <td className="px-4 py-3 align-middle text-sm text-[#5e5d5c]">{row.lastActivity}</td>
-                  <td className="px-4 py-3 align-middle">
-                    <button
-                      type="button"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg text-lg text-[#8f8e8b] transition-colors hover:text-[#5e5d5c]"
-                      aria-label="Más acciones"
-                      onClick={() => toast.message('Acciones próximamente')}
-                    >
-                      <MoreVertical className="size-[18px]" strokeWidth={2} />
-                    </button>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-10 text-center text-[14px] text-[#9ca3af]">
+                    Ningún cliente coincide con la búsqueda.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filtered.map((client) => (
+                  <tr
+                    key={client.id}
+                    className="border-b border-[#f3f4f6] transition-colors last:border-b-0 hover:bg-[#fafafa]"
+                  >
+                    {/* Cliente */}
+                    <td className="px-5 py-3.5 align-middle">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="flex size-9 shrink-0 items-center justify-center rounded-full text-[#2a6b4a]"
+                          style={{ background: '#f0f9f4' }}
+                        >
+                          <span className="text-[12px] font-semibold leading-none">
+                            {initials(client.name)}
+                          </span>
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[15px] font-medium leading-5 text-[#111827]">
+                            {client.name}
+                          </p>
+                          <p className="text-[13px] leading-5 text-[#9ca3af]">
+                            {client.email || '—'}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Adherencia — pendiente de session_logs */}
+                    <td className="px-5 py-3.5 align-middle">
+                      <span className="text-[14px] text-[#9ca3af]">—</span>
+                    </td>
+
+                    {/* Nivel de Actividad — pendiente de session_logs */}
+                    <td className="px-5 py-3.5 align-middle">
+                      <span className="text-[14px] text-[#9ca3af]">—</span>
+                    </td>
+
+                    {/* Última actividad — pendiente de session_logs */}
+                    <td className="px-5 py-3.5 align-middle">
+                      <span className="text-[14px] text-[#9ca3af]">—</span>
+                    </td>
+
+                    {/* Acciones */}
+                    <td className="px-5 py-3.5 align-middle">
+                      <button
+                        type="button"
+                        className="flex size-8 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+                        aria-label={`Acciones para ${client.name}`}
+                        onClick={() => toast.message('Acciones próximamente')}
+                      >
+                        <MoreVertical className="size-4" strokeWidth={2} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
-        {filtered.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-[#8f8e8b]">No hay resultados para tu búsqueda.</p>
-        ) : null}
       </div>
 
+      {/* Contador */}
+      {clients.length > 0 && (
+        <p className="mt-3 text-right text-[13px] text-[#9ca3af]">
+          {filtered.length} de {clients.length} clientes
+        </p>
+      )}
+
       <NewClientDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        onSaved={onClientSavedFromSupabase}
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSaved={onClientSaved}
       />
     </div>
   )
