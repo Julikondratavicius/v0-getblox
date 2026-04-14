@@ -1,0 +1,117 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+// ─── Tipos ────────────────────────────────────────────────────────────────────
+
+export type ExerciseCompleted = {
+  exercise_name: string
+  sets_done: number
+  reps_done?: string
+  weight_used?: string
+}
+
+export type SessionLogRow = {
+  id: string
+  client_id: string
+  routine_id: string | null
+  routine_day_id: string | null
+  logged_at: string
+  rpe: number | null
+  duration_minutes: number | null
+  comments: string | null
+  exercises_completed: ExerciseCompleted[]
+}
+
+export type InsertSessionInput = {
+  client_id: string
+  routine_id?: string | null
+  routine_day_id?: string | null
+  rpe?: number | null
+  duration_minutes?: number | null
+  comments?: string | null
+  exercises_completed?: ExerciseCompleted[]
+}
+
+// ─── INSERT ───────────────────────────────────────────────────────────────────
+
+export async function logSession(
+  supabase: SupabaseClient,
+  input: InsertSessionInput,
+): Promise<SessionLogRow> {
+  const { data, error } = await supabase
+    .from('session_logs')
+    .insert({
+      client_id: input.client_id,
+      routine_id: input.routine_id ?? null,
+      routine_day_id: input.routine_day_id ?? null,
+      rpe: input.rpe ?? null,
+      duration_minutes: input.duration_minutes ?? null,
+      comments: input.comments?.trim() || null,
+      exercises_completed: input.exercises_completed ?? [],
+    })
+    .select()
+    .single()
+
+  if (error || !data) {
+    throw new Error(`[sessionLogsRepo:logSession] ${error?.message ?? 'error desconocido'}`)
+  }
+  return data as SessionLogRow
+}
+
+// ─── READ: sesiones de un cliente ────────────────────────────────────────────
+
+export async function listSessionsByClient(
+  supabase: SupabaseClient,
+  clientId: string,
+  limit = 20,
+): Promise<SessionLogRow[]> {
+  const { data, error } = await supabase
+    .from('session_logs')
+    .select('*')
+    .eq('client_id', clientId)
+    .order('logged_at', { ascending: false })
+    .limit(limit)
+
+  if (error) throw new Error(`[sessionLogsRepo:listByClient] ${error.message}`)
+  return (data ?? []) as SessionLogRow[]
+}
+
+// ─── READ: última sesión de cada cliente (para el coach) ─────────────────────
+
+export type ClientLastSession = {
+  client_id: string
+  last_logged_at: string
+  last_rpe: number | null
+  total_sessions: number
+}
+
+export async function listLastSessionPerClient(
+  supabase: SupabaseClient,
+  clientIds: string[],
+): Promise<ClientLastSession[]> {
+  if (clientIds.length === 0) return []
+
+  const { data, error } = await supabase
+    .from('session_logs')
+    .select('client_id, logged_at, rpe')
+    .in('client_id', clientIds)
+    .order('logged_at', { ascending: false })
+
+  if (error) throw new Error(`[sessionLogsRepo:listLastSession] ${error.message}`)
+
+  // Agrupar por client_id, tomar el más reciente
+  const map = new Map<string, ClientLastSession>()
+  for (const row of data as { client_id: string; logged_at: string; rpe: number | null }[]) {
+    const existing = map.get(row.client_id)
+    if (!existing) {
+      map.set(row.client_id, {
+        client_id: row.client_id,
+        last_logged_at: row.logged_at,
+        last_rpe: row.rpe,
+        total_sessions: 1,
+      })
+    } else {
+      existing.total_sessions += 1
+    }
+  }
+  return [...map.values()]
+}

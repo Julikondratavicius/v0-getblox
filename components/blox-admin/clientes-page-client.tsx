@@ -2,9 +2,10 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { Filter, MoreVertical, Plus, UserRound } from 'lucide-react'
+import { Filter, MoreVertical, Plus } from 'lucide-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
+import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
 import { getSupabaseBrowser } from '@/lib/supabaseClient'
 import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
 import type { BloxClient } from '@/lib/blox-admin/types'
@@ -41,8 +42,27 @@ function rowToBloxClient(r: SupabaseClientRow): BloxClient {
 
 // ── Componente principal ─────────────────────────────────────────────────────
 
+function formatRelativeDate(iso: string): string {
+  const date = new Date(iso)
+  const now = new Date()
+  const diffMs = now.getTime() - date.getTime()
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  if (diffDays === 0) return 'Hoy'
+  if (diffDays === 1) return 'Ayer'
+  if (diffDays < 7) return `Hace ${diffDays} días`
+  if (diffDays < 30) return `Hace ${Math.floor(diffDays / 7)} sem.`
+  return `Hace ${Math.floor(diffDays / 30)} mes${Math.floor(diffDays / 30) > 1 ? 'es' : ''}`
+}
+
+function rpeColor(rpe: number): string {
+  if (rpe <= 4) return '#2a6b4a'
+  if (rpe <= 7) return '#d4a024'
+  return '#e04a6b'
+}
+
 export function ClientesPageClient() {
   const [uiState, setUiState] = React.useState<UiState>({ kind: 'loading' })
+  const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
   const [modalOpen, setModalOpen] = React.useState(false)
   const [search, setSearch] = React.useState('')
 
@@ -58,12 +78,22 @@ export function ClientesPageClient() {
 
     // Carga inicial
     listClientsByTrainer(supabase)
-      .then((rows) => {
+      .then(async (rows) => {
         if (cancelled) return
         if (rows.length === 0) {
           setUiState({ kind: 'empty' })
-        } else {
-          setUiState({ kind: 'loaded', clients: rows.map(rowToBloxClient) })
+          return
+        }
+        const clients = rows.map(rowToBloxClient)
+        setUiState({ kind: 'loaded', clients })
+        // Cargar última sesión de cada cliente en paralelo
+        try {
+          const sessions = await listLastSessionPerClient(supabase, clients.map((c) => c.id))
+          if (!cancelled) {
+            setSessionMap(new Map(sessions.map((s) => [s.client_id, s])))
+          }
+        } catch {
+          // No crítico — la tabla puede no tener datos aún
         }
       })
       .catch((err: unknown) => {
@@ -305,19 +335,46 @@ export function ClientesPageClient() {
                       </div>
                     </td>
 
-                    {/* Adherencia — pendiente de session_logs */}
+                    {/* Adherencia — total de sesiones */}
                     <td className="px-5 py-3.5 align-middle">
-                      <span className="text-[14px] text-[#9ca3af]">—</span>
+                      {(() => {
+                        const s = sessionMap.get(client.id)
+                        if (!s) return <span className="text-[14px] text-[#9ca3af]">—</span>
+                        return (
+                          <span className="text-[14px] font-medium text-[#302f2b]">
+                            {s.total_sessions} {s.total_sessions === 1 ? 'sesión' : 'sesiones'}
+                          </span>
+                        )
+                      })()}
                     </td>
 
-                    {/* Nivel de Actividad — pendiente de session_logs */}
+                    {/* Nivel de Actividad — último RPE */}
                     <td className="px-5 py-3.5 align-middle">
-                      <span className="text-[14px] text-[#9ca3af]">—</span>
+                      {(() => {
+                        const s = sessionMap.get(client.id)
+                        if (!s || s.last_rpe === null) return <span className="text-[14px] text-[#9ca3af]">—</span>
+                        return (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold text-white"
+                            style={{ background: rpeColor(s.last_rpe) }}
+                          >
+                            RPE {s.last_rpe}
+                          </span>
+                        )
+                      })()}
                     </td>
 
-                    {/* Última actividad — pendiente de session_logs */}
+                    {/* Última actividad */}
                     <td className="px-5 py-3.5 align-middle">
-                      <span className="text-[14px] text-[#9ca3af]">—</span>
+                      {(() => {
+                        const s = sessionMap.get(client.id)
+                        if (!s) return <span className="text-[14px] text-[#9ca3af]">—</span>
+                        return (
+                          <span className="text-[14px] text-[#6b7280]">
+                            {formatRelativeDate(s.last_logged_at)}
+                          </span>
+                        )
+                      })()}
                     </td>
 
                     {/* Acciones */}
