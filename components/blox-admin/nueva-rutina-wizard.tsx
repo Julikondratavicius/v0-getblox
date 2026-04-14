@@ -7,16 +7,14 @@ import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import {
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Copy,
-  CopyPlus,
-  GripVertical,
   Plus,
   Trash2,
+  X,
 } from 'lucide-react'
 import { ExerciseLibraryDrawer } from '@/components/blox-admin/exercise-library-drawer'
-import { moveDown, moveUp, reorder } from '@/lib/blox-admin/arrays'
 import { loadClients, saveClients } from '@/lib/blox-admin/storage'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { saveRoutine as saveRoutineToSupabase } from '@/lib/supabase/routinesRepo'
@@ -29,31 +27,47 @@ import type {
   RoutineSection,
 } from '@/lib/blox-admin/types'
 
-const WEEK = [
-  { id: 'mon', label: 'L' },
-  { id: 'tue', label: 'M' },
-  { id: 'wed', label: 'X' },
-  { id: 'thu', label: 'J' },
-  { id: 'fri', label: 'V' },
-  { id: 'sat', label: 'S' },
-  { id: 'sun', label: 'D' },
+/* ─── Presets de bloques ─── */
+const BLOCK_PRESETS = [
+  { label: 'Entrada en calor', emoji: '\uD83D\uDD25', color: '#e85d2a' },
+  { label: 'Bloque principal', emoji: '\uD83D\uDCAA', color: '#2a6b4a' },
+  { label: 'Bloque estiramiento', emoji: '\uD83E\uDDD8', color: '#6b5ce7' },
 ] as const
 
-function newSection(name = 'Sección'): RoutineSection {
+/* ─── Helpers ─── */
+function newSection(name = 'Bloque principal', emoji = '\uD83D\uDCAA', color = '#2a6b4a'): RoutineSection {
   return {
     id: crypto.randomUUID(),
     name,
     collapsed: false,
     exercises: [],
+    // Guardamos emoji y color como metadata en el nombre con un separador
+    // Para simplificar, usamos el nombre tal cual y guardamos metadata aparte
   }
 }
 
-function newDay(i: number): RoutineDay {
+// Metadata adicional por sección (emoji + color)
+type SectionMeta = { emoji: string; color: string }
+
+function newDay(label: string): RoutineDay {
   return {
     id: crypto.randomUUID(),
-    name: `Día ${i + 1} — Entrenamiento`,
+    name: '',
     collapsed: false,
-    sections: [newSection('Bloque principal')],
+    sections: [
+      { id: crypto.randomUUID(), name: 'Entrada en calor', collapsed: false, exercises: [] },
+      { id: crypto.randomUUID(), name: 'Bloque principal', collapsed: false, exercises: [] },
+    ],
+  }
+}
+
+function newExercise(): RoutineExercise {
+  return {
+    id: crypto.randomUUID(),
+    name: '',
+    setsReps: '',
+    rest: '',
+    notes: '',
   }
 }
 
@@ -72,46 +86,14 @@ function countExercises(days: RoutineDay[]) {
   return days.reduce((n, d) => n + d.sections.reduce((m, s) => m + s.exercises.length, 0), 0)
 }
 
-function Stepper({ step }: { step: 1 | 2 }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-6 py-4">
-      <div className="flex items-center gap-2">
-        <span
-          className={`flex size-8 items-center justify-center rounded-full text-sm font-bold ${
-            step === 1 ? 'bg-[var(--primary)] text-white' : 'bg-[var(--border)] text-[var(--text-muted)]'
-          }`}
-        >
-          1
-        </span>
-        <span
-          className={`text-sm font-semibold ${
-            step === 1 ? 'text-[var(--text-title)]' : 'text-[var(--text-muted)]'
-          }`}
-        >
-          Información
-        </span>
-      </div>
-      <span className="text-[var(--text-off)]" aria-hidden>
-        →
-      </span>
-      <div className="flex items-center gap-2">
-        <span
-          className={`flex size-8 items-center justify-center rounded-full text-sm font-bold ${
-            step === 2 ? 'bg-[var(--primary)] text-white' : 'bg-[var(--border)] text-[var(--text-muted)]'
-          }`}
-        >
-          2
-        </span>
-        <span
-          className={`text-sm font-semibold ${
-            step === 2 ? 'text-[var(--text-title)]' : 'text-[var(--text-muted)]'
-          }`}
-        >
-          Asignación
-        </span>
-      </div>
-    </div>
-  )
+function getSectionMeta(name: string): SectionMeta {
+  const lower = name.toLowerCase()
+  if (lower.includes('calor') || lower.includes('warm')) return { emoji: '\uD83D\uDD25', color: '#e85d2a' }
+  if (lower.includes('principal') || lower.includes('fuerza')) return { emoji: '\uD83D\uDCAA', color: '#2a6b4a' }
+  if (lower.includes('estiramiento') || lower.includes('cool') || lower.includes('flex')) return { emoji: '\uD83E\uDDD8', color: '#6b5ce7' }
+  if (lower.includes('cardio') || lower.includes('aerob')) return { emoji: '\u2764\uFE0F', color: '#e04a6b' }
+  if (lower.includes('core') || lower.includes('abdom')) return { emoji: '\uD83C\uDFAF', color: '#d4a024' }
+  return { emoji: '\uD83D\uDCAA', color: '#2a6b4a' }
 }
 
 function toggleSet<T>(set: Set<T>, v: T): Set<T> {
@@ -128,18 +110,139 @@ function initialsFromName(name: string) {
   return (a + b).toUpperCase() || '?'
 }
 
+const DAY_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+const WEEK = [
+  { id: 'mon', label: 'L' },
+  { id: 'tue', label: 'M' },
+  { id: 'wed', label: 'X' },
+  { id: 'thu', label: 'J' },
+  { id: 'fri', label: 'V' },
+  { id: 'sat', label: 'S' },
+  { id: 'sun', label: 'D' },
+] as const
+
+/* ─── Stepper con círculos (Figma) ─── */
+function Stepper({ step }: { step: 1 | 2 }) {
+  return (
+    <div className="flex items-center justify-center gap-20 py-8">
+      {/* Step 1 */}
+      <div className="flex flex-col items-center gap-2">
+        <div
+          className={`flex size-10 items-center justify-center rounded-full border-2 text-[17px] ${
+            step === 1
+              ? 'border-[#5dba84] bg-[#fcfcfc] text-[#5dba84]'
+              : 'border-[#5dba84] bg-[#5dba84] text-white'
+          }`}
+        >
+          {step > 1 ? '\u2713' : '1'}
+        </div>
+        <span className="text-[15px] text-[#6e7374]">Configurar rutina</span>
+      </div>
+      {/* Connector */}
+      <div className="h-px w-16 bg-[#edeeee]" />
+      {/* Step 2 */}
+      <div className="flex flex-col items-center gap-2">
+        <div
+          className={`flex size-10 items-center justify-center rounded-full border-2 text-[17px] ${
+            step === 2
+              ? 'border-[#5dba84] bg-[#fcfcfc] text-[#5dba84]'
+              : 'border-[#edeeee] bg-white text-[#b7b9b9]'
+          }`}
+        >
+          2
+        </div>
+        <span className="text-[15px] text-[#6e7374]">Asigná y enviá la rutina</span>
+      </div>
+    </div>
+  )
+}
+
+/* ─── Fila de ejercicio (tipo tabla) ─── */
+function ExerciseRow({
+  ex,
+  onUpdate,
+  onRemove,
+}: {
+  ex: RoutineExercise
+  onUpdate: (patch: Partial<RoutineExercise>) => void
+  onRemove: () => void
+}) {
+  // Parseamos setsReps "3x10" → sets=3, reps=10
+  const parts = ex.setsReps.split(/[x×]/i)
+  const sets = parts[0] ?? ''
+  const reps = parts[1] ?? ''
+
+  function updateSetsReps(s: string, r: string) {
+    onUpdate({ setsReps: s && r ? `${s}x${r}` : s || r })
+  }
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-2">
+        <input
+          className="blox-input flex-1"
+          style={{ height: 33, fontSize: 13, borderRadius: 8 }}
+          value={ex.name}
+          onChange={(e) => onUpdate({ name: e.target.value })}
+          placeholder="Nombre de ejercicio"
+        />
+        <input
+          className="blox-input w-16 text-center"
+          style={{ height: 33, fontSize: 13, borderRadius: 8 }}
+          value={sets}
+          onChange={(e) => updateSetsReps(e.target.value, reps)}
+          placeholder="3"
+        />
+        <input
+          className="blox-input w-16 text-center"
+          style={{ height: 33, fontSize: 13, borderRadius: 8 }}
+          value={reps}
+          onChange={(e) => updateSetsReps(sets, e.target.value)}
+          placeholder="10"
+        />
+        <input
+          className="blox-input w-16 text-center"
+          style={{ height: 33, fontSize: 13, borderRadius: 8 }}
+          value={ex.rest}
+          onChange={(e) => onUpdate({ rest: e.target.value })}
+          placeholder="60s"
+        />
+        <button
+          type="button"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] hover:text-red-500"
+          onClick={onRemove}
+          aria-label="Quitar ejercicio"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+      <input
+        className="blox-input w-full text-[#8f8e8b]"
+        style={{ height: 30, fontSize: 12, borderRadius: 8, border: 'none', background: 'transparent', paddingLeft: 0 }}
+        value={ex.notes}
+        onChange={(e) => onUpdate({ notes: e.target.value })}
+        placeholder="Nota (opcional)"
+      />
+    </div>
+  )
+}
+
+/* ─── Componente principal ─── */
 export function NuevaRutinaWizard() {
   const router = useRouter()
   const [step, setStep] = React.useState<1 | 2>(1)
+
+  // Step 1 state
   const [name, setName] = React.useState('')
   const [durAmt, setDurAmt] = React.useState(4)
   const [durUnit, setDurUnit] = React.useState<'weeks' | 'months'>('weeks')
-  const [days, setDays] = React.useState<RoutineDay[]>(() => [newDay(0)])
+  const [days, setDays] = React.useState<RoutineDay[]>(() => [newDay('A')])
+
+  // Exercise library
   const [libraryOpen, setLibraryOpen] = React.useState(false)
   const [pickTarget, setPickTarget] = React.useState<{ dayId: string; sectionId: string } | null>(null)
-  const [newSectionForDay, setNewSectionForDay] = React.useState<string | null>(null)
-  const [newSectionName, setNewSectionName] = React.useState('')
 
+  // Step 2 state
   const [clients, setClients] = React.useState<BloxClient[]>([])
   const [clientQuery, setClientQuery] = React.useState('')
   const [selClients, setSelClients] = React.useState<Set<string>>(() => new Set())
@@ -150,30 +253,20 @@ export function NuevaRutinaWizard() {
   const [notify, setNotify] = React.useState(true)
   const [shareLink, setShareLink] = React.useState(false)
   const [shareUrl, setShareUrl] = React.useState('')
-
-  const [dragDay, setDragDay] = React.useState<number | null>(null)
-  const [dragSec, setDragSec] = React.useState<{ dayIdx: number; secIdx: number } | null>(null)
-  const [dragEx, setDragEx] = React.useState<{
-    dayIdx: number
-    secIdx: number
-    exIdx: number
-  } | null>(null)
-
   const [saving, setSaving] = React.useState(false)
 
+  // Cargar clientes
   React.useEffect(() => {
     let cancelled = false
     ;(async () => {
       const supabase = getSupabaseBrowser()
       if (!supabase) {
-        // Sin Supabase (dev sin env): fallback a seeds de localStorage.
         if (!cancelled) setClients(loadClients())
         return
       }
       try {
         const rows = await listClientsByTrainer(supabase)
         if (cancelled) return
-        // Convertimos ClientRow (Supabase) → BloxClient (tipo local del wizard)
         const mapped: BloxClient[] = rows.map((r) => ({
           id: r.id,
           name: r.name,
@@ -185,19 +278,14 @@ export function NuevaRutinaWizard() {
           currentRoutineName: r.current_routine_name,
         }))
         setClients(mapped)
-      } catch (err) {
-        console.error('[wizard] no se pudo listar clientes desde Supabase:', err)
-        if (!cancelled) {
-          toast.error('No se pudieron cargar los clientes. Usando lista local.')
-          setClients(loadClients())
-        }
+      } catch {
+        if (!cancelled) setClients(loadClients())
       }
     })()
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [])
 
+  // Share link
   React.useEffect(() => {
     if (shareLink && !shareUrl) {
       const token = crypto.randomUUID().replace(/-/g, '').slice(0, 10)
@@ -207,17 +295,105 @@ export function NuevaRutinaWizard() {
     if (!shareLink) setShareUrl('')
   }, [shareLink, shareUrl])
 
-  function durWeeksApprox() {
-    return durUnit === 'weeks' ? durAmt : durAmt * 4
+  /* ─── Day operations ─── */
+  function addDay() {
+    setDays((p) => [...p, newDay(DAY_LABELS[p.length] ?? `${p.length + 1}`)])
   }
 
-  function startDt(): Date {
-    return activateNow ? new Date() : new Date(`${startDate}T12:00:00`)
+  function duplicateDay(dayIdx: number) {
+    const source = days[dayIdx]
+    if (!source) return
+    const dup: RoutineDay = {
+      ...structuredClone(source),
+      id: crypto.randomUUID(),
+      name: source.name ? `${source.name} (copia)` : '',
+      sections: source.sections.map((s) => ({
+        ...structuredClone(s),
+        id: crypto.randomUUID(),
+        exercises: s.exercises.map((ex) => ({ ...structuredClone(ex), id: crypto.randomUUID() })),
+      })),
+    }
+    setDays((p) => [...p.slice(0, dayIdx + 1), dup, ...p.slice(dayIdx + 1)])
   }
 
-  function endApprox() {
-    const s = startDt()
-    return durUnit === 'weeks' ? addWeeks(s, durAmt) : addMonths(s, durAmt)
+  function removeDay(idx: number) {
+    if (days.length <= 1) {
+      toast.error('Necesitás al menos un día')
+      return
+    }
+    const d = days[idx]
+    if (!d) return
+    const hasContent = d.sections.some((s) => s.exercises.length > 0)
+    if (hasContent && !window.confirm('¿Eliminar este día y todo su contenido?')) return
+    setDays((p) => p.filter((_, i) => i !== idx))
+  }
+
+  /* ─── Section/block operations ─── */
+  function addSection(dayId: string, preset?: typeof BLOCK_PRESETS[number]) {
+    const label = preset?.label ?? 'Bloque personalizado'
+    setDays((p) =>
+      p.map((d) =>
+        d.id === dayId
+          ? { ...d, sections: [...d.sections, { id: crypto.randomUUID(), name: label, collapsed: false, exercises: [] }] }
+          : d,
+      ),
+    )
+  }
+
+  function removeSection(dayIdx: number, secIdx: number) {
+    const s = days[dayIdx]?.sections[secIdx]
+    if (!s) return
+    if (s.exercises.length > 0 && !window.confirm('Esta sección tiene ejercicios. ¿Eliminarla igual?')) return
+    setDays((p) =>
+      p.map((d, di) =>
+        di !== dayIdx ? d : { ...d, sections: d.sections.filter((_, si) => si !== secIdx) },
+      ),
+    )
+  }
+
+  /* ─── Exercise operations ─── */
+  function addExercise(dayId: string, sectionId: string) {
+    setDays((p) =>
+      p.map((d) => {
+        if (d.id !== dayId) return d
+        return {
+          ...d,
+          sections: d.sections.map((s) =>
+            s.id === sectionId ? { ...s, exercises: [...s.exercises, newExercise()] } : s,
+          ),
+        }
+      }),
+    )
+  }
+
+  function updateExercise(dayIdx: number, secIdx: number, exIdx: number, patch: Partial<RoutineExercise>) {
+    setDays((p) =>
+      p.map((d, di) => {
+        if (di !== dayIdx) return d
+        return {
+          ...d,
+          sections: d.sections.map((s, si) => {
+            if (si !== secIdx) return s
+            return { ...s, exercises: s.exercises.map((ex, ei) => (ei === exIdx ? { ...ex, ...patch } : ex)) }
+          }),
+        }
+      }),
+    )
+  }
+
+  function removeExercise(dayIdx: number, secIdx: number, exIdx: number) {
+    setDays((p) =>
+      p.map((d, di) => {
+        if (di !== dayIdx) return d
+        return {
+          ...d,
+          sections: d.sections.map((s, si) => {
+            if (si !== secIdx) return s
+            return { ...s, exercises: s.exercises.filter((_, ei) => ei !== exIdx) }
+          }),
+        }
+      }),
+    )
   }
 
   function openLibrary(dayId: string, sectionId: string) {
@@ -240,104 +416,9 @@ export function NuevaRutinaWizard() {
     )
   }
 
-  function confirmDelete(msg: string) {
-    return typeof window !== 'undefined' ? window.confirm(msg) : true
-  }
-
-  function removeDay(idx: number) {
-    const d = days[idx]
-    if (!d) return
-    const has =
-      d.sections.some((s) => s.exercises.length > 0) || d.sections.length > 1 || d.name.trim() !== ''
-    if (has && !confirmDelete('¿Eliminar este día y todo su contenido?')) return
-    setDays((p) => p.filter((_, i) => i !== idx))
-  }
-
-  function removeSection(dayIdx: number, secIdx: number) {
-    const s = days[dayIdx]?.sections[secIdx]
-    if (!s) return
-    if (s.exercises.length > 0 && !confirmDelete('Esta sección tiene ejercicios. ¿Eliminarla igual?')) return
-    setDays((p) =>
-      p.map((d, di) => {
-        if (di !== dayIdx) return d
-        return { ...d, sections: d.sections.filter((_, si) => si !== secIdx) }
-      }),
-    )
-  }
-
-  function addDay() {
-    setDays((p) => [...p, newDay(p.length)])
-  }
-
-  function commitNewSection(e: React.FormEvent) {
-    e.preventDefault()
-    const label = newSectionName.trim() || 'Sección'
-    if (!newSectionForDay) return
-    setDays((p) =>
-      p.map((d) =>
-        d.id === newSectionForDay ? { ...d, sections: [...d.sections, newSection(label)] } : d,
-      ),
-    )
-    setNewSectionForDay(null)
-    setNewSectionName('')
-  }
-
-  function updateExercise(
-    dayIdx: number,
-    secIdx: number,
-    exIdx: number,
-    patch: Partial<RoutineExercise>,
-  ) {
-    setDays((p) =>
-      p.map((d, di) => {
-        if (di !== dayIdx) return d
-        return {
-          ...d,
-          sections: d.sections.map((s, si) => {
-            if (si !== secIdx) return s
-            return {
-              ...s,
-              exercises: s.exercises.map((ex, ei) => (ei === exIdx ? { ...ex, ...patch } : ex)),
-            }
-          }),
-        }
-      }),
-    )
-  }
-
-  function dupExercise(dayIdx: number, secIdx: number, exIdx: number) {
-    const ex = days[dayIdx]?.sections[secIdx]?.exercises[exIdx]
-    if (!ex) return
-    const copy: RoutineExercise = { ...ex, id: crypto.randomUUID() }
-    setDays((p) =>
-      p.map((d, di) => {
-        if (di !== dayIdx) return d
-        return {
-          ...d,
-          sections: d.sections.map((s, si) => {
-            if (si !== secIdx) return s
-            const next = [...s.exercises]
-            next.splice(exIdx + 1, 0, copy)
-            return { ...s, exercises: next }
-          }),
-        }
-      }),
-    )
-  }
-
-  function delExercise(dayIdx: number, secIdx: number, exIdx: number) {
-    setDays((p) =>
-      p.map((d, di) => {
-        if (di !== dayIdx) return d
-        return {
-          ...d,
-          sections: d.sections.map((s, si) => {
-            if (si !== secIdx) return s
-            return { ...s, exercises: s.exercises.filter((_, ei) => ei !== exIdx) }
-          }),
-        }
-      }),
-    )
+  /* ─── Save ─── */
+  function durWeeksApprox() {
+    return durUnit === 'weeks' ? durAmt : durAmt * 4
   }
 
   const filteredClients = React.useMemo(() => {
@@ -349,20 +430,11 @@ export function NuevaRutinaWizard() {
   async function saveRoutine(assign: boolean) {
     if (saving) return
     const n = name.trim()
-    if (!n) {
-      toast.error('Escribí un nombre para la rutina')
-      return
-    }
-    if (days.length === 0) {
-      toast.error('Agregá al menos un día')
-      return
-    }
+    if (!n) { toast.error('Escribí un nombre para la rutina'); return }
+    if (days.length === 0) { toast.error('Agregá al menos un día'); return }
 
     const supabase = getSupabaseBrowser()
-    if (!supabase) {
-      toast.error('Supabase no está configurado. Revisá .env.local.')
-      return
-    }
+    if (!supabase) { toast.error('Supabase no está configurado.'); return }
 
     setSaving(true)
     const ids = assign ? [...selClients] : []
@@ -373,684 +445,498 @@ export function NuevaRutinaWizard() {
         name: n,
         description: null,
         durationWeeks: durWeeksApprox(),
-        startDateIso: activateNow
-          ? new Date().toISOString()
-          : new Date(`${startDate}T12:00:00`).toISOString(),
+        startDateIso: activateNow ? new Date().toISOString() : new Date(`${startDate}T12:00:00`).toISOString(),
         days: structuredClone(days),
         assignedClientIds: ids,
         status: 'active',
         shareToken,
       })
 
-      // Mantenemos el cache de localStorage para que `currentRoutineName` se vea
-      // en /blox/admin/clientes (que todavía lee de localStorage — deuda técnica).
       if (ids.length) {
-        const next = loadClients().map((c) =>
-          ids.includes(c.id) ? { ...c, currentRoutineName: n } : c,
-        )
+        const next = loadClients().map((c) => ids.includes(c.id) ? { ...c, currentRoutineName: n } : c)
         saveClients(next)
-        const names = ids
-          .map((id) => clients.find((c) => c.id === id)?.name)
-          .filter(Boolean)
-          .join(', ')
+        const names = ids.map((id) => clients.find((c) => c.id === id)?.name).filter(Boolean).join(', ')
         toast.success(`Rutina "${n}" creada y asignada a ${names}`)
       } else {
         toast.success(`Rutina "${n}" guardada en tu biblioteca`)
       }
-
       router.push('/blox/admin/rutinas')
       router.refresh()
     } catch (err) {
-      console.error('[wizard] error guardando rutina:', err)
       const msg = err instanceof Error ? err.message : 'Error desconocido'
-      toast.error(`No se pudo guardar la rutina: ${msg}`)
+      toast.error(`No se pudo guardar: ${msg}`)
       setSaving(false)
     }
   }
 
-  const endStr = format(endApprox(), "d 'de' MMMM yyyy", { locale: es })
-  const selNames = [...selClients]
-    .map((id) => clients.find((c) => c.id === id)?.name)
-    .filter(Boolean) as string[]
+  const endStr = format(
+    durUnit === 'weeks' ? addWeeks(activateNow ? new Date() : new Date(`${startDate}T12:00:00`), durAmt) : addMonths(activateNow ? new Date() : new Date(`${startDate}T12:00:00`), durAmt),
+    "d 'de' MMMM yyyy",
+    { locale: es },
+  )
+  const selNames = [...selClients].map((id) => clients.find((c) => c.id === id)?.name).filter(Boolean) as string[]
 
+  /* ─── RENDER ─── */
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-white px-6 py-3">
+    <div className="flex min-h-0 flex-1 flex-col" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+      {/* Header */}
+      <header className="flex items-center gap-3 border-b border-[#edece7] bg-white px-4 py-3">
         <button
           type="button"
-          className="blox-btn-ghost mb-2"
           onClick={() => router.push('/blox/admin/rutinas')}
+          className="flex size-10 items-center justify-center rounded-lg text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
         >
-          ← Volver a Rutinas
+          <ChevronLeft className="size-5" />
         </button>
-        <h1 className="text-xl font-semibold text-[var(--text-title)]">Crear nueva rutina</h1>
+        <button
+          type="button"
+          onClick={() => { if (step === 2) setStep(1) }}
+          className="flex size-10 items-center justify-center rounded-lg text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+        >
+          <ChevronRight className="size-5" />
+        </button>
+        <span className="text-[17px] font-medium text-[#4a5051]">Crear nueva rutina</span>
       </header>
+
       <Stepper step={step} />
 
       {step === 1 ? (
-        <>
-          <div className="min-h-0 flex-1 overflow-y-auto p-6 pb-32 md:p-8">
-            <div className="mx-auto max-w-3xl space-y-6">
-              <section className="blox-panel space-y-4 p-5">
-                <h2 className="text-sm font-semibold text-[var(--text-title)]">Datos generales</h2>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-sm font-semibold text-[var(--text-title)]">
-                      Nombre de la rutina <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      className="blox-input"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="ej. Upper-Lower Split — 4 días"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-sm font-semibold text-[var(--text-title)]">Duración total</label>
-                    <div className="flex gap-2">
-                      <input
-                        type="number"
-                        min={1}
-                        className="blox-input w-24"
-                        value={durAmt}
-                        onChange={(e) => setDurAmt(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                      />
-                      <select
-                        className="blox-select max-w-[160px]"
-                        value={durUnit}
-                        onChange={(e) => setDurUnit(e.target.value as 'weeks' | 'months')}
-                      >
-                        <option value="weeks">semanas</option>
-                        <option value="months">meses</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              </section>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-32 md:px-20">
+          {/* Título */}
+          <h2 className="mb-8 text-[27px] font-medium text-[#4a5051]">
+            Definí el nombre y la estructura de la rutina
+          </h2>
 
-              <section className="space-y-4">
-                <h2 className="text-sm font-semibold text-[var(--text-title)]">
-                  Días, secciones y ejercicios
-                </h2>
-                {days.map((day, dayIdx) => (
-                  <div
-                    key={day.id}
-                    className="blox-panel overflow-hidden"
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={() => {
-                      if (dragDay !== null) setDays((p) => reorder(p, dragDay, dayIdx))
-                      setDragDay(null)
-                    }}
+          {/* Nombre + Duración — 2 columnas */}
+          <div className="mb-16 flex flex-col gap-6 md:flex-row md:gap-10">
+            <div className="flex-1 space-y-1">
+              <label className="text-sm font-bold text-[#5e5d5c]">Nombre de la rutina</label>
+              <input
+                className="blox-input"
+                style={{ borderRadius: 12 }}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Ej: Full Body 3x/semana"
+              />
+            </div>
+            <div className="flex-1 space-y-1">
+              <label className="text-sm font-bold text-[#5e5d5c]">Duración total</label>
+              <div className="flex gap-4">
+                <input
+                  type="number"
+                  min={1}
+                  className="blox-input w-full"
+                  style={{ borderRadius: 12 }}
+                  value={durAmt}
+                  onChange={(e) => setDurAmt(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                  placeholder="4"
+                />
+                <div className="relative w-full">
+                  <select
+                    className="blox-select w-full appearance-none pr-8"
+                    style={{ borderRadius: 12 }}
+                    value={durUnit}
+                    onChange={(e) => setDurUnit(e.target.value as 'weeks' | 'months')}
                   >
-                    <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[var(--bg)] px-3 py-2">
-                      <button
-                        type="button"
-                        className="blox-btn-ghost !h-8 !px-2"
-                        onClick={() =>
-                          setDays((p) =>
-                            p.map((d, i) => (i === dayIdx ? { ...d, collapsed: !d.collapsed } : d)),
-                          )
-                        }
-                        aria-expanded={!day.collapsed}
-                      >
-                        {day.collapsed ? (
-                          <ChevronRight className="size-4" />
-                        ) : (
-                          <ChevronDown className="size-4" />
-                        )}
-                      </button>
-                      <span
-                        className="cursor-grab text-[var(--text-off)]"
-                        draggable
-                        onDragStart={() => setDragDay(dayIdx)}
-                        onDragEnd={() => setDragDay(null)}
-                      >
-                        <GripVertical className="size-4" aria-hidden />
+                    <option value="weeks">Semanas</option>
+                    <option value="months">Meses</option>
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#8f8e8b]" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Días, secciones y ejercicios */}
+          <div className="flex flex-col gap-10 lg:flex-row">
+            {/* Columna izquierda: Builder */}
+            <div className="flex-1">
+              <h3 className="mb-3 text-sm font-bold text-[#5e5d5c]">Días, secciones y ejercicios</h3>
+
+              <div className="space-y-6">
+                {days.map((day, dayIdx) => (
+                  <div key={day.id} className="rounded-2xl border border-[#edece7] bg-[#fafaf8] p-5">
+                    {/* Day header */}
+                    <div className="mb-4 flex items-center gap-3">
+                      <span className="text-lg font-bold text-[#302f2b]">
+                        Día {DAY_LABELS[dayIdx] ?? dayIdx + 1}
                       </span>
                       <input
-                        className="blox-input min-w-[200px] flex-1 font-semibold"
+                        className="blox-input flex-1"
+                        style={{ borderRadius: 12, background: 'white' }}
                         value={day.name}
                         onChange={(e) =>
-                          setDays((p) =>
-                            p.map((d, i) => (i === dayIdx ? { ...d, name: e.target.value } : d)),
-                          )
+                          setDays((p) => p.map((d, i) => (i === dayIdx ? { ...d, name: e.target.value } : d)))
                         }
+                        placeholder="Nombre del día (ej: Empuje)"
                       />
                       <button
                         type="button"
-                        className="blox-btn-ghost !h-8"
-                        onClick={() => setDays((p) => moveUp(p, dayIdx))}
-                        disabled={dayIdx === 0}
+                        className="blox-btn-ghost"
+                        style={{ borderRadius: 8 }}
+                        onClick={() => duplicateDay(dayIdx)}
                       >
-                        <ChevronUp className="size-4" />
+                        Duplicar día
                       </button>
                       <button
                         type="button"
-                        className="blox-btn-ghost !h-8"
-                        onClick={() => setDays((p) => moveDown(p, dayIdx))}
-                        disabled={dayIdx === days.length - 1}
-                      >
-                        <ChevronDown className="size-4" />
-                      </button>
-                      <button
-                        type="button"
-                        className="blox-btn-ghost !h-8 text-red-600"
+                        className="blox-btn-ghost text-red-600"
+                        style={{ borderRadius: 8, color: '#e85d2a', borderColor: '#e85d2a' }}
                         onClick={() => removeDay(dayIdx)}
-                        aria-label="Eliminar día"
                       >
-                        <Trash2 className="size-4" />
+                        Eliminar
                       </button>
                     </div>
 
-                    {!day.collapsed ? (
-                      <div className="space-y-3 p-3">
-                        {day.sections.map((sec, secIdx) => (
-                          <div
-                            key={sec.id}
-                            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3"
-                            onDragOver={(e) => e.preventDefault()}
-                            onDrop={() => {
-                              if (
-                                dragSec &&
-                                dragSec.dayIdx === dayIdx &&
-                                dragSec.secIdx !== secIdx
-                              ) {
-                                setDays((p) =>
-                                  p.map((d, di) => {
-                                    if (di !== dayIdx) return d
-                                    return {
-                                      ...d,
-                                      sections: reorder(d.sections, dragSec.secIdx, secIdx),
-                                    }
-                                  }),
-                                )
-                              }
-                              setDragSec(null)
-                            }}
-                          >
-                            <div className="flex flex-wrap items-center gap-2">
-                              <button
-                                type="button"
-                                className="blox-btn-ghost !h-8 !px-2"
-                                onClick={() =>
-                                  setDays((p) =>
-                                    p.map((d, di) => {
-                                      if (di !== dayIdx) return d
-                                      return {
-                                        ...d,
-                                        sections: d.sections.map((s, si) =>
-                                          si === secIdx ? { ...s, collapsed: !s.collapsed } : s,
-                                        ),
-                                      }
-                                    }),
-                                  )
-                                }
-                              >
-                                {sec.collapsed ? (
-                                  <ChevronRight className="size-4" />
-                                ) : (
-                                  <ChevronDown className="size-4" />
-                                )}
-                              </button>
+                    {/* Sections/blocks */}
+                    <div className="space-y-4">
+                      {day.sections.map((sec, secIdx) => {
+                        const meta = getSectionMeta(sec.name)
+                        return (
+                          <div key={sec.id} className="space-y-2">
+                            {/* Section header */}
+                            <div className="flex items-center justify-between">
                               <span
-                                className="cursor-grab text-[var(--text-off)]"
-                                draggable
-                                onDragStart={() => setDragSec({ dayIdx, secIdx })}
-                                onDragEnd={() => setDragSec(null)}
+                                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wide"
+                                style={{ background: `${meta.color}15`, color: meta.color }}
                               >
-                                <GripVertical className="size-4" aria-hidden />
+                                {meta.emoji} {sec.name}
                               </span>
-                              <input
-                                className="blox-input max-w-xs flex-1 font-medium"
-                                value={sec.name}
-                                onChange={(e) =>
-                                  setDays((p) =>
-                                    p.map((d, di) => {
-                                      if (di !== dayIdx) return d
-                                      return {
-                                        ...d,
-                                        sections: d.sections.map((s, si) =>
-                                          si === secIdx ? { ...s, name: e.target.value } : s,
-                                        ),
-                                      }
-                                    }),
-                                  )
-                                }
-                              />
                               <button
                                 type="button"
-                                className="blox-btn-ghost !h-8"
-                                onClick={() =>
-                                  setDays((p) =>
-                                    p.map((d, di) => {
-                                      if (di !== dayIdx) return d
-                                      return {
-                                        ...d,
-                                        sections: moveUp(d.sections, secIdx),
-                                      }
-                                    }),
-                                  )
-                                }
-                                disabled={secIdx === 0}
-                              >
-                                <ChevronUp className="size-4" />
-                              </button>
-                              <button
-                                type="button"
-                                className="blox-btn-ghost !h-8"
-                                onClick={() =>
-                                  setDays((p) =>
-                                    p.map((d, di) => {
-                                      if (di !== dayIdx) return d
-                                      return {
-                                        ...d,
-                                        sections: moveDown(d.sections, secIdx),
-                                      }
-                                    }),
-                                  )
-                                }
-                                disabled={secIdx === day.sections.length - 1}
-                              >
-                                <ChevronDown className="size-4" />
-                              </button>
-                              <button
-                                type="button"
-                                className="blox-btn-ghost !h-8 text-red-600"
+                                className="text-xs font-medium text-[#8f8e8b] transition-colors hover:text-red-500"
                                 onClick={() => removeSection(dayIdx, secIdx)}
                               >
-                                <Trash2 className="size-4" />
+                                Quitar bloque
                               </button>
                             </div>
 
-                            {!sec.collapsed ? (
-                              <div className="mt-3 space-y-3">
+                            {/* Exercise table */}
+                            <div className="rounded-xl border border-[#edece7] bg-white">
+                              {/* Table header */}
+                              {sec.exercises.length > 0 && (
+                                <div className="flex items-center gap-2 border-b border-[#edece7] px-3 py-1.5">
+                                  <span className="flex-1 text-xs text-[#8f8e8b]">Ejercicio</span>
+                                  <span className="w-16 text-center text-xs text-[#8f8e8b]">Series</span>
+                                  <span className="w-16 text-center text-xs text-[#8f8e8b]">Reps.</span>
+                                  <span className="w-16 text-center text-xs text-[#8f8e8b]">Descanso</span>
+                                  <span className="w-8" />
+                                </div>
+                              )}
+
+                              {/* Exercises */}
+                              <div className="divide-y divide-[#edece7]">
                                 {sec.exercises.map((ex, exIdx) => (
-                                  <div
-                                    key={ex.id}
-                                    className="rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-3"
-                                    onDragOver={(e) => e.preventDefault()}
-                                    onDrop={() => {
-                                      if (
-                                        dragEx &&
-                                        dragEx.dayIdx === dayIdx &&
-                                        dragEx.secIdx === secIdx &&
-                                        dragEx.exIdx !== exIdx
-                                      ) {
-                                        setDays((p) =>
-                                          p.map((d, di) => {
-                                            if (di !== dayIdx) return d
-                                            return {
-                                              ...d,
-                                              sections: d.sections.map((s, si) => {
-                                                if (si !== secIdx) return s
-                                                return {
-                                                  ...s,
-                                                  exercises: reorder(s.exercises, dragEx.exIdx, exIdx),
-                                                }
-                                              }),
-                                            }
-                                          }),
-                                        )
-                                      }
-                                      setDragEx(null)
-                                    }}
-                                  >
-                                    <div className="mb-2 flex items-center gap-2">
-                                      <span
-                                        className="cursor-grab text-[var(--text-off)]"
-                                        draggable
-                                        onDragStart={() =>
-                                          setDragEx({ dayIdx, secIdx, exIdx })
-                                        }
-                                        onDragEnd={() => setDragEx(null)}
-                                      >
-                                        <GripVertical className="size-4" aria-hidden />
-                                      </span>
-                                      <input
-                                        className="blox-input flex-1 font-medium"
-                                        value={ex.name}
-                                        onChange={(e) =>
-                                          updateExercise(dayIdx, secIdx, exIdx, {
-                                            name: e.target.value,
-                                          })
-                                        }
-                                        placeholder="Nombre del ejercicio *"
-                                        required
-                                      />
-                                      <button
-                                        type="button"
-                                        className="blox-btn-ghost !h-8"
-                                        onClick={() => dupExercise(dayIdx, secIdx, exIdx)}
-                                        title="Duplicar"
-                                      >
-                                        <CopyPlus className="size-4" aria-hidden />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="blox-btn-ghost !h-8 text-red-600"
-                                        onClick={() => delExercise(dayIdx, secIdx, exIdx)}
-                                      >
-                                        ×
-                                      </button>
-                                    </div>
-                                    <div className="grid gap-2 sm:grid-cols-2">
-                                      <input
-                                        className="blox-input"
-                                        placeholder="Series × Reps (ej. 4×12)"
-                                        value={ex.setsReps}
-                                        onChange={(e) =>
-                                          updateExercise(dayIdx, secIdx, exIdx, {
-                                            setsReps: e.target.value,
-                                          })
-                                        }
-                                      />
-                                      <input
-                                        className="blox-input"
-                                        placeholder="Descanso (ej. 90s)"
-                                        value={ex.rest}
-                                        onChange={(e) =>
-                                          updateExercise(dayIdx, secIdx, exIdx, { rest: e.target.value })
-                                        }
-                                      />
-                                    </div>
-                                    <textarea
-                                      className="blox-textarea mt-2 !min-h-[64px]"
-                                      placeholder="Notas / instrucciones (opcional)"
-                                      value={ex.notes}
-                                      onChange={(e) =>
-                                        updateExercise(dayIdx, secIdx, exIdx, {
-                                          notes: e.target.value,
-                                        })
-                                      }
+                                  <div key={ex.id} className="px-3 py-2">
+                                    <ExerciseRow
+                                      ex={ex}
+                                      onUpdate={(patch) => updateExercise(dayIdx, secIdx, exIdx, patch)}
+                                      onRemove={() => removeExercise(dayIdx, secIdx, exIdx)}
                                     />
                                   </div>
                                 ))}
+                              </div>
+
+                              {/* Add exercise */}
+                              <div className="border-t border-[#edece7] px-3 py-2">
                                 <button
                                   type="button"
-                                  className="blox-btn-secondary w-full"
-                                  onClick={() => openLibrary(day.id, sec.id)}
+                                  className="flex items-center gap-1.5 text-sm font-medium text-[#302f2b] transition-colors hover:text-[#2a6b4a]"
+                                  onClick={() => addExercise(day.id, sec.id)}
                                 >
-                                  <Plus className="size-4" aria-hidden />
-                                  Agregar ejercicio
+                                  <Plus className="size-4" />
+                                  Ejercicio
                                 </button>
                               </div>
-                            ) : null}
-                          </div>
-                        ))}
-
-                        {newSectionForDay === day.id ? (
-                          <form
-                            className="flex flex-wrap items-end gap-2 rounded-xl border border-dashed border-[var(--primary)] p-3"
-                            onSubmit={commitNewSection}
-                          >
-                            <div className="min-w-[200px] flex-1 space-y-1">
-                              <label className="text-xs font-semibold text-[var(--text-muted)]">
-                                Nombre de la sección
-                              </label>
-                              <input
-                                className="blox-input"
-                                placeholder="ej. Calentamiento"
-                                value={newSectionName}
-                                onChange={(e) => setNewSectionName(e.target.value)}
-                                autoFocus
-                              />
                             </div>
-                            <button type="submit" className="blox-btn-primary">
-                              Agregar
-                            </button>
-                            <button
-                              type="button"
-                              className="blox-btn-ghost"
-                              onClick={() => {
-                                setNewSectionForDay(null)
-                                setNewSectionName('')
-                              }}
-                            >
-                              Cancelar
-                            </button>
-                          </form>
-                        ) : (
-                          <button
-                            type="button"
-                            className="blox-btn-ghost w-full"
-                            onClick={() => setNewSectionForDay(day.id)}
-                          >
-                            <Plus className="size-4" aria-hidden />
-                            Agregar sección
-                          </button>
-                        )}
-                      </div>
-                    ) : null}
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    {/* Add block buttons */}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="blox-btn-ghost text-sm"
+                        style={{ borderRadius: 8 }}
+                        onClick={() => addSection(day.id, BLOCK_PRESETS[2])}
+                      >
+                        + Bloque estiramiento
+                      </button>
+                      <button
+                        type="button"
+                        className="blox-btn-ghost text-sm"
+                        style={{ borderRadius: 8 }}
+                        onClick={() => addSection(day.id)}
+                      >
+                        + Bloque personalizado
+                      </button>
+                    </div>
                   </div>
                 ))}
 
-                <button type="button" className="blox-btn-secondary" onClick={addDay}>
-                  <Plus className="size-4" aria-hidden />
+                {/* Add day */}
+                <button
+                  type="button"
+                  className="blox-btn-ghost w-full"
+                  style={{ borderRadius: 8 }}
+                  onClick={addDay}
+                >
+                  <Plus className="size-4" />
                   Agregar día
                 </button>
-              </section>
+              </div>
             </div>
-          </div>
 
-          <footer className="fixed bottom-0 left-0 right-0 z-30 flex justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 md:left-[276px]">
-            <button
-              type="button"
-              className="blox-btn-ghost"
-              onClick={() => router.push('/blox/admin/rutinas')}
-            >
-              Cancelar
-            </button>
-            <button type="button" className="blox-btn-primary" onClick={() => setStep(2)}>
-              Continuar a asignación →
-            </button>
-          </footer>
-        </>
-      ) : (
-        <>
-          <div className="min-h-0 flex-1 overflow-y-auto p-6 pb-40 md:p-8">
-            <div className="mx-auto max-w-3xl space-y-8">
-              <section className="blox-panel space-y-4 p-5">
-                <h2 className="text-sm font-semibold text-[var(--text-title)]">Asignar a clientes</h2>
-                <input
-                  className="blox-input"
-                  placeholder="Buscar cliente…"
-                  value={clientQuery}
-                  onChange={(e) => setClientQuery(e.target.value)}
+            {/* Columna derecha: Biblioteca de ejercicios */}
+            <div className="w-full lg:w-[400px]">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#5e5d5c]">Biblioteca de ejercicios</h3>
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 text-[15px] font-bold text-[#2a6b4a]"
+                  onClick={() => {
+                    // Abrir library sin target — solo para explorar
+                    setPickTarget(null)
+                    setLibraryOpen(true)
+                  }}
+                >
+                  <Plus className="size-4" />
+                  Crear ejercicio
+                </button>
+              </div>
+              <div className="mt-3">
+                <ExerciseLibraryInline
+                  onPick={(lib) => {
+                    // Si hay un día con al menos una sección, agregar al primer bloque del primer día
+                    const firstDay = days[0]
+                    const firstSec = firstDay?.sections[0]
+                    if (firstDay && firstSec) {
+                      setDays((prev) =>
+                        prev.map((d) => {
+                          if (d.id !== firstDay.id) return d
+                          return {
+                            ...d,
+                            sections: d.sections.map((s, si) =>
+                              si === 0 ? { ...s, exercises: [...s.exercises, exFromLibrary(lib)] } : s,
+                            ),
+                          }
+                        }),
+                      )
+                      toast.success(`"${lib.name}" agregado al Día ${DAY_LABELS[0]}`)
+                    }
+                  }}
                 />
-                <ul className="max-h-64 space-y-2 overflow-y-auto pr-1">
-                  {filteredClients.map((c) => (
-                    <li key={c.id}>
-                      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
-                        <input
-                          type="checkbox"
-                          checked={selClients.has(c.id)}
-                          onChange={() => setSelClients((s) => toggleSet(s, c.id))}
-                          className="size-4 rounded border-[var(--border)] text-[var(--primary)]"
-                        />
-                        <span
-                          className="flex size-9 items-center justify-center rounded-full text-xs font-bold text-[var(--primary)]"
-                          style={{ background: 'var(--primary-light)' }}
-                        >
-                          {initialsFromName(c.name)}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium text-[var(--text-title)]">{c.name}</p>
-                          <p className="truncate text-xs text-[var(--text-muted)]">
-                            {c.currentRoutineName
-                              ? `Rutina actual: ${c.currentRoutineName}`
-                              : 'Sin rutina asignada'}
-                          </p>
-                        </div>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="blox-panel space-y-4 p-5">
-                <h2 className="text-sm font-semibold text-[var(--text-title)]">Programación</h2>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={activateNow}
-                    onChange={(e) => setActivateNow(e.target.checked)}
-                    className="size-4 rounded border-[var(--border)]"
-                  />
-                  Activar ahora
-                </label>
-                {!activateNow ? (
-                  <div className="space-y-1">
-                    <label className="text-sm font-semibold text-[var(--text-title)]">
-                      Programar para
-                    </label>
-                    <input
-                      type="date"
-                      className="blox-input max-w-xs"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                    />
-                  </div>
-                ) : null}
-                <div className="space-y-2">
-                  <p className="text-sm font-semibold text-[var(--text-title)]">
-                    Día y horario sugerido (recordatorio)
-                  </p>
-                  <div className="flex flex-wrap gap-1">
-                    {WEEK.map((w) => (
-                      <button
-                        key={w.id}
-                        type="button"
-                        onClick={() => setWeekSel((s) => toggleSet(s, w.id))}
-                        className={`size-9 rounded-full text-xs font-bold transition-colors ${
-                          weekSel.has(w.id)
-                            ? 'bg-[var(--primary)] text-white'
-                            : 'bg-[var(--bg)] text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {w.label}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    type="time"
-                    className="blox-input max-w-[140px]"
-                    value={timeSuggest}
-                    onChange={(e) => setTimeSuggest(e.target.value)}
-                  />
-                </div>
-                <p className="text-sm text-[var(--text-muted)]">
-                  Duración: {durAmt} {durUnit === 'weeks' ? 'semanas' : 'meses'} → finaliza
-                  aprox. el <strong className="text-[var(--text-title)]">{endStr}</strong>
-                </p>
-              </section>
-
-              <section className="blox-panel space-y-4 p-5">
-                <h2 className="text-sm font-semibold text-[var(--text-title)]">Notificación al cliente</h2>
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={notify}
-                    onChange={(e) => setNotify(e.target.checked)}
-                    className="size-4 rounded border-[var(--border)]"
-                  />
-                  Notificar al cliente sobre la nueva rutina
-                </label>
-                {notify ? (
-                  <p className="rounded-xl bg-[var(--primary-light)] px-3 py-2 text-xs text-[var(--text-body)]">
-                    {activateNow
-                      ? 'Se enviará notificación push / in-app al guardar con clientes asignados.'
-                      : 'Se enviará la notificación cuando la rutina se active en la fecha programada.'}
-                  </p>
-                ) : null}
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={shareLink}
-                    onChange={(e) => setShareLink(e.target.checked)}
-                    className="size-4 rounded border-[var(--border)]"
-                  />
-                  Compartir por link
-                </label>
-                {shareLink && shareUrl ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <code className="max-w-full flex-1 truncate rounded-lg bg-[var(--bg)] px-2 py-1 text-xs">
-                      {shareUrl}
-                    </code>
-                    <button
-                      type="button"
-                      className="blox-btn-secondary"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(shareUrl)
-                        toast.success('Link copiado')
-                      }}
-                    >
-                      <Copy className="size-4" aria-hidden />
-                      Copiar link
-                    </button>
-                  </div>
-                ) : null}
-              </section>
-
-              <section className="blox-panel space-y-2 p-5">
-                <h2 className="text-sm font-semibold text-[var(--text-title)]">Resumen</h2>
-                <ul className="space-y-1 text-sm text-[var(--text-muted)]">
-                  <li>
-                    <span className="text-[var(--text-title)]">Rutina:</span> {name.trim() || '—'}
-                  </li>
-                  <li>
-                    <span className="text-[var(--text-title)]">Duración:</span> {durAmt}{' '}
-                    {durUnit === 'weeks' ? 'semanas' : 'meses'}
-                  </li>
-                  <li>
-                    <span className="text-[var(--text-title)]">Contenido:</span> {days.length} días,{' '}
-                    {countExercises(days)} ejercicios
-                  </li>
-                  <li>
-                    <span className="text-[var(--text-title)]">Clientes:</span>{' '}
-                    {selNames.length ? selNames.join(', ') : 'Sin asignar'}
-                  </li>
-                  <li>
-                    <span className="text-[var(--text-title)]">Inicio:</span>{' '}
-                    {activateNow ? 'Ahora' : startDate}
-                  </li>
-                  <li>
-                    <span className="text-[var(--text-title)]">Notificación:</span>{' '}
-                    {notify ? 'Activa' : 'No'}
-                  </li>
-                </ul>
-              </section>
+              </div>
             </div>
           </div>
+        </div>
+      ) : (
+        /* ─── Step 2: Asignación ─── */
+        <div className="min-h-0 flex-1 overflow-y-auto p-6 pb-40 md:px-20">
+          <h2 className="mb-8 text-[27px] font-medium text-[#4a5051]">
+            Asigná la rutina a tus clientes
+          </h2>
 
-          <footer className="fixed bottom-0 left-0 right-0 z-30 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 md:left-[276px]">
-            <button type="button" className="blox-btn-ghost" onClick={() => setStep(1)}>
-              ← Volver a información
-            </button>
-            {selClients.size === 0 ? (
-              <button
-                type="button"
-                className="blox-btn-secondary"
-                onClick={() => saveRoutine(false)}
-                disabled={saving}
-              >
-                {saving ? 'Guardando…' : 'Guardar sin asignar'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="blox-btn-primary"
-                onClick={() => saveRoutine(true)}
-                disabled={saving}
-              >
-                {saving ? 'Guardando…' : 'Asignar y guardar →'}
-              </button>
-            )}
-          </footer>
-        </>
+          <div className="mx-auto max-w-3xl space-y-8">
+            <section className="blox-panel space-y-4 p-5">
+              <h3 className="text-sm font-bold text-[#5e5d5c]">Asignar a clientes</h3>
+              <input
+                className="blox-input"
+                style={{ borderRadius: 12 }}
+                placeholder="Buscar cliente..."
+                value={clientQuery}
+                onChange={(e) => setClientQuery(e.target.value)}
+              />
+              <ul className="max-h-64 space-y-2 overflow-y-auto pr-1">
+                {filteredClients.map((c) => (
+                  <li key={c.id}>
+                    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={selClients.has(c.id)}
+                        onChange={() => setSelClients((s) => toggleSet(s, c.id))}
+                        className="size-4 rounded border-[#edece7] text-[#2a6b4a]"
+                      />
+                      <span className="flex size-9 items-center justify-center rounded-full bg-[#f4f9f4] text-xs font-bold text-[#2a6b4a]">
+                        {initialsFromName(c.name)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-[#302f2b]">{c.name}</p>
+                        <p className="truncate text-xs text-[#8f8e8b]">
+                          {c.currentRoutineName ? `Rutina actual: ${c.currentRoutineName}` : 'Sin rutina asignada'}
+                        </p>
+                      </div>
+                    </label>
+                  </li>
+                ))}
+                {filteredClients.length === 0 && (
+                  <li className="py-6 text-center text-sm text-[#8f8e8b]">
+                    No hay clientes. Crealos primero en la sección de clientes.
+                  </li>
+                )}
+              </ul>
+            </section>
+
+            <section className="blox-panel space-y-4 p-5">
+              <h3 className="text-sm font-bold text-[#5e5d5c]">Programación</h3>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={activateNow} onChange={(e) => setActivateNow(e.target.checked)} className="size-4 rounded" />
+                Activar ahora
+              </label>
+              {!activateNow && (
+                <div className="space-y-1">
+                  <label className="text-sm font-bold text-[#5e5d5c]">Programar para</label>
+                  <input type="date" className="blox-input max-w-xs" style={{ borderRadius: 12 }} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                </div>
+              )}
+              <div className="space-y-2">
+                <p className="text-sm font-bold text-[#5e5d5c]">Día y horario sugerido</p>
+                <div className="flex flex-wrap gap-1">
+                  {WEEK.map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => setWeekSel((s) => toggleSet(s, w.id))}
+                      className={`size-9 rounded-full text-xs font-bold transition-colors ${
+                        weekSel.has(w.id) ? 'bg-[#2a6b4a] text-white' : 'bg-[#fafaf8] text-[#8f8e8b]'
+                      }`}
+                    >
+                      {w.label}
+                    </button>
+                  ))}
+                </div>
+                <input type="time" className="blox-input max-w-[140px]" style={{ borderRadius: 12 }} value={timeSuggest} onChange={(e) => setTimeSuggest(e.target.value)} />
+              </div>
+              <p className="text-sm text-[#8f8e8b]">
+                Duración: {durAmt} {durUnit === 'weeks' ? 'semanas' : 'meses'} — finaliza aprox. el{' '}
+                <strong className="text-[#302f2b]">{endStr}</strong>
+              </p>
+            </section>
+
+            <section className="blox-panel space-y-4 p-5">
+              <h3 className="text-sm font-bold text-[#5e5d5c]">Notificación al cliente</h3>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="size-4 rounded" />
+                Notificar al cliente sobre la nueva rutina
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={shareLink} onChange={(e) => setShareLink(e.target.checked)} className="size-4 rounded" />
+                Compartir por link
+              </label>
+              {shareLink && shareUrl && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="max-w-full flex-1 truncate rounded-lg bg-[#fafaf8] px-2 py-1 text-xs">{shareUrl}</code>
+                  <button type="button" className="blox-btn-secondary" onClick={() => { void navigator.clipboard.writeText(shareUrl); toast.success('Link copiado') }}>
+                    <Copy className="size-4" /> Copiar
+                  </button>
+                </div>
+              )}
+            </section>
+
+            <section className="blox-panel space-y-2 p-5">
+              <h3 className="text-sm font-bold text-[#5e5d5c]">Resumen</h3>
+              <ul className="space-y-1 text-sm text-[#8f8e8b]">
+                <li><span className="text-[#302f2b]">Rutina:</span> {name.trim() || '—'}</li>
+                <li><span className="text-[#302f2b]">Duración:</span> {durAmt} {durUnit === 'weeks' ? 'semanas' : 'meses'}</li>
+                <li><span className="text-[#302f2b]">Contenido:</span> {days.length} días, {countExercises(days)} ejercicios</li>
+                <li><span className="text-[#302f2b]">Clientes:</span> {selNames.length ? selNames.join(', ') : 'Sin asignar'}</li>
+              </ul>
+            </section>
+          </div>
+        </div>
       )}
 
+      {/* Footer */}
+      <footer className="sticky bottom-0 z-30 flex items-center justify-end gap-2 border-t border-[#edece7] bg-white px-6 py-3">
+        {step === 1 ? (
+          <>
+            <button type="button" className="blox-btn-ghost" onClick={() => router.push('/blox/admin/rutinas')}>
+              Cancelar
+            </button>
+            <button type="button" className="blox-btn-primary" style={{ borderRadius: 12 }} onClick={() => setStep(2)}>
+              Continuar a asignación →
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="blox-btn-ghost" onClick={() => setStep(1)}>
+              ← Volver
+            </button>
+            {selClients.size === 0 ? (
+              <button type="button" className="blox-btn-secondary" onClick={() => saveRoutine(false)} disabled={saving}>
+                {saving ? 'Guardando...' : 'Guardar sin asignar'}
+              </button>
+            ) : (
+              <button type="button" className="blox-btn-primary" style={{ borderRadius: 12 }} onClick={() => saveRoutine(true)} disabled={saving}>
+                {saving ? 'Guardando...' : 'Asignar y guardar →'}
+              </button>
+            )}
+          </>
+        )}
+      </footer>
+
       <ExerciseLibraryDrawer open={libraryOpen} onClose={() => setLibraryOpen(false)} onPick={onPickLibrary} />
+    </div>
+  )
+}
+
+/* ─── Biblioteca de ejercicios inline (columna derecha, step 1) ─── */
+function ExerciseLibraryInline({ onPick }: { onPick: (ex: LibraryExercise) => void }) {
+  const [list, setList] = React.useState<LibraryExercise[]>([])
+  const [query, setQuery] = React.useState('')
+
+  React.useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetch('/api/blox-admin/exercises', { cache: 'no-store' })
+        const json = (await res.json()) as { ok?: boolean; data?: LibraryExercise[] }
+        if (json.ok && Array.isArray(json.data)) {
+          setList(json.data)
+          return
+        }
+      } catch { /* fallback */ }
+    })()
+  }, [])
+
+  const filtered = React.useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return list
+    return list.filter((e) => e.name.toLowerCase().includes(q) || (e.muscleGroup && e.muscleGroup.toLowerCase().includes(q)))
+  }, [list, query])
+
+  return (
+    <div className="space-y-3">
+      <input
+        className="blox-input"
+        style={{ borderRadius: 12 }}
+        placeholder="Buscar ejercicio..."
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <div className="max-h-[400px] space-y-1 overflow-y-auto">
+        {filtered.map((ex) => (
+          <div
+            key={ex.id}
+            className="flex items-center justify-between rounded-xl border border-[#edeeee] bg-white px-3 py-2.5"
+          >
+            <span className="text-base font-medium text-[#302f2b]">{ex.name}</span>
+            <button
+              type="button"
+              className="whitespace-nowrap text-[15px] font-bold text-[#2a6b4a] transition-colors hover:text-[#235a3e]"
+              onClick={() => onPick(ex)}
+            >
+              Agregar a la rutina
+            </button>
+          </div>
+        ))}
+        {filtered.length === 0 && (
+          <p className="py-6 text-center text-sm text-[#8f8e8b]">
+            No hay ejercicios. Creá uno desde el botón de arriba.
+          </p>
+        )}
+      </div>
     </div>
   )
 }
