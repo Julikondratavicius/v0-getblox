@@ -11,13 +11,13 @@ export default async function EditarRutinaPage({
   const { id } = await params
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
-  if (!supabaseUrl || !serviceRoleKey) {
-    throw new Error('Variables de entorno de Supabase no configuradas')
+  if (!supabaseUrl || !key) {
+    notFound()
   }
 
-  const supabase = createClient(supabaseUrl, serviceRoleKey)
+  const supabase = createClient(supabaseUrl, key)
   const full = await getFullRoutine(supabase, id)
 
   if (!full) {
