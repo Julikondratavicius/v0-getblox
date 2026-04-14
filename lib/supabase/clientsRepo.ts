@@ -40,17 +40,25 @@ export async function insertClientRow(input: InsertClientInput): Promise<ClientR
     )
   }
 
-  const { data, error } = await insertClientAdaptive(supabase, {
+  // Construimos el payload solo con campos que seguro existen en la tabla.
+  // Evitamos mandar "training_days" (texto) porque la tabla actual solo tiene
+  // "training_days_per_week" (int). La función adaptive reintenta si falla.
+  const row: Record<string, unknown> = {
     name: input.name.trim(),
     email: input.email.trim(),
     trainer_id: input.trainer_id ?? DEMO_TRAINER_ID,
-    training_days:
-      input.training_days?.trim() ||
-      (input.training_days_per_week != null ? String(input.training_days_per_week) : null),
-    training_days_per_week: input.training_days_per_week ?? null,
-    whatsapp: input.whatsapp?.trim() ?? '',
-    notes: input.notes?.trim() ?? '',
-  })
+  }
+  // Solo agregar opcionales si tienen valor
+  if (input.training_days_per_week != null) {
+    row.training_days_per_week = input.training_days_per_week
+  } else if (input.training_days?.trim()) {
+    const parsed = parseInt(input.training_days.trim(), 10)
+    if (!isNaN(parsed)) row.training_days_per_week = parsed
+  }
+  if (input.whatsapp?.trim()) row.whatsapp = input.whatsapp.trim()
+  if (input.notes?.trim()) row.notes = input.notes.trim()
+
+  const { data, error } = await insertClientAdaptive(supabase, row)
 
   if (error) {
     console.error('Error creando cliente:', error)
