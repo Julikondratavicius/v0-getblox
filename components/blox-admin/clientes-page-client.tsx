@@ -130,6 +130,19 @@ export function ClientesPageClient() {
     })
   }
 
+  // useMemo SIEMPRE antes de cualquier early return — regla de hooks de React.
+  // Si el estado no es 'loaded', clients será [] y filtered también.
+  const activeClients = uiState.kind === 'loaded' ? uiState.clients : []
+  const filtered = React.useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return activeClients
+    return activeClients.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.email?.toLowerCase() ?? '').includes(q),
+    )
+  }, [activeClients, search])
+
   const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 
   // ── Cargando ────────────────────────────────────────────────────────────────
@@ -197,16 +210,6 @@ export function ClientesPageClient() {
   // ── Tabla con clientes ──────────────────────────────────────────────────────
 
   const { clients } = uiState
-
-  const filtered = React.useMemo(() => {
-    const q = search.trim().toLowerCase()
-    if (!q) return clients
-    return clients.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        (c.email?.toLowerCase() ?? '').includes(q),
-    )
-  }, [clients, search])
 
   return (
     <div className="p-6" style={font}>
