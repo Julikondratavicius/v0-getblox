@@ -4,7 +4,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { Plus } from 'lucide-react'
+import { Copy, Pencil, Plus } from 'lucide-react'
+import { toast } from 'sonner'
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { getSupabaseBrowser } from '@/lib/supabaseClient'
 
@@ -101,16 +102,46 @@ export function RutinasListClient() {
               key={r.id}
               className="blox-card flex flex-wrap items-center justify-between gap-4 rounded-xl px-4 py-3"
             >
-              <div>
+              {/* Lado izquierdo: nombre y metadatos */}
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold text-[#302f2b]">{r.name}</p>
                 <p className="mt-0.5 text-xs text-[#8f8e8b]">
                   {r.duration_weeks} sem. ·{' '}
-                  {format(new Date(r.created_at), "d MMM yyyy", { locale: es })}
+                  {format(new Date(r.created_at), 'd MMM yyyy', { locale: es })}
                 </p>
               </div>
-              <span className="blox-badge">
-                {r.status === 'active' ? 'Activa' : r.status === 'draft' ? 'Borrador' : 'Archivada'}
-              </span>
+
+              {/* Lado derecho: badge + acciones */}
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="blox-badge">
+                  {r.status === 'active' ? 'Activa' : r.status === 'draft' ? 'Borrador' : 'Archivada'}
+                </span>
+
+                {r.share_token && (
+                  <button
+                    type="button"
+                    title="Copiar link compartido"
+                    className="flex items-center gap-1.5 rounded-lg border border-[#edece7] bg-[#fafaf8] px-2.5 py-1.5 text-xs font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+                    onClick={() => {
+                      const url = `${window.location.origin}/blox/r/${r.share_token}`
+                      void navigator.clipboard.writeText(url)
+                      toast.success('Link copiado')
+                    }}
+                  >
+                    <Copy className="size-3.5" />
+                    Copiar link
+                  </button>
+                )}
+
+                <Link
+                  href={`/blox/admin/rutinas/${r.id}/editar`}
+                  title="Editar rutina"
+                  className="flex items-center gap-1.5 rounded-lg border border-[#edece7] bg-[#fafaf8] px-2.5 py-1.5 text-xs font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+                >
+                  <Pencil className="size-3.5" />
+                  Editar
+                </Link>
+              </div>
             </li>
           ))}
         </ul>

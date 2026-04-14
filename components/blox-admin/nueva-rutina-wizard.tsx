@@ -17,7 +17,7 @@ import {
 import { ExerciseLibraryDrawer } from '@/components/blox-admin/exercise-library-drawer'
 import { loadClients, saveClients } from '@/lib/blox-admin/storage'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
-import { saveRoutine as saveRoutineToSupabase } from '@/lib/supabase/routinesRepo'
+import { saveRoutine as saveRoutineToSupabase, updateRoutine } from '@/lib/supabase/routinesRepo'
 import { getSupabaseBrowser } from '@/lib/supabaseClient'
 import type {
   BloxClient,
@@ -25,6 +25,7 @@ import type {
   RoutineDay,
   RoutineExercise,
   RoutineSection,
+  SavedRoutine,
 } from '@/lib/blox-admin/types'
 
 /* ─── Presets de bloques ─── */
@@ -228,15 +229,28 @@ function ExerciseRow({
 }
 
 /* ─── Componente principal ─── */
-export function NuevaRutinaWizard() {
+
+type Props = {
+  initialData?: SavedRoutine
+  routineId?: string
+}
+
+export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   const router = useRouter()
+  const isEditMode = !!routineId
   const [step, setStep] = React.useState<1 | 2>(1)
 
   // Step 1 state
-  const [name, setName] = React.useState('')
-  const [durAmt, setDurAmt] = React.useState(4)
+  const [name, setName] = React.useState(() => initialData?.name ?? '')
+  const [durAmt, setDurAmt] = React.useState(() => {
+    if (!initialData) return 4
+    // Intentamos reconocer si son semanas o meses
+    return initialData.durationWeeks
+  })
   const [durUnit, setDurUnit] = React.useState<'weeks' | 'months'>('weeks')
-  const [days, setDays] = React.useState<RoutineDay[]>(() => [newDay('A')])
+  const [days, setDays] = React.useState<RoutineDay[]>(() =>
+    initialData?.days.length ? structuredClone(initialData.days) : [newDay('A')],
+  )
 
   // Exercise library
   const [libraryOpen, setLibraryOpen] = React.useState(false)
@@ -245,14 +259,20 @@ export function NuevaRutinaWizard() {
   // Step 2 state
   const [clients, setClients] = React.useState<BloxClient[]>([])
   const [clientQuery, setClientQuery] = React.useState('')
-  const [selClients, setSelClients] = React.useState<Set<string>>(() => new Set())
+  const [selClients, setSelClients] = React.useState<Set<string>>(
+    () => new Set(initialData?.assignedClientIds ?? []),
+  )
   const [activateNow, setActivateNow] = React.useState(true)
   const [startDate, setStartDate] = React.useState(() => format(new Date(), 'yyyy-MM-dd'))
   const [weekSel, setWeekSel] = React.useState<Set<string>>(() => new Set(['mon', 'wed', 'fri']))
   const [timeSuggest, setTimeSuggest] = React.useState('08:00')
   const [notify, setNotify] = React.useState(true)
-  const [shareLink, setShareLink] = React.useState(false)
-  const [shareUrl, setShareUrl] = React.useState('')
+  const [shareLink, setShareLink] = React.useState(() => !!initialData?.shareToken)
+  const [shareUrl, setShareUrl] = React.useState(() => {
+    if (!initialData?.shareToken) return ''
+    const base = typeof window !== 'undefined' ? window.location.origin : 'https://getblox.io'
+    return `${base}/blox/r/${initialData.shareToken}`
+  })
   const [saving, setSaving] = React.useState(false)
 
   // Cargar clientes
@@ -440,31 +460,45 @@ export function NuevaRutinaWizard() {
     const ids = assign ? [...selClients] : []
     const shareToken = shareLink && shareUrl ? (shareUrl.split('/').pop() ?? null) : null
 
+    const routineInput = {
+      name: n,
+      description: null,
+      durationWeeks: durWeeksApprox(),
+      startDateIso: activateNow ? new Date().toISOString() : new Date(`${startDate}T12:00:00`).toISOString(),
+      days: structuredClone(days),
+      assignedClientIds: ids,
+      status: 'active' as const,
+      shareToken,
+    }
+
     try {
-      await saveRoutineToSupabase(supabase, {
-        name: n,
-        description: null,
-        durationWeeks: durWeeksApprox(),
-        startDateIso: activateNow ? new Date().toISOString() : new Date(`${startDate}T12:00:00`).toISOString(),
-        days: structuredClone(days),
-        assignedClientIds: ids,
-        status: 'active',
-        shareToken,
-      })
+      if (isEditMode && routineId) {
+        await updateRoutine(supabase, routineId, routineInput)
+      } else {
+        await saveRoutineToSupabase(supabase, routineInput)
+      }
 
       if (ids.length) {
         const next = loadClients().map((c) => ids.includes(c.id) ? { ...c, currentRoutineName: n } : c)
         saveClients(next)
         const names = ids.map((id) => clients.find((c) => c.id === id)?.name).filter(Boolean).join(', ')
-        toast.success(`Rutina "${n}" creada y asignada a ${names}`)
+        toast.success(
+          isEditMode
+            ? `Rutina "${n}" actualizada y asignada a ${names}`
+            : `Rutina "${n}" creada y asignada a ${names}`,
+        )
       } else {
-        toast.success(`Rutina "${n}" guardada en tu biblioteca`)
+        toast.success(
+          isEditMode
+            ? `Rutina "${n}" actualizada correctamente`
+            : `Rutina "${n}" guardada en tu biblioteca`,
+        )
       }
       router.push('/blox/admin/rutinas')
       router.refresh()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error desconocido'
-      toast.error(`No se pudo guardar: ${msg}`)
+      toast.error(`No se pudo ${isEditMode ? 'actualizar' : 'guardar'}: ${msg}`)
       setSaving(false)
     }
   }
@@ -495,7 +529,9 @@ export function NuevaRutinaWizard() {
         >
           <ChevronRight className="size-5" />
         </button>
-        <span className="text-[17px] font-medium text-[#4a5051]">Crear nueva rutina</span>
+        <span className="text-[17px] font-medium text-[#4a5051]">
+          {isEditMode ? 'Editar rutina' : 'Crear nueva rutina'}
+        </span>
       </header>
 
       <Stepper step={step} />
@@ -866,11 +902,11 @@ export function NuevaRutinaWizard() {
             </button>
             {selClients.size === 0 ? (
               <button type="button" className="blox-btn-secondary" onClick={() => saveRoutine(false)} disabled={saving}>
-                {saving ? 'Guardando...' : 'Guardar sin asignar'}
+                {saving ? (isEditMode ? 'Actualizando...' : 'Guardando...') : (isEditMode ? 'Actualizar sin asignar' : 'Guardar sin asignar')}
               </button>
             ) : (
               <button type="button" className="blox-btn-primary" style={{ borderRadius: 12 }} onClick={() => saveRoutine(true)} disabled={saving}>
-                {saving ? 'Guardando...' : 'Asignar y guardar →'}
+                {saving ? (isEditMode ? 'Actualizando...' : 'Guardando...') : (isEditMode ? 'Actualizar rutina →' : 'Asignar y guardar →')}
               </button>
             )}
           </>
