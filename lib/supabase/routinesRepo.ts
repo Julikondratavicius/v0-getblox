@@ -222,6 +222,150 @@ export async function saveRoutine(
   }
 }
 
+// ──────────────────────────────────────────────────────────────
+// UPDATE: actualizar una rutina existente (reemplaza days/sections/exercises)
+// ──────────────────────────────────────────────────────────────
+
+/**
+ * Actualiza una rutina existente en 5 pasos:
+ * 1) Actualiza el row de `routines`
+ * 2–4) Borra y re-inserta days/sections/exercises (via CASCADE)
+ * 5) Borra y re-inserta assignments
+ */
+export async function updateRoutine(
+  supabase: SupabaseClient,
+  routineId: string,
+  input: SaveRoutineInput,
+): Promise<RoutineRow> {
+  const trainerId = input.trainerId ?? DEMO_TRAINER_ID
+
+  // 1) Update routines row
+  const { data: routine, error: eRoutine } = await supabase
+    .from('routines')
+    .update({
+      trainer_id: trainerId,
+      name: input.name.trim(),
+      description: input.description ?? null,
+      duration_weeks: input.durationWeeks,
+      start_date: input.startDateIso ? input.startDateIso.slice(0, 10) : null,
+      share_token: input.shareToken ?? null,
+      status: input.status ?? 'active',
+    })
+    .eq('id', routineId)
+    .select()
+    .single()
+
+  if (eRoutine || !routine) throw supabaseErr('update routine', eRoutine)
+  const routineRow = routine as RoutineRow
+
+  // 2) Borrar todos los routine_days (CASCADE elimina sections y exercises)
+  const { error: eDelDays } = await supabase
+    .from('routine_days')
+    .delete()
+    .eq('routine_id', routineId)
+  if (eDelDays) throw supabaseErr('delete days', eDelDays)
+
+  // 3–5) Re-insertar days, sections, exercises usando la misma lógica que saveRoutine
+  if (input.days.length > 0) {
+    const daysPayload = input.days.map((d, i) => ({
+      routine_id: routineRow.id,
+      name: d.name,
+      order_index: i,
+    }))
+    const { data: daysRows, error: eDays } = await supabase
+      .from('routine_days')
+      .insert(daysPayload)
+      .select()
+
+    if (eDays || !daysRows) throw supabaseErr('insert days', eDays)
+
+    const dayIdMap = new Map<string, string>()
+    input.days.forEach((d, i) => {
+      const serverRow = (daysRows as RoutineDayRow[])[i]
+      if (serverRow) dayIdMap.set(d.id, serverRow.id)
+    })
+
+    const sectionsPayload: Array<{ day_id: string; name: string; order_index: number }> = []
+    const sectionRef: Array<{ localId: string }> = []
+
+    input.days.forEach((d) => {
+      const serverDayId = dayIdMap.get(d.id)
+      if (!serverDayId) return
+      d.sections.forEach((s, i) => {
+        sectionsPayload.push({
+          day_id: serverDayId,
+          name: s.name,
+          order_index: i,
+        })
+        sectionRef.push({ localId: s.id })
+      })
+    })
+
+    const sectionIdMap = new Map<string, string>()
+    if (sectionsPayload.length > 0) {
+      const { data: sectionsRows, error: eSections } = await supabase
+        .from('routine_sections')
+        .insert(sectionsPayload)
+        .select()
+
+      if (eSections || !sectionsRows) throw supabaseErr('insert sections', eSections)
+      ;(sectionsRows as RoutineSectionRow[]).forEach((row, i) => {
+        const ref = sectionRef[i]
+        if (ref) sectionIdMap.set(ref.localId, row.id)
+      })
+    }
+
+    const exercisesPayload: Array<Record<string, unknown>> = []
+    input.days.forEach((d) => {
+      d.sections.forEach((s) => {
+        const serverSectionId = sectionIdMap.get(s.id)
+        if (!serverSectionId) return
+        s.exercises.forEach((ex, i) => {
+          const isValidUuid = ex.libraryId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ex.libraryId)
+          exercisesPayload.push({
+            section_id: serverSectionId,
+            exercise_id: isValidUuid ? ex.libraryId : null,
+            name: ex.name,
+            order_index: i,
+            sets_reps_text: ex.setsReps || null,
+            rest_text: ex.rest || null,
+            notes: ex.notes || '',
+            sets: null,
+            reps: null,
+            weight_kg: null,
+            time_seconds: null,
+            distance_m: null,
+            rest_seconds: null,
+          })
+        })
+      })
+    })
+
+    if (exercisesPayload.length > 0) {
+      const { error: eEx } = await supabase.from('routine_exercises').insert(exercisesPayload)
+      if (eEx) throw supabaseErr('insert exercises', eEx)
+    }
+  }
+
+  // 6) Re-sincronizar assignments: borrar existentes y re-insertar
+  const { error: eDelAssign } = await supabase
+    .from('routine_assignments')
+    .delete()
+    .eq('routine_id', routineId)
+  if (eDelAssign) throw supabaseErr('delete assignments', eDelAssign)
+
+  if (input.assignedClientIds.length > 0) {
+    const assignPayload = input.assignedClientIds.map((clientId) => ({
+      routine_id: routineRow.id,
+      client_id: clientId,
+    }))
+    const { error: eAssign } = await supabase.from('routine_assignments').insert(assignPayload)
+    if (eAssign) throw supabaseErr('insert assignments', eAssign)
+  }
+
+  return routineRow
+}
+
 /** Borra una rutina por id (CASCADE limpia days/sections/exercises/assignments). */
 export async function rollbackRoutine(supabase: SupabaseClient, routineId: string): Promise<void> {
   await supabase.from('routines').delete().eq('id', routineId)
