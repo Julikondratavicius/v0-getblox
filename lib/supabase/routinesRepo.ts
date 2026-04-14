@@ -175,9 +175,11 @@ export async function saveRoutine(
           const serverSectionId = sectionIdMap.get(s.id)
           if (!serverSectionId) return
           s.exercises.forEach((ex, i) => {
+            // Solo mandamos exercise_id si es un UUID válido (no IDs de seed local como "seed-1")
+            const isValidUuid = ex.libraryId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ex.libraryId)
             exercisesPayload.push({
               section_id: serverSectionId,
-              exercise_id: ex.libraryId ?? null,
+              exercise_id: isValidUuid ? ex.libraryId : null,
               name: ex.name,
               order_index: i,
               // Legacy text del wizard
