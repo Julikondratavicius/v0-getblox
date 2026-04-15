@@ -40,17 +40,30 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
 
     if (mode === 'register') {
       // 1) Crear usuario en Supabase Auth
+      //    emailRedirectTo: volver a la URL actual de la app (no al localhost del Supabase Dashboard)
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
+        options: {
+          emailRedirectTo: window.location.href,
+        },
       })
 
       if (authError) {
+        const msg = authError.message.toLowerCase()
         setError(
-          authError.message.includes('already registered')
-            ? 'Ya existe una cuenta con ese email. Iniciá sesión.'
+          msg.includes('already registered') || msg.includes('already exists') || msg.includes('email address is already')
+            ? 'Ese email ya tiene una cuenta. Usá "Ya tengo cuenta" para iniciar sesión.'
             : 'Error al crear la cuenta. Intentá de nuevo.',
         )
+        setLoading(false)
+        return
+      }
+
+      // Detección de email duplicado: Supabase devuelve identities vacío cuando
+      // el email ya existe pero la confirmación está habilitada (no revela el error por seguridad)
+      if (authData.user && (authData.user.identities?.length ?? 0) === 0) {
+        setError('Ese email ya tiene una cuenta. Usá "Ya tengo cuenta" para iniciar sesión.')
         setLoading(false)
         return
       }
@@ -64,10 +77,10 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
           .is('user_id', null) // Solo vincular si aún no tiene usuario
       }
 
-      // Si Supabase requiere confirmación de email
+      // Si Supabase requiere confirmación de email (sin sesión inmediata)
       if (!authData.session) {
         setSuccessMsg(
-          'Te mandamos un email para confirmar tu cuenta. Revisá tu bandeja de entrada.',
+          'Te mandamos un email para confirmar tu cuenta. Hacé clic en el link y vas a quedar logueado automáticamente.',
         )
         setLoading(false)
         return
