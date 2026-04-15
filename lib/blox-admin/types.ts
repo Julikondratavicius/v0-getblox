@@ -39,6 +39,7 @@ export type BloxClient = {
   notes: string
   avatarUrl?: string
   currentRoutineName?: string | null
+  clientToken?: string | null
 }
 
 export type SavedRoutine = {

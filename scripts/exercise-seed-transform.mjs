@@ -304,9 +304,5 @@ export function rowToExercise(exercise, colB, colC) {
   return {
     name,
     muscle_group,
-    video_url: video_url || null,
-    measurement_type,
-    is_custom: false,
-    description: null,
   }
 }
