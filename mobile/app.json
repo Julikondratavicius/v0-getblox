@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Blox",
+    "slug": "blox-alumno",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#fafaf8"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "io.getblox.alumno"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#2a6b4a"
+      },
+      "package": "io.getblox.alumno"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        { "backgroundColor": "#fafaf8" }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "scheme": "blox"
+  }
+}
