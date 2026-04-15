@@ -25,6 +25,7 @@ export type ClientRow = {
   notes: string
   avatar_url: string | null
   current_routine_name: string | null
+  client_token: string | null
   created_at: string
 }
 

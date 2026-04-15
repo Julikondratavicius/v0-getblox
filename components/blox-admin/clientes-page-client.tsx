@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { Filter, MoreVertical, Plus } from 'lucide-react'
+import { Copy, Filter, Plus } from 'lucide-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
 import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
@@ -37,6 +37,7 @@ function rowToBloxClient(r: SupabaseClientRow): BloxClient {
     notes: r.notes ?? '',
     avatarUrl: r.avatar_url ?? undefined,
     currentRoutineName: r.current_routine_name,
+    clientToken: r.client_token ?? null,
   }
 }
 
@@ -379,14 +380,23 @@ export function ClientesPageClient() {
 
                     {/* Acciones */}
                     <td className="px-5 py-3.5 align-middle">
-                      <button
-                        type="button"
-                        className="flex size-8 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
-                        aria-label={`Acciones para ${client.name}`}
-                        onClick={() => toast.message('Acciones próximamente')}
-                      >
-                        <MoreVertical className="size-4" strokeWidth={2} />
-                      </button>
+                      {client.clientToken ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = `${window.location.origin}/c/${client.clientToken}`
+                            void navigator.clipboard.writeText(url)
+                            toast.success(`Link de ${client.name.split(' ')[0]} copiado`)
+                          }}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white px-3 text-[12px] font-medium text-[#374151] transition-colors hover:bg-[#f3f4f6]"
+                          aria-label={`Copiar link de ${client.name}`}
+                        >
+                          <Copy className="size-3.5" strokeWidth={2} />
+                          Copiar link
+                        </button>
+                      ) : (
+                        <span className="text-[13px] text-[#9ca3af]">—</span>
+                      )}
                     </td>
                   </tr>
                 ))
