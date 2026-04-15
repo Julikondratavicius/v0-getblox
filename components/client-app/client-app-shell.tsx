@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { use } from 'react'
 import { usePathname } from 'next/navigation'
-import { ClipboardList, History, Home } from 'lucide-react'
+import { ClipboardList, History, Home, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
@@ -37,6 +37,12 @@ export function ClientAppShell({
       label: 'Historial',
       icon: History,
       match: (p: string) => p.startsWith(`/c/${token}/historial`),
+    },
+    {
+      href: `/c/${token}/perfil`,
+      label: 'Perfil',
+      icon: UserRound,
+      match: (p: string) => p.startsWith(`/c/${token}/perfil`),
     },
   ]
 
