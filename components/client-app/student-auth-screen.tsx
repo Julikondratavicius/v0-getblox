@@ -45,7 +45,12 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
         email: email.trim().toLowerCase(),
         password,
         options: {
-          emailRedirectTo: window.location.href,
+          // Redirigir a /auth/confirm con el path actual como destino.
+          // /auth/confirm procesa los tokens del hash y luego manda al alumno
+          // de vuelta a su /c/[token] ya logueado.
+          // IMPORTANTE: agregar https://www.getblox.io/auth/confirm en
+          // Supabase Dashboard → Authentication → URL Configuration → Redirect URLs
+          emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(window.location.pathname)}`,
         },
       })
 
