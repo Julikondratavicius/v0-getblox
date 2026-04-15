@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { ClientAppShell } from '@/components/client-app/client-app-shell'
+import { ConditionalShell } from '@/components/client-app/conditional-shell'
 
 export const metadata: Metadata = {
   title: 'Mi entrenamiento — Blox',
@@ -26,7 +26,7 @@ export default function ClientAppLayout({
         rel="stylesheet"
         href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap"
       />
-      <ClientAppShell params={params}>{children}</ClientAppShell>
+      <ConditionalShell params={params}>{children}</ConditionalShell>
     </>
   )
 }

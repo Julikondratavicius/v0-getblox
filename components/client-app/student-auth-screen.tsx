@@ -9,13 +9,11 @@ type Mode = 'register' | 'login'
 type Props = {
   /** token del link compartido por el PT (para vincular al registrarse) */
   token: string
-  /** nombre del alumno (para personalizar el saludo) */
-  clientName?: string
   /** callback cuando la auth fue exitosa */
   onSuccess: () => void
 }
 
-export function StudentAuthScreen({ token, clientName, onSuccess }: Props) {
+export function StudentAuthScreen({ token, onSuccess }: Props) {
   const [mode, setMode] = useState<Mode>('register')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -25,7 +23,6 @@ export function StudentAuthScreen({ token, clientName, onSuccess }: Props) {
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
   const supabase = createBrowserSupabase()
-  const firstName = clientName?.split(' ')[0]
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -113,17 +110,7 @@ export function StudentAuthScreen({ token, clientName, onSuccess }: Props) {
         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2a6b4a]">
           <span className="text-2xl font-black text-white">B</span>
         </div>
-        {mode === 'register' && firstName ? (
-          <>
-            <p className="text-sm text-[#8f8e8b]">Tu entrenador te invitó a</p>
-            <p className="mt-0.5 text-[22px] font-bold text-[#302f2b]">Hola, {firstName} 👋</p>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-[#8f8e8b]">Accedé a tu entrenamiento</p>
-            <p className="mt-0.5 text-[22px] font-bold text-[#302f2b]">Blox</p>
-          </>
-        )}
+          <p className="mt-0.5 text-[22px] font-bold text-[#302f2b]">BloxApp</p>
       </div>
 
       {/* Card */}
@@ -204,11 +191,6 @@ export function StudentAuthScreen({ token, clientName, onSuccess }: Props) {
         </form>
       </div>
 
-      <p className="mt-6 text-center text-[12px] text-[#8f8e8b]">
-        {mode === 'register'
-          ? '¿Ya tenés cuenta? Tocá "Ya tengo cuenta" arriba.'
-          : '¿Primera vez? Usá el link que te mandó tu entrenador.'}
-      </p>
     </div>
   )
 }

@@ -192,37 +192,6 @@ async function fetchDashboardData(
   }
 }
 
-// ─── Sub-wrapper para cargar el nombre antes de mostrar auth ─────────────────
-
-function StudentAuthScreenWithName({
-  token,
-  supabase,
-}: {
-  token: string
-  supabase: ReturnType<typeof createBrowserSupabase>
-}) {
-  const [name, setName] = useState<string | undefined>(undefined)
-
-  useEffect(() => {
-    void supabase
-      .from('clients')
-      .select('name')
-      .eq('client_token', token)
-      .maybeSingle()
-      .then(({ data }) => setName(data?.name ?? undefined))
-  }, [token, supabase])
-
-  return (
-    <StudentAuthScreen
-      token={token}
-      clientName={name}
-      onSuccess={() => {
-        // onAuthStateChange en el padre se encarga de actualizar el estado
-      }}
-    />
-  )
-}
-
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export function StudentDashboard({ token }: { token: string }) {
@@ -309,7 +278,12 @@ export function StudentDashboard({ token }: { token: string }) {
   // ── Sin autenticación → mostrar login/registro ────────────────────────────
   if (authState === 'unauthenticated') {
     return (
-      <StudentAuthScreenWithName token={token} supabase={supabase} />
+      <StudentAuthScreen
+        token={token}
+        onSuccess={() => {
+          // onAuthStateChange se encarga de actualizar el estado
+        }}
+      />
     )
   }
 
