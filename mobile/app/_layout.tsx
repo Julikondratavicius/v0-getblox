@@ -19,10 +19,12 @@ function AuthGuard() {
 
   useEffect(() => {
     const inTabs = segments[0] === '(tabs)'
+    // Permitir la ruta de deep link /c/[token] sin redirección
+    const inDeepLink = segments[0] === 'c'
     if (!token && inTabs) {
       router.replace('/')
-    } else if (token && !inTabs && segments[0] !== 'sesion') {
-      router.replace('/(tabs)/')
+    } else if (token && !inTabs && segments[0] !== 'sesion' && !inDeepLink) {
+      router.replace('/(tabs)/home')
     }
   }, [token, segments, router])
 
@@ -38,6 +40,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="c/[token]" />
           <Stack.Screen
             name="sesion"
             options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}

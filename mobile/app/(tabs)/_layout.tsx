@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router'
-import { ClipboardList, History, Home } from 'lucide-react-native'
+import { Dumbbell, Home, TrendingUp, UserRound } from 'lucide-react-native'
 
 export default function TabsLayout() {
   return (
@@ -20,27 +20,40 @@ export default function TabsLayout() {
         },
       }}
     >
+      {/* Tabs principales */}
       <Tabs.Screen
-        name="index"
+        name="home"
         options={{
           title: 'Inicio',
           tabBarIcon: ({ color, size }) => <Home size={size} color={color} strokeWidth={2} />,
         }}
       />
       <Tabs.Screen
-        name="rutina"
+        name="workout"
         options={{
           title: 'Mi rutina',
-          tabBarIcon: ({ color, size }) => <ClipboardList size={size} color={color} strokeWidth={2} />,
+          tabBarIcon: ({ color, size }) => <Dumbbell size={size} color={color} strokeWidth={2} />,
         }}
       />
       <Tabs.Screen
-        name="historial"
+        name="progreso"
         options={{
-          title: 'Historial',
-          tabBarIcon: ({ color, size }) => <History size={size} color={color} strokeWidth={2} />,
+          title: 'Progreso',
+          tabBarIcon: ({ color, size }) => <TrendingUp size={size} color={color} strokeWidth={2} />,
         }}
       />
+      <Tabs.Screen
+        name="perfil"
+        options={{
+          title: 'Perfil',
+          tabBarIcon: ({ color, size }) => <UserRound size={size} color={color} strokeWidth={2} />,
+        }}
+      />
+
+      {/* Tabs legacy — ocultas del tab bar */}
+      <Tabs.Screen name="index" options={{ href: null }} />
+      <Tabs.Screen name="rutina" options={{ href: null }} />
+      <Tabs.Screen name="historial" options={{ href: null }} />
     </Tabs>
   )
 }

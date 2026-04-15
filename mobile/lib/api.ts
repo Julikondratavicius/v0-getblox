@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
+import { toArgentinaDateStr, todayArgStr, subtractDays } from './time'
 import type {
   ClientAppData,
   ClientRow,
@@ -13,7 +14,42 @@ import type {
   SessionLogRow,
 } from './supabase'
 
-// ─── Resolver datos del cliente por token ─────────────────────────────────────
+// ─── Streak + heatmap ────────────────────────────────────────────────────────
+
+export type StreakInfo = {
+  streak: number
+  weekHeatmap: boolean[] // [lunes … domingo], true = entrenó
+}
+
+export function computeStreakInfo(sessions: SessionLogRow[]): StreakInfo {
+  const trainingDays = new Set(sessions.map((s) => toArgentinaDateStr(s.logged_at)))
+
+  // Streak: días consecutivos hacia atrás desde hoy (o ayer si hoy no entrenó aún)
+  let streak = 0
+  let cursor = todayArgStr()
+  while (trainingDays.has(cursor)) {
+    streak++
+    cursor = subtractDays(cursor, 1)
+  }
+  // Si hoy no entrenó pero ayer sí, empezamos desde ayer
+  if (streak === 0) {
+    cursor = subtractDays(todayArgStr(), 1)
+    while (trainingDays.has(cursor)) {
+      streak++
+      cursor = subtractDays(cursor, 1)
+    }
+  }
+
+  // Heatmap: últimos 7 días (índice 0 = hace 6 días, índice 6 = hoy)
+  const weekHeatmap = Array.from({ length: 7 }, (_, i) => {
+    const d = subtractDays(todayArgStr(), 6 - i)
+    return trainingDays.has(d)
+  })
+
+  return { streak, weekHeatmap }
+}
+
+// ─── Fetch datos del cliente ──────────────────────────────────────────────────
 
 async function fetchClientAppData(token: string): Promise<ClientAppData> {
   // 1) Cliente
@@ -89,7 +125,10 @@ async function fetchClientAppData(token: string): Promise<ClientAppData> {
         exBySection.set(ex.section_id, arr)
       })
 
-      const secByDay = new Map<string, Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>>()
+      const secByDay = new Map<
+        string,
+        Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>
+      >()
       sectionRows.forEach((s) => {
         const arr = secByDay.get(s.day_id) ?? []
         arr.push({ ...s, exercises: exBySection.get(s.id) ?? [] })
@@ -105,13 +144,13 @@ async function fetchClientAppData(token: string): Promise<ClientAppData> {
     }
   }
 
-  // 3) Últimas 10 sesiones
+  // 3) Últimas 30 sesiones (para streak + heatmap + historial)
   const { data: sessions } = await supabase
     .from('session_logs')
     .select('*')
     .eq('client_id', clientRow.id)
     .order('logged_at', { ascending: false })
-    .limit(10)
+    .limit(30)
 
   return {
     client: clientRow,
@@ -127,14 +166,14 @@ export function useClientAppData(token: string | null) {
     queryKey: ['clientApp', token],
     queryFn: () => fetchClientAppData(token!),
     enabled: !!token,
-    staleTime: 1000 * 60 * 2, // 2 min
+    staleTime: 1000 * 60 * 2,
     retry: 1,
   })
 }
 
 // ─── Guardar sesión ───────────────────────────────────────────────────────────
 
-type SaveSessionInput = {
+export type SaveSessionInput = {
   clientId: string
   routineId: string | null
   routineDayId: string | null

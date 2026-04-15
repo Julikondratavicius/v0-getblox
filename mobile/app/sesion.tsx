@@ -337,7 +337,7 @@ export default function SesionScreen() {
         </Text>
         <TouchableOpacity
           className="mt-8 h-12 w-full max-w-xs items-center justify-center rounded-xl bg-primary"
-          onPress={() => router.replace('/(tabs)/')}
+          onPress={() => router.replace('/(tabs)/home')}
           activeOpacity={0.85}
         >
           <Text className="text-sm font-bold text-white">Volver al inicio</Text>

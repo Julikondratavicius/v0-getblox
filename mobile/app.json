@@ -12,13 +12,28 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "io.getblox.alumno"
+      "bundleIdentifier": "io.getblox.alumno",
+      "associatedDomains": ["applinks:getblox.io"]
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#2a6b4a"
       },
-      "package": "io.getblox.alumno"
+      "package": "io.getblox.alumno",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "getblox.io",
+              "pathPrefix": "/c"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "bundler": "metro"

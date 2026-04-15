@@ -1,0 +1,214 @@
+'use client'
+
+import { useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
+import { createBrowserSupabase } from '@/lib/supabase/browser'
+
+type Mode = 'register' | 'login'
+
+type Props = {
+  /** token del link compartido por el PT (para vincular al registrarse) */
+  token: string
+  /** nombre del alumno (para personalizar el saludo) */
+  clientName?: string
+  /** callback cuando la auth fue exitosa */
+  onSuccess: () => void
+}
+
+export function StudentAuthScreen({ token, clientName, onSuccess }: Props) {
+  const [mode, setMode] = useState<Mode>('register')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPass, setShowPass] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
+
+  const supabase = createBrowserSupabase()
+  const firstName = clientName?.split(' ')[0]
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!email.trim() || !password.trim()) {
+      setError('Completá todos los campos')
+      return
+    }
+    if (mode === 'register' && password.length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres')
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+
+    if (mode === 'register') {
+      // 1) Crear usuario en Supabase Auth
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+      })
+
+      if (authError) {
+        setError(
+          authError.message.includes('already registered')
+            ? 'Ya existe una cuenta con ese email. Iniciá sesión.'
+            : 'Error al crear la cuenta. Intentá de nuevo.',
+        )
+        setLoading(false)
+        return
+      }
+
+      // 2) Vincular el usuario al registro del cliente (vía client_token)
+      if (authData.user) {
+        await supabase
+          .from('clients')
+          .update({ user_id: authData.user.id })
+          .eq('client_token', token)
+          .is('user_id', null) // Solo vincular si aún no tiene usuario
+      }
+
+      // Si Supabase requiere confirmación de email
+      if (!authData.session) {
+        setSuccessMsg(
+          'Te mandamos un email para confirmar tu cuenta. Revisá tu bandeja de entrada.',
+        )
+        setLoading(false)
+        return
+      }
+
+      onSuccess()
+    } else {
+      // Login
+      const { error: loginError } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      })
+
+      if (loginError) {
+        setError('Email o contraseña incorrectos')
+        setLoading(false)
+        return
+      }
+
+      onSuccess()
+    }
+  }
+
+  if (successMsg) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#fafaf8] px-4">
+        <div className="w-full max-w-sm rounded-2xl border border-[#edece7] bg-white p-8 text-center">
+          <p className="text-4xl">📬</p>
+          <p className="mt-4 text-[17px] font-bold text-[#302f2b]">Revisá tu email</p>
+          <p className="mt-2 text-sm text-[#8f8e8b]">{successMsg}</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#fafaf8] px-4 pb-10 pt-16">
+      {/* Logo / marca */}
+      <div className="mb-8 flex flex-col items-center">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2a6b4a]">
+          <span className="text-2xl font-black text-white">B</span>
+        </div>
+        {mode === 'register' && firstName ? (
+          <>
+            <p className="text-sm text-[#8f8e8b]">Tu entrenador te invitó a</p>
+            <p className="mt-0.5 text-[22px] font-bold text-[#302f2b]">Hola, {firstName} 👋</p>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-[#8f8e8b]">Accedé a tu entrenamiento</p>
+            <p className="mt-0.5 text-[22px] font-bold text-[#302f2b]">Blox</p>
+          </>
+        )}
+      </div>
+
+      {/* Card */}
+      <div className="w-full max-w-sm rounded-2xl border border-[#edece7] bg-white p-6 shadow-sm">
+        {/* Toggle tabs */}
+        <div className="mb-5 flex gap-1 rounded-xl bg-[#f3f4f2] p-1">
+          {(['register', 'login'] as Mode[]).map((m) => (
+            <button
+              key={m}
+              onClick={() => { setMode(m); setError(null) }}
+              className="flex-1 rounded-lg py-2 text-[13px] font-semibold transition-all"
+              style={{
+                backgroundColor: mode === m ? '#ffffff' : 'transparent',
+                color: mode === m ? '#302f2b' : '#8f8e8b',
+                boxShadow: mode === m ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+              }}
+            >
+              {m === 'register' ? 'Crear cuenta' : 'Ya tengo cuenta'}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          {/* Email */}
+          <div>
+            <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setError(null) }}
+              placeholder="tu@email.com"
+              autoComplete="email"
+              className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+            />
+          </div>
+
+          {/* Contraseña */}
+          <div>
+            <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
+              Contraseña
+            </label>
+            <div className="relative">
+              <input
+                type={showPass ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => { setPassword(e.target.value); setError(null) }}
+                placeholder={mode === 'register' ? 'Mínimo 6 caracteres' : '••••••••'}
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 pr-11 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPass(!showPass)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]"
+              >
+                {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Error */}
+          {error && (
+            <p className="rounded-xl bg-red-50 px-4 py-2.5 text-[13px] text-red-600">{error}</p>
+          )}
+
+          {/* Submit */}
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-1 h-12 w-full rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity disabled:opacity-60"
+          >
+            {loading
+              ? 'Cargando...'
+              : mode === 'register'
+                ? 'Crear mi cuenta →'
+                : 'Iniciar sesión →'}
+          </button>
+        </form>
+      </div>
+
+      <p className="mt-6 text-center text-[12px] text-[#8f8e8b]">
+        {mode === 'register'
+          ? '¿Ya tenés cuenta? Tocá "Ya tengo cuenta" arriba.'
+          : '¿Primera vez? Usá el link que te mandó tu entrenador.'}
+      </p>
+    </div>
+  )
+}
