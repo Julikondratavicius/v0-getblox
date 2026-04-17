@@ -28,20 +28,25 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
 
   // Upsert del perfil del coach + carga del nombre guardado
   async function ensureTrainerProfile(userId: string, userEmail: string): Promise<string> {
-    // Upsert: crea la fila si no existe, no sobreescribe si ya existe
-    await supabase
-      .from('trainers')
-      .upsert(
-        { id: userId, email: userEmail, name: '' },
-        { onConflict: 'id', ignoreDuplicates: true },
-      )
-    // Leer el nombre actual del perfil
-    const { data } = await supabase
-      .from('trainers')
-      .select('name')
-      .eq('id', userId)
-      .maybeSingle()
-    return (data as { name?: string } | null)?.name ?? ''
+    try {
+      // Upsert: crea la fila si no existe, no sobreescribe si ya existe
+      await supabase
+        .from('trainers')
+        .upsert(
+          { id: userId, email: userEmail, name: '' },
+          { onConflict: 'id', ignoreDuplicates: true },
+        )
+      // Leer el nombre actual del perfil
+      const { data } = await supabase
+        .from('trainers')
+        .select('name')
+        .eq('id', userId)
+        .maybeSingle()
+      return (data as { name?: string } | null)?.name ?? ''
+    } catch {
+      // Si la tabla trainers no existe o hay error de RLS, no bloquear el acceso
+      return ''
+    }
   }
 
   // Verificar sesión al montar + escuchar cambios
@@ -183,7 +188,9 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
       <div
         className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8]"
         style={font}
-      />
+      >
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+      </div>
     )
   }
 
