@@ -3,7 +3,8 @@
 import * as React from 'react'
 import { toast } from 'sonner'
 import type { BloxClient } from '@/lib/blox-admin/types'
-import { createClient as insertClientRow, supabaseErrorMessage } from '@/lib/createClient'
+import { supabaseErrorMessage } from '@/lib/createClient'
+import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 import { useCoach } from '@/components/blox-admin/coach-context'
 
 // ── Códigos de país (foco LATAM) ─────────────────────────────────────────────
@@ -57,7 +58,7 @@ function mapRowToBloxClient(row: {
 }
 
 export function NewClientDrawer({ open, onClose, onSaved }: Props) {
-  const { trainerId } = useCoach()
+  const { trainerId, supabase } = useCoach()
   const [name, setName] = React.useState('')
   const [email, setEmail] = React.useState('')
   const [countryCode, setCountryCode] = React.useState('+54')
@@ -105,14 +106,18 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
     try {
       const whatsappFull = phone.trim() ? `${countryCode} ${phone.trim()}` : ''
 
-      const row = await insertClientRow({
+      const { data, error } = await insertClientAdaptive(supabase, {
         name: n,
         email: em,
-        training_days: '3',
+        trainer_id: trainerId,
+        training_days_per_week: 3,
         whatsapp: whatsappFull,
         notes: '',
-        trainerId,
       })
+
+      if (error) throw error
+      const row = Array.isArray(data) ? data[0] : data
+      if (!row || typeof row !== 'object') throw new Error('No se devolvió fila al crear cliente')
 
       onSaved(mapRowToBloxClient(row))
       toast.success(`${n} agregado correctamente.`)

@@ -1,11 +1,13 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
-import { Copy, Filter, Plus } from 'lucide-react'
+import { BookOpen, Copy, Filter, Plus, X } from 'lucide-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
 import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
+import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import type { BloxClient } from '@/lib/blox-admin/types'
 
@@ -66,6 +68,13 @@ export function ClientesPageClient() {
   const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
   const [modalOpen, setModalOpen] = React.useState(false)
   const [search, setSearch] = React.useState('')
+
+  // ── Estado "Asignar rutina" ──────────────────────────────────────────────
+  const [assignClient, setAssignClient] = React.useState<BloxClient | null>(null)
+  const [routines, setRoutines] = React.useState<RoutineRow[] | null>(null)
+  const [routinesLoading, setRoutinesLoading] = React.useState(false)
+  const [selectedRoutineId, setSelectedRoutineId] = React.useState<string>('')
+  const [assigning, setAssigning] = React.useState(false)
 
   // Carga inicial + suscripción Realtime
   React.useEffect(() => {
@@ -155,8 +164,59 @@ export function ClientesPageClient() {
     })
   }
 
+  // Abrir modal de asignación: lazy-load de rutinas
+  function openAssignModal(client: BloxClient) {
+    setAssignClient(client)
+    setSelectedRoutineId('')
+    if (routines === null) {
+      setRoutinesLoading(true)
+      listRoutinesByTrainer(supabase, trainerId)
+        .then((rows) => {
+          setRoutines(rows)
+          if (rows.length > 0) setSelectedRoutineId(rows[0].id)
+        })
+        .catch(() => setRoutines([]))
+        .finally(() => setRoutinesLoading(false))
+    } else if (routines.length > 0 && !selectedRoutineId) {
+      setSelectedRoutineId(routines[0].id)
+    }
+  }
+
+  function closeAssignModal() {
+    setAssignClient(null)
+    setSelectedRoutineId('')
+  }
+
+  async function handleAssignRoutine() {
+    if (!assignClient || !selectedRoutineId || assigning) return
+    const routine = routines?.find((r) => r.id === selectedRoutineId)
+    if (!routine) return
+
+    setAssigning(true)
+    try {
+      // 1) Insertar en routine_assignments
+      const { error: eAssign } = await supabase
+        .from('routine_assignments')
+        .insert({ routine_id: selectedRoutineId, client_id: assignClient.id })
+      if (eAssign) throw eAssign
+
+      // 2) Actualizar current_routine_name en clients
+      const { error: eUpdate } = await supabase
+        .from('clients')
+        .update({ current_routine_name: routine.name })
+        .eq('id', assignClient.id)
+      if (eUpdate) throw eUpdate
+
+      toast.success(`Rutina "${routine.name}" asignada a ${assignClient.name.split(' ')[0]}`)
+      closeAssignModal()
+    } catch {
+      toast.error('No se pudo asignar la rutina. Intentá de nuevo.')
+    } finally {
+      setAssigning(false)
+    }
+  }
+
   // useMemo SIEMPRE antes de cualquier early return — regla de hooks de React.
-  // Si el estado no es 'loaded', clients será [] y filtered también.
   const activeClients = uiState.kind === 'loaded' ? uiState.clients : []
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -182,8 +242,17 @@ export function ClientesPageClient() {
   // ── Error ───────────────────────────────────────────────────────────────────
   if (uiState.kind === 'error') {
     return (
-      <div className="flex h-full min-h-[400px] items-center justify-center p-6" style={font}>
-        <p className="text-[15px] text-red-500">{uiState.msg}</p>
+      <div className="flex h-full min-h-[400px] flex-col items-center justify-center p-6 text-center" style={font}>
+        <p className="text-[16px] font-semibold text-[#302f2b]">Ocurrió un error de nuestro lado</p>
+        <p className="mt-1.5 max-w-xs text-[13px] text-[#6b7280]">
+          Si el problema persiste, contactá con soporte.
+        </p>
+        <a
+          href="mailto:getbloxapp@gmail.com"
+          className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+        >
+          Contactar con soporte
+        </a>
       </div>
     )
   }
@@ -204,7 +273,6 @@ export function ClientesPageClient() {
           </button>
         </div>
 
-        {/* Contenido vacío centrado */}
         <div className="flex flex-col items-center justify-center py-32 text-center">
           <p className="text-[17px] font-semibold text-[#302f2b]">
             Todavía no agregaste clientes
@@ -374,23 +442,47 @@ export function ClientesPageClient() {
 
                     {/* Acciones */}
                     <td className="px-5 py-3.5 align-middle">
-                      {client.clientToken ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const url = `${window.location.origin}/c/${client.clientToken}`
-                            void navigator.clipboard.writeText(url)
-                            toast.success(`Link de ${client.name.split(' ')[0]} copiado`)
-                          }}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white px-3 text-[12px] font-medium text-[#374151] transition-colors hover:bg-[#f3f4f6]"
-                          aria-label={`Copiar link de ${client.name}`}
-                        >
-                          <Copy className="size-3.5" strokeWidth={2} />
-                          Copiar link
-                        </button>
-                      ) : (
-                        <span className="text-[13px] text-[#9ca3af]">—</span>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {/* Asignar rutina si no tiene ninguna asignada */}
+                        {!client.currentRoutineName && (
+                          <button
+                            type="button"
+                            onClick={() => openAssignModal(client)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
+                            aria-label={`Asignar rutina a ${client.name}`}
+                          >
+                            <BookOpen className="size-3.5" strokeWidth={2} />
+                            Asignar rutina
+                          </button>
+                        )}
+
+                        {/* Copiar link si tiene token */}
+                        {client.clientToken && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const url = `${window.location.origin}/c/${client.clientToken}`
+                              void navigator.clipboard.writeText(url)
+                              toast.success(`Link de ${client.name.split(' ')[0]} copiado`)
+                            }}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white px-3 text-[12px] font-medium text-[#374151] transition-colors hover:bg-[#f3f4f6]"
+                            aria-label={`Copiar link de ${client.name}`}
+                          >
+                            <Copy className="size-3.5" strokeWidth={2} />
+                            Copiar link
+                          </button>
+                        )}
+
+                        {/* Si tiene rutina y no tiene token */}
+                        {client.currentRoutineName && !client.clientToken && (
+                          <span className="max-w-[140px] truncate rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[12px] font-medium text-[#2a6b4a]">
+                            {client.currentRoutineName}
+                          </span>
+                        )}
+
+                        {/* Sin acciones posibles */}
+                        {!client.currentRoutineName && !client.clientToken && null}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -407,11 +499,194 @@ export function ClientesPageClient() {
         </p>
       )}
 
+      {/* Modal nuevo cliente */}
       <NewClientDrawer
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         onSaved={onClientSaved}
       />
+
+      {/* Modal asignar rutina */}
+      {assignClient && (
+        <AssignRoutineModal
+          client={assignClient}
+          routines={routines}
+          loading={routinesLoading}
+          selectedId={selectedRoutineId}
+          onSelect={setSelectedRoutineId}
+          onConfirm={handleAssignRoutine}
+          onClose={closeAssignModal}
+          assigning={assigning}
+        />
+      )}
+    </div>
+  )
+}
+
+// ── Modal Asignar Rutina ──────────────────────────────────────────────────────
+
+type AssignRoutineModalProps = {
+  client: BloxClient
+  routines: RoutineRow[] | null
+  loading: boolean
+  selectedId: string
+  onSelect: (id: string) => void
+  onConfirm: () => void
+  onClose: () => void
+  assigning: boolean
+}
+
+function AssignRoutineModal({
+  client,
+  routines,
+  loading,
+  selectedId,
+  onSelect,
+  onConfirm,
+  onClose,
+  assigning,
+}: AssignRoutineModalProps) {
+  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+
+  // Cerrar con Escape
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const hasRoutines = routines !== null && routines.length > 0
+  const noRoutines = routines !== null && routines.length === 0
+
+  return (
+    <div
+      role="presentation"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="assign-routine-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[480px] rounded-2xl bg-white shadow-2xl"
+        style={font}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between px-6 pb-3 pt-6">
+          <div>
+            <h2 id="assign-routine-title" className="text-[18px] font-semibold text-[#1a1a1a]">
+              Asignar rutina
+            </h2>
+            <p className="mt-0.5 text-[13px] text-[#6b7280]">
+              Seleccioná la rutina para{' '}
+              <span className="font-medium text-[#302f2b]">{client.name}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="ml-4 mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+            aria-label="Cerrar"
+          >
+            <X className="size-4" strokeWidth={2} />
+          </button>
+        </div>
+
+        {/* Contenido */}
+        <div className="px-6 pb-6 pt-2">
+          {/* Cargando */}
+          {loading && (
+            <div className="flex items-center justify-center py-10">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#edece7] border-t-[#2a6b4a]" />
+            </div>
+          )}
+
+          {/* Sin rutinas creadas → redirigir a crear */}
+          {noRoutines && !loading && (
+            <div className="rounded-xl bg-[#fafaf8] px-5 py-6 text-center">
+              <BookOpen className="mx-auto size-8 text-[#9ca3af]" strokeWidth={1.5} />
+              <p className="mt-3 text-[15px] font-semibold text-[#302f2b]">
+                Todavía no creaste ninguna rutina
+              </p>
+              <p className="mt-1 text-[13px] text-[#6b7280]">
+                Primero tenés que crear una rutina y después podés asignársela a este cliente.
+              </p>
+              <Link
+                href="/blox/admin/rutinas/nueva"
+                onClick={onClose}
+                className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+              >
+                <Plus className="size-4" strokeWidth={2.5} />
+                Crear rutina
+              </Link>
+            </div>
+          )}
+
+          {/* Lista de rutinas para seleccionar */}
+          {hasRoutines && !loading && (
+            <>
+              <ul className="space-y-2">
+                {routines.map((r) => (
+                  <li key={r.id}>
+                    <label
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 px-4 py-3 transition-colors ${
+                        selectedId === r.id
+                          ? 'border-[#2a6b4a] bg-[#f0f9f4]'
+                          : 'border-[#e5e7eb] bg-white hover:border-[#d1fae5]'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="routine"
+                        value={r.id}
+                        checked={selectedId === r.id}
+                        onChange={() => onSelect(r.id)}
+                        className="mt-0.5 accent-[#2a6b4a]"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold text-[#111827]">{r.name}</p>
+                        <p className="text-[12px] text-[#6b7280]">
+                          {r.duration_weeks} sem.{' '}
+                          <span
+                            className={`inline-block rounded-full px-1.5 py-0.5 text-[11px] font-medium ${
+                              r.status === 'active'
+                                ? 'bg-[#dcfce7] text-[#166534]'
+                                : 'bg-[#f3f4f6] text-[#6b7280]'
+                            }`}
+                          >
+                            {r.status === 'active' ? 'Activa' : 'Borrador'}
+                          </span>
+                        </p>
+                      </div>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Footer */}
+              <div className="mt-5 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={assigning}
+                  className="rounded-xl px-5 py-2.5 text-[14px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={onConfirm}
+                  disabled={!selectedId || assigning}
+                  className="rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+                >
+                  {assigning ? 'Asignando…' : 'Asignar rutina'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

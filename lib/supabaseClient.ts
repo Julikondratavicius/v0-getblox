@@ -1,19 +1,17 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-
-let cached: SupabaseClient | null | undefined
+import { createBrowserSupabase } from '@/lib/supabase/browser'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
- * Cliente browser (variables NEXT_PUBLIC_*). Devuelve null si faltan env
- * (p. ej. Vercel sin configurar) — no lanzar al importar módulos del admin.
+ * Cliente browser (variables NEXT_PUBLIC_*). Delega al singleton de browser.ts
+ * para garantizar una sola instancia de GoTrueClient por pestaña.
+ * Devuelve null si faltan las env vars (p. ej. Vercel sin configurar).
  */
 export function getSupabaseBrowser(): SupabaseClient | null {
-  if (cached !== undefined) return cached
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY
-  cached = url && key ? createClient(url, key) : null
-  return cached
+  try {
+    return createBrowserSupabase()
+  } catch {
+    return null
+  }
 }
 
 export function isSupabaseBrowserConfigured(): boolean {

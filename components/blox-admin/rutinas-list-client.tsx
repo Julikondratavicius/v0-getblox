@@ -60,8 +60,19 @@ export function RutinasListClient() {
       )}
 
       {state.kind === 'error' && (
-        <div className="py-16 text-center">
-          <p className="text-sm text-red-600">{state.msg}</p>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <p className="text-[16px] font-semibold text-[#302f2b]">
+            Ocurrió un error de nuestro lado
+          </p>
+          <p className="mt-1.5 max-w-xs text-[13px] text-[#8f8e8b]">
+            Si el problema persiste, contactá con soporte.
+          </p>
+          <a
+            href="mailto:getbloxapp@gmail.com"
+            className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          >
+            Contactar con soporte
+          </a>
         </div>
       )}
 
