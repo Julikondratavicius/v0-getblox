@@ -11,7 +11,7 @@ type Mode = 'login' | 'register'
 type AuthState =
   | { kind: 'loading' }
   | { kind: 'unauthenticated' }
-  | { kind: 'authenticated'; trainerId: string; email: string }
+  | { kind: 'authenticated'; trainerId: string; email: string; name: string }
 
 export function BloxAdminAccessGate({ children }: { children: React.ReactNode }) {
   const [authState, setAuthState] = React.useState<AuthState>({ kind: 'loading' })
@@ -26,26 +26,35 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
   // Instancia estable — se crea una sola vez
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
 
-  // Upsert del perfil del coach en la tabla trainers (idempotente)
-  async function ensureTrainerProfile(userId: string, userEmail: string) {
+  // Upsert del perfil del coach + carga del nombre guardado
+  async function ensureTrainerProfile(userId: string, userEmail: string): Promise<string> {
+    // Upsert: crea la fila si no existe, no sobreescribe si ya existe
     await supabase
       .from('trainers')
       .upsert(
         { id: userId, email: userEmail, name: '' },
         { onConflict: 'id', ignoreDuplicates: true },
       )
+    // Leer el nombre actual del perfil
+    const { data } = await supabase
+      .from('trainers')
+      .select('name')
+      .eq('id', userId)
+      .maybeSingle()
+    return (data as { name?: string } | null)?.name ?? ''
   }
 
   // Verificar sesión al montar + escuchar cambios
   React.useEffect(() => {
     // Sesión inicial
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) {
-        void ensureTrainerProfile(session.user.id, session.user.email ?? '')
+        const name = await ensureTrainerProfile(session.user.id, session.user.email ?? '')
         setAuthState({
           kind: 'authenticated',
           trainerId: session.user.id,
           email: session.user.email ?? '',
+          name,
         })
       } else {
         setAuthState({ kind: 'unauthenticated' })
@@ -53,13 +62,14 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
     })
 
     // Escuchar cambios de auth (login / logout / OAuth callback)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (session?.user) {
-        void ensureTrainerProfile(session.user.id, session.user.email ?? '')
+        const name = await ensureTrainerProfile(session.user.id, session.user.email ?? '')
         setAuthState({
           kind: 'authenticated',
           trainerId: session.user.id,
           email: session.user.email ?? '',
+          name,
         })
       } else {
         setAuthState({ kind: 'unauthenticated' })
@@ -177,7 +187,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
   // ── Autenticado → renderizar panel ─────────────────────────────────────────
   if (authState.kind === 'authenticated') {
     return (
-      <CoachProvider trainerId={authState.trainerId} email={authState.email}>
+      <CoachProvider trainerId={authState.trainerId} email={authState.email} name={authState.name}>
         {children}
       </CoachProvider>
     )
@@ -222,8 +232,25 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
 
         <p className="mb-5 text-center text-[15px] font-semibold text-[#302f2b]">Panel Blox</p>
 
+        {/* Google */}
+        <button
+          type="button"
+          onClick={handleGoogle}
+          className="mb-4 flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#edece7] bg-white text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+        >
+          <GoogleIcon />
+          Continuar con Google
+        </button>
+
+        {/* Divisor */}
+        <div className="mb-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-[#edece7]" />
+          <span className="text-[12px] text-[#8f8e8b]">o con email</span>
+          <div className="h-px flex-1 bg-[#edece7]" />
+        </div>
+
         {/* Toggle tabs */}
-        <div className="mb-5 flex gap-1 rounded-xl bg-[#f3f4f2] p-1">
+        <div className="mb-4 flex gap-1 rounded-xl bg-[#f3f4f2] p-1">
           {(['register', 'login'] as Mode[]).map((m) => (
             <button
               key={m}
@@ -239,23 +266,6 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
               {m === 'register' ? 'Crear cuenta' : 'Ya tengo cuenta'}
             </button>
           ))}
-        </div>
-
-        {/* Google */}
-        <button
-          type="button"
-          onClick={handleGoogle}
-          className="mb-4 flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#edece7] bg-white text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
-        >
-          <GoogleIcon />
-          Continuar con Google
-        </button>
-
-        {/* Divisor */}
-        <div className="mb-4 flex items-center gap-3">
-          <div className="h-px flex-1 bg-[#edece7]" />
-          <span className="text-[12px] text-[#8f8e8b]">o con email</span>
-          <div className="h-px flex-1 bg-[#edece7]" />
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">

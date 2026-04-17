@@ -7,6 +7,7 @@ import { createBrowserSupabase } from '@/lib/supabase/browser'
 type CoachContextValue = {
   trainerId: string
   email: string
+  name: string
   supabase: SupabaseClient
   signOut: () => Promise<void>
 }
@@ -16,10 +17,11 @@ const CoachContext = React.createContext<CoachContextValue | null>(null)
 type CoachProviderProps = {
   trainerId: string
   email: string
+  name: string
   children: React.ReactNode
 }
 
-export function CoachProvider({ trainerId, email, children }: CoachProviderProps) {
+export function CoachProvider({ trainerId, email, name, children }: CoachProviderProps) {
   // Instancia estable del cliente Supabase (no cambia entre renders)
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
 
@@ -28,8 +30,8 @@ export function CoachProvider({ trainerId, email, children }: CoachProviderProps
   }, [supabase])
 
   const value = React.useMemo<CoachContextValue>(
-    () => ({ trainerId, email, supabase, signOut }),
-    [trainerId, email, supabase, signOut],
+    () => ({ trainerId, email, name, supabase, signOut }),
+    [trainerId, email, name, supabase, signOut],
   )
 
   return <CoachContext.Provider value={value}>{children}</CoachContext.Provider>
