@@ -16,7 +16,9 @@ import {
 /** Barra superior + menú perfil (Figma node 96:3332). */
 export function BloxAdminAppTopbar() {
   const { goBack, goForward, canGoBack, canGoForward } = useBloxAdminNav()
-  const { email, signOut } = useCoach()
+  const { email, name, signOut } = useCoach()
+  // Mostrar nombre si está cargado, si no el parte local del email
+  const displayName = name.trim() || email.split('@')[0]
 
   async function handleLogout() {
     await signOut()
@@ -86,7 +88,7 @@ export function BloxAdminAppTopbar() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-medium leading-[22px] text-[#302f2b]">
-                    Coach
+                    {displayName}
                   </span>
                   <span className="block truncate text-sm leading-5 text-[#5e5d5c]">
                     {email}
