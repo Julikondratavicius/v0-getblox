@@ -44,6 +44,13 @@ type DashboardData = {
   sessions: SessionLogRow[]
 }
 
+// Información mínima del cliente que se pre-carga por token (sin auth)
+type ClientPreview = {
+  id: string
+  name: string
+  email: string | null
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatRelative(iso: string): string {
@@ -76,34 +83,31 @@ function getGreeting(): string {
   return 'Buenas noches'
 }
 
-// ─── Fetch de datos del alumno (cliente-side) ─────────────────────────────────
+// ─── Fetch de datos del alumno ────────────────────────────────────────────────
 
 async function fetchDashboardData(
   supabase: ReturnType<typeof createBrowserSupabase>,
   userId: string,
   token: string,
 ): Promise<DashboardData | null> {
-  // 1. Buscar cliente por user_id
+  // 1. Buscar cliente por user_id (ya vinculado)
   let { data: client } = await supabase
     .from('clients')
     .select('id, name, email, client_token')
     .eq('user_id', userId)
     .maybeSingle()
 
-  // Si no está vinculado aún (primer login), vincular ahora via token
+  // Si no está vinculado aún, usar la función SECURITY DEFINER para buscar por token
+  // (la RLS bloquea la búsqueda directa cuando user_id IS NULL)
   if (!client) {
-    const { data: clientByToken } = await supabase
-      .from('clients')
-      .select('id, name, email, client_token')
-      .eq('client_token', token)
-      .is('user_id', null)
-      .maybeSingle()
+    const { data: rows } = await supabase
+      .rpc('get_client_by_token', { p_token: token })
+    const clientByToken = Array.isArray(rows) ? (rows[0] ?? null) : rows
 
     if (clientByToken) {
-      // Usamos la función SECURITY DEFINER para poder actualizar filas donde user_id es NULL
-      // (la RLS no permite UPDATE directo desde el cliente cuando user_id es NULL)
+      // Vincular el usuario autenticado a este cliente
       await supabase.rpc('claim_client_by_token', { p_token: token })
-      client = clientByToken
+      client = clientByToken as ClientProfile
     }
   }
 
@@ -138,7 +142,6 @@ async function fetchDashboardData(
 
       const dayRows = (days ?? []) as Array<{ id: string; name: string | null; order_index: number }>
 
-      // Secciones y ejercicios en bloque
       const { data: sections } = dayRows.length
         ? await supabase
             .from('routine_sections')
@@ -198,22 +201,41 @@ export function StudentDashboard({ token }: { token: string }) {
   const [user, setUser] = useState<User | null>(null)
   const [data, setData] = useState<DashboardData | null>(null)
   const [dataLoading, setDataLoading] = useState(false)
+  const [dataError, setDataError] = useState(false)
   const [activity, setActivity] = useState<ClubActivityDay | null>(null)
+  // Vista previa del cliente (nombre + email) para personalizar el auth screen
+  const [clientPreview, setClientPreview] = useState<ClientPreview | null>(null)
 
   const supabase = createBrowserSupabase()
 
   const loadData = useCallback(
     async (authUser: User) => {
       setDataLoading(true)
-      const result = await fetchDashboardData(supabase, authUser.id, token)
-      setData(result)
-      setDataLoading(false)
+      setDataError(false)
+      try {
+        const result = await fetchDashboardData(supabase, authUser.id, token)
+        setData(result)
+        if (!result) setDataError(true)
+      } catch {
+        setDataError(true)
+      } finally {
+        setDataLoading(false)
+      }
     },
     [supabase, token],
   )
 
   useEffect(() => {
     setActivity(getLastClubActivityDay())
+
+    // Pre-cargar info del cliente por token (sin auth) para personalizar la pantalla
+    // Usa la función SECURITY DEFINER que bypasa RLS
+    void supabase.rpc('get_client_by_token', { p_token: token }).then(({ data: rows }) => {
+      const row = Array.isArray(rows) ? (rows[0] ?? null) : rows
+      if (row) {
+        setClientPreview({ id: row.id as string, name: row.name as string, email: row.email as string | null })
+      }
+    })
 
     // Verificar sesión existente
     void supabase.auth.getSession().then(({ data: { session } }) => {
@@ -236,6 +258,7 @@ export function StudentDashboard({ token }: { token: string }) {
         setUser(null)
         setAuthState('unauthenticated')
         setData(null)
+        setDataError(false)
       }
     })
 
@@ -249,9 +272,7 @@ export function StudentDashboard({ token }: { token: string }) {
       rpe,
       comments: comment.trim() || null,
       exercises_completed: [],
-      // logged_at default = now() en Supabase (corresponde al día actual o al día del entrenamiento)
     })
-    // Recargar sesiones
     const { data: updated } = await supabase
       .from('session_logs')
       .select('*')
@@ -274,11 +295,13 @@ export function StudentDashboard({ token }: { token: string }) {
     )
   }
 
-  // ── Sin autenticación → mostrar login/registro ────────────────────────────
+  // ── Sin autenticación → pantalla de auth personalizada ────────────────────
   if (authState === 'unauthenticated') {
     return (
       <StudentAuthScreen
         token={token}
+        clientName={clientPreview?.name}
+        clientEmail={clientPreview?.email ?? undefined}
         onSuccess={() => {
           // onAuthStateChange se encarga de actualizar el estado
         }}
@@ -286,11 +309,36 @@ export function StudentDashboard({ token }: { token: string }) {
     )
   }
 
-  // ── Cargando datos ────────────────────────────────────────────────────────
-  if (dataLoading || !data) {
+  // ── Cargando datos tras auth ───────────────────────────────────────────────
+  if (dataLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#fafaf8]">
         <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+      </div>
+    )
+  }
+
+  // ── Link inválido o cliente no encontrado ─────────────────────────────────
+  if (dataError || !data) {
+    return (
+      <div
+        className="flex min-h-screen flex-col items-center justify-center bg-[#fafaf8] px-6 text-center"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      >
+        <p className="text-4xl">🔗</p>
+        <p className="mt-4 text-[18px] font-bold text-[#302f2b]">
+          Este link no es válido o expiró
+        </p>
+        <p className="mt-2 max-w-xs text-[14px] text-[#8f8e8b]">
+          Pedile a tu entrenador que te reenvíe el link actualizado.
+        </p>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="mt-6 text-[13px] font-medium text-[#2a6b4a] underline-offset-2 hover:underline"
+        >
+          Cerrar sesión
+        </button>
       </div>
     )
   }
@@ -328,7 +376,7 @@ export function StudentDashboard({ token }: { token: string }) {
         </button>
       </header>
 
-      {/* ── Card RPE (lo primero que ve el alumno) ─────────────────────────── */}
+      {/* ── Card RPE ─────────────────────────────────────────────────────── */}
       {activity && (
         <RpeQuickCard
           activity={activity}

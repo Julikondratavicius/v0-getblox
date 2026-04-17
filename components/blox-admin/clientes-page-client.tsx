@@ -63,7 +63,7 @@ function rpeColor(rpe: number): string {
 }
 
 export function ClientesPageClient() {
-  const { trainerId, supabase } = useCoach()
+  const { trainerId, supabase, name: coachName } = useCoach()
   const [uiState, setUiState] = React.useState<UiState>({ kind: 'loading' })
   const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
   const [modalOpen, setModalOpen] = React.useState(false)
@@ -207,7 +207,40 @@ export function ClientesPageClient() {
         .eq('id', assignClient.id)
       if (eUpdate) throw eUpdate
 
-      toast.success(`Rutina "${routine.name}" asignada a ${assignClient.name.split(' ')[0]}`)
+      // 3) Enviar email de invitación si el cliente tiene email y token
+      const hasEmail = assignClient.email?.trim()
+      const hasToken = assignClient.clientToken
+      if (hasEmail && hasToken) {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session?.access_token) {
+          // Fire-and-forget: el email no debe bloquear la asignación
+          void fetch('/api/blox-admin/send-invitation', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({
+              clientEmail: assignClient.email,
+              clientName: assignClient.name,
+              clientToken: assignClient.clientToken,
+              routineName: routine.name,
+              coachName: coachName || undefined,
+            }),
+          }).then(async (res) => {
+            if (res.ok) {
+              const json = await res.json() as { sent?: boolean }
+              if (json.sent) {
+                toast.success(`Email enviado a ${assignClient.email}`)
+              }
+            }
+          })
+        }
+      }
+
+      const firstName = assignClient.name.split(' ')[0]
+      const emailMsg = hasEmail && hasToken ? ` · enviando email a ${assignClient.email}` : ''
+      toast.success(`Rutina "${routine.name}" asignada a ${firstName}${emailMsg}`)
       closeAssignModal()
     } catch {
       toast.error('No se pudo asignar la rutina. Intentá de nuevo.')
@@ -473,15 +506,19 @@ export function ClientesPageClient() {
                           </button>
                         )}
 
-                        {/* Si tiene rutina y no tiene token */}
+                        {/* Si tiene rutina y token → mostrar nombre + opción copiar link */}
+                        {client.currentRoutineName && client.clientToken && (
+                          <span className="max-w-[120px] truncate rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[12px] font-medium text-[#2a6b4a]">
+                            {client.currentRoutineName}
+                          </span>
+                        )}
+
+                        {/* Si tiene rutina y no tiene token (caso edge) */}
                         {client.currentRoutineName && !client.clientToken && (
                           <span className="max-w-[140px] truncate rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[12px] font-medium text-[#2a6b4a]">
                             {client.currentRoutineName}
                           </span>
                         )}
-
-                        {/* Sin acciones posibles */}
-                        {!client.currentRoutineName && !client.clientToken && null}
                       </div>
                     </td>
                   </tr>

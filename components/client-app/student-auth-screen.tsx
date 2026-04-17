@@ -12,11 +12,15 @@ type Props = {
   token: string
   /** callback cuando la auth fue exitosa */
   onSuccess: () => void
+  /** nombre del cliente cargado por el coach (para personalizar la pantalla) */
+  clientName?: string
+  /** email del cliente cargado por el coach (pre-rellena el campo) */
+  clientEmail?: string
 }
 
-export function StudentAuthScreen({ token, onSuccess }: Props) {
+export function StudentAuthScreen({ token, onSuccess, clientName, clientEmail }: Props) {
   const [mode, setMode] = useState<Mode>('register')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(clientEmail ?? '')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -134,14 +138,26 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
     )
   }
 
+  const firstName = clientName?.split(' ')[0]
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#fafaf8] px-4 pb-10 pt-16">
-      {/* Logo / marca */}
-      <div className="mb-8 flex flex-col items-center">
+      {/* Header personalizado si hay nombre, genérico si no */}
+      <div className="mb-8 flex flex-col items-center text-center">
         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2a6b4a]">
           <span className="text-2xl font-black text-white">B</span>
         </div>
-          <p className="mt-0.5 text-[22px] font-bold text-[#302f2b]">BloxApp</p>
+        {firstName ? (
+          <>
+            <p className="text-[22px] font-bold text-[#302f2b]">Hola, {firstName}! 👋</p>
+            <p className="mt-1 max-w-xs text-[14px] text-[#8f8e8b]">
+              Tu entrenador te compartió tu plan personalizado.
+              {clientEmail ? '' : ' Creá tu cuenta para acceder.'}
+            </p>
+          </>
+        ) : (
+          <p className="text-[22px] font-bold text-[#302f2b]">BloxApp</p>
+        )}
       </div>
 
       {/* Card */}
@@ -193,6 +209,11 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
               autoComplete="email"
               className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
             />
+            {clientEmail && email === clientEmail && (
+              <p className="mt-1 text-[11px] text-[#8f8e8b]">
+                ✓ Email registrado por tu entrenador
+              </p>
+            )}
           </div>
 
           {/* Contraseña */}
