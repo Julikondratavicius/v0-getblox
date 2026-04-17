@@ -7,7 +7,7 @@ import { es } from 'date-fns/locale'
 import { Copy, Pencil, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
-import { getSupabaseBrowser } from '@/lib/supabaseClient'
+import { useCoach } from '@/components/blox-admin/coach-context'
 
 type UiState =
   | { kind: 'loading' }
@@ -16,23 +16,14 @@ type UiState =
   | { kind: 'error'; msg: string }
 
 export function RutinasListClient() {
+  const { trainerId, supabase } = useCoach()
   const [state, setState] = React.useState<UiState>({ kind: 'loading' })
 
   React.useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const supabase = getSupabaseBrowser()
-      if (!supabase) {
-        if (!cancelled) {
-          setState({
-            kind: 'error',
-            msg: 'Supabase no configurado. Revisá .env.local y reiniciá el dev server.',
-          })
-        }
-        return
-      }
       try {
-        const rows = await listRoutinesByTrainer(supabase)
+        const rows = await listRoutinesByTrainer(supabase, trainerId)
         if (cancelled) return
         setState(rows.length === 0 ? { kind: 'empty' } : { kind: 'ready', rows })
       } catch (err) {
@@ -44,7 +35,7 @@ export function RutinasListClient() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [trainerId, supabase])
 
   return (
     <div className="p-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>

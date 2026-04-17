@@ -2,6 +2,7 @@
 
 import { Camera, ChevronDown, ExternalLink, User, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useCoach } from '@/components/blox-admin/coach-context'
 
 /**
  * Placeholders until Supabase: valores con {{}} siguen el diseño Figma (node 97:3673).
@@ -46,7 +47,8 @@ function FloatingReadonlyField({
 }
 
 export function BloxAdminPerfilClient() {
-  const p = BLOX_ADMIN_PROFILE_PLACEHOLDERS
+  const { email } = useCoach()
+  const p = { ...BLOX_ADMIN_PROFILE_PLACEHOLDERS, personalTrainerEmail: email || BLOX_ADMIN_PROFILE_PLACEHOLDERS.personalTrainerEmail }
 
   return (
     <div

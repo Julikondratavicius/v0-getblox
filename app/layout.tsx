@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Outfit, DM_Mono, DM_Sans } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AppProviders } from '@/components/providers/app-providers'
+import { AuthHashHandler } from '@/components/auth-hash-handler'
 import './globals.css'
 
 const outfit = Outfit({ 
@@ -60,6 +61,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans scroll-smooth antialiased overflow-x-hidden">
         <AppProviders>{children}</AppProviders>
+        <AuthHashHandler />
         <Analytics />
       </body>
     </html>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Bell, ChevronDown, ChevronLeft, ChevronRight, LogOut, UserRound, User } from 'lucide-react'
-import { BLOX_ADMIN_AUTH_STORAGE_KEY } from '@/components/blox-admin/blox-admin-access-gate'
+import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBloxAdminNav } from '@/components/blox-admin/blox-admin-nav-context'
 import { cn } from '@/lib/utils'
 import {
@@ -16,15 +16,11 @@ import {
 /** Barra superior + menú perfil (Figma node 96:3332). */
 export function BloxAdminAppTopbar() {
   const { goBack, goForward, canGoBack, canGoForward } = useBloxAdminNav()
+  const { email, signOut } = useCoach()
 
-  function handleLogout() {
-    try {
-      sessionStorage.removeItem(BLOX_ADMIN_AUTH_STORAGE_KEY)
-    } catch {
-      /* ignore */
-    }
-    /* Recarga completa: AccessGate debe volver a leer sessionStorage */
-    window.location.assign('/blox/admin/login')
+  async function handleLogout() {
+    await signOut()
+    /* onAuthStateChange en AccessGate detecta el logout y muestra el formulario */
   }
 
   return (
@@ -90,10 +86,10 @@ export function BloxAdminAppTopbar() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-medium leading-[22px] text-[#302f2b]">
-                    Julián kondratavicius
+                    Coach
                   </span>
                   <span className="block truncate text-sm leading-5 text-[#5e5d5c]">
-                    julián.kondratavicius@gmail.com
+                    {email}
                   </span>
                 </span>
                 <ChevronDown className="size-5 shrink-0 text-[#8f8e8b]" aria-hidden />
@@ -118,7 +114,7 @@ export function BloxAdminAppTopbar() {
                 className="cursor-pointer gap-3 rounded-lg px-4 py-3 text-[17px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
                 onSelect={(e) => {
                   e.preventDefault()
-                  handleLogout()
+                  void handleLogout()
                 }}
               >
                 <LogOut className="size-5 shrink-0" strokeWidth={2} aria-hidden />

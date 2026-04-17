@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
 
 type Mode = 'register' | 'login'
 
@@ -39,6 +40,10 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
     setError(null)
 
     if (mode === 'register') {
+      // Guardar destino para el caso en que Supabase redirija al root con el hash
+      // (cuando /auth/confirm no está en el allowlist del Dashboard)
+      localStorage.setItem(AUTH_NEXT_KEY, window.location.pathname)
+
       // 1) Crear usuario en Supabase Auth
       //    emailRedirectTo: volver a la URL actual de la app (no al localhost del Supabase Dashboard)
       const { data: authData, error: authError } = await supabase.auth.signUp({
@@ -74,12 +79,10 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
       }
 
       // 2) Vincular el usuario al registro del cliente (vía client_token)
-      if (authData.user) {
-        await supabase
-          .from('clients')
-          .update({ user_id: authData.user.id })
-          .eq('client_token', token)
-          .is('user_id', null) // Solo vincular si aún no tiene usuario
+      // Usamos la función SECURITY DEFINER para poder actualizar filas donde user_id es NULL
+      // (la RLS no permite UPDATE directo desde el cliente cuando user_id es NULL)
+      if (authData.user && token) {
+        await supabase.rpc('claim_client_by_token', { p_token: token })
       }
 
       // Si Supabase requiere confirmación de email (sin sesión inmediata)

@@ -16,6 +16,7 @@
 import { useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
 
 function ConfirmInner() {
   const router = useRouter()
@@ -23,20 +24,25 @@ function ConfirmInner() {
 
   useEffect(() => {
     const supabase = createBrowserSupabase()
-    const next = params.get('next') ?? '/'
+    // Destino: query param ?next= o fallback a localStorage o raíz
+    const next = params.get('next') ?? localStorage.getItem(AUTH_NEXT_KEY) ?? '/'
 
     // El cliente de Supabase con detectSessionInUrl: true (default) procesa
     // automáticamente los tokens del hash al inicializarse.
     // Escuchamos el evento para saber cuando la sesión está lista.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session) {
+        localStorage.removeItem(AUTH_NEXT_KEY)
         router.replace(next)
       }
     })
 
     // Si por alguna razón ya hay sesión (hash ya procesado), redirigir directo
     void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) router.replace(next)
+      if (session) {
+        localStorage.removeItem(AUTH_NEXT_KEY)
+        router.replace(next)
+      }
     })
 
     return () => subscription.unsubscribe()

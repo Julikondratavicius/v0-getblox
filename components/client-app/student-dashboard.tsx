@@ -100,10 +100,9 @@ async function fetchDashboardData(
       .maybeSingle()
 
     if (clientByToken) {
-      await supabase
-        .from('clients')
-        .update({ user_id: userId })
-        .eq('id', clientByToken.id)
+      // Usamos la función SECURITY DEFINER para poder actualizar filas donde user_id es NULL
+      // (la RLS no permite UPDATE directo desde el cliente cuando user_id es NULL)
+      await supabase.rpc('claim_client_by_token', { p_token: token })
       client = clientByToken
     }
   }
