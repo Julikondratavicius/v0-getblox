@@ -81,10 +81,13 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
 
   async function handleGoogle() {
     setError(null)
+    // Guardar destino para que AuthHashHandler redirija acá si Supabase
+    // cae al root (cuando la URL no está en el allowlist del Dashboard)
+    localStorage.setItem('blox_auth_next', window.location.pathname)
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.href,
+        redirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(window.location.pathname)}`,
       },
     })
   }
