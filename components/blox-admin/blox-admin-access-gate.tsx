@@ -26,62 +26,55 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
   // Instancia estable — se crea una sola vez
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
 
-  // Upsert del perfil del coach + carga del nombre guardado
-  async function ensureTrainerProfile(userId: string, userEmail: string): Promise<string> {
-    try {
-      // Upsert: crea la fila si no existe, no sobreescribe si ya existe
-      await supabase
-        .from('trainers')
-        .upsert(
-          { id: userId, email: userEmail, name: '' },
-          { onConflict: 'id', ignoreDuplicates: true },
+  // Carga el nombre del coach en background (no bloquea el render)
+  function loadTrainerName(userId: string, userEmail: string) {
+    supabase
+      .from('trainers')
+      .upsert({ id: userId, email: userEmail, name: '' }, { onConflict: 'id', ignoreDuplicates: true })
+      .then(() =>
+        supabase.from('trainers').select('name').eq('id', userId).maybeSingle()
+      )
+      .then(({ data }) => {
+        const name = (data as { name?: string } | null)?.name ?? ''
+        setAuthState((prev) =>
+          prev.kind === 'authenticated' ? { ...prev, name } : prev
         )
-      // Leer el nombre actual del perfil
-      const { data } = await supabase
-        .from('trainers')
-        .select('name')
-        .eq('id', userId)
-        .maybeSingle()
-      return (data as { name?: string } | null)?.name ?? ''
-    } catch {
-      // Si la tabla trainers no existe o hay error de RLS, no bloquear el acceso
-      return ''
-    }
+      })
+      .catch(() => { /* tabla no creada aún — ignorar */ })
   }
 
   // Verificar sesión al montar + escuchar cambios
   React.useEffect(() => {
-    // Sesión inicial
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (session?.user) {
-        const name = await ensureTrainerProfile(session.user.id, session.user.email ?? '')
-        setAuthState({
-          kind: 'authenticated',
-          trainerId: session.user.id,
-          email: session.user.email ?? '',
-          name,
-        })
-      } else {
-        setAuthState({ kind: 'unauthenticated' })
-      }
-    })
+    let mounted = true
+
+    // Sesión inicial — mostrar panel inmediatamente si hay sesión
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        if (!mounted) return
+        if (session?.user) {
+          setAuthState({ kind: 'authenticated', trainerId: session.user.id, email: session.user.email ?? '', name: '' })
+          loadTrainerName(session.user.id, session.user.email ?? '')
+        } else {
+          setAuthState({ kind: 'unauthenticated' })
+        }
+      })
+      .catch(() => { if (mounted) setAuthState({ kind: 'unauthenticated' }) })
 
     // Escuchar cambios de auth (login / logout / OAuth callback)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return
       if (session?.user) {
-        const name = await ensureTrainerProfile(session.user.id, session.user.email ?? '')
-        setAuthState({
-          kind: 'authenticated',
-          trainerId: session.user.id,
-          email: session.user.email ?? '',
-          name,
-        })
+        setAuthState({ kind: 'authenticated', trainerId: session.user.id, email: session.user.email ?? '', name: '' })
+        loadTrainerName(session.user.id, session.user.email ?? '')
       } else {
         setAuthState({ kind: 'unauthenticated' })
       }
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
   }, [supabase]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleGoogle() {
