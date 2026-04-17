@@ -8,6 +8,8 @@ export type CreateClientPayload = {
   training_days: string
   whatsapp: string
   notes: string
+  /** ID del coach autenticado. Si no se provee, usa el DEMO_TRAINER_ID (solo para desarrollo). */
+  trainerId?: string
 }
 
 /** Fila devuelta por `.select()` tras insert (columnas dependen del esquema remoto). */
@@ -51,7 +53,7 @@ export async function createClient(payload: CreateClientPayload): Promise<Create
   const { data, error } = await insertClientAdaptive(supabase, {
     name: payload.name.trim(),
     email: payload.email.trim(),
-    trainer_id: DEMO_TRAINER_ID,
+    trainer_id: payload.trainerId ?? DEMO_TRAINER_ID,
     training_days_per_week: trainingDaysPerWeek,
     whatsapp: payload.whatsapp.trim(),
     notes: payload.notes.trim(),

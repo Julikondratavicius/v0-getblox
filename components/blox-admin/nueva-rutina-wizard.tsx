@@ -18,7 +18,7 @@ import { ExerciseLibraryDrawer } from '@/components/blox-admin/exercise-library-
 import { loadClients, saveClients } from '@/lib/blox-admin/storage'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { saveRoutine as saveRoutineToSupabase, updateRoutine } from '@/lib/supabase/routinesRepo'
-import { getSupabaseBrowser } from '@/lib/supabaseClient'
+import { useCoach } from '@/components/blox-admin/coach-context'
 import type {
   BloxClient,
   LibraryExercise,
@@ -237,6 +237,7 @@ type Props = {
 
 export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   const router = useRouter()
+  const { trainerId, supabase } = useCoach()
   const isEditMode = !!routineId
   const [step, setStep] = React.useState<1 | 2>(1)
 
@@ -279,13 +280,8 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   React.useEffect(() => {
     let cancelled = false
     ;(async () => {
-      const supabase = getSupabaseBrowser()
-      if (!supabase) {
-        if (!cancelled) setClients(loadClients())
-        return
-      }
       try {
-        const rows = await listClientsByTrainer(supabase)
+        const rows = await listClientsByTrainer(supabase, trainerId)
         if (cancelled) return
         const mapped: BloxClient[] = rows.map((r) => ({
           id: r.id,
@@ -303,7 +299,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
       }
     })()
     return () => { cancelled = true }
-  }, [])
+  }, [trainerId, supabase])
 
   // Share link
   React.useEffect(() => {
@@ -453,14 +449,12 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
     if (!n) { toast.error('Escribí un nombre para la rutina'); return }
     if (days.length === 0) { toast.error('Agregá al menos un día'); return }
 
-    const supabase = getSupabaseBrowser()
-    if (!supabase) { toast.error('Supabase no está configurado.'); return }
-
     setSaving(true)
     const ids = assign ? [...selClients] : []
     const shareToken = shareLink && shareUrl ? (shareUrl.split('/').pop() ?? null) : null
 
     const routineInput = {
+      trainerId,
       name: n,
       description: null,
       durationWeeks: durWeeksApprox(),

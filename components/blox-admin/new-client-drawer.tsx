@@ -4,7 +4,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import type { BloxClient } from '@/lib/blox-admin/types'
 import { createClient as insertClientRow, supabaseErrorMessage } from '@/lib/createClient'
-import { getSupabaseBrowser } from '@/lib/supabaseClient'
+import { useCoach } from '@/components/blox-admin/coach-context'
 
 // ── Códigos de país (foco LATAM) ─────────────────────────────────────────────
 const COUNTRY_CODES = [
@@ -57,6 +57,7 @@ function mapRowToBloxClient(row: {
 }
 
 export function NewClientDrawer({ open, onClose, onSaved }: Props) {
+  const { trainerId } = useCoach()
   const [name, setName] = React.useState('')
   const [email, setEmail] = React.useState('')
   const [countryCode, setCountryCode] = React.useState('+54')
@@ -102,11 +103,6 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
 
     setSaving(true)
     try {
-      if (!getSupabaseBrowser()) {
-        toast.error('Supabase no está configurado.')
-        return
-      }
-
       const whatsappFull = phone.trim() ? `${countryCode} ${phone.trim()}` : ''
 
       const row = await insertClientRow({
@@ -115,6 +111,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
         training_days: '3',
         whatsapp: whatsappFull,
         notes: '',
+        trainerId,
       })
 
       onSaved(mapRowToBloxClient(row))

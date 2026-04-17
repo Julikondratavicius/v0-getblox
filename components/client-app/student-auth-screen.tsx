@@ -79,12 +79,10 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
       }
 
       // 2) Vincular el usuario al registro del cliente (vía client_token)
-      if (authData.user) {
-        await supabase
-          .from('clients')
-          .update({ user_id: authData.user.id })
-          .eq('client_token', token)
-          .is('user_id', null) // Solo vincular si aún no tiene usuario
+      // Usamos la función SECURITY DEFINER para poder actualizar filas donde user_id es NULL
+      // (la RLS no permite UPDATE directo desde el cliente cuando user_id es NULL)
+      if (authData.user && token) {
+        await supabase.rpc('claim_client_by_token', { p_token: token })
       }
 
       // Si Supabase requiere confirmación de email (sin sesión inmediata)

@@ -6,8 +6,7 @@ import { Copy, Filter, Plus } from 'lucide-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
 import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
-import { getSupabaseBrowser } from '@/lib/supabaseClient'
-import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
+import { useCoach } from '@/components/blox-admin/coach-context'
 import type { BloxClient } from '@/lib/blox-admin/types'
 
 // ── Tipos internos ───────────────────────────────────────────────────────────
@@ -62,6 +61,7 @@ function rpeColor(rpe: number): string {
 }
 
 export function ClientesPageClient() {
+  const { trainerId, supabase } = useCoach()
   const [uiState, setUiState] = React.useState<UiState>({ kind: 'loading' })
   const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
   const [modalOpen, setModalOpen] = React.useState(false)
@@ -69,16 +69,10 @@ export function ClientesPageClient() {
 
   // Carga inicial + suscripción Realtime
   React.useEffect(() => {
-    const supabase = getSupabaseBrowser()
-    if (!supabase) {
-      setUiState({ kind: 'empty' })
-      return
-    }
-
     let cancelled = false
 
     // Carga inicial
-    listClientsByTrainer(supabase)
+    listClientsByTrainer(supabase, trainerId)
       .then(async (rows) => {
         if (cancelled) return
         if (rows.length === 0) {
@@ -113,7 +107,7 @@ export function ClientesPageClient() {
           event: '*',
           schema: 'public',
           table: 'clients',
-          filter: `trainer_id=eq.${DEMO_TRAINER_ID}`,
+          filter: `trainer_id=eq.${trainerId}`,
         },
         (payload) => {
           setUiState((prev) => {
@@ -150,7 +144,7 @@ export function ClientesPageClient() {
       cancelled = true
       void supabase.removeChannel(channel)
     }
-  }, [])
+  }, [trainerId, supabase])
 
   // Cuando se agrega un cliente desde el modal → actualizar estado local
   function onClientSaved(client: BloxClient) {
