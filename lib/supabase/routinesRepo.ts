@@ -1,5 +1,4 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
 import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine } from '@/lib/blox-admin/types'
 
 // ──────────────────────────────────────────────────────────────
@@ -75,7 +74,7 @@ export function supabaseErr(action: string, err: unknown): Error {
 // ──────────────────────────────────────────────────────────────
 
 export type SaveRoutineInput = {
-  trainerId?: string                 // default: DEMO_TRAINER_ID
+  trainerId: string
   name: string
   description?: string | null
   durationWeeks: number
@@ -95,7 +94,7 @@ export async function saveRoutine(
   supabase: SupabaseClient,
   input: SaveRoutineInput,
 ): Promise<RoutineRow> {
-  const trainerId = input.trainerId ?? DEMO_TRAINER_ID
+  const trainerId = input.trainerId
 
   // 1) Insert routines
   const { data: routine, error: eRoutine } = await supabase
@@ -237,7 +236,7 @@ export async function updateRoutine(
   routineId: string,
   input: SaveRoutineInput,
 ): Promise<RoutineRow> {
-  const trainerId = input.trainerId ?? DEMO_TRAINER_ID
+  const trainerId = input.trainerId
 
   // 1) Update routines row
   const { data: routine, error: eRoutine } = await supabase
@@ -377,7 +376,7 @@ export async function rollbackRoutine(supabase: SupabaseClient, routineId: strin
 
 export async function listRoutinesByTrainer(
   supabase: SupabaseClient,
-  trainerId: string = DEMO_TRAINER_ID,
+  trainerId: string,
 ): Promise<RoutineRow[]> {
   const { data, error } = await supabase
     .from('routines')

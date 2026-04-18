@@ -1,13 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
 import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
-import { getSupabaseAnon } from '@/lib/supabase-anon'
 
 export type InsertClientInput = {
   name: string
   email: string
-  /** Si no se envía, se usa el UUID demo (mismo que el panel sin Auth). */
-  trainer_id?: string
+  trainer_id: string
   training_days?: string | null
   training_days_per_week?: number | null
   whatsapp?: string
@@ -30,52 +27,12 @@ export type ClientRow = {
 }
 
 /**
- * Inserta un cliente en `public.clients`.
- * Usar desde Route Handlers / Server Actions; no importar en el browser si querés ocultar reglas.
- */
-export async function insertClientRow(input: InsertClientInput): Promise<ClientRow[]> {
-  const supabase = getSupabaseAnon()
-  if (!supabase) {
-    throw new Error(
-      'Supabase no configurado: faltan NEXT_PUBLIC_SUPABASE_URL y clave anon/publishable.',
-    )
-  }
-
-  // Construimos el payload solo con campos que seguro existen en la tabla.
-  // Evitamos mandar "training_days" (texto) porque la tabla actual solo tiene
-  // "training_days_per_week" (int). La función adaptive reintenta si falla.
-  const row: Record<string, unknown> = {
-    name: input.name.trim(),
-    email: input.email.trim(),
-    trainer_id: input.trainer_id ?? DEMO_TRAINER_ID,
-  }
-  // Solo agregar opcionales si tienen valor
-  if (input.training_days_per_week != null) {
-    row.training_days_per_week = input.training_days_per_week
-  } else if (input.training_days?.trim()) {
-    const parsed = parseInt(input.training_days.trim(), 10)
-    if (!isNaN(parsed)) row.training_days_per_week = parsed
-  }
-  if (input.whatsapp?.trim()) row.whatsapp = input.whatsapp.trim()
-  if (input.notes?.trim()) row.notes = input.notes.trim()
-
-  const { data, error } = await insertClientAdaptive(supabase, row)
-
-  if (error) {
-    console.error('Error creando cliente:', error)
-    throw error
-  }
-
-  return (data ?? []) as ClientRow[]
-}
-
-/**
  * Lista los clientes de un entrenador desde Supabase.
- * Usar en browser con `getSupabaseBrowser()` o en server con cualquier client.
+ * Usar en browser con `createBrowserSupabase()` (respeta RLS).
  */
 export async function listClientsByTrainer(
   supabase: SupabaseClient,
-  trainerId: string = DEMO_TRAINER_ID,
+  trainerId: string,
 ): Promise<ClientRow[]> {
   const { data, error } = await supabase
     .from('clients')
@@ -90,3 +47,32 @@ export async function listClientsByTrainer(
   return (data ?? []) as ClientRow[]
 }
 
+/**
+ * Inserta un cliente. Usar solo desde server actions o route handlers con supabase autenticado.
+ * @deprecated Preferir insertClientAdaptive directo desde el componente con supabase de useCoach()
+ */
+export async function insertClientRow(
+  supabase: SupabaseClient,
+  input: InsertClientInput,
+): Promise<ClientRow[]> {
+  const row: Record<string, unknown> = {
+    name: input.name.trim(),
+    email: input.email.trim(),
+    trainer_id: input.trainer_id,
+  }
+  if (input.training_days_per_week != null) {
+    row.training_days_per_week = input.training_days_per_week
+  } else if (input.training_days?.trim()) {
+    const parsed = parseInt(input.training_days.trim(), 10)
+    if (!isNaN(parsed)) row.training_days_per_week = parsed
+  }
+  if (input.whatsapp?.trim()) row.whatsapp = input.whatsapp.trim()
+  if (input.notes?.trim()) row.notes = input.notes.trim()
+
+  const { data, error } = await insertClientAdaptive(supabase, row)
+  if (error) {
+    console.error('Error creando cliente:', error)
+    throw error
+  }
+  return (data ?? []) as ClientRow[]
+}
