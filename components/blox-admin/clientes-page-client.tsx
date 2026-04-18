@@ -194,26 +194,33 @@ export function ClientesPageClient() {
 
     setAssigning(true)
     try {
-      // 1) Insertar en routine_assignments
-      const { error: eAssign } = await supabase
-        .from('routine_assignments')
-        .insert({ routine_id: selectedRoutineId, client_id: assignClient.id })
-      if (eAssign) throw eAssign
+      // 1) Asignar via server action (service_role omite RLS)
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) throw new Error('Sin sesión')
 
-      // 2) Actualizar current_routine_name en clients
-      const { error: eUpdate } = await supabase
-        .from('clients')
-        .update({ current_routine_name: routine.name })
-        .eq('id', assignClient.id)
-      if (eUpdate) throw eUpdate
+      const res = await fetch('/api/blox-admin/assign-routine', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          routineId: selectedRoutineId,
+          clientId: assignClient.id,
+          routineName: routine.name,
+        }),
+      })
+      if (!res.ok) {
+        const json = await res.json() as { error?: string }
+        throw new Error(json.error ?? `Error ${res.status}`)
+      }
 
-      // 3) Enviar email de invitación si el cliente tiene email y token
+      // 2) Enviar email de invitación si el cliente tiene email y token
       const hasEmail = assignClient.email?.trim()
       const hasToken = assignClient.clientToken
       if (hasEmail && hasToken) {
-        const { data: { session } } = await supabase.auth.getSession()
+        // Fire-and-forget: el email no debe bloquear la asignación
         if (session?.access_token) {
-          // Fire-and-forget: el email no debe bloquear la asignación
           void fetch('/api/blox-admin/send-invitation', {
             method: 'POST',
             headers: {
