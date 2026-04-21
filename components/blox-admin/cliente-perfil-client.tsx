@@ -93,7 +93,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         .order('logged_at', { ascending: false })
         .limit(60)
 
-      // Asignación activa + nombre de rutina
+      // Asignación activa: buscar en routine_assignments primero
       const { data: assignments } = await supabase
         .from('routine_assignments')
         .select('routine_id, assigned_at')
@@ -103,19 +103,42 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         .limit(1)
 
       let assignment: RoutineAssignment | null = null
+
       if (assignments && assignments.length > 0) {
+        const row = assignments[0] as { routine_id: string; assigned_at: string }
         const { data: routine } = await supabase
           .from('routines')
           .select('name')
-          .eq('id', (assignments[0] as { routine_id: string }).routine_id)
+          .eq('id', row.routine_id)
           .maybeSingle()
 
         if (routine) {
           assignment = {
-            routine_id: (assignments[0] as { routine_id: string }).routine_id,
-            assigned_at: (assignments[0] as { assigned_at: string }).assigned_at,
+            routine_id: row.routine_id,
+            assigned_at: row.assigned_at,
             routine_name: (routine as { name: string }).name,
           }
+        }
+      }
+
+      // Fallback: si routine_assignments está vacío pero current_routine_name está seteado
+      // (puede pasar cuando la asignación se hizo por el camino viejo sin insertar en la tabla)
+      if (!assignment && (client as ClientRow).current_routine_name) {
+        // Buscar la rutina activa del coach que coincida con ese nombre
+        const { data: matchingRoutine } = await supabase
+          .from('routines')
+          .select('id, name, created_at')
+          .eq('trainer_id', trainerId)
+          .eq('name', (client as ClientRow).current_routine_name ?? '')
+          .neq('status', 'archived')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+
+        assignment = {
+          routine_id: (matchingRoutine as { id: string } | null)?.id ?? '',
+          assigned_at: (client as ClientRow).created_at,
+          routine_name: (client as ClientRow).current_routine_name ?? '',
         }
       }
 
