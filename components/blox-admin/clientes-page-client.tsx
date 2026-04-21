@@ -410,9 +410,12 @@ export function ClientesPageClient() {
                           </span>
                         </span>
                         <div className="min-w-0">
-                          <p className="text-[15px] font-medium leading-5 text-[#111827]">
+                          <Link
+                            href={`/blox/admin/clientes/${client.id}`}
+                            className="text-[15px] font-medium leading-5 text-[#111827] hover:text-[#2a6b4a] hover:underline"
+                          >
                             {client.name}
-                          </p>
+                          </Link>
                           <p className="text-[13px] leading-5 text-[#9ca3af]">
                             {client.email || '—'}
                           </p>
