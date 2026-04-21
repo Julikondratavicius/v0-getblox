@@ -194,32 +194,20 @@ export function ClientesPageClient() {
 
     setAssigning(true)
     try {
-      // 1) Asignar via server action (service_role omite RLS)
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session?.access_token) throw new Error('Sin sesión')
-
-      const res = await fetch('/api/blox-admin/assign-routine', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          routineId: selectedRoutineId,
-          clientId: assignClient.id,
-          routineName: routine.name,
-        }),
+      // Asignar via función Postgres SECURITY DEFINER (bypasa RLS, no necesita service_role)
+      const { error: rpcError } = await supabase.rpc('assign_routine_to_client', {
+        p_routine_id: selectedRoutineId,
+        p_client_id: assignClient.id,
+        p_routine_name: routine.name,
       })
-      if (!res.ok) {
-        const json = await res.json() as { error?: string }
-        throw new Error(json.error ?? `Error ${res.status}`)
-      }
 
-      // 2) Enviar email de invitación si el cliente tiene email y token
+      if (rpcError) throw new Error(rpcError.message)
+
+      // Enviar email de invitación si el cliente tiene email y token (fire-and-forget)
       const hasEmail = assignClient.email?.trim()
       const hasToken = assignClient.clientToken
       if (hasEmail && hasToken) {
-        // Fire-and-forget: el email no debe bloquear la asignación
+        const { data: { session } } = await supabase.auth.getSession()
         if (session?.access_token) {
           void fetch('/api/blox-admin/send-invitation', {
             method: 'POST',
@@ -234,13 +222,6 @@ export function ClientesPageClient() {
               routineName: routine.name,
               coachName: coachName || undefined,
             }),
-          }).then(async (res) => {
-            if (res.ok) {
-              const json = await res.json() as { sent?: boolean }
-              if (json.sent) {
-                toast.success(`Email enviado a ${assignClient.email}`)
-              }
-            }
           })
         }
       }
@@ -249,8 +230,9 @@ export function ClientesPageClient() {
       const emailMsg = hasEmail && hasToken ? ` · enviando email a ${assignClient.email}` : ''
       toast.success(`Rutina "${routine.name}" asignada a ${firstName}${emailMsg}`)
       closeAssignModal()
-    } catch {
-      toast.error('No se pudo asignar la rutina. Intentá de nuevo.')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error desconocido'
+      toast.error(`No se pudo asignar la rutina: ${msg}`)
     } finally {
       setAssigning(false)
     }
