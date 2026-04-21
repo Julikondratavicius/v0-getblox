@@ -2,11 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
 export async function POST(request: NextRequest) {
+  // Validar env vars al inicio para diagnóstico claro
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error('[assign-routine] Faltan env vars:', { supabaseUrl: !!supabaseUrl, serviceRoleKey: !!serviceRoleKey })
+    return NextResponse.json({ error: 'Configuración del servidor incompleta' }, { status: 500 })
+  }
+
   try {
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    )
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey)
 
     // Verificar sesión del coach
     const authHeader = request.headers.get('Authorization')
@@ -32,37 +38,59 @@ export async function POST(request: NextRequest) {
     }
 
     // Verificar que la rutina pertenece al coach
-    const { data: routine } = await supabaseAdmin
+    const { data: routine, error: eRoutine } = await supabaseAdmin
       .from('routines')
       .select('id, trainer_id')
       .eq('id', routineId)
       .eq('trainer_id', user.id)
       .maybeSingle()
 
+    if (eRoutine) {
+      console.error('[assign-routine] routines select:', eRoutine)
+      return NextResponse.json({ error: eRoutine.message }, { status: 500 })
+    }
     if (!routine) {
       return NextResponse.json({ error: 'Rutina no encontrada' }, { status: 404 })
     }
 
     // Verificar que el cliente pertenece al coach
-    const { data: client } = await supabaseAdmin
+    const { data: client, error: eClient } = await supabaseAdmin
       .from('clients')
       .select('id, trainer_id')
       .eq('id', clientId)
       .eq('trainer_id', user.id)
       .maybeSingle()
 
+    if (eClient) {
+      console.error('[assign-routine] clients select:', eClient)
+      return NextResponse.json({ error: eClient.message }, { status: 500 })
+    }
     if (!client) {
       return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404 })
     }
 
     // 1) Insertar en routine_assignments (service_role omite RLS)
-    const { error: eAssign } = await supabaseAdmin
+    //    Si ya existe una asignación activa para este cliente+rutina, se omite el insert
+    const { data: existing } = await supabaseAdmin
       .from('routine_assignments')
-      .insert({ routine_id: routineId, client_id: clientId })
+      .select('id')
+      .eq('routine_id', routineId)
+      .eq('client_id', clientId)
+      .is('unassigned_at', null)
+      .maybeSingle()
 
-    if (eAssign) {
-      console.error('[assign-routine] routine_assignments insert:', eAssign)
-      return NextResponse.json({ error: eAssign.message }, { status: 500 })
+    if (!existing) {
+      const { error: eAssign } = await supabaseAdmin
+        .from('routine_assignments')
+        .insert({ routine_id: routineId, client_id: clientId })
+
+      if (eAssign) {
+        console.error('[assign-routine] routine_assignments insert:', eAssign)
+        return NextResponse.json(
+          { error: `Error al asignar rutina: ${eAssign.message} (code: ${eAssign.code})` },
+          { status: 500 },
+        )
+      }
     }
 
     // 2) Actualizar current_routine_name en clients (service_role omite RLS)
@@ -74,14 +102,15 @@ export async function POST(request: NextRequest) {
 
       if (eUpdate) {
         // No crítico — loguear pero no fallar
-        console.warn('[assign-routine] current_routine_name update:', eUpdate.message)
+        console.warn('[assign-routine] current_routine_name update:', eUpdate.message, eUpdate.code)
       }
     }
 
     return NextResponse.json({ ok: true })
   } catch (error) {
-    console.error('[assign-routine] Error:', error)
-    return NextResponse.json({ error: 'Error interno' }, { status: 500 })
+    console.error('[assign-routine] Excepción inesperada:', error)
+    const msg = error instanceof Error ? error.message : String(error)
+    return NextResponse.json({ error: `Error interno: ${msg}` }, { status: 500 })
   }
 }
 
