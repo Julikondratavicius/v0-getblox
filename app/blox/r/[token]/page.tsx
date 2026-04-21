@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { ShareRoutineView } from '@/components/blox-app/share-routine-view'
 import type { FullRoutine } from '@/lib/supabase/routinesRepo'
 
-/** Resuelve una rutina por share_token usando el service role (server only). */
+/** Resuelve una rutina por share_token usando función SECURITY DEFINER (no requiere service_role). */
 async function getRoutineByToken(token: string): Promise<FullRoutine | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -12,67 +12,19 @@ async function getRoutineByToken(token: string): Promise<FullRoutine | null> {
 
   const supabase = createClient(url, key)
 
-  const { data: routine, error } = await supabase
-    .from('routines')
-    .select('*')
-    .eq('share_token', token)
-    .maybeSingle()
+  // Usar función SECURITY DEFINER que bypasa RLS sin necesitar service_role
+  const { data, error } = await supabase
+    .rpc('get_routine_by_share_token', { p_token: token })
 
-  if (error || !routine) return null
+  if (error || !data) return null
 
-  const [daysResp, assignResp] = await Promise.all([
-    supabase
-      .from('routine_days')
-      .select('*')
-      .eq('routine_id', routine.id)
-      .order('order_index', { ascending: true }),
-    supabase
-      .from('routine_assignments')
-      .select('client_id')
-      .eq('routine_id', routine.id)
-      .is('unassigned_at', null),
-  ])
-
-  const days = daysResp.data ?? []
-
-  if (days.length === 0) {
-    return { routine, days: [], assignedClientIds: (assignResp.data ?? []).map((r: { client_id: string }) => r.client_id) }
-  }
-
-  const dayIds = days.map((d: { id: string }) => d.id)
-  const sectionsResp = await supabase
-    .from('routine_sections')
-    .select('*')
-    .in('day_id', dayIds)
-    .order('order_index', { ascending: true })
-
-  const sections = sectionsResp.data ?? []
-  const sectionIds = sections.map((s: { id: string }) => s.id)
-
-  let exercises: unknown[] = []
-  if (sectionIds.length > 0) {
-    const exResp = await supabase
-      .from('routine_exercises')
-      .select('*')
-      .in('section_id', sectionIds)
-      .order('order_index', { ascending: true })
-    exercises = exResp.data ?? []
-  }
-
-  const fullDays = days.map((d: { id: string; routine_id: string; name: string; order_index: number }) => ({
-    ...d,
-    sections: sections
-      .filter((s: { day_id: string }) => s.day_id === d.id)
-      .map((s: { id: string; day_id: string; name: string; order_index: number }) => ({
-        ...s,
-        exercises: exercises.filter((e: unknown) => (e as { section_id: string }).section_id === s.id),
-      })),
-  }))
+  // La función devuelve JSON — parsear al tipo FullRoutine
+  const parsed = data as { routine: FullRoutine['routine']; days: FullRoutine['days'] }
 
   return {
-    routine,
-    days: fullDays,
-    assignedClientIds: (assignResp.data ?? []).map((r: { client_id: string }) => r.client_id),
+    routine: parsed.routine,
+    days: parsed.days ?? [],
+    assignedClientIds: [],
   }
 }
 
