@@ -55,7 +55,8 @@ export async function POST(request: NextRequest) {
 
     const resend = new Resend(process.env.RESEND_API_KEY)
     const firstName = clientName.split(' ')[0]
-    const appUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.getblox.io'}/c/${clientToken}`
+    // Link directo a la rutina — la página /rutina es pública (no requiere auth)
+    const appUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.getblox.io'}/c/${clientToken}/rutina`
     const trainerDisplay = coachName?.trim() || 'Tu entrenador'
     const routineDisplay = routineName?.trim() || 'una nueva rutina'
 
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest) {
                 <strong>${trainerDisplay}</strong> te asignó <strong>${routineDisplay}</strong>.
               </p>
               <p style="margin:0 0 28px;color:#5e5d5c;font-size:15px;line-height:1.6;">
-                Entrá a tu plan personalizado desde el siguiente botón. Si es tu primera vez, vas a poder crear tu cuenta en segundos.
+                Hacé clic en el botón para ver tu rutina completa. No necesitás crear una cuenta para verla.
               </p>
 
               <!-- CTA -->

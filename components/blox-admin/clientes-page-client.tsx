@@ -482,9 +482,9 @@ export function ClientesPageClient() {
 
                     {/* Acciones */}
                     <td className="px-5 py-3.5 align-middle">
-                      <div className="flex items-center gap-2">
-                        {/* Asignar rutina si no tiene ninguna asignada */}
-                        {!client.currentRoutineName && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {!client.currentRoutineName ? (
+                          /* Sin rutina → botón asignar */
                           <button
                             type="button"
                             onClick={() => openAssignModal(client)}
@@ -494,9 +494,27 @@ export function ClientesPageClient() {
                             <BookOpen className="size-3.5" strokeWidth={2} />
                             Asignar rutina
                           </button>
+                        ) : (
+                          /* Rutina asignada → badge + ver rutina */
+                          <>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[12px] font-semibold text-[#2a6b4a]">
+                              ✓ Asignada
+                            </span>
+                            {client.clientToken && (
+                              <Link
+                                href={`/c/${client.clientToken}/rutina`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2a6b4a] px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                              >
+                                <BookOpen className="size-3.5" strokeWidth={2} />
+                                Ver rutina
+                              </Link>
+                            )}
+                          </>
                         )}
 
-                        {/* Copiar link si tiene token */}
+                        {/* Copiar link si tiene token (siempre visible) */}
                         {client.clientToken && (
                           <button
                             type="button"
@@ -511,20 +529,6 @@ export function ClientesPageClient() {
                             <Copy className="size-3.5" strokeWidth={2} />
                             Copiar link
                           </button>
-                        )}
-
-                        {/* Si tiene rutina y token → mostrar nombre + opción copiar link */}
-                        {client.currentRoutineName && client.clientToken && (
-                          <span className="max-w-[120px] truncate rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[12px] font-medium text-[#2a6b4a]">
-                            {client.currentRoutineName}
-                          </span>
-                        )}
-
-                        {/* Si tiene rutina y no tiene token (caso edge) */}
-                        {client.currentRoutineName && !client.clientToken && (
-                          <span className="max-w-[140px] truncate rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[12px] font-medium text-[#2a6b4a]">
-                            {client.currentRoutineName}
-                          </span>
                         )}
                       </div>
                     </td>
