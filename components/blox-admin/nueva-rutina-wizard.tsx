@@ -257,6 +257,31 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   const [libraryOpen, setLibraryOpen] = React.useState(false)
   const [pickTarget, setPickTarget] = React.useState<{ dayId: string; sectionId: string } | null>(null)
 
+  // Bloque activo para la biblioteca inline del panel derecho
+  const [activeBlock, setActiveBlock] = React.useState<{ dayId: string; sectionId: string } | null>(null)
+
+  const resolvedActive = React.useMemo(() => {
+    if (activeBlock) {
+      const d = days.find((d) => d.id === activeBlock.dayId)
+      const s = d?.sections.find((s) => s.id === activeBlock.sectionId)
+      if (d && s) return activeBlock
+    }
+    const d = days[0]
+    const s = d?.sections[0]
+    if (!d || !s) return null
+    return { dayId: d.id, sectionId: s.id }
+  }, [activeBlock, days])
+
+  const activeLabel = React.useMemo(() => {
+    if (!resolvedActive) return null
+    const dayIdx = days.findIndex((d) => d.id === resolvedActive.dayId)
+    const day = days[dayIdx]
+    const sec = day?.sections.find((s) => s.id === resolvedActive.sectionId)
+    if (!day || !sec) return null
+    const meta = getSectionMeta(sec.name)
+    return `Día ${DAY_LABELS[dayIdx] ?? dayIdx + 1} · ${meta.emoji} ${sec.name}`
+  }, [resolvedActive, days])
+
   // Step 2 state
   const [clients, setClients] = React.useState<BloxClient[]>([])
   const [clientQuery, setClientQuery] = React.useState('')
@@ -622,8 +647,13 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
                     <div className="space-y-4">
                       {day.sections.map((sec, secIdx) => {
                         const meta = getSectionMeta(sec.name)
+                        const isActive = resolvedActive?.dayId === day.id && resolvedActive?.sectionId === sec.id
                         return (
-                          <div key={sec.id} className="space-y-2">
+                          <div
+                            key={sec.id}
+                            className="space-y-2"
+                            onClick={() => setActiveBlock({ dayId: day.id, sectionId: sec.id })}
+                          >
                             {/* Section header */}
                             <div className="flex items-center justify-between">
                               <span
@@ -635,14 +665,14 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
                               <button
                                 type="button"
                                 className="text-xs font-medium text-[#8f8e8b] transition-colors hover:text-red-500"
-                                onClick={() => removeSection(dayIdx, secIdx)}
+                                onClick={(e) => { e.stopPropagation(); removeSection(dayIdx, secIdx) }}
                               >
                                 Quitar bloque
                               </button>
                             </div>
 
                             {/* Exercise table */}
-                            <div className="rounded-xl border border-[#edece7] bg-white">
+                            <div className={`rounded-xl border bg-white transition-all ${isActive ? 'border-[#5dba84] ring-2 ring-[#5dba84]/20' : 'border-[#edece7]'}`}>
                               {/* Table header */}
                               {sec.exercises.length > 0 && (
                                 <div className="flex items-center gap-2 border-b border-[#edece7] px-3 py-1.5">
@@ -672,7 +702,11 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
                                 <button
                                   type="button"
                                   className="flex items-center gap-1.5 text-sm font-medium text-[#302f2b] transition-colors hover:text-[#2a6b4a]"
-                                  onClick={() => addExercise(day.id, sec.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setActiveBlock({ dayId: day.id, sectionId: sec.id })
+                                    addExercise(day.id, sec.id)
+                                  }}
                                 >
                                   <Plus className="size-4" />
                                   Ejercicio
@@ -738,24 +772,29 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
               </div>
               <div className="mt-3">
                 <ExerciseLibraryInline
+                  activeLabel={activeLabel}
                   onPick={(lib) => {
-                    // Si hay un día con al menos una sección, agregar al primer bloque del primer día
-                    const firstDay = days[0]
-                    const firstSec = firstDay?.sections[0]
-                    if (firstDay && firstSec) {
-                      setDays((prev) =>
-                        prev.map((d) => {
-                          if (d.id !== firstDay.id) return d
-                          return {
-                            ...d,
-                            sections: d.sections.map((s, si) =>
-                              si === 0 ? { ...s, exercises: [...s.exercises, exFromLibrary(lib)] } : s,
-                            ),
-                          }
-                        }),
-                      )
-                      toast.success(`"${lib.name}" agregado al Día ${DAY_LABELS[0]}`)
-                    }
+                    if (!resolvedActive) return
+                    setDays((prev) =>
+                      prev.map((d) => {
+                        if (d.id !== resolvedActive.dayId) return d
+                        return {
+                          ...d,
+                          sections: d.sections.map((s) =>
+                            s.id === resolvedActive.sectionId
+                              ? { ...s, exercises: [...s.exercises, exFromLibrary(lib)] }
+                              : s,
+                          ),
+                        }
+                      }),
+                    )
+                    const dayIdx = days.findIndex((d) => d.id === resolvedActive.dayId)
+                    const sec = days[dayIdx]?.sections.find((s) => s.id === resolvedActive.sectionId)
+                    toast.success(
+                      sec
+                        ? `"${lib.name}" → Día ${DAY_LABELS[dayIdx] ?? dayIdx + 1} · ${sec.name}`
+                        : `"${lib.name}" agregado`,
+                    )
                   }}
                 />
               </div>
@@ -913,7 +952,13 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
 }
 
 /* ─── Biblioteca de ejercicios inline (columna derecha, step 1) ─── */
-function ExerciseLibraryInline({ onPick }: { onPick: (ex: LibraryExercise) => void }) {
+function ExerciseLibraryInline({
+  onPick,
+  activeLabel,
+}: {
+  onPick: (ex: LibraryExercise) => void
+  activeLabel?: string | null
+}) {
   const [list, setList] = React.useState<LibraryExercise[]>([])
   const [query, setQuery] = React.useState('')
 
@@ -938,6 +983,12 @@ function ExerciseLibraryInline({ onPick }: { onPick: (ex: LibraryExercise) => vo
 
   return (
     <div className="space-y-3">
+      {activeLabel && (
+        <div className="flex items-center gap-2 rounded-lg bg-[#f0faf4] px-3 py-2 text-xs font-medium text-[#2a6b4a]">
+          <span className="text-[#8f8e8b]">Destino:</span>
+          <span>{activeLabel}</span>
+        </div>
+      )}
       <input
         className="blox-input"
         style={{ borderRadius: 12 }}
@@ -957,7 +1008,7 @@ function ExerciseLibraryInline({ onPick }: { onPick: (ex: LibraryExercise) => vo
               className="whitespace-nowrap text-[15px] font-bold text-[#2a6b4a] transition-colors hover:text-[#235a3e]"
               onClick={() => onPick(ex)}
             >
-              Agregar a la rutina
+              Agregar
             </button>
           </div>
         ))}
