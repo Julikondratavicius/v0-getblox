@@ -1,9 +1,9 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { Camera, ChevronRight, KeyRound, LogOut, UserRound } from 'lucide-react'
+import { ChevronRight, LogOut } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 
 export default function PerfilPage() {
@@ -12,6 +12,11 @@ export default function PerfilPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+  const [notif, setNotif] = useState(true)
+
+  useEffect(() => {
+    setNotif(localStorage.getItem('blox_notif') !== 'false')
+  }, [])
 
   if (state.status === 'loading') {
     return (
@@ -39,40 +44,18 @@ export default function PerfilPage() {
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-
-    // Validar tipo y tamaño
-    if (!file.type.startsWith('image/')) {
-      setUploadError('Solo se permiten imágenes')
-      return
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError('La imagen debe pesar menos de 5 MB')
-      return
-    }
-
+    if (!file.type.startsWith('image/')) { setUploadError('Solo se permiten imágenes'); return }
+    if (file.size > 5 * 1024 * 1024) { setUploadError('La imagen debe pesar menos de 5 MB'); return }
     setUploading(true)
     setUploadError(null)
-
     try {
       const ext = file.name.split('.').pop() ?? 'jpg'
       const path = `avatars/${profile.id}.${ext}`
-
-      // Subir a Supabase Storage (bucket "avatars" — debe existir)
       const { error: uploadErr } = await supabase.storage
-        .from('avatars')
-        .upload(path, file, { upsert: true, contentType: file.type })
-
+        .from('avatars').upload(path, file, { upsert: true, contentType: file.type })
       if (uploadErr) throw uploadErr
-
-      // Obtener URL pública
       const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
-
-      // Guardar en el perfil
-      await supabase
-        .from('clients')
-        .update({ avatar_url: publicUrl })
-        .eq('id', profile.id)
-
+      await supabase.from('clients').update({ avatar_url: publicUrl }).eq('id', profile.id)
       await reload()
     } catch {
       setUploadError('No se pudo subir la imagen. Intentá de nuevo.')
@@ -86,118 +69,151 @@ export default function PerfilPage() {
     router.refresh()
   }
 
+  function toggleNotif() {
+    const next = !notif
+    setNotif(next)
+    localStorage.setItem('blox_notif', String(next))
+  }
+
   const MENU = [
     {
-      icon: UserRound,
+      emoji: '🏋️',
+      bg: 'bg-amber-50',
+      label: 'Fuerza Base',
+      sublabel: 'Gestionar mis 1RM',
+      href: `/c/${profile.client_token}/perfil/fuerza-base`,
+    },
+    {
+      emoji: '👤',
+      bg: 'bg-gray-100',
       label: 'Información personal',
       sublabel: 'Nombre, teléfono y más',
       href: `/c/${profile.client_token}/perfil/informacion`,
     },
     {
-      icon: KeyRound,
-      label: 'Editar contraseña',
-      sublabel: 'Cambiá tu contraseña de acceso',
+      emoji: '🔒',
+      bg: 'bg-red-50',
+      label: 'Privacidad y datos',
+      sublabel: null,
       href: `/c/${profile.client_token}/perfil/contrasena`,
+    },
+    {
+      emoji: '❓',
+      bg: 'bg-rose-50',
+      label: 'Ayuda y soporte',
+      sublabel: null,
+      href: null,
     },
   ]
 
   return (
-    <div className="px-4 pb-8 pt-7">
-      {/* ── Avatar + nombre ──────────────────────────────────────────────── */}
-      <div className="mb-8 flex flex-col items-center">
-        {/* Foto con botón de edición */}
-        <div className="relative mb-4">
-          <button
-            className="relative h-24 w-24 overflow-hidden rounded-full bg-[#2a6b4a] focus:outline-none"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            title="Cambiar foto"
-          >
-            {profile.avatar_url ? (
-              <Image
-                src={profile.avatar_url}
-                alt={profile.name}
-                fill
-                className="object-cover"
-                unoptimized
-              />
-            ) : (
-              <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-white">
-                {initials}
-              </span>
-            )}
-            {/* Overlay al subir */}
-            {uploading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              </div>
-            )}
-          </button>
-
-          {/* Botón de cámara */}
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#2a6b4a] shadow-sm transition-transform active:scale-95"
-          >
-            <Camera className="size-4 text-white" />
-          </button>
-
-          {/* Input oculto */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleAvatarChange}
-          />
-        </div>
-
-        {uploadError && (
-          <p className="mb-2 text-center text-[12px] text-red-500">{uploadError}</p>
-        )}
-
-        <p className="text-[20px] font-bold text-[#302f2b]">{profile.name}</p>
-        {profile.email && (
-          <p className="mt-0.5 text-[13px] text-[#8f8e8b]">{profile.email}</p>
-        )}
+    <div className="min-h-screen pb-24 pt-7">
+      {/* ── Header ──────────────────────────────────────────────────────────── */}
+      <div className="mb-5 px-5">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+          Mi perfil
+        </p>
       </div>
 
-      {/* ── Opciones del menú ────────────────────────────────────────────── */}
-      <div className="mb-4 overflow-hidden rounded-2xl border border-[#edece7] bg-white">
-        {MENU.map(({ icon: Icon, label, sublabel, href }, i) => (
-          <button
-            key={href}
-            onClick={() => router.push(href)}
-            className={`flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2] ${
-              i > 0 ? 'border-t border-[#edece7]' : ''
-            }`}
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f3f4f2]">
-              <Icon className="size-5 text-[#302f2b]" strokeWidth={1.75} />
+      {/* ── Avatar + nombre ─────────────────────────────────────────────────── */}
+      <div className="mx-4 mb-6 flex items-center gap-4 rounded-2xl border border-[#edece7] bg-white px-4 py-5">
+        <button
+          className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#1a1a1a] focus:outline-none"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploading}
+          title="Cambiar foto"
+        >
+          {profile.avatar_url ? (
+            <Image src={profile.avatar_url} alt={profile.name} fill className="object-cover" unoptimized />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-xl font-bold text-white">
+              {initials}
+            </span>
+          )}
+          {uploading && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            </div>
+          )}
+          {/* Indicador verde (online) */}
+          <div className="absolute bottom-0 right-0 h-4 w-4 rounded-full border-2 border-white bg-[#2a6b4a]" />
+        </button>
+        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+
+        <div className="flex-1 min-w-0">
+          <p className="truncate text-[18px] font-bold text-[#302f2b]">{profile.name}</p>
+          <p className="truncate text-[13px] text-[#8f8e8b]">
+            {profile.email ?? 'Sin email registrado'}
+          </p>
+          {uploadError && (
+            <p className="mt-1 text-[11px] text-red-500">{uploadError}</p>
+          )}
+        </div>
+      </div>
+
+      {/* ── Configuración ───────────────────────────────────────────────────── */}
+      <div className="px-4 mb-5">
+        <p className="mb-3 px-1 text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+          Configuración
+        </p>
+
+        <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+          {/* Notificaciones — con toggle */}
+          <div className="flex items-center gap-4 px-4 py-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-yellow-50 text-xl">
+              🔔
             </div>
             <div className="flex-1">
-              <p className="text-[14px] font-semibold text-[#302f2b]">{label}</p>
-              <p className="text-[12px] text-[#8f8e8b]">{sublabel}</p>
+              <p className="text-[14px] font-semibold text-[#302f2b]">Notificaciones</p>
+              <p className="text-[12px] text-[#8f8e8b]">Recordatorios de entrenos</p>
             </div>
-            <ChevronRight className="size-4 shrink-0 text-[#8f8e8b]" />
-          </button>
-        ))}
+            <button
+              onClick={toggleNotif}
+              className="relative h-7 w-12 shrink-0 rounded-full transition-colors"
+              style={{ backgroundColor: notif ? '#2a6b4a' : '#d1d5db' }}
+              aria-label={notif ? 'Desactivar notificaciones' : 'Activar notificaciones'}
+            >
+              <div
+                className="absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform"
+                style={{ transform: notif ? 'translateX(20px)' : 'translateX(2px)' }}
+              />
+            </button>
+          </div>
+
+          {/* Resto de ítems */}
+          {MENU.map(({ emoji, bg, label, sublabel, href }) => (
+            <button
+              key={label}
+              onClick={() => href && router.push(href)}
+              disabled={!href}
+              className="flex w-full items-center gap-4 border-t border-[#edece7] px-4 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2] disabled:cursor-default"
+            >
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xl ${bg}`}>
+                {emoji}
+              </div>
+              <div className="flex-1">
+                <p className="text-[14px] font-semibold text-[#302f2b]">{label}</p>
+                {sublabel && <p className="text-[12px] text-[#8f8e8b]">{sublabel}</p>}
+              </div>
+              {href && <ChevronRight className="size-4 shrink-0 text-[#c0bfbc]" />}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* ── Cerrar sesión ───────────────────────────────────────────────── */}
-      <button
-        onClick={handleLogout}
-        className="flex w-full items-center gap-4 rounded-2xl border border-[#edece7] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fff5f5] active:bg-[#fee2e2]"
-      >
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50">
-          <LogOut className="size-5 text-red-500" strokeWidth={1.75} />
-        </div>
-        <div className="flex-1">
-          <p className="text-[14px] font-semibold text-red-500">Cerrar sesión</p>
-          <p className="text-[12px] text-[#8f8e8b]">Salir de mi cuenta</p>
-        </div>
-      </button>
+      {/* ── Cerrar sesión ───────────────────────────────────────────────────── */}
+      <div className="px-4 mb-6">
+        <button
+          onClick={handleLogout}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-100 bg-white py-4 text-[15px] font-semibold text-red-500 transition-colors hover:bg-red-50 active:bg-red-100"
+        >
+          <LogOut className="size-4" strokeWidth={2} />
+          Cerrar sesión
+        </button>
+      </div>
+
+      {/* ── Versión ─────────────────────────────────────────────────────────── */}
+      <p className="text-center text-[12px] text-[#c0bfbc]">BloxApp v1.0</p>
     </div>
   )
 }

@@ -28,7 +28,7 @@ export function ClientAppShell({
     },
     {
       href: `/c/${token}/rutina`,
-      label: 'Mi rutina',
+      label: 'Mi plan',
       icon: ClipboardList,
       match: (p: string) => p.startsWith(`/c/${token}/rutina`),
     },

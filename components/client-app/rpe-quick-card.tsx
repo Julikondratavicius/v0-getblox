@@ -2,13 +2,11 @@
 
 import { useState } from 'react'
 import { CheckCircle2 } from 'lucide-react'
-import type { ClubActivityDay } from '@/lib/club-schedule'
-import { getRpeCardTitle } from '@/lib/club-schedule'
 
 type Props = {
-  activity: ClubActivityDay
   alreadyLogged: boolean
   existingRpe?: number | null
+  dateLabel?: string
   onSave: (rpe: number, comment: string) => Promise<void>
 }
 
@@ -39,14 +37,11 @@ function rpeBg(rpe: number): string {
   return '#fdf0f3'
 }
 
-export function RpeQuickCard({ activity, alreadyLogged, existingRpe, onSave }: Props) {
+export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: Props) {
   const [selected, setSelected] = useState<number | null>(null)
   const [comment, setComment] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(alreadyLogged)
-
-  const title = getRpeCardTitle(activity)
-  const activityLabel = activity.type === 'game' ? 'partido' : 'entrenamiento'
 
   async function handleSave() {
     if (!selected) return
@@ -74,7 +69,7 @@ export function RpeQuickCard({ activity, alreadyLogged, existingRpe, onSave }: P
           <CheckCircle2 className="size-6 shrink-0" style={{ color: '#2a6b4a' }} />
           <div>
             <p className="text-[14px] font-semibold text-[#302f2b]">
-              RPE registrado {activity.daysAgo > 0 ? `— ${activity.dayName}` : '— hoy'}
+              RPE registrado
             </p>
             {rpe && (
               <p className="text-[13px]" style={{ color: rpeColor(rpe) }}>
@@ -93,9 +88,13 @@ export function RpeQuickCard({ activity, alreadyLogged, existingRpe, onSave }: P
       {/* Header */}
       <div className="bg-[#2a6b4a] px-5 py-4">
         <p className="text-[11px] font-semibold uppercase tracking-widest text-[#a8d8bc]">
-          {activity.daysAgo === 0 ? 'Registro de hoy' : `Registro pendiente — ${activity.dayName}`}
+          {dateLabel ? 'Registro pendiente' : 'Registro de hoy'}
         </p>
-        <p className="mt-1 text-[17px] font-bold leading-snug text-white">{title}</p>
+        <p className="mt-1 text-[17px] font-bold leading-snug text-white">
+          {dateLabel
+            ? `¿Cómo fue el entrenamiento del ${dateLabel}?`
+            : '¿Cómo te sentiste en el entrenamiento?'}
+        </p>
       </div>
 
       <div className="px-5 py-4">
@@ -135,7 +134,7 @@ export function RpeQuickCard({ activity, alreadyLogged, existingRpe, onSave }: P
         {selected && (
           <textarea
             className="mb-4 w-full resize-none rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-3 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
-            placeholder={`¿Algo que quieras contarle a tu entrenador sobre el ${activityLabel}?`}
+            placeholder="¿Algo que quieras contarle a tu entrenador?"
             rows={2}
             value={comment}
             onChange={(e) => setComment(e.target.value)}

@@ -3,13 +3,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
-import { getLastClubActivityDay, hasRpeForDate } from '@/lib/club-schedule'
 import { StudentAuthScreen } from './student-auth-screen'
-import { RpeQuickCard } from './rpe-quick-card'
-import type { ClubActivityDay } from '@/lib/club-schedule'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, Clock, LogOut } from 'lucide-react'
+import { ArrowRight, LogOut } from 'lucide-react'
+import { RpeQuickCard } from './rpe-quick-card'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -53,26 +51,21 @@ type ClientPreview = {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatRelative(iso: string): string {
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
-  if (diff === 0) return 'Hoy'
-  if (diff === 1) return 'Ayer'
-  if (diff < 7) return `Hace ${diff} días`
-  return `Hace ${Math.floor(diff / 7)} sem.`
+function formatDayLabel(iso: string): string {
+  const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+  return DAYS[new Date(iso).getDay()]
 }
 
-function formatDuration(min: number): string {
-  if (min < 60) return `${min} min`
-  const h = Math.floor(min / 60)
-  const m = min % 60
-  return m > 0 ? `${h}h ${m}min` : `${h}h`
-}
-
-function rpeColor(rpe: number): string {
-  if (rpe <= 3) return '#2a6b4a'
-  if (rpe <= 6) return '#d4a024'
-  if (rpe <= 8) return '#e07a2a'
-  return '#e04a6b'
+function getNextDay(
+  routine: Routine | null,
+  sessions: SessionLogRow[],
+): { day: RoutineDay; index: number } | null {
+  if (!routine || routine.days.length === 0) return null
+  const lastDayId = sessions.find((s) => s.routine_day_id)?.routine_day_id
+  if (!lastDayId) return { day: routine.days[0], index: 0 }
+  const idx = routine.days.findIndex((d) => d.id === lastDayId)
+  const nextIdx = idx >= 0 ? (idx + 1) % routine.days.length : 0
+  return { day: routine.days[nextIdx], index: nextIdx }
 }
 
 function getGreeting(): string {
@@ -202,7 +195,7 @@ export function StudentDashboard({ token }: { token: string }) {
   const [data, setData] = useState<DashboardData | null>(null)
   const [dataLoading, setDataLoading] = useState(false)
   const [dataError, setDataError] = useState(false)
-  const [activity, setActivity] = useState<ClubActivityDay | null>(null)
+  const [rpeSubmitted, setRpeSubmitted] = useState(false)
   // Vista previa del cliente (nombre + email) para personalizar el auth screen
   const [clientPreview, setClientPreview] = useState<ClientPreview | null>(null)
 
@@ -226,8 +219,6 @@ export function StudentDashboard({ token }: { token: string }) {
   )
 
   useEffect(() => {
-    setActivity(getLastClubActivityDay())
-
     // Pre-cargar info del cliente por token (sin auth) para personalizar la pantalla
     // Usa la función SECURITY DEFINER que bypasa RLS
     void supabase.rpc('get_client_by_token', { p_token: token }).then(({ data: rows }) => {
@@ -264,23 +255,6 @@ export function StudentDashboard({ token }: { token: string }) {
 
     return () => subscription.unsubscribe()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function handleSaveRpe(rpe: number, comment: string) {
-    if (!data) return
-    await supabase.from('session_logs').insert({
-      client_id: data.client.id,
-      rpe,
-      comments: comment.trim() || null,
-      exercises_completed: [],
-    })
-    const { data: updated } = await supabase
-      .from('session_logs')
-      .select('*')
-      .eq('client_id', data.client.id)
-      .order('logged_at', { ascending: false })
-      .limit(30)
-    setData((prev) => prev ? { ...prev, sessions: (updated ?? []) as SessionLogRow[] } : prev)
-  }
 
   async function handleLogout() {
     await supabase.auth.signOut()
@@ -345,16 +319,16 @@ export function StudentDashboard({ token }: { token: string }) {
 
   const { client, routine, sessions } = data
   const firstName = client.name.split(' ')[0]
-  const rpeLogged = activity ? hasRpeForDate(sessions, activity.dateStr) : false
-  const lastRpe = rpeLogged && activity
-    ? sessions.find((s) => {
-        const d = new Date(s.logged_at)
-        const argMs = d.getTime() - 3 * 60 * 60_000
-        const argDate = new Date(argMs)
-        const str = `${argDate.getFullYear()}-${String(argDate.getMonth() + 1).padStart(2, '0')}-${String(argDate.getDate()).padStart(2, '0')}`
-        return str === activity.dateStr && s.rpe !== null
-      })?.rpe
-    : null
+
+  const pendingRpeSession =
+    !rpeSubmitted &&
+    sessions.length > 0 &&
+    sessions[0].rpe === null &&
+    Date.now() - new Date(sessions[0].logged_at).getTime() < 3 * 86_400_000
+      ? sessions[0]
+      : null
+
+  const nextDayResult = getNextDay(routine, sessions)
 
   // ── Dashboard ─────────────────────────────────────────────────────────────
   return (
@@ -376,37 +350,50 @@ export function StudentDashboard({ token }: { token: string }) {
         </button>
       </header>
 
-      {/* ── Card RPE ─────────────────────────────────────────────────────── */}
-      {activity && (
+      {/* ── RPE pendiente ─────────────────────────────────────────────────── */}
+      {pendingRpeSession && (
         <RpeQuickCard
-          activity={activity}
-          alreadyLogged={rpeLogged}
-          existingRpe={lastRpe}
-          onSave={handleSaveRpe}
+          alreadyLogged={false}
+          existingRpe={null}
+          dateLabel={formatDayLabel(pendingRpeSession.logged_at)}
+          onSave={async (rpe, comment) => {
+            await supabase
+              .from('session_logs')
+              .update({ rpe, comments: comment || null })
+              .eq('id', pendingRpeSession.id)
+            setRpeSubmitted(true)
+          }}
         />
       )}
 
-      {/* ── Rutina activa ─────────────────────────────────────────────────── */}
-      {routine ? (
+      {/* ── Próximo entrenamiento ──────────────────────────────────────────── */}
+      {routine && nextDayResult ? (
         <section className="mb-5 overflow-hidden rounded-2xl border border-[#edece7] bg-white">
           <div className="bg-[#2a6b4a] px-5 py-4">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-[#a8d8bc]">
-              Tu rutina activa
+              Próximo entrenamiento
             </p>
-            <h2 className="mt-1 text-[18px] font-bold text-white">{routine.name}</h2>
-            {routine.duration_weeks && (
-              <p className="mt-0.5 text-[12px] text-[#a8d8bc]">
-                {routine.duration_weeks} semanas · {routine.days.length} días
-              </p>
-            )}
+            <h2 className="mt-1 text-[18px] font-bold text-white">
+              {nextDayResult.day.name || `Día ${nextDayResult.index + 1}`}
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#a8d8bc]">
+              {routine.name} ·{' '}
+              {nextDayResult.day.sections.reduce((n, s) => n + s.exercises.length, 0)} ejercicios
+            </p>
           </div>
-          <div className="px-5 py-4">
+          <div className="space-y-2 px-5 py-4">
             <Link
-              href={`/c/${token}/rutina`}
+              href={`/c/${token}/sesion`}
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
             >
-              Ver rutina completa
+              Comenzar entrenamiento
               <ArrowRight className="size-5" />
+            </Link>
+            <Link
+              href={`/c/${token}/rutina`}
+              className="flex h-11 w-full items-center justify-center rounded-xl border border-[#edece7] text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#f9f9f7]"
+            >
+              Ver mi plan completo
             </Link>
           </div>
         </section>
@@ -415,55 +402,6 @@ export function StudentDashboard({ token }: { token: string }) {
           <p className="text-[15px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
           <p className="mt-1 text-[13px] text-[#8f8e8b]">
             Tu entrenador todavía no te asignó una rutina.
-          </p>
-        </section>
-      )}
-
-      {/* ── Últimas sesiones ────────────────────────────────────────────────── */}
-      {sessions.length > 0 && (
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-[14px] font-bold text-[#302f2b]">Últimas sesiones</h3>
-            <Link href={`/c/${token}/historial`} className="text-[13px] font-semibold text-[#2a6b4a]">
-              Ver todas →
-            </Link>
-          </div>
-          <ul className="space-y-2">
-            {sessions.slice(0, 3).map((s) => (
-              <li
-                key={s.id}
-                className="flex items-center gap-3 rounded-xl border border-[#edece7] bg-white px-4 py-3"
-              >
-                <CheckCircle2 className="size-5 shrink-0 text-[#2a6b4a]" />
-                <div className="flex-1">
-                  <p className="text-[13px] font-semibold capitalize text-[#302f2b]">
-                    {formatRelative(s.logged_at)}
-                  </p>
-                  <div className="mt-0.5 flex items-center gap-2 text-[12px] text-[#8f8e8b]">
-                    {s.duration_minutes != null && s.duration_minutes > 0 && (
-                      <span className="flex items-center gap-1">
-                        <Clock className="size-3" />
-                        {formatDuration(s.duration_minutes)}
-                      </span>
-                    )}
-                    {s.rpe != null && (
-                      <span className="font-semibold" style={{ color: rpeColor(s.rpe) }}>
-                        RPE {s.rpe}/10
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {sessions.length === 0 && (
-        <section className="mt-2 rounded-2xl border border-dashed border-[#edece7] px-5 py-8 text-center">
-          <p className="text-[14px] font-semibold text-[#302f2b]">Todavía no registraste sesiones</p>
-          <p className="mt-1 text-[13px] text-[#8f8e8b]">
-            Completá tu primer entrenamiento para ver tu historial acá.
           </p>
         </section>
       )}

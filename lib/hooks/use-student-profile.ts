@@ -12,6 +12,7 @@ export type StudentProfile = {
   notes: string | null
   avatar_url: string | null
   client_token: string
+  strength_data: Record<string, number> | null
 }
 
 type State =
@@ -34,7 +35,7 @@ export function useStudentProfile() {
 
     const { data, error } = await supabase
       .from('clients')
-      .select('id, name, email, whatsapp, notes, avatar_url, client_token')
+      .select('id, name, email, whatsapp, notes, avatar_url, client_token, strength_data')
       .eq('user_id', session.user.id)
       .maybeSingle()
 
