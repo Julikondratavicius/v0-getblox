@@ -1,75 +1,207 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronDown, ChevronUp, Play, Timer, Repeat2 } from 'lucide-react'
 import type { ClientAppRoutine } from '@/lib/supabase/clientAppRepo'
 
 type Day = ClientAppRoutine['days'][number]
+type Section = Day['sections'][number]
+type Exercise = Section['exercises'][number]
 
-function formatSetsReps(ex: Day['sections'][number]['exercises'][number]): string {
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatSetsReps(ex: Exercise): string {
   if (ex.sets_reps_text) return ex.sets_reps_text
   if (ex.sets && ex.reps) return `${ex.sets}×${ex.reps}`
+  if (ex.sets && ex.time_seconds) return `${ex.sets}×${ex.time_seconds}seg`
   if (ex.sets) return `${ex.sets} series`
-  return ''
+  return '—'
 }
 
-export function RoutineDayList({ days }: { days: Day[] }) {
-  const [openId, setOpenId] = useState<string | null>(days.length === 1 ? days[0].id : null)
+function formatRest(ex: Exercise): string | null {
+  if (ex.rest_text) return ex.rest_text
+  if (ex.rest_seconds) return `${ex.rest_seconds}s descanso`
+  return null
+}
+
+function getSectionAccent(name: string): { color: string; bg: string; emoji: string } {
+  const l = name.toLowerCase()
+  if (l.includes('calor') || l.includes('warm') || l.includes('movilidad'))
+    return { color: '#fbbf24', bg: 'rgba(251,191,36,0.10)', emoji: '🔥' }
+  if (l.includes('estir') || l.includes('cool') || l.includes('flex') || l.includes('recuper'))
+    return { color: '#94a3b8', bg: 'rgba(148,163,184,0.10)', emoji: '🧘' }
+  if (l.includes('cardio') || l.includes('aerob'))
+    return { color: '#f87171', bg: 'rgba(248,113,113,0.10)', emoji: '❤️' }
+  if (l.includes('core') || l.includes('abdom') || l.includes('zona'))
+    return { color: '#fb923c', bg: 'rgba(251,146,60,0.10)', emoji: '🎯' }
+  if (l.includes('conector') || l.includes('activ'))
+    return { color: '#c084fc', bg: 'rgba(192,132,252,0.10)', emoji: '🔗' }
+  if (l.includes('balist') || l.includes('potencia') || l.includes('pliom'))
+    return { color: '#f97316', bg: 'rgba(249,115,22,0.10)', emoji: '⚡' }
+  if (l.includes('equilib') || l.includes('complement'))
+    return { color: '#22d3ee', bg: 'rgba(34,211,238,0.10)', emoji: '⚖️' }
+  return { color: '#34d399', bg: 'rgba(52,211,153,0.10)', emoji: '💪' }
+}
+
+// ─── ExerciseCard ─────────────────────────────────────────────────────────────
+
+function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last: boolean }) {
+  const rest = formatRest(ex)
+  const setsReps = formatSetsReps(ex)
 
   return (
-    <div className="space-y-2">
-      {days.map((day, i) => {
-        const open = openId === day.id
-        const totalEx = day.sections.reduce((n, s) => n + s.exercises.length, 0)
-        const label = day.name || `Día ${i + 1}`
+    <div
+      className={`flex items-start gap-3 px-4 py-3 ${last ? '' : 'border-b border-[#edece7]'}`}
+    >
+      {/* Dot acento */}
+      <div
+        className="mt-[7px] h-2 w-2 shrink-0 rounded-full"
+        style={{ backgroundColor: accent, opacity: 0.7 }}
+      />
 
-        return (
-          <div key={day.id} className="overflow-hidden rounded-xl border border-[#edece7] bg-white">
-            <button
-              className="flex w-full items-center gap-3 px-4 py-4 text-left"
-              onClick={() => setOpenId(open ? null : day.id)}
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f9f4] text-[13px] font-bold text-[#2a6b4a]">
-                {i + 1}
-              </div>
-              <div className="flex-1">
-                <p className="text-[14px] font-bold text-[#302f2b]">{label}</p>
-                <p className="mt-0.5 text-[12px] text-[#8f8e8b]">{totalEx} ejercicios</p>
-              </div>
-              {open
-                ? <ChevronUp className="size-5 shrink-0 text-[#8f8e8b]" />
-                : <ChevronDown className="size-5 shrink-0 text-[#8f8e8b]" />}
-            </button>
+      <div className="flex-1 min-w-0">
+        <p className="text-[14px] font-semibold text-[#302f2b] leading-snug">
+          {ex.name}
+        </p>
+        {(rest || ex.notes) && (
+          <p className="mt-0.5 text-[12px] text-[#8f8e8b] leading-snug">
+            {[rest, ex.notes].filter(Boolean).join(' · ')}
+          </p>
+        )}
+      </div>
 
-            {open && (
-              <div className="border-t border-[#edece7] px-4 pb-4">
-                {day.sections.map((section) => (
-                  <div key={section.id} className="mt-3">
-                    <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#8f8e8b]">
-                      {section.name}
-                    </p>
-                    <ul className="space-y-2">
-                      {section.exercises.map((ex) => (
-                        <li key={ex.id} className="flex items-center gap-2">
-                          <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2a6b4a]" />
-                          <span className="flex-1 text-[13px] font-medium text-[#302f2b]">
-                            {ex.name}
-                          </span>
-                          {formatSetsReps(ex) && (
-                            <span className="shrink-0 text-[12px] text-[#8f8e8b]">
-                              {formatSetsReps(ex)}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
+      <div className="flex items-center gap-2 shrink-0">
+        <span
+          className="text-[13px] font-bold"
+          style={{ color: accent }}
+        >
+          {setsReps}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+// ─── SectionBlock ─────────────────────────────────────────────────────────────
+
+function SectionBlock({ section }: { section: Section }) {
+  const { color, bg, emoji } = getSectionAccent(section.name)
+  const totalEx = section.exercises.length
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#edece7] bg-white">
+      {/* Header de sección */}
+      <div
+        className="flex items-center gap-2 px-4 py-3"
+        style={{ background: bg, borderLeft: `3px solid ${color}` }}
+      >
+        <span className="text-base leading-none">{emoji}</span>
+        <span className="flex-1 text-[13px] font-bold uppercase tracking-wide text-[#302f2b]">
+          {section.name}
+        </span>
+        <span className="text-[12px] text-[#8f8e8b]">
+          {totalEx} {totalEx === 1 ? 'ejercicio' : 'ejercicios'}
+        </span>
+      </div>
+
+      {/* Ejercicios */}
+      {section.exercises.map((ex, i) => (
+        <ExerciseCard
+          key={ex.id}
+          ex={ex}
+          accent={color}
+          last={i === section.exercises.length - 1}
+        />
+      ))}
+    </div>
+  )
+}
+
+// ─── DayCard (acordeón) ───────────────────────────────────────────────────────
+
+function DayCard({ day, index }: { day: Day; index: number }) {
+  const [open, setOpen] = useState(false)
+
+  const totalEx = day.sections.reduce((n, s) => n + s.exercises.length, 0)
+  const totalSections = day.sections.length
+  const label = day.name || `Día ${index + 1}`
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
+      {/* Encabezado del día */}
+      <button
+        className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f2ef]"
+        onClick={() => setOpen((o) => !o)}
+      >
+        {/* Número del día */}
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4] text-[15px] font-bold text-[#2a6b4a]">
+          {index + 1}
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <p className="text-[15px] font-bold text-[#302f2b] leading-tight">{label}</p>
+          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+            {totalSections} {totalSections === 1 ? 'bloque' : 'bloques'} · {totalEx}{' '}
+            {totalEx === 1 ? 'ejercicio' : 'ejercicios'}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Preview de colores de sección */}
+          <div className="flex gap-1">
+            {day.sections.slice(0, 4).map((s, i) => (
+              <div
+                key={i}
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: getSectionAccent(s.name).color }}
+              />
+            ))}
           </div>
-        )
-      })}
+          {open
+            ? <ChevronUp className="size-5 text-[#8f8e8b]" />
+            : <ChevronDown className="size-5 text-[#8f8e8b]" />}
+        </div>
+      </button>
+
+      {/* Contenido expandido */}
+      {open && (
+        <div className="border-t border-[#edece7] px-3 pb-3 pt-3 space-y-2">
+          {day.sections.map((section) => (
+            <SectionBlock key={section.id} section={section} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ─── Export ───────────────────────────────────────────────────────────────────
+
+export function RoutineDayList({ days }: { days: Day[] }) {
+  // Si hay un solo día, expandirlo por defecto
+  if (days.length === 1) {
+    const day = days[0]
+    const totalEx = day.sections.reduce((n, s) => n + s.exercises.length, 0)
+
+    return (
+      <div className="space-y-2">
+        <div className="mb-2 flex items-center justify-between px-1">
+          <p className="text-[12px] font-semibold text-[#8f8e8b]">
+            {day.sections.length} bloques · {totalEx} ejercicios
+          </p>
+        </div>
+        {day.sections.map((section) => (
+          <SectionBlock key={section.id} section={section} />
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {days.map((day, i) => (
+        <DayCard key={day.id} day={day} index={i} />
+      ))}
     </div>
   )
 }
