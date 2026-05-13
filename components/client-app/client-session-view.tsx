@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Check, CheckCircle2, ChevronDown, ChevronUp, Clock } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ChevronUp, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib/supabase/routinesRepo'
 
@@ -23,6 +23,7 @@ function formatMmSs(totalSec: number) {
 function formatSetsReps(ex: RoutineExerciseRow): string {
   if (ex.sets_reps_text) return ex.sets_reps_text
   if (ex.sets && ex.reps) return `${ex.sets}×${ex.reps}`
+  if (ex.sets && ex.time_seconds) return `${ex.sets}×${ex.time_seconds}seg`
   if (ex.sets) return `${ex.sets} series`
   return '—'
 }
@@ -61,13 +62,9 @@ export function ClientSessionView({
 }) {
   const [phase, setPhase] = useState<Phase>(days.length > 1 ? 'day-select' : 'workout')
   const [activeDayIndex, setActiveDayIndex] = useState(0)
-
-  // Estado por sección (completado o no)
-  const [sectionDone, setSectionDone] = useState<Record<string, boolean>>({})
-
-  // Estado por ejercicio expandido (para ver detalles)
+  const [checks, setChecks] = useState<Record<string, boolean>>({})
   const [expandedId, setExpandedId] = useState<string | null>(null)
-
+  const [weights, setWeights] = useState<Record<string, string>>({})
   const [elapsed, setElapsed] = useState(0)
   const [sessionStart] = useState(() => Date.now())
   const [rpe, setRpe] = useState<number | null>(null)
@@ -75,12 +72,17 @@ export function ClientSessionView({
 
   const day = days[activeDayIndex]
 
-  const allSections = useMemo(() => day?.sections ?? [], [day])
-  const doneCount = useMemo(
-    () => allSections.filter((s) => sectionDone[s.id]).length,
-    [allSections, sectionDone],
+  const allExercises = useMemo(
+    () => (day ? day.sections.flatMap((s) => s.exercises) : []),
+    [day],
   )
-  const allDone = allSections.length > 0 && doneCount === allSections.length
+
+  const doneCount = useMemo(
+    () => allExercises.filter((ex) => checks[ex.id]).length,
+    [allExercises, checks],
+  )
+
+  const allDone = allExercises.length > 0 && doneCount === allExercises.length
 
   // Timer
   useEffect(() => {
@@ -92,16 +94,17 @@ export function ClientSessionView({
     return () => clearInterval(t)
   }, [phase, sessionStart])
 
-  const toggleSection = useCallback((secId: string) => {
-    setSectionDone((prev) => ({ ...prev, [secId]: !prev[secId] }))
+  // Auto-avanzar a RPE cuando todos completos
+  useEffect(() => {
+    if (allDone && phase === 'workout') setPhase('rpe')
+  }, [allDone, phase])
+
+  const toggleCheck = useCallback((exId: string) => {
+    setChecks((c) => ({ ...c, [exId]: !c[exId] }))
   }, [])
 
   async function saveSession() {
     setPhase('saving')
-    const completedExercises = allSections
-      .filter((s) => sectionDone[s.id])
-      .flatMap((s) => s.exercises)
-
     try {
       await fetch('/api/blox-app/sessions', {
         method: 'POST',
@@ -113,12 +116,14 @@ export function ClientSessionView({
           rpe,
           duration_minutes: Math.round(elapsed / 60),
           comments: comments.trim() || null,
-          exercises_completed: completedExercises.map((ex) => ({
-            exercise_name: ex.name,
-            sets_done: ex.sets ?? 1,
-            reps_done: ex.reps ?? ex.sets_reps_text ?? null,
-            weight_used: null,
-          })),
+          exercises_completed: allExercises
+            .filter((ex) => checks[ex.id])
+            .map((ex) => ({
+              exercise_name: ex.name,
+              sets_done: ex.sets ?? 1,
+              reps_done: ex.reps ?? ex.sets_reps_text ?? null,
+              weight_used: weights[ex.id] || null,
+            })),
         }),
       })
     } catch {
@@ -136,14 +141,14 @@ export function ClientSessionView({
 
         <ul className="mt-6 space-y-2">
           {days.map((d, i) => {
-            const totalEx = d.sections.reduce((n, s) => n + s.exercises.length, 0)
+            const exCount = d.sections.reduce((n, s) => n + s.exercises.length, 0)
             return (
               <li key={d.id}>
                 <button
                   type="button"
                   onClick={() => {
                     setActiveDayIndex(i)
-                    setSectionDone({})
+                    setChecks({})
                     setPhase('workout')
                   }}
                   className="flex w-full items-center justify-between rounded-xl border border-[#edece7] bg-white px-5 py-4 text-left transition-colors hover:border-[#2a6b4a]"
@@ -151,7 +156,7 @@ export function ClientSessionView({
                   <div>
                     <p className="font-semibold text-[#302f2b]">{d.name || `Día ${i + 1}`}</p>
                     <p className="text-[13px] text-[#8f8e8b]">
-                      {d.sections.length} bloques · {totalEx} ejercicios
+                      {d.sections.length} bloques · {exCount} ejercicios
                     </p>
                   </div>
                   <span className="text-[#2a6b4a]">→</span>
@@ -173,16 +178,11 @@ export function ClientSessionView({
 
   // ─── RPE ───────────────────────────────────────────────────────────────────
   if (phase === 'rpe' || phase === 'saving') {
-    const completedEx = allSections
-      .filter((s) => sectionDone[s.id])
-      .flatMap((s) => s.exercises).length
-
     return (
       <div className="flex min-h-screen flex-col px-5 pb-10 pt-8">
         <h2 className="text-[20px] font-bold text-[#302f2b]">¿Cómo te sentiste?</h2>
         <p className="mt-1 text-[13px] text-[#8f8e8b]">
-          Tiempo: {formatMmSs(elapsed)} · {doneCount}/{allSections.length} bloques
-          {completedEx > 0 && ` · ${completedEx} ejercicios`}
+          Tiempo: {formatMmSs(elapsed)} · {doneCount}/{allExercises.length} ejercicios
         </p>
 
         <div className="mt-8">
@@ -236,7 +236,7 @@ export function ClientSessionView({
           onClick={() => setPhase('workout')}
           className="mt-3 text-sm text-[#8f8e8b]"
         >
-          ← Volver a los bloques
+          ← Volver a los ejercicios
         </button>
       </div>
     )
@@ -249,7 +249,7 @@ export function ClientSessionView({
         <p className="text-5xl">🎉</p>
         <p className="mt-4 text-[22px] font-bold text-[#302f2b]">¡Sesión registrada!</p>
         <p className="mt-2 text-[14px] text-[#8f8e8b]">
-          Tiempo: {formatMmSs(elapsed)} · {doneCount} {doneCount === 1 ? 'bloque' : 'bloques'}
+          Tiempo: {formatMmSs(elapsed)} · {doneCount} ejercicios
           {rpe ? ` · RPE ${rpe}/10` : ''}
         </p>
         <p className="mt-4 max-w-xs text-[13px] text-[#8f8e8b]">
@@ -273,7 +273,7 @@ export function ClientSessionView({
 
   // ─── Workout ───────────────────────────────────────────────────────────────
   return (
-    <div className="pb-36 pt-5">
+    <div className="pb-32 pt-5">
       {/* Header */}
       <div className="flex items-center justify-between px-4">
         <div>
@@ -285,171 +285,136 @@ export function ClientSessionView({
             {formatMmSs(elapsed)}
           </p>
         </div>
-        {/* Progreso de bloques */}
-        <div className="flex items-center gap-1.5">
-          {allSections.map((s) => (
-            <div
-              key={s.id}
-              className="h-2 w-2 rounded-full transition-colors"
-              style={{ backgroundColor: sectionDone[s.id] ? '#2a6b4a' : '#edece7' }}
-            />
-          ))}
-          <span className="ml-1 text-[13px] font-semibold text-[#2a6b4a]">
-            {doneCount}/{allSections.length}
-          </span>
-        </div>
+        <span className="text-[13px] font-semibold text-[#2a6b4a]">
+          {doneCount}/{allExercises.length}
+        </span>
       </div>
 
-      {/* Secciones */}
-      <div className="mt-5 space-y-4 px-4">
+      {/* Ejercicios agrupados por sección */}
+      <div className="mt-4 space-y-4 px-4">
         {day?.sections.map((section) => {
           const { color, bg, emoji } = getSectionAccent(section.name)
-          const done = !!sectionDone[section.id]
-
           return (
-            <div
-              key={section.id}
-              className={cn(
-                'overflow-hidden rounded-2xl border transition-all',
-                done ? 'border-[#2a6b4a]' : 'border-[#edece7]',
-              )}
-              style={{ background: '#fff' }}
-            >
+            <div key={section.id} className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
               {/* Cabecera del bloque */}
               <div
                 className="flex items-center gap-2 px-4 py-3"
-                style={{
-                  background: done ? 'rgba(42,107,74,0.07)' : bg,
-                  borderLeft: `3px solid ${done ? '#2a6b4a' : color}`,
-                }}
+                style={{ background: bg, borderLeft: `3px solid ${color}` }}
               >
-                <span className="text-base leading-none">{done ? '✅' : emoji}</span>
-                <span
-                  className="flex-1 text-[13px] font-bold uppercase tracking-wide"
-                  style={{ color: done ? '#2a6b4a' : '#302f2b' }}
-                >
+                <span className="text-base leading-none">{emoji}</span>
+                <span className="flex-1 text-[13px] font-bold uppercase tracking-wide text-[#302f2b]">
                   {section.name}
                 </span>
                 <span className="text-[11px] text-[#8f8e8b]">
-                  {section.exercises.length} {section.exercises.length === 1 ? 'ejercicio' : 'ejercicios'}
+                  {section.exercises.filter((ex) => checks[ex.id]).length}/{section.exercises.length}
                 </span>
               </div>
 
-              {/* Lista de ejercicios (colapsable) */}
-              {!done && (
-                <div className="divide-y divide-[#f0efe9]">
-                  {section.exercises.map((ex) => {
-                    const expanded = expandedId === ex.id
-                    return (
-                      <div key={ex.id}>
+              {/* Ejercicios */}
+              <ul className="divide-y divide-[#f0efe9]">
+                {section.exercises.map((ex) => {
+                  const done = !!checks[ex.id]
+                  const expanded = expandedId === ex.id
+                  return (
+                    <li key={ex.id}>
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-3 px-4 py-3 text-left"
+                        onClick={() => setExpandedId(expanded ? null : ex.id)}
+                      >
+                        {/* Checkbox */}
                         <button
                           type="button"
-                          className="flex w-full items-center gap-3 px-4 py-3 text-left"
-                          onClick={() => setExpandedId(expanded ? null : ex.id)}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggleCheck(ex.id)
+                          }}
+                          className="shrink-0"
+                          aria-label={done ? 'Marcar pendiente' : 'Marcar hecho'}
                         >
-                          {/* Dot acento */}
-                          <div
-                            className="mt-0.5 h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: color, opacity: 0.65 }}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[14px] font-semibold text-[#302f2b]">{ex.name}</p>
-                            <p className="text-[12px] text-[#8f8e8b]">{formatSetsReps(ex)}</p>
-                          </div>
-                          {(ex.notes || (ex.rest_seconds != null && ex.rest_seconds > 0)) && (
-                            expanded
-                              ? <ChevronUp className="size-4 shrink-0 text-[#8f8e8b]" />
-                              : <ChevronDown className="size-4 shrink-0 text-[#8f8e8b]" />
+                          {done ? (
+                            <CheckCircle2 className="size-6 text-[#2a6b4a]" />
+                          ) : (
+                            <span
+                              className="flex size-6 items-center justify-center rounded-full border-2"
+                              style={{ borderColor: color, opacity: 0.5 }}
+                            />
                           )}
                         </button>
 
-                        {expanded && (
-                          <div className="space-y-1.5 border-t border-[#f0efe9] px-4 pb-3 pt-2">
-                            {ex.notes && (
-                              <p className="text-[12px] leading-snug text-[#5e5d5c]">
-                                <span className="font-semibold text-[#302f2b]">Nota: </span>
-                                {ex.notes}
-                              </p>
-                            )}
-                            {ex.rest_seconds != null && ex.rest_seconds > 0 && (
-                              <p className="text-[12px] text-[#8f8e8b]">
-                                Descanso: {ex.rest_seconds}s
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
+                        <div className="min-w-0 flex-1">
+                          <p className={cn(
+                            'text-[14px] font-semibold leading-snug',
+                            done ? 'text-[#8f8e8b] line-through' : 'text-[#302f2b]',
+                          )}>
+                            {ex.name}
+                          </p>
+                          <p className="text-[12px] text-[#8f8e8b]">{formatSetsReps(ex)}</p>
+                        </div>
 
-              {/* Botón completar bloque */}
-              <div className={cn('px-4 py-3', !done && 'border-t border-[#f0efe9]')}>
-                <button
-                  type="button"
-                  onClick={() => toggleSection(section.id)}
-                  className={cn(
-                    'flex w-full items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-bold transition-all',
-                    done
-                      ? 'bg-[#f0faf4] text-[#2a6b4a]'
-                      : 'bg-[#2a6b4a] text-white hover:bg-[#235a3e]',
-                  )}
-                >
-                  {done ? (
-                    <>
-                      <CheckCircle2 className="size-4" />
-                      Completado
-                    </>
-                  ) : (
-                    <>
-                      <Check className="size-4" />
-                      Marcar bloque completo
-                    </>
-                  )}
-                </button>
-              </div>
+                        {(ex.notes || (ex.rest_seconds != null && ex.rest_seconds > 0)) && (
+                          expanded
+                            ? <ChevronUp className="size-4 shrink-0 text-[#8f8e8b]" />
+                            : <ChevronDown className="size-4 shrink-0 text-[#8f8e8b]" />
+                        )}
+                      </button>
+
+                      {expanded && (
+                        <div className="space-y-3 border-t border-[#f0efe9] px-4 pb-4 pt-3">
+                          <div>
+                            <label
+                              className="text-[12px] font-semibold text-[#302f2b]"
+                              htmlFor={`w-${ex.id}`}
+                            >
+                              Peso usado (kg)
+                            </label>
+                            <input
+                              id={`w-${ex.id}`}
+                              type="text"
+                              inputMode="decimal"
+                              value={weights[ex.id] ?? ''}
+                              onChange={(e) =>
+                                setWeights((w) => ({ ...w, [ex.id]: e.target.value }))
+                              }
+                              placeholder="—"
+                              className="mt-1 h-10 w-full rounded-[10px] border border-[#edece7] bg-white px-3 text-[15px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+                            />
+                          </div>
+                          {ex.notes && (
+                            <p className="text-[12px] leading-snug text-[#5e5d5c]">
+                              <span className="font-semibold text-[#302f2b]">Nota: </span>
+                              {ex.notes}
+                            </p>
+                          )}
+                          {ex.rest_seconds != null && ex.rest_seconds > 0 && (
+                            <p className="text-[12px] text-[#8f8e8b]">
+                              Descanso: {ex.rest_seconds}s
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           )
         })}
       </div>
 
-      {/* CTA sticky — Finalizar */}
-      <div className="fixed bottom-[64px] left-0 right-0 border-t border-[#edece7] bg-white px-4 py-3">
-        {allDone ? (
+      {/* CTA sticky */}
+      {doneCount > 0 && !allDone && (
+        <div className="fixed bottom-[64px] left-0 right-0 border-t border-[#edece7] bg-white px-4 py-3">
           <button
             type="button"
             onClick={() => setPhase('rpe')}
-            className="h-[52px] w-full rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+            className="w-full rounded-xl bg-[#5dba84] text-[15px] font-bold text-white"
+            style={{ height: 52 }}
           >
-            Finalizar entrenamiento 🎉
+            Terminar sesión ({doneCount}/{allExercises.length}) →
           </button>
-        ) : (
-          <div className="flex items-center gap-3">
-            <div className="flex-1">
-              <div className="mb-1 flex justify-between text-[11px] text-[#8f8e8b]">
-                <span>Progreso</span>
-                <span>{doneCount}/{allSections.length} bloques</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[#edece7]">
-                <div
-                  className="h-full rounded-full bg-[#2a6b4a] transition-all"
-                  style={{ width: allSections.length > 0 ? `${(doneCount / allSections.length) * 100}%` : '0%' }}
-                />
-              </div>
-            </div>
-            {doneCount > 0 && (
-              <button
-                type="button"
-                onClick={() => setPhase('rpe')}
-                className="shrink-0 rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-              >
-                Terminar igual →
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
