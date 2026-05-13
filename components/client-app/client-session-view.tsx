@@ -91,21 +91,17 @@ function ExerciseCard({
   const subtitle = [setsReps, note].filter(Boolean).join(' · ')
 
   return (
-    <button
-      type="button"
-      onClick={onToggle}
+    <div
       className={cn(
-        'flex w-full items-center gap-4 rounded-2xl border bg-white px-4 py-4 text-left transition-all active:scale-[0.99]',
+        'flex items-center gap-3 rounded-2xl border bg-white px-4 py-4 transition-all',
         done ? 'border-[#2a6b4a] opacity-60' : 'border-[#e8e7e2]',
       )}
     >
       {/* Badge numérico */}
       <div
         className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-[10px] text-[14px] font-bold transition-colors',
-          done
-            ? 'bg-[#2a6b4a] text-white'
-            : 'bg-[#f0efe9] text-[#8f8e8b]',
+          'flex size-9 shrink-0 items-center justify-center rounded-[10px] text-[14px] font-bold',
+          done ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efe9] text-[#8f8e8b]',
         )}
       >
         {done ? <Check className="size-4" /> : index}
@@ -120,9 +116,7 @@ function ExerciseCard({
           {ex.name}
         </p>
         {subtitle && (
-          <p className="mt-0.5 text-[12px] leading-snug text-[#8f8e8b]">
-            {subtitle}
-          </p>
+          <p className="mt-0.5 text-[12px] leading-snug text-[#8f8e8b]">{subtitle}</p>
         )}
       </div>
 
@@ -131,14 +125,31 @@ function ExerciseCard({
         <div className="shrink-0 text-right">
           <p className="text-[18px] font-extrabold leading-none text-[#2a6b4a]">
             {weight.main}
-            <span className="text-[12px] font-semibold text-[#8f8e8b]"> {weight.sub === 'kg' || weight.sub === 'RM' ? weight.sub : ''}</span>
+            <span className="ml-0.5 text-[12px] font-semibold text-[#8f8e8b]">
+              {weight.sub === 'kg' || weight.sub === 'RM' ? weight.sub : ''}
+            </span>
           </p>
           {weight.sub !== 'kg' && weight.sub !== 'RM' && (
             <p className="text-[11px] font-semibold text-[#8f8e8b]">{weight.sub}</p>
           )}
         </div>
       )}
-    </button>
+
+      {/* Botón de marcar — visible y dedicado */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={done ? 'Desmarcar ejercicio' : 'Marcar como hecho'}
+        className={cn(
+          'flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+          done
+            ? 'border-[#2a6b4a] bg-[#2a6b4a]'
+            : 'border-[#d1d0cb] bg-white hover:border-[#2a6b4a]',
+        )}
+      >
+        {done && <Check className="size-3.5 text-white" />}
+      </button>
+    </div>
   )
 }
 
