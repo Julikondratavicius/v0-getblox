@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Copy,
   Plus,
   Trash2,
@@ -27,6 +28,7 @@ import type {
   RoutineSection,
   SavedRoutine,
 } from '@/lib/blox-admin/types'
+import { MUSCLE_GROUPS } from '@/lib/blox-admin/types'
 
 /* ─── Presets de bloques ─── */
 const BLOCK_PRESETS = [
@@ -301,6 +303,23 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   })
   const [saving, setSaving] = React.useState(false)
 
+  // Cargar días importados desde Excel (sessionStorage)
+  React.useEffect(() => {
+    if (isEditMode) return
+    try {
+      const raw = sessionStorage.getItem('blox_import_days')
+      if (raw) {
+        const imported = JSON.parse(raw) as RoutineDay[]
+        if (Array.isArray(imported) && imported.length > 0) {
+          setDays(imported)
+          toast.success(`${imported.length} día${imported.length > 1 ? 's' : ''} importados desde Excel`)
+        }
+        sessionStorage.removeItem('blox_import_days')
+      }
+    } catch { /* ignorar */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Cargar clientes
   React.useEffect(() => {
     let cancelled = false
@@ -388,6 +407,21 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
     setDays((p) =>
       p.map((d, di) =>
         di !== dayIdx ? d : { ...d, sections: d.sections.filter((_, si) => si !== secIdx) },
+      ),
+    )
+  }
+
+  function toggleSectionCollapsed(dayIdx: number, secIdx: number) {
+    setDays((p) =>
+      p.map((d, di) =>
+        di !== dayIdx
+          ? d
+          : {
+              ...d,
+              sections: d.sections.map((s, si) =>
+                si === secIdx ? { ...s, collapsed: !s.collapsed } : s,
+              ),
+            },
       ),
     )
   }
@@ -656,12 +690,20 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
                           >
                             {/* Section header */}
                             <div className="flex items-center justify-between">
-                              <span
-                                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wide"
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wide transition-opacity hover:opacity-80"
                                 style={{ background: `${meta.color}15`, color: meta.color }}
+                                onClick={(e) => { e.stopPropagation(); toggleSectionCollapsed(dayIdx, secIdx) }}
                               >
                                 {meta.emoji} {sec.name}
-                              </span>
+                                {sec.collapsed
+                                  ? <ChevronDown className="size-3.5 ml-0.5" />
+                                  : <ChevronUp className="size-3.5 ml-0.5" />}
+                                {sec.collapsed && sec.exercises.length > 0 && (
+                                  <span className="ml-1 opacity-70">({sec.exercises.length})</span>
+                                )}
+                              </button>
                               <button
                                 type="button"
                                 className="text-xs font-medium text-[#8f8e8b] transition-colors hover:text-red-500"
@@ -671,48 +713,50 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
                               </button>
                             </div>
 
-                            {/* Exercise table */}
-                            <div className={`rounded-xl border bg-white transition-all ${isActive ? 'border-[#5dba84] ring-2 ring-[#5dba84]/20' : 'border-[#edece7]'}`}>
-                              {/* Table header */}
-                              {sec.exercises.length > 0 && (
-                                <div className="flex items-center gap-2 border-b border-[#edece7] px-3 py-1.5">
-                                  <span className="flex-1 text-xs text-[#8f8e8b]">Ejercicio</span>
-                                  <span className="w-16 text-center text-xs text-[#8f8e8b]">Series</span>
-                                  <span className="w-16 text-center text-xs text-[#8f8e8b]">Reps.</span>
-                                  <span className="w-16 text-center text-xs text-[#8f8e8b]">Descanso</span>
-                                  <span className="w-8" />
-                                </div>
-                              )}
-
-                              {/* Exercises */}
-                              <div className="divide-y divide-[#edece7]">
-                                {sec.exercises.map((ex, exIdx) => (
-                                  <div key={ex.id} className="px-3 py-2">
-                                    <ExerciseRow
-                                      ex={ex}
-                                      onUpdate={(patch) => updateExercise(dayIdx, secIdx, exIdx, patch)}
-                                      onRemove={() => removeExercise(dayIdx, secIdx, exIdx)}
-                                    />
+                            {/* Exercise table — oculto cuando sec.collapsed */}
+                            {!sec.collapsed && (
+                              <div className={`rounded-xl border bg-white transition-all ${isActive ? 'border-[#5dba84] ring-2 ring-[#5dba84]/20' : 'border-[#edece7]'}`}>
+                                {/* Table header */}
+                                {sec.exercises.length > 0 && (
+                                  <div className="flex items-center gap-2 border-b border-[#edece7] px-3 py-1.5">
+                                    <span className="flex-1 text-xs text-[#8f8e8b]">Ejercicio</span>
+                                    <span className="w-16 text-center text-xs text-[#8f8e8b]">Series</span>
+                                    <span className="w-16 text-center text-xs text-[#8f8e8b]">Reps.</span>
+                                    <span className="w-16 text-center text-xs text-[#8f8e8b]">Descanso</span>
+                                    <span className="w-8" />
                                   </div>
-                                ))}
-                              </div>
+                                )}
 
-                              {/* Add exercise */}
-                              <div className="border-t border-[#edece7] px-3 py-2">
-                                <button
-                                  type="button"
-                                  className="flex items-center gap-1.5 text-sm font-medium text-[#302f2b] transition-colors hover:text-[#2a6b4a]"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    setActiveBlock({ dayId: day.id, sectionId: sec.id })
-                                    addExercise(day.id, sec.id)
-                                  }}
-                                >
-                                  <Plus className="size-4" />
-                                  Ejercicio
-                                </button>
+                                {/* Exercises */}
+                                <div className="divide-y divide-[#edece7]">
+                                  {sec.exercises.map((ex, exIdx) => (
+                                    <div key={ex.id} className="px-3 py-2">
+                                      <ExerciseRow
+                                        ex={ex}
+                                        onUpdate={(patch) => updateExercise(dayIdx, secIdx, exIdx, patch)}
+                                        onRemove={() => removeExercise(dayIdx, secIdx, exIdx)}
+                                      />
+                                    </div>
+                                  ))}
+                                </div>
+
+                                {/* Add exercise */}
+                                <div className="border-t border-[#edece7] px-3 py-2">
+                                  <button
+                                    type="button"
+                                    className="flex items-center gap-1.5 text-sm font-medium text-[#302f2b] transition-colors hover:text-[#2a6b4a]"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      setActiveBlock({ dayId: day.id, sectionId: sec.id })
+                                      addExercise(day.id, sec.id)
+                                    }}
+                                  >
+                                    <Plus className="size-4" />
+                                    Ejercicio
+                                  </button>
+                                </div>
                               </div>
-                            </div>
+                            )}
                           </div>
                         )
                       })}
@@ -961,6 +1005,7 @@ function ExerciseLibraryInline({
 }) {
   const [list, setList] = React.useState<LibraryExercise[]>([])
   const [query, setQuery] = React.useState('')
+  const [muscleFilter, setMuscleFilter] = React.useState<string>('Todos')
 
   React.useEffect(() => {
     void (async () => {
@@ -975,11 +1020,21 @@ function ExerciseLibraryInline({
     })()
   }, [])
 
+  // Grupos musculares presentes en la biblioteca
+  const presentGroups = React.useMemo(() => {
+    const groups = new Set<string>()
+    list.forEach((e) => { if (e.muscleGroup) groups.add(e.muscleGroup) })
+    return ['Todos', ...MUSCLE_GROUPS.filter((g) => groups.has(g))]
+  }, [list])
+
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return list
-    return list.filter((e) => e.name.toLowerCase().includes(q) || (e.muscleGroup && e.muscleGroup.toLowerCase().includes(q)))
-  }, [list, query])
+    return list.filter((e) => {
+      const matchGroup = muscleFilter === 'Todos' || e.muscleGroup === muscleFilter
+      const matchQuery = !q || e.name.toLowerCase().includes(q) || (e.muscleGroup && e.muscleGroup.toLowerCase().includes(q))
+      return matchGroup && matchQuery
+    })
+  }, [list, query, muscleFilter])
 
   return (
     <div className="space-y-3">
@@ -996,25 +1051,50 @@ function ExerciseLibraryInline({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <div className="max-h-[400px] space-y-1 overflow-y-auto">
+      {/* Chips de grupo muscular */}
+      {presentGroups.length > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          {presentGroups.map((g) => (
+            <button
+              key={g}
+              type="button"
+              onClick={() => setMuscleFilter(g)}
+              className="rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors"
+              style={
+                muscleFilter === g
+                  ? { background: '#2a6b4a', color: '#fff' }
+                  : { background: '#f0efe9', color: '#5e5d5c' }
+              }
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="max-h-[380px] space-y-1 overflow-y-auto">
         {filtered.map((ex) => (
           <div
             key={ex.id}
             className="flex items-center justify-between rounded-xl border border-[#edeeee] bg-white px-3 py-2.5"
           >
-            <span className="text-base font-medium text-[#302f2b]">{ex.name}</span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-[#302f2b]">{ex.name}</p>
+              {ex.muscleGroup && (
+                <p className="text-xs text-[#8f8e8b]">{ex.muscleGroup}</p>
+              )}
+            </div>
             <button
               type="button"
-              className="whitespace-nowrap text-[15px] font-bold text-[#2a6b4a] transition-colors hover:text-[#235a3e]"
+              className="ml-2 shrink-0 whitespace-nowrap text-[14px] font-bold text-[#2a6b4a] transition-colors hover:text-[#235a3e]"
               onClick={() => onPick(ex)}
             >
-              Agregar
+              + Agregar
             </button>
           </div>
         ))}
         {filtered.length === 0 && (
           <p className="py-6 text-center text-sm text-[#8f8e8b]">
-            No hay ejercicios. Creá uno desde el botón de arriba.
+            {list.length === 0 ? 'No hay ejercicios. Creá uno desde el botón de arriba.' : 'Sin resultados para esta búsqueda.'}
           </p>
         )}
       </div>

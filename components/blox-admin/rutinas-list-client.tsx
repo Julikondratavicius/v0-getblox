@@ -2,12 +2,15 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { Copy, Pencil, Plus } from 'lucide-react'
+import { Copy, Pencil, Plus, FileSpreadsheet } from 'lucide-react'
 import { toast } from 'sonner'
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { ExcelImportModal } from '@/components/blox-admin/excel-import-modal'
+import type { RoutineDay } from '@/lib/blox-admin/types'
 
 type UiState =
   | { kind: 'loading' }
@@ -17,7 +20,18 @@ type UiState =
 
 export function RutinasListClient() {
   const { trainerId, supabase } = useCoach()
+  const router = useRouter()
   const [state, setState] = React.useState<UiState>({ kind: 'loading' })
+  const [importOpen, setImportOpen] = React.useState(false)
+
+  function handleImport(days: RoutineDay[]) {
+    try {
+      sessionStorage.setItem('blox_import_days', JSON.stringify(days))
+      router.push('/blox/admin/rutinas/nueva')
+    } catch {
+      toast.error('No se pudo iniciar la importación')
+    }
+  }
 
   React.useEffect(() => {
     let cancelled = false
@@ -40,17 +54,34 @@ export function RutinasListClient() {
   return (
     <div className="p-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-medium text-[#302f2b]">Rutinas</h1>
-        <Link
-          href="/blox/admin/rutinas/nueva"
-          className="blox-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-2.5"
-          style={{ height: 40, borderRadius: 12 }}
-        >
-          <Plus className="size-5" />
-          <span className="text-[15px] font-bold">Nueva rutina</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#edece7] bg-white px-4 py-2 text-sm font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+            style={{ height: 40 }}
+          >
+            <FileSpreadsheet className="size-4" />
+            Importar Excel
+          </button>
+          <Link
+            href="/blox/admin/rutinas/nueva"
+            className="blox-btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-2.5"
+            style={{ height: 40, borderRadius: 12 }}
+          >
+            <Plus className="size-5" />
+            <span className="text-[15px] font-bold">Nueva rutina</span>
+          </Link>
+        </div>
       </div>
+
+      <ExcelImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImport={handleImport}
+      />
 
       {/* Content */}
       {state.kind === 'loading' && (
