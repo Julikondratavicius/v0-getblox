@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ChevronUp,
   Copy,
+  Dumbbell,
   Plus,
   Trash2,
   X,
@@ -567,72 +568,72 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   return (
     <div className="flex min-h-0 flex-1 flex-col" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
       {/* Header */}
-      <header className="flex items-center gap-3 border-b border-[#edece7] bg-white px-4 py-3">
+      <header className="flex items-center justify-between border-b border-[#edece7] bg-white px-5 py-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => step === 2 ? setStep(1) : router.push('/blox/admin/rutinas')}
+            className="flex items-center gap-1.5 text-[15px] font-medium text-[#5e5d5c] transition-colors hover:text-[#302f2b]"
+          >
+            <ChevronLeft className="size-5" />
+            {isEditMode ? 'Editar rutina' : 'Crear rutina'}
+          </button>
+        </div>
+
+        {/* Paso indicador */}
+        <div className="flex items-center gap-1.5 text-[13px] text-[#8f8e8b]">
+          <span className={step === 1 ? 'font-semibold text-[#302f2b]' : ''}>1. Estructura</span>
+          <ChevronRight className="size-3.5" />
+          <span className={step === 2 ? 'font-semibold text-[#302f2b]' : ''}>2. Asignación</span>
+        </div>
+
         <button
           type="button"
-          onClick={() => router.push('/blox/admin/rutinas')}
-          className="flex size-10 items-center justify-center rounded-lg text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+          onClick={() => step === 1 ? setStep(2) : saveRoutine(selClients.size > 0)}
+          disabled={!name.trim() || saving}
+          className="inline-flex h-9 items-center justify-center rounded-xl bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <ChevronLeft className="size-5" />
+          {saving ? 'Guardando...' : step === 1 ? 'Siguiente →' : (isEditMode ? 'Actualizar rutina' : 'Guardar rutina')}
         </button>
-        <button
-          type="button"
-          onClick={() => { if (step === 2) setStep(1) }}
-          className="flex size-10 items-center justify-center rounded-lg text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
-        >
-          <ChevronRight className="size-5" />
-        </button>
-        <span className="text-[17px] font-medium text-[#4a5051]">
-          {isEditMode ? 'Editar rutina' : 'Crear nueva rutina'}
-        </span>
       </header>
 
-      <Stepper step={step} />
-
       {step === 1 ? (
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-32 md:px-20">
-          {/* Título */}
-          <h2 className="mb-8 text-[27px] font-medium text-[#4a5051]">
-            Definí el nombre y la estructura de la rutina
-          </h2>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-32">
+          {/* Nombre de la rutina — en la parte superior, prominente */}
+          <div className="border-b border-[#edece7] py-4">
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">
+              Título de la rutina
+            </p>
+            <input
+              className="w-full bg-transparent text-[17px] font-semibold text-[#302f2b] outline-none placeholder:text-[#c1c0bb]"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Título de la rutina de entrenamiento"
+            />
+          </div>
 
-          {/* Nombre + Duración — 2 columnas */}
-          <div className="mb-16 flex flex-col gap-6 md:flex-row md:gap-10">
-            <div className="flex-1 space-y-1">
-              <label className="text-sm font-bold text-[#5e5d5c]">Nombre de la rutina</label>
-              <input
-                className="blox-input"
-                style={{ borderRadius: 12 }}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ej: Full Body 3x/semana"
-              />
-            </div>
-            <div className="flex-1 space-y-1">
-              <label className="text-sm font-bold text-[#5e5d5c]">Duración total</label>
-              <div className="flex gap-4">
-                <input
-                  type="number"
-                  min={1}
-                  className="blox-input w-full"
-                  style={{ borderRadius: 12 }}
-                  value={durAmt}
-                  onChange={(e) => setDurAmt(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                  placeholder="4"
-                />
-                <div className="relative w-full">
-                  <select
-                    className="blox-select w-full appearance-none pr-8"
-                    style={{ borderRadius: 12 }}
-                    value={durUnit}
-                    onChange={(e) => setDurUnit(e.target.value as 'weeks' | 'months')}
-                  >
-                    <option value="weeks">Semanas</option>
-                    <option value="months">Meses</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#8f8e8b]" />
-                </div>
-              </div>
+          {/* Duración */}
+          <div className="flex items-center gap-3 py-4 border-b border-[#edece7]">
+            <span className="text-[13px] font-semibold text-[#5e5d5c]">Duración:</span>
+            <input
+              type="number"
+              min={1}
+              className="blox-input w-20 text-center"
+              style={{ borderRadius: 10, height: 34 }}
+              value={durAmt}
+              onChange={(e) => setDurAmt(Math.max(1, parseInt(e.target.value, 10) || 1))}
+            />
+            <div className="relative">
+              <select
+                className="blox-select appearance-none pr-7 text-[13px]"
+                style={{ borderRadius: 10, height: 34 }}
+                value={durUnit}
+                onChange={(e) => setDurUnit(e.target.value as 'weeks' | 'months')}
+              >
+                <option value="weeks">Semanas</option>
+                <option value="months">Meses</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-[#8f8e8b]" />
             </div>
           </div>
 
@@ -727,34 +728,54 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
                                   </div>
                                 )}
 
-                                {/* Exercises */}
-                                <div className="divide-y divide-[#edece7]">
-                                  {sec.exercises.map((ex, exIdx) => (
-                                    <div key={ex.id} className="px-3 py-2">
-                                      <ExerciseRow
-                                        ex={ex}
-                                        onUpdate={(patch) => updateExercise(dayIdx, secIdx, exIdx, patch)}
-                                        onRemove={() => removeExercise(dayIdx, secIdx, exIdx)}
-                                      />
+                                {/* Exercises / empty state */}
+                                {sec.exercises.length === 0 ? (
+                                  <div className="flex flex-col items-center justify-center gap-2 py-7 text-center">
+                                    <Dumbbell className="size-7 text-[#d1d0cb]" />
+                                    <p className="text-[13px] text-[#8f8e8b]">No hay ejercicios</p>
+                                    <button
+                                      type="button"
+                                      className="flex items-center gap-1.5 rounded-lg bg-[#f0faf4] px-3 py-1.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#e0f5eb]"
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        setActiveBlock({ dayId: day.id, sectionId: sec.id })
+                                        addExercise(day.id, sec.id)
+                                      }}
+                                    >
+                                      <Plus className="size-3.5" />
+                                      Agregar ejercicio
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <div className="divide-y divide-[#edece7]">
+                                      {sec.exercises.map((ex, exIdx) => (
+                                        <div key={ex.id} className="px-3 py-2">
+                                          <ExerciseRow
+                                            ex={ex}
+                                            onUpdate={(patch) => updateExercise(dayIdx, secIdx, exIdx, patch)}
+                                            onRemove={() => removeExercise(dayIdx, secIdx, exIdx)}
+                                          />
+                                        </div>
+                                      ))}
                                     </div>
-                                  ))}
-                                </div>
-
-                                {/* Add exercise */}
-                                <div className="border-t border-[#edece7] px-3 py-2">
-                                  <button
-                                    type="button"
-                                    className="flex items-center gap-1.5 text-sm font-medium text-[#302f2b] transition-colors hover:text-[#2a6b4a]"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      setActiveBlock({ dayId: day.id, sectionId: sec.id })
-                                      addExercise(day.id, sec.id)
-                                    }}
-                                  >
-                                    <Plus className="size-4" />
-                                    Ejercicio
-                                  </button>
-                                </div>
+                                    {/* Add exercise */}
+                                    <div className="border-t border-[#edece7] px-3 py-2">
+                                      <button
+                                        type="button"
+                                        className="flex items-center gap-1.5 text-sm font-medium text-[#302f2b] transition-colors hover:text-[#2a6b4a]"
+                                        onClick={(e) => {
+                                          e.stopPropagation()
+                                          setActiveBlock({ dayId: day.id, sectionId: sec.id })
+                                          addExercise(day.id, sec.id)
+                                        }}
+                                      >
+                                        <Plus className="size-4" />
+                                        Ejercicio
+                                      </button>
+                                    </div>
+                                  </>
+                                )}
                               </div>
                             )}
                           </div>
@@ -797,24 +818,49 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
               </div>
             </div>
 
-            {/* Columna derecha: Biblioteca de ejercicios */}
+            {/* Columna derecha: Resumen + Biblioteca */}
             <div className="w-full lg:w-[400px]">
-              <div className="flex items-center justify-between">
+
+              {/* Panel de resumen */}
+              <div className="mb-4 rounded-2xl border border-[#edece7] bg-white p-4">
+                <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Resumen</p>
+                <div className="flex gap-6">
+                  <div>
+                    <p className="text-[22px] font-bold text-[#302f2b]">{countExercises(days)}</p>
+                    <p className="text-[12px] text-[#8f8e8b]">Ejercicios</p>
+                  </div>
+                  <div>
+                    <p className="text-[22px] font-bold text-[#302f2b]">
+                      {days.reduce((n, d) => n + d.sections.reduce((m, s) => m + s.exercises.reduce((k, ex) => {
+                        const sets = parseInt(ex.setsReps.split(/[x×]/i)[0] ?? '0', 10)
+                        return k + (isNaN(sets) ? 0 : sets)
+                      }, 0), 0), 0)}
+                    </p>
+                    <p className="text-[12px] text-[#8f8e8b]">Series totales</p>
+                  </div>
+                  <div>
+                    <p className="text-[22px] font-bold text-[#302f2b]">{days.length}</p>
+                    <p className="text-[12px] text-[#8f8e8b]">Días</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Biblioteca */}
+              <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-bold text-[#5e5d5c]">Biblioteca de ejercicios</h3>
                 <button
                   type="button"
-                  className="flex items-center gap-1.5 text-[15px] font-bold text-[#2a6b4a]"
+                  className="flex items-center gap-1.5 text-[13px] font-bold text-[#2a6b4a]"
                   onClick={() => {
-                    // Abrir library sin target — solo para explorar
                     setPickTarget(null)
                     setLibraryOpen(true)
                   }}
                 >
-                  <Plus className="size-4" />
+                  <Plus className="size-3.5" />
                   Crear ejercicio
                 </button>
               </div>
-              <div className="mt-3">
+              <div>
                 <ExerciseLibraryInline
                   activeLabel={activeLabel}
                   onPick={(lib) => {
@@ -846,6 +892,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
           </div>
         </div>
       ) : (
+
         /* ─── Step 2: Asignación ─── */
         <div className="min-h-0 flex-1 overflow-y-auto p-6 pb-40 md:px-20">
           <h2 className="mb-8 text-[27px] font-medium text-[#4a5051]">
@@ -995,6 +1042,33 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   )
 }
 
+/* ─── Thumbnail de ejercicio (color según grupo muscular) ─── */
+const GROUP_THUMB_COLORS: Record<string, string> = {
+  'Pecho': '#f59e0b',
+  'Espalda': '#3b82f6',
+  'Hombros': '#8b5cf6',
+  'Bíceps': '#10b981',
+  'Tríceps': '#ef4444',
+  'Piernas': '#f97316',
+  'Glúteos': '#ec4899',
+  'Core': '#d97706',
+  'Cardio': '#dc2626',
+  'Movilidad': '#0891b2',
+  'Full Body': '#2a6b4a',
+}
+function ExerciseThumb({ muscleGroup }: { muscleGroup?: string }) {
+  const initial = muscleGroup ? muscleGroup[0]?.toUpperCase() ?? '?' : '?'
+  const bg = (muscleGroup && GROUP_THUMB_COLORS[muscleGroup]) ?? '#8f8e8b'
+  return (
+    <div
+      className="flex shrink-0 size-10 items-center justify-center rounded-xl text-[13px] font-bold text-white"
+      style={{ background: bg }}
+    >
+      {initial}
+    </div>
+  )
+}
+
 /* ─── Biblioteca de ejercicios inline (columna derecha, step 1) ─── */
 function ExerciseLibraryInline({
   onPick,
@@ -1037,65 +1111,90 @@ function ExerciseLibraryInline({
   }, [list, query, muscleFilter])
 
   return (
-    <div className="space-y-3">
+    <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-3">
       {activeLabel && (
         <div className="flex items-center gap-2 rounded-lg bg-[#f0faf4] px-3 py-2 text-xs font-medium text-[#2a6b4a]">
-          <span className="text-[#8f8e8b]">Destino:</span>
-          <span>{activeLabel}</span>
+          <span className="text-[#8f8e8b]">Agregar a:</span>
+          <span className="truncate">{activeLabel}</span>
         </div>
       )}
+
+      {/* Buscador */}
       <input
         className="blox-input"
-        style={{ borderRadius: 12 }}
+        style={{ borderRadius: 10 }}
         placeholder="Buscar ejercicio..."
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      {/* Chips de grupo muscular */}
-      {presentGroups.length > 1 && (
-        <div className="flex flex-wrap gap-1.5">
-          {presentGroups.map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => setMuscleFilter(g)}
-              className="rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors"
-              style={
-                muscleFilter === g
-                  ? { background: '#2a6b4a', color: '#fff' }
-                  : { background: '#f0efe9', color: '#5e5d5c' }
-              }
-            >
-              {g}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="max-h-[380px] space-y-1 overflow-y-auto">
-        {filtered.map((ex) => (
-          <div
-            key={ex.id}
-            className="flex items-center justify-between rounded-xl border border-[#edeeee] bg-white px-3 py-2.5"
+
+      {/* Filtros en dropdowns */}
+      <div className="flex gap-2">
+        {/* Equipamiento (cosmético) */}
+        <div className="relative flex-1">
+          <select
+            className="blox-select w-full appearance-none pr-7 text-[12px]"
+            style={{ borderRadius: 10, height: 34 }}
           >
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-[#302f2b]">{ex.name}</p>
-              {ex.muscleGroup && (
-                <p className="text-xs text-[#8f8e8b]">{ex.muscleGroup}</p>
-              )}
-            </div>
-            <button
-              type="button"
-              className="ml-2 shrink-0 whitespace-nowrap text-[14px] font-bold text-[#2a6b4a] transition-colors hover:text-[#235a3e]"
-              onClick={() => onPick(ex)}
-            >
-              + Agregar
-            </button>
+            <option>Todo el equipamiento</option>
+            <option>Barra</option>
+            <option>Mancuernas</option>
+            <option>Máquina</option>
+            <option>Sin equipamiento</option>
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2 text-[#8f8e8b]" />
+        </div>
+
+        {/* Grupo muscular (funcional) */}
+        <div className="relative flex-1">
+          <select
+            className="blox-select w-full appearance-none pr-7 text-[12px]"
+            style={{ borderRadius: 10, height: 34 }}
+            value={muscleFilter}
+            onChange={(e) => setMuscleFilter(e.target.value)}
+          >
+            {presentGroups.map((g) => (
+              <option key={g} value={g}>
+                {g === 'Todos' ? 'Todos los músculos' : g}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2 text-[#8f8e8b]" />
+        </div>
+      </div>
+
+      {/* Lista de ejercicios */}
+      <div className="max-h-[420px] space-y-1 overflow-y-auto -mx-1 px-1">
+        {filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center">
+            <Dumbbell className="size-7 text-[#d1d0cb]" />
+            <p className="text-[13px] text-[#8f8e8b]">
+              {list.length === 0 ? 'Cargando ejercicios...' : 'Sin resultados para esta búsqueda.'}
+            </p>
           </div>
-        ))}
-        {filtered.length === 0 && (
-          <p className="py-6 text-center text-sm text-[#8f8e8b]">
-            {list.length === 0 ? 'No hay ejercicios. Creá uno desde el botón de arriba.' : 'Sin resultados para esta búsqueda.'}
-          </p>
+        ) : (
+          filtered.map((ex) => (
+            <div
+              key={ex.id}
+              className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-[#fafaf8]"
+            >
+              <ExerciseThumb muscleGroup={ex.muscleGroup} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold text-[#302f2b]">{ex.name}</p>
+                {ex.muscleGroup && (
+                  <p className="text-[11px] text-[#8f8e8b]">{ex.muscleGroup}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                aria-label={`Agregar ${ex.name}`}
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1d6df0] text-white transition-colors hover:bg-[#1558c0]"
+                onClick={() => onPick(ex)}
+              >
+                <Plus className="size-4" />
+              </button>
+            </div>
+          ))
         )}
       </div>
     </div>
