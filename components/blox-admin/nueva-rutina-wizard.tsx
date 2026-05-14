@@ -1188,7 +1188,7 @@ function ExerciseLibraryInline({
               <button
                 type="button"
                 aria-label={`Agregar ${ex.name}`}
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1d6df0] text-white transition-colors hover:bg-[#1558c0]"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#2a6b4a] text-white transition-colors hover:bg-[#235a3e]"
                 onClick={() => onPick(ex)}
               >
                 <Plus className="size-4" />
