@@ -35,13 +35,14 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
 
   return (
     <header
-      className="relative flex h-14 shrink-0 items-center justify-between bg-white px-4"
+      className="relative shrink-0 bg-white px-4"
       style={{
         fontFamily: "'Satoshi', system-ui, sans-serif",
         borderBottom: '1px solid #f0efea',
         paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
     >
+      <div className="flex h-14 items-center justify-between">
       <button
         type="button"
         onClick={onMenuOpen}
@@ -65,6 +66,7 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
       >
         <UserRound className="size-5 text-[#8f8e8b]" strokeWidth={1.75} />
       </Link>
+      </div>
     </header>
   )
 }
