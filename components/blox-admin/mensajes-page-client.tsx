@@ -5,8 +5,7 @@ import { toast } from 'sonner'
 import {
   MessageCircle, Search, Send, StickyNote,
   ChevronLeft, Phone, ExternalLink,
-  Zap, AlertCircle, Plus, X,
-  ArrowDownCircle,
+  Zap, AlertCircle, Plus, X, ArrowDownCircle,
 } from 'lucide-react'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
@@ -264,9 +263,9 @@ export function MensajesPageClient() {
   async function handleSend() {
     if (!selectedId || !draft.trim() || sending) return
 
-    const body = draft.trim()
+    const body      = draft.trim()
     const direction = isInbound ? 'inbound' : 'outbound'
-    const channel   = isNote    ? 'note'    : 'whatsapp'
+    const channel   = isNote    ? 'note'    : 'app'
 
     setSending(true)
     try {
@@ -293,19 +292,12 @@ export function MensajesPageClient() {
         })
       })
 
-      // Abrir WhatsApp si es outbound + whatsapp
-      if (direction === 'outbound' && channel === 'whatsapp') {
-        const phone = selectedClient?.whatsapp?.replace(/\D/g, '')
-        if (phone) {
-          window.open(`https://wa.me/${phone}?text=${encodeURIComponent(body)}`, '_blank')
-          toast.success('Mensaje guardado · WhatsApp abierto')
-        } else {
-          toast.success('Mensaje guardado (cliente sin número WA registrado)')
-        }
-      } else if (channel === 'note') {
+      if (channel === 'note') {
         toast.success('Nota interna guardada')
-      } else {
+      } else if (direction === 'inbound') {
         toast.success('Respuesta del cliente registrada')
+      } else {
+        toast.success('Mensaje enviado')
       }
 
       setDraft('')
@@ -626,7 +618,7 @@ export function MensajesPageClient() {
             {/* ── Compose area ─────────────────────────────────────────────── */}
             <div className="border-t border-[#f0efea] bg-white">
 
-              {/* Mode toggle */}
+              {/* Mode toggle — solo nota interna + opcional registrar respuesta WA */}
               <div className="flex items-center gap-2 border-b border-[#f8f8f6] px-4 py-2">
                 <button
                   type="button"
@@ -639,20 +631,7 @@ export function MensajesPageClient() {
                   ].join(' ')}
                 >
                   <Send className="size-3.5" />
-                  Enviar por WA
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setIsInbound(true); setIsNote(false) }}
-                  className={[
-                    'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
-                    isInbound && !isNote
-                      ? 'bg-[#2563eb] text-white'
-                      : 'text-[#8f8e8b] hover:bg-[#f5f5f3] hover:text-[#302f2b]',
-                  ].join(' ')}
-                >
-                  <ArrowDownCircle className="size-3.5" />
-                  Registrar respuesta
+                  Mensaje
                 </button>
                 <button
                   type="button"
@@ -667,6 +646,18 @@ export function MensajesPageClient() {
                   <StickyNote className="size-3.5" />
                   Nota interna
                 </button>
+                {/* WhatsApp directo — opcional, abre WA sin guardar */}
+                {selectedClient.whatsapp && (
+                  <a
+                    href={`https://wa.me/${selectedClient.whatsapp.replace(/\D/g, '')}${draft.trim() ? `?text=${encodeURIComponent(draft.trim())}` : ''}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-lg border border-[#edece7] px-3 text-[12px] font-semibold text-[#22c55e] transition-colors hover:bg-[#f0fdf4]"
+                  >
+                    <ArrowDownCircle className="size-3.5" />
+                    WA
+                  </a>
+                )}
               </div>
 
               {/* Templates panel */}
@@ -714,9 +705,7 @@ export function MensajesPageClient() {
                 {/* Textarea */}
                 <div className={[
                   'flex flex-1 items-end gap-2 rounded-2xl border px-4 py-2.5 transition-colors focus-within:border-[#2a6b4a]',
-                  isNote ? 'border-amber-300 bg-amber-50'
-                  : isInbound ? 'border-blue-200 bg-blue-50'
-                  : 'border-[#edece7] bg-[#fafaf8]',
+                  isNote ? 'border-amber-300 bg-amber-50' : 'border-[#edece7] bg-[#fafaf8]',
                 ].join(' ')}>
                   <textarea
                     ref={textareaRef}
@@ -724,9 +713,9 @@ export function MensajesPageClient() {
                     onChange={(e) => setDraft(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder={
-                      isNote ? 'Nota interna (solo vos la ves)…'
-                      : isInbound ? 'Escribí lo que respondió el cliente…'
-                      : 'Escribí un mensaje… (⌘↵ para enviar)'
+                      isNote
+                        ? 'Nota interna (solo vos la ves)…'
+                        : 'Escribí un mensaje… (⌘↵ para enviar)'
                     }
                     rows={1}
                     className="flex-1 resize-none bg-transparent text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] outline-none"
@@ -743,11 +732,9 @@ export function MensajesPageClient() {
                     'flex size-9 shrink-0 items-center justify-center rounded-xl transition-all disabled:opacity-40',
                     isNote
                       ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                      : isInbound
-                      ? 'bg-[#2563eb] hover:bg-[#1d4ed8] text-white'
                       : 'bg-[#2a6b4a] hover:bg-[#235a3e] text-white',
                   ].join(' ')}
-                  title={isNote ? 'Guardar nota' : isInbound ? 'Registrar respuesta' : 'Enviar por WhatsApp'}
+                  title={isNote ? 'Guardar nota' : 'Enviar mensaje'}
                 >
                   {sending ? (
                     <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -764,11 +751,7 @@ export function MensajesPageClient() {
                 <p className="text-[11px] text-[#c1c0bb]">
                   {isNote
                     ? 'Esta nota es solo visible para vos. No se envía al cliente.'
-                    : isInbound
-                    ? 'Registrá lo que te respondió para mantener el historial completo.'
-                    : !selectedClient.whatsapp
-                    ? '⚠ Este cliente no tiene número de WhatsApp registrado — el mensaje se guarda igual.'
-                    : 'Al enviar, se abre WhatsApp con el mensaje listo. El historial queda guardado en BLOX.'}
+                    : 'El mensaje llega directo a la app del cliente. ⌘↵ para enviar.'}
                 </p>
               </div>
             </div>
