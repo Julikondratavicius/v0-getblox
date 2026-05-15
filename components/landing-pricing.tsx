@@ -1,17 +1,19 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Check, Zap } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
+
+const ANNUAL_DISCOUNT = 30 // %
 
 const PLANS = [
   {
     id: 'fundador',
     name: 'Fundador',
-    price: '$12',
-    period: 'USD / mes',
+    monthlyPrice: 12,
     badge: 'Precio de lanzamiento',
-    description: 'Para el PF que quiere dejar atrás el caos de Excel y WhatsApp.',
+    description: 'Para el PF que quiere dejar de improvisar y empezar a gestionar como un profesional.',
     features: [
       'Hasta 15 clientes',
       'Rutinas con %1RM y RPE',
@@ -27,15 +29,14 @@ const PLANS = [
   {
     id: 'pro',
     name: 'Pro',
-    price: '$28',
-    period: 'USD / mes',
+    monthlyPrice: 28,
     badge: 'Más popular',
-    description: 'Para el PF que ya escala y necesita herramientas de primer nivel.',
+    description: 'Para el PF que escala y necesita cobros automáticos, reportes y branding propio.',
     features: [
       'Clientes ilimitados',
       'Todo lo del plan Fundador',
       'Cobros automáticos (Mercado Pago · Stripe)',
-      'Recordatorios de pago por WhatsApp',
+      'Recordatorios de pago automáticos',
       'Reportes de adherencia y progreso',
       'Branding propio en la app del alumno',
       'Soporte prioritario',
@@ -47,10 +48,21 @@ const PLANS = [
 
 export function LandingPricing() {
   const { shouldReduce, yIn, duration } = useSafeAnimation()
+  const [annual, setAnnual] = useState(false)
+
+  function displayPrice(monthly: number) {
+    if (!annual) return `$${monthly}`
+    return `$${Math.round(monthly * (1 - ANNUAL_DISCOUNT / 100))}`
+  }
+
+  function annualTotal(monthly: number) {
+    return Math.round(monthly * (1 - ANNUAL_DISCOUNT / 100)) * 12
+  }
 
   return (
     <section id="precios" className="mx-auto max-w-[1280px] px-4 py-20 sm:px-16 scroll-mt-28">
-      <div className="flex flex-col items-center gap-12">
+      <div className="flex flex-col items-center gap-10">
+
         {/* Encabezado */}
         <div className="flex flex-col items-center gap-4 text-center">
           <div className="flex items-center gap-1">
@@ -60,12 +72,40 @@ export function LandingPricing() {
             </p>
           </div>
           <h2 className="w-full max-w-[640px] text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[52px]">
-            Al precio justo{' '}
-            <span className="text-[var(--color-primary)]">para LATAM</span>
+            Invertí en tu negocio,{' '}
+            <span className="text-[var(--color-primary)]">no en el caos</span>
           </h2>
-          <p className="max-w-md text-lg text-muted-foreground">
-            Sin trucos. Sin planes anuales obligatorios. Cancelás cuando querés.
+          <p className="max-w-[480px] text-lg text-muted-foreground">
+            Precios pensados para la realidad de LATAM. Cancelás cuando querés, sin explicaciones.
           </p>
+        </div>
+
+        {/* Toggle mensual / anual */}
+        <div className="flex items-center gap-3">
+          <span className={`text-[14px] font-medium ${!annual ? 'text-foreground' : 'text-muted-foreground'}`}>
+            Mensual
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={annual}
+            onClick={() => setAnnual((v) => !v)}
+            className={`relative h-7 w-12 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+              annual ? 'bg-[var(--color-primary)]' : 'bg-[#d1d5db]'
+            }`}
+          >
+            <span
+              className={`absolute top-[3px] left-[3px] size-[22px] rounded-full bg-white shadow-sm transition-transform ${
+                annual ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+          <span className={`flex items-center gap-1.5 text-[14px] font-medium ${annual ? 'text-foreground' : 'text-muted-foreground'}`}>
+            Anual
+            <span className="rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-bold text-[#15803d]">
+              -{ANNUAL_DISCOUNT}%
+            </span>
+          </span>
         </div>
 
         {/* Cards */}
@@ -75,7 +115,7 @@ export function LandingPricing() {
               key={plan.id}
               className={`flex flex-col gap-6 rounded-[20px] border p-8 ${
                 plan.highlight
-                  ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                  ? 'border-[var(--color-primary)] bg-[var(--color-primary)]'
                   : 'border-border bg-card'
               }`}
               initial={shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: yIn(24) }}
@@ -100,13 +140,38 @@ export function LandingPricing() {
                   {plan.name}
                 </p>
                 <div className="mt-1 flex items-end gap-2">
-                  <span className={`text-[48px] font-bold leading-none ${plan.highlight ? 'text-white' : 'text-foreground'}`}>
-                    {plan.price}
-                  </span>
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={`${plan.id}-${annual ? 'annual' : 'monthly'}`}
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      transition={{ duration: 0.18 }}
+                      className={`text-[48px] font-bold leading-none ${plan.highlight ? 'text-white' : 'text-foreground'}`}
+                    >
+                      {displayPrice(plan.monthlyPrice)}
+                    </motion.span>
+                  </AnimatePresence>
                   <span className={`mb-1.5 text-[15px] ${plan.highlight ? 'text-white/70' : 'text-muted-foreground'}`}>
-                    {plan.period}
+                    USD / mes
                   </span>
                 </div>
+
+                {/* Nota anual */}
+                <AnimatePresence>
+                  {annual && (
+                    <motion.p
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className={`mt-1 text-[12px] font-medium ${plan.highlight ? 'text-white/60' : 'text-muted-foreground'}`}
+                    >
+                      ${annualTotal(plan.monthlyPrice)} USD facturado una vez al año
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+
                 <p className={`mt-2 text-[14px] leading-relaxed ${plan.highlight ? 'text-white/80' : 'text-muted-foreground'}`}>
                   {plan.description}
                 </p>
@@ -145,7 +210,7 @@ export function LandingPricing() {
         </div>
 
         <p className="text-center text-[13px] text-muted-foreground">
-          Los precios son en USD. Facturación mensual. Sin permanencia mínima.
+          Precios en USD · Podés cambiar de plan o cancelar en cualquier momento
         </p>
       </div>
     </section>
