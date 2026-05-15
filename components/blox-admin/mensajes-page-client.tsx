@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import {
   MessageCircle, Search, Send, StickyNote,
   ChevronLeft, Phone, ExternalLink,
-  Zap, AlertCircle, Plus, X, ArrowDownCircle,
+  Zap, AlertCircle, Plus, X,
 } from 'lucide-react'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
@@ -708,18 +708,6 @@ export function MensajesPageClient() {
                   <StickyNote className="size-3.5" />
                   Nota interna
                 </button>
-                {/* WhatsApp directo — opcional, abre WA sin guardar */}
-                {selectedClient.whatsapp && (
-                  <a
-                    href={`https://wa.me/${selectedClient.whatsapp.replace(/\D/g, '')}${draft.trim() ? `?text=${encodeURIComponent(draft.trim())}` : ''}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-lg border border-[#edece7] px-3 text-[12px] font-semibold text-[#22c55e] transition-colors hover:bg-[#f0fdf4]"
-                  >
-                    <ArrowDownCircle className="size-3.5" />
-                    WA
-                  </a>
-                )}
               </div>
 
               {/* Templates panel */}
@@ -837,7 +825,7 @@ export function MensajesPageClient() {
             <div className="mt-2 grid grid-cols-2 gap-2 text-left">
               {[
                 { icon: <Send className="size-4" />, label: 'Enviar por WhatsApp', desc: 'Abre WA con el mensaje listo' },
-                { icon: <ArrowDownCircle className="size-4" />, label: 'Registrar respuestas', desc: 'Guardá lo que te responde' },
+                { icon: <MessageCircle className="size-4" />, label: 'Registrar respuestas', desc: 'Guardá lo que te responde' },
                 { icon: <Zap className="size-4" />, label: 'Plantillas rápidas', desc: '7 mensajes listos para usar' },
                 { icon: <StickyNote className="size-4" />, label: 'Notas internas', desc: 'Sólo visibles para vos' },
               ].map(({ icon, label, desc }) => (

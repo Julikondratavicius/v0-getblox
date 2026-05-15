@@ -1,20 +1,133 @@
 'use client'
 
+import { useState } from 'react'
+import { Menu, X, UserRound } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { BloxAdminAppTopbar } from '@/components/blox-admin/blox-admin-app-topbar'
 import { BloxAdminNavProvider } from '@/components/blox-admin/blox-admin-nav-context'
 import { BloxAdminSidebar } from '@/components/blox-admin/blox-admin-sidebar'
+import { BloxAdminBottomNav } from '@/components/blox-admin/blox-admin-bottom-nav'
+import { BloxLogoLink } from '@/components/blox-logo-link'
 
-/** Fondo #fafaf8; padre con padding y gap 12px; sidebar y contenido = tarjetas blancas 16px separadas. */
+// Mapa de rutas → títulos para el topbar mobile
+const PAGE_TITLES: Record<string, string> = {
+  '/blox/admin/clientes':   'Mis clientes',
+  '/blox/admin/mensajes':   'Mensajes',
+  '/blox/admin/planes':     'Planes de pago',
+  '/blox/admin/dashboard':  'Mi negocio',
+  '/blox/admin/referidos':  'Referidos',
+  '/blox/admin/rutinas':    'Rutinas',
+  '/blox/admin/ejercicios': 'Ejercicios',
+  '/blox/admin/perfil':     'Mi perfil',
+}
+
+function getMobilePageTitle(pathname: string): string {
+  for (const [prefix, title] of Object.entries(PAGE_TITLES)) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) return title
+  }
+  return 'BLOX'
+}
+
+function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
+  const pathname = usePathname()
+  const title = getMobilePageTitle(pathname)
+
+  return (
+    <header
+      className="relative flex h-14 shrink-0 items-center justify-between bg-white px-4"
+      style={{
+        fontFamily: "'Satoshi', system-ui, sans-serif",
+        borderBottom: '1px solid #f0efea',
+        paddingTop: 'env(safe-area-inset-top, 0px)',
+      }}
+    >
+      <button
+        type="button"
+        onClick={onMenuOpen}
+        className="flex size-9 items-center justify-center rounded-xl text-[#302f2b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+        aria-label="Abrir menú"
+      >
+        <Menu className="size-5" strokeWidth={2} />
+      </button>
+
+      <p
+        className="absolute left-1/2 -translate-x-1/2 text-[16px] font-black text-[#302f2b]"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      >
+        {title}
+      </p>
+
+      <Link
+        href="/blox/admin/perfil"
+        className="flex size-9 items-center justify-center rounded-xl transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+        aria-label="Mi perfil"
+      >
+        <UserRound className="size-5 text-[#8f8e8b]" strokeWidth={1.75} />
+      </Link>
+    </header>
+  )
+}
+
+/** Fondo #fafaf8; sidebar fijo en desktop + bottom nav en mobile. */
 export function BloxAdminShell({ children }: { children: React.ReactNode }) {
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
   return (
     <BloxAdminNavProvider>
-      <div className="blox-admin box-border flex min-h-screen gap-3 bg-[#fafaf8] p-3">
+
+      {/* ── DESKTOP (lg+): sidebar fijo + contenido ─────────────────────── */}
+      <div className="blox-admin hidden lg:flex box-border min-h-screen gap-3 bg-[#fafaf8] p-3">
         <BloxAdminSidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white">
           <BloxAdminAppTopbar />
           <div className="min-h-0 flex-1 overflow-auto bg-white">{children}</div>
         </div>
       </div>
+
+      {/* ── MOBILE (<lg): topbar + contenido + bottom nav ───────────────── */}
+      <div className="flex min-h-screen flex-col bg-[#fafaf8] lg:hidden">
+        <MobileTopbar onMenuOpen={() => setDrawerOpen(true)} />
+        <div
+          className="min-h-0 flex-1 overflow-auto"
+          style={{ paddingBottom: 'max(80px, calc(64px + env(safe-area-inset-bottom)))' }}
+        >
+          {children}
+        </div>
+        <BloxAdminBottomNav />
+      </div>
+
+      {/* ── MOBILE DRAWER ────────────────────────────────────────────────── */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-[70] lg:hidden">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+            onClick={() => setDrawerOpen(false)}
+          />
+          {/* Drawer panel */}
+          <div
+            className="absolute bottom-0 left-0 top-0 w-[280px] bg-white shadow-2xl"
+            style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+          >
+            {/* Drawer header */}
+            <div className="flex h-14 items-center justify-between px-5">
+              <BloxLogoLink href="/blox/admin/clientes" widthPx={72} priority={false} />
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="flex size-9 items-center justify-center rounded-xl text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+                aria-label="Cerrar menú"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+            {/* Reuso del sidebar sin logo propio */}
+            <BloxAdminSidebar hideLogo onLinkClick={() => setDrawerOpen(false)} />
+          </div>
+        </div>
+      )}
+
     </BloxAdminNavProvider>
   )
 }

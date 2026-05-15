@@ -21,7 +21,13 @@ const LIBRARY_NAV_ITEMS: NavItem[] = [
   { href: '/blox/admin/ejercicios', label: 'Ejercicios', icon: Dumbbell },
 ]
 
-export function BloxAdminSidebar() {
+export function BloxAdminSidebar({
+  hideLogo = false,
+  onLinkClick,
+}: {
+  hideLogo?: boolean
+  onLinkClick?: () => void
+} = {}) {
   const pathname = usePathname()
 
   function isActive(href: string) {
@@ -34,9 +40,11 @@ export function BloxAdminSidebar() {
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       aria-label="Navegación principal"
     >
-      <div className="mb-6 flex h-[74px] items-center px-4">
-        <BloxLogoLink href="/blox/admin/clientes" widthPx={80} priority={false} />
-      </div>
+      {!hideLogo && (
+        <div className="mb-6 flex h-[74px] items-center px-4">
+          <BloxLogoLink href="/blox/admin/clientes" widthPx={80} priority={false} />
+        </div>
+      )}
 
       <nav className="flex flex-1 flex-col gap-3">
         <div className="flex flex-col gap-0">
@@ -46,6 +54,7 @@ export function BloxAdminSidebar() {
               <Link
                 key={href}
                 href={href}
+                onClick={onLinkClick}
                 className={cn(
                   'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
                   active
@@ -74,6 +83,7 @@ export function BloxAdminSidebar() {
               <Link
                 key={href}
                 href={href}
+                onClick={onLinkClick}
                 className={cn(
                   'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
                   active
