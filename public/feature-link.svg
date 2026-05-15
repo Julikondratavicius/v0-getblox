@@ -1,0 +1,99 @@
+<svg width="600" height="640" viewBox="0 0 600 640" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Fondo -->
+  <rect width="600" height="640" fill="#f4f3ef"/>
+
+  <!-- Contexto: link copiado -->
+  <rect x="88" y="28" width="424" height="40" rx="10" fill="#ffffff" stroke="#edece7" stroke-width="1.5"/>
+  <!-- URL bar -->
+  <rect x="96" y="34" width="16" height="16" rx="4" fill="#dcfce7"/>
+  <path d="M100 42 L108 42 M104 38 L104 46" stroke="#2a6b4a" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="120" y="47" font-family="system-ui, sans-serif" font-size="11" fill="#9ca3af">getblox.io/c/</text>
+  <text x="193" y="47" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#2a6b4a">abc123</text>
+  <text x="237" y="47" font-family="system-ui, sans-serif" font-size="11" fill="#9ca3af">/rutina</text>
+  <!-- Copiar -->
+  <rect x="464" y="36" width="40" height="20" rx="6" fill="#f0fdf4"/>
+  <text x="484" y="50" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#2a6b4a" text-anchor="middle">Copiar</text>
+
+  <!-- Frame del celu -->
+  <rect x="148" y="84" width="304" height="528" rx="28" fill="#1a1a2e" stroke="#0d0d1a" stroke-width="2"/>
+  <rect x="152" y="88" width="296" height="520" rx="24" fill="#fafaf8"/>
+
+  <!-- Notch / cámara -->
+  <rect x="272" y="92" width="56" height="10" rx="5" fill="#1a1a2e"/>
+
+  <!-- Header de la app -->
+  <rect x="152" y="102" width="296" height="56" fill="#2a6b4a" rx="0"/>
+  <rect x="152" y="130" width="296" height="28" fill="#2a6b4a"/>
+
+  <!-- Logo/Brand -->
+  <text x="175" y="122" font-family="system-ui, sans-serif" font-size="9" font-weight="500" fill="#a8d8bc">BLOX · Tu rutina</text>
+  <text x="175" y="139" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="#ffffff">Plan de Hipertrofia</text>
+  <text x="175" y="152" font-family="system-ui, sans-serif" font-size="10" fill="#a8d8bc">Coach: Martín Ruiz</text>
+
+  <!-- Day selector -->
+  <rect x="152" y="158" width="296" height="40" fill="#ffffff" stroke="#edece7" stroke-width="0.5"/>
+  <!-- Tab activo -->
+  <rect x="162" y="164" width="52" height="26" rx="7" fill="#2a6b4a"/>
+  <text x="188" y="181" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="white" text-anchor="middle">Día 1</text>
+  <rect x="220" y="164" width="52" height="26" rx="7" fill="#f4f3ef"/>
+  <text x="246" y="181" font-family="system-ui, sans-serif" font-size="10" fill="#6b7280" text-anchor="middle">Día 2</text>
+  <rect x="278" y="164" width="52" height="26" rx="7" fill="#f4f3ef"/>
+  <text x="304" y="181" font-family="system-ui, sans-serif" font-size="10" fill="#6b7280" text-anchor="middle">Día 3</text>
+  <rect x="336" y="164" width="52" height="26" rx="7" fill="#f4f3ef"/>
+  <text x="362" y="181" font-family="system-ui, sans-serif" font-size="10" fill="#6b7280" text-anchor="middle">Día 4</text>
+
+  <!-- Ejercicio 1 -->
+  <rect x="162" y="208" width="276" height="72" rx="10" fill="#ffffff" stroke="#edece7" stroke-width="1"/>
+  <!-- Checkbox -->
+  <rect x="172" y="232" width="20" height="20" rx="6" fill="#2a6b4a"/>
+  <path d="M177 242 L181 246 L187 238" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="204" y="228" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#302f2b">Sentadilla trasera</text>
+  <!-- Chips sets/reps/peso -->
+  <rect x="204" y="238" width="38" height="18" rx="5" fill="#f4f3ef"/>
+  <text x="223" y="250" font-family="system-ui, sans-serif" font-size="9" font-weight="600" fill="#374151" text-anchor="middle">4 × 6</text>
+  <rect x="248" y="238" width="46" height="18" rx="5" fill="#f0fdf4"/>
+  <text x="271" y="250" font-family="system-ui, sans-serif" font-size="9" font-weight="700" fill="#15803d" text-anchor="middle">82% RM</text>
+  <rect x="300" y="238" width="44" height="18" rx="5" fill="#f4f3ef"/>
+  <text x="322" y="250" font-family="system-ui, sans-serif" font-size="9" fill="#9ca3af" text-anchor="middle">90 s desc</text>
+  <!-- Tag completado -->
+  <rect x="390" y="238" width="42" height="18" rx="5" fill="#dcfce7"/>
+  <text x="411" y="250" font-family="system-ui, sans-serif" font-size="9" font-weight="600" fill="#15803d" text-anchor="middle">Listo ✓</text>
+
+  <!-- Ejercicio 2 (activo) -->
+  <rect x="162" y="290" width="276" height="72" rx="10" fill="#ffffff" stroke="#2a6b4a" stroke-width="1.5"/>
+  <!-- Label activo -->
+  <rect x="362" y="296" width="68" height="16" rx="4" fill="#2a6b4a"/>
+  <text x="396" y="307" font-family="system-ui, sans-serif" font-size="8" font-weight="700" fill="white" text-anchor="middle">EN CURSO</text>
+  <!-- Checkbox vacío -->
+  <rect x="172" y="314" width="20" height="20" rx="6" fill="white" stroke="#edece7" stroke-width="1.5"/>
+  <text x="204" y="310" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#302f2b">Press de banca</text>
+  <rect x="204" y="320" width="38" height="18" rx="5" fill="#f4f3ef"/>
+  <text x="223" y="332" font-family="system-ui, sans-serif" font-size="9" font-weight="600" fill="#374151" text-anchor="middle">3 × 8</text>
+  <rect x="248" y="320" width="40" height="18" rx="5" fill="#f5f3ff"/>
+  <text x="268" y="332" font-family="system-ui, sans-serif" font-size="9" font-weight="700" fill="#7c3aed" text-anchor="middle">RPE 8</text>
+
+  <!-- Ejercicio 3 -->
+  <rect x="162" y="372" width="276" height="64" rx="10" fill="#ffffff" stroke="#edece7" stroke-width="1"/>
+  <rect x="172" y="396" width="20" height="20" rx="6" fill="white" stroke="#edece7" stroke-width="1.5"/>
+  <text x="204" y="392" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#302f2b">Peso muerto rumano</text>
+  <rect x="204" y="402" width="38" height="18" rx="5" fill="#f4f3ef"/>
+  <text x="223" y="414" font-family="system-ui, sans-serif" font-size="9" font-weight="600" fill="#374151" text-anchor="middle">4 × 10</text>
+  <rect x="248" y="402" width="36" height="18" rx="5" fill="#eff6ff"/>
+  <text x="266" y="414" font-family="system-ui, sans-serif" font-size="9" font-weight="700" fill="#1d4ed8" text-anchor="middle">75 kg</text>
+
+  <!-- Ejercicio 4 -->
+  <rect x="162" y="446" width="276" height="64" rx="10" fill="#ffffff" stroke="#edece7" stroke-width="1"/>
+  <rect x="172" y="470" width="20" height="20" rx="6" fill="white" stroke="#edece7" stroke-width="1.5"/>
+  <text x="204" y="466" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#302f2b">Hip thrust</text>
+  <rect x="204" y="476" width="38" height="18" rx="5" fill="#f4f3ef"/>
+  <text x="223" y="488" font-family="system-ui, sans-serif" font-size="9" font-weight="600" fill="#374151" text-anchor="middle">3 × 12</text>
+  <rect x="248" y="476" width="40" height="18" rx="5" fill="#f0fdf4"/>
+  <text x="268" y="488" font-family="system-ui, sans-serif" font-size="9" font-weight="700" fill="#15803d" text-anchor="middle">90% RM</text>
+
+  <!-- Botón Registrar sesión -->
+  <rect x="162" y="524" width="276" height="44" rx="12" fill="#2a6b4a"/>
+  <text x="300" y="551" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="white" text-anchor="middle">Registrar sesión →</text>
+
+  <!-- Barra inferior del celu -->
+  <rect x="248" y="597" width="104" height="4" rx="2" fill="#1a1a2e" opacity="0.3"/>
+</svg>

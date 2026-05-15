@@ -5,15 +5,15 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { LayoutGrid } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
 
-const IMG = '/feature-placeholder.svg'
-
 type FeatureRowProps = {
   reversed: boolean
   title: string
+  img: string
+  imgAlt: string
   children: ReactNode
 }
 
-function FeatureRow({ reversed, title, children }: FeatureRowProps) {
+function FeatureRow({ reversed, title, img, imgAlt, children }: FeatureRowProps) {
   const { shouldReduce, duration } = useSafeAnimation()
   const reduce = useReducedMotion() ?? false
   const textX = shouldReduce ? 0 : reversed ? 24 : -24
@@ -55,7 +55,7 @@ function FeatureRow({ reversed, title, children }: FeatureRowProps) {
         }
         style={{ transformOrigin: 'center' }}
       >
-        <img src={IMG} alt="" className="size-full object-cover" />
+        <img src={img} alt={imgAlt} className="size-full object-cover" />
       </motion.div>
     </div>
   )
@@ -79,7 +79,12 @@ export function LandingFeatures() {
         </div>
 
         <div className="flex w-full flex-col gap-10">
-          <FeatureRow reversed={false} title="Programá con %1RM y RPE">
+          <FeatureRow
+            reversed={false}
+            title="Programá con %1RM y RPE"
+            img="/feature-routines.svg"
+            imgAlt="Constructor de rutinas con soporte de %1RM y RPE"
+          >
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
               Blox habla el idioma del entrenamiento serio.{' '}
               <span className="font-semibold text-[var(--color-primary)]">
@@ -89,7 +94,12 @@ export function LandingFeatures() {
             </p>
           </FeatureRow>
 
-          <FeatureRow reversed title="Sabé quién está a punto de abandonar">
+          <FeatureRow
+            reversed
+            title="Sabé quién está a punto de abandonar"
+            img="/feature-riesgo.svg"
+            imgAlt="Panel de seguimiento de clientes con alertas de riesgo"
+          >
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
               Detectamos automáticamente los alumnos que llevan más de 7 días sin entrenar y
               te avisamos.{' '}
@@ -99,7 +109,12 @@ export function LandingFeatures() {
             </p>
           </FeatureRow>
 
-          <FeatureRow reversed={false} title="Tus alumnos acceden con un link, sin instalar nada">
+          <FeatureRow
+            reversed={false}
+            title="Tus alumnos acceden con un link, sin instalar nada"
+            img="/feature-link.svg"
+            imgAlt="Vista de rutina del alumno desde el celular sin necesidad de app"
+          >
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
               Compartís el link y listo. El alumno ve su rutina completa y registra su sesión
               desde el navegador del celu —{' '}
@@ -110,7 +125,12 @@ export function LandingFeatures() {
             </p>
           </FeatureRow>
 
-          <FeatureRow reversed title="Cobrá sin perseguir a nadie">
+          <FeatureRow
+            reversed
+            title="Cobrá sin perseguir a nadie"
+            img="/feature-cobros.svg"
+            imgAlt="Panel de cobros con estado de pagos por cliente"
+          >
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
               Terminá con los mensajes incómodos de fin de mes. Configurás el monto y la
               fecha, y Blox se encarga del recordatorio automático.{' '}
