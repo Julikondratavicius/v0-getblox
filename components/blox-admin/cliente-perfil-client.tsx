@@ -287,7 +287,15 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       .eq('id', clientId)
     setArchiving(false)
     if (error) {
-      toast.error('No se pudo archivar el cliente')
+      // La columna archived_at todavía no existe en la BD (migración pendiente)
+      const needsMigration =
+        error.message?.toLowerCase().includes('archived_at') ||
+        (error as { code?: string }).code === '42703'
+      toast.error(
+        needsMigration
+          ? 'Aplicá la migración 20260515230000 en Supabase para habilitar esta función.'
+          : 'No se pudo archivar el cliente'
+      )
     } else {
       toast.success('Cliente archivado')
       router.push('/blox/admin/clientes')
