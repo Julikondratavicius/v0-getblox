@@ -1,45 +1,45 @@
 -- Migración: seed_exercises_v2
--- 1. Renombra ejercicios con nombres en inglés a español rioplatense (solo is_custom = false).
--- 2. Inserta ~70 ejercicios nuevos cubriendo todos los grupos musculares principales.
+-- 1. Renombra ejercicios con nombres en inglés a español rioplatense.
+-- 2. Inserta ~77 ejercicios nuevos cubriendo todos los grupos musculares principales.
 --    Idempotente: no inserta si ya existe un ejercicio con el mismo nombre.
 
 -- ─────────────────────────────────────────────
 -- PASO 1 — Normalizar nombres en inglés → español
 -- ─────────────────────────────────────────────
 
-UPDATE public.exercises SET name = 'Sentadilla trasera con barra'          WHERE lower(name) = lower('Barbell Squat')                    AND is_custom = false;
-UPDATE public.exercises SET name = 'Peso muerto con barra'                 WHERE lower(name) = lower('Barbell Deadlift')                  AND is_custom = false;
-UPDATE public.exercises SET name = 'Press banca con barra'                 WHERE lower(name) = lower('Bench Press')                       AND is_custom = false;
-UPDATE public.exercises SET name = 'Dominadas'                             WHERE lower(name) = lower('Pull Up')                           AND is_custom = false;
-UPDATE public.exercises SET name = 'Dominadas'                             WHERE lower(name) = lower('Pull-Up')                           AND is_custom = false;
-UPDATE public.exercises SET name = 'Dominadas supinas'                     WHERE lower(name) = lower('Chin Up')                           AND is_custom = false;
-UPDATE public.exercises SET name = 'Dominadas supinas'                     WHERE lower(name) = lower('Chin-Up')                           AND is_custom = false;
-UPDATE public.exercises SET name = 'Hip Thrust con barra'                  WHERE lower(name) = lower('Hip Thrust')                        AND is_custom = false;
-UPDATE public.exercises SET name = 'Puente de glúteos'                     WHERE lower(name) = lower('Glute Bridge')                      AND is_custom = false;
-UPDATE public.exercises SET name = 'Jalón al pecho en polea'               WHERE lower(name) = lower('Lat Pulldown')                      AND is_custom = false;
-UPDATE public.exercises SET name = 'Press militar con barra'               WHERE lower(name) = lower('Overhead Press')                    AND is_custom = false;
-UPDATE public.exercises SET name = 'Remo con barra'                        WHERE lower(name) = lower('Bent Over Row')                     AND is_custom = false;
-UPDATE public.exercises SET name = 'Peso muerto rumano con barra'          WHERE lower(name) = lower('Romanian Deadlift')                 AND is_custom = false;
-UPDATE public.exercises SET name = 'Elevación lateral con mancuernas'      WHERE lower(name) = lower('Lateral Raise')                     AND is_custom = false;
-UPDATE public.exercises SET name = 'Curl con barra recta'                  WHERE lower(name) = lower('Bicep Curl')                        AND is_custom = false;
-UPDATE public.exercises SET name = 'Curl con barra recta'                  WHERE lower(name) = lower('Bicep Curl with Barbell')           AND is_custom = false;
-UPDATE public.exercises SET name = 'Extensión de tríceps en polea alta'    WHERE lower(name) = lower('Tricep Extension')                  AND is_custom = false;
-UPDATE public.exercises SET name = 'Extensión de tríceps en polea alta'    WHERE lower(name) = lower('Triceps Extension')                 AND is_custom = false;
-UPDATE public.exercises SET name = 'Prensa de piernas'                     WHERE lower(name) = lower('Leg Press')                         AND is_custom = false;
-UPDATE public.exercises SET name = 'Curl de isquios en máquina acostado'   WHERE lower(name) = lower('Leg Curl')                          AND is_custom = false;
-UPDATE public.exercises SET name = 'Extensión de cuádriceps en máquina'    WHERE lower(name) = lower('Leg Extension')                     AND is_custom = false;
-UPDATE public.exercises SET name = 'Elevación de gemelos'                  WHERE lower(name) = lower('Calf Raise')                        AND is_custom = false;
-UPDATE public.exercises SET name = 'Plancha frontal'                       WHERE lower(name) = lower('Plank')                             AND is_custom = false;
-UPDATE public.exercises SET name = 'Plancha lateral'                       WHERE lower(name) = lower('Side Plank')                        AND is_custom = false;
-UPDATE public.exercises SET name = 'Escalador'                             WHERE lower(name) = lower('Mountain Climber')                  AND is_custom = false;
-UPDATE public.exercises SET name = 'Giro ruso con peso'                    WHERE lower(name) = lower('Russian Twist')                     AND is_custom = false;
+UPDATE public.exercises SET name = 'Sentadilla trasera con barra'        WHERE lower(name) = lower('Barbell Squat');
+UPDATE public.exercises SET name = 'Peso muerto con barra'               WHERE lower(name) = lower('Barbell Deadlift');
+UPDATE public.exercises SET name = 'Press banca con barra'               WHERE lower(name) = lower('Bench Press');
+UPDATE public.exercises SET name = 'Dominadas'                           WHERE lower(name) = lower('Pull Up');
+UPDATE public.exercises SET name = 'Dominadas'                           WHERE lower(name) = lower('Pull-Up');
+UPDATE public.exercises SET name = 'Dominadas supinas'                   WHERE lower(name) = lower('Chin Up');
+UPDATE public.exercises SET name = 'Dominadas supinas'                   WHERE lower(name) = lower('Chin-Up');
+UPDATE public.exercises SET name = 'Hip Thrust con barra'                WHERE lower(name) = lower('Hip Thrust');
+UPDATE public.exercises SET name = 'Puente de glúteos'                   WHERE lower(name) = lower('Glute Bridge');
+UPDATE public.exercises SET name = 'Jalón al pecho en polea'             WHERE lower(name) = lower('Lat Pulldown');
+UPDATE public.exercises SET name = 'Press militar con barra'             WHERE lower(name) = lower('Overhead Press');
+UPDATE public.exercises SET name = 'Remo con barra'                      WHERE lower(name) = lower('Bent Over Row');
+UPDATE public.exercises SET name = 'Peso muerto rumano con barra'        WHERE lower(name) = lower('Romanian Deadlift');
+UPDATE public.exercises SET name = 'Elevación lateral con mancuernas'    WHERE lower(name) = lower('Lateral Raise');
+UPDATE public.exercises SET name = 'Curl con barra recta'                WHERE lower(name) = lower('Bicep Curl');
+UPDATE public.exercises SET name = 'Curl con barra recta'                WHERE lower(name) = lower('Bicep Curl with Barbell');
+UPDATE public.exercises SET name = 'Extensión de tríceps en polea alta'  WHERE lower(name) = lower('Tricep Extension');
+UPDATE public.exercises SET name = 'Extensión de tríceps en polea alta'  WHERE lower(name) = lower('Triceps Extension');
+UPDATE public.exercises SET name = 'Prensa de piernas'                   WHERE lower(name) = lower('Leg Press');
+UPDATE public.exercises SET name = 'Curl de isquios en máquina acostado' WHERE lower(name) = lower('Leg Curl');
+UPDATE public.exercises SET name = 'Extensión de cuádriceps en máquina'  WHERE lower(name) = lower('Leg Extension');
+UPDATE public.exercises SET name = 'Elevación de gemelos'                WHERE lower(name) = lower('Calf Raise');
+UPDATE public.exercises SET name = 'Plancha frontal'                     WHERE lower(name) = lower('Plank');
+UPDATE public.exercises SET name = 'Plancha lateral'                     WHERE lower(name) = lower('Side Plank');
+UPDATE public.exercises SET name = 'Escalador'                           WHERE lower(name) = lower('Mountain Climber');
+UPDATE public.exercises SET name = 'Giro ruso con peso'                  WHERE lower(name) = lower('Russian Twist');
 
 -- ─────────────────────────────────────────────
 -- PASO 2 — Insertar ejercicios nuevos (idempotente por nombre)
 -- ─────────────────────────────────────────────
 
-INSERT INTO public.exercises (name, muscle_group, measurement_type, is_custom, description)
-SELECT v.name, v.muscle_group, v.measurement_type, false, v.description
+INSERT INTO public.exercises (name, muscle_group, measurement_type, description)
+SELECT v.name, v.muscle_group, v.measurement_type, v.description
 FROM (VALUES
 
   -- ── PECHO ──────────────────────────────────────────────────────────────────
@@ -66,6 +66,7 @@ FROM (VALUES
   ('Remo al mentón con barra',                 'Espalda',          'reps_weight', 'Tirón vertical hasta el mentón, codos por encima de los hombros.'),
   ('Jalón al pecho en agarre neutro',          'Espalda',          'reps_weight', 'Tirón vertical con barra V o agarre neutro.'),
   ('Face pull en polea',                       'Espalda',          'reps_weight', 'Tirón a la cara con cuerda, trabajo de rotadores externos.'),
+  ('Jalón con polea horizontal',               'Espalda',          'reps_weight', 'Remo unilateral o bilateral horizontal en polea.'),
 
   -- ── HOMBROS ────────────────────────────────────────────────────────────────
   ('Press militar con barra',                  'Hombros',          'reps_weight', 'Press de hombros vertical con barra, de pie o sentado.'),
@@ -138,8 +139,7 @@ FROM (VALUES
   ('Sentadilla con salto',                     'Full body',        'reps_weight', 'Sentadilla explosiva con salto al tope.'),
   ('Escalador',                                'Full body',        'time',        'Mountain climber, rodillas alternadas al pecho en posición de plancha.'),
   ('Turkish Get Up',                           'Full body',        'reps_weight', 'Levantada turca con mancuerna o kettlebell.'),
-  ('Farmer Carry',                             'Full body',        'distance',    'Caminata cargada con mancuernas pesadas, bilateral.'),
-  ('Jalón con polea horizontal',               'Espalda',          'reps_weight', 'Remo unilateral o bilateral horizontal en polea.')
+  ('Farmer Carry',                             'Full body',        'distance',    'Caminata cargada con mancuernas pesadas, bilateral.')
 
 ) AS v(name, muscle_group, measurement_type, description)
 WHERE NOT EXISTS (
