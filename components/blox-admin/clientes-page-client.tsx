@@ -159,7 +159,7 @@ export function ClientesPageClient() {
     // Realtime: INSERT / UPDATE / DELETE en la tabla clients del entrenador
     // Nombre único por ejecución del efecto (nonce) para evitar que supabase.channel()
     // devuelva un canal ya suscrito cuando React Strict Mode re-ejecuta el efecto.
-    const nonce = Date.now()
+    const nonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`
     const clientsChannel = supabase
       .channel(`clientes-realtime:${trainerId}:${nonce}`)
       .on(
