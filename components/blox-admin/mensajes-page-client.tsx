@@ -18,8 +18,9 @@ type MessageRow = {
   client_id: string
   direction: 'outbound' | 'inbound'
   body: string
-  channel: 'whatsapp' | 'note'
+  channel: 'whatsapp' | 'note' | 'app'
   sent_at: string
+  read_at: string | null
 }
 
 type ClientEntry = ClientRow & {
@@ -579,8 +580,11 @@ export function MensajesPageClient() {
                             <div className={['max-w-[75%] sm:max-w-[65%]', showTime ? 'mt-2' : 'mt-0.5'].join(' ')}>
                               {/* Inbound label */}
                               {!isOut && showTime && (
-                                <p className="mb-0.5 ml-1 text-[11px] font-semibold text-[#8f8e8b]">
+                                <p className="mb-0.5 ml-1 flex items-center gap-1 text-[11px] font-semibold text-[#8f8e8b]">
                                   {selectedClient.name.split(' ')[0]}
+                                  {msg.channel === 'app' && (
+                                    <span className="rounded-full bg-blue-100 px-1.5 py-0 text-[10px] font-bold text-blue-500">app</span>
+                                  )}
                                 </p>
                               )}
 
@@ -589,13 +593,23 @@ export function MensajesPageClient() {
                                   'relative rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed',
                                   isOut
                                     ? 'rounded-br-md bg-[#2a6b4a] text-white'
+                                    : msg.channel === 'app'
+                                    ? 'rounded-bl-md bg-[#eff6ff] text-[#1e40af] shadow-sm'
                                     : 'rounded-bl-md bg-white text-[#302f2b] shadow-sm',
                                 ].join(' ')}
                               >
                                 <p className="whitespace-pre-wrap break-words">{msg.body}</p>
-                                <p className={['mt-1 text-right text-[10px]', isOut ? 'text-white/60' : 'text-[#c1c0bb]'].join(' ')}>
+                                <p className={['mt-1 text-right text-[10px]',
+                                  isOut ? 'text-white/60'
+                                  : msg.channel === 'app' ? 'text-blue-400'
+                                  : 'text-[#c1c0bb]'].join(' ')}>
                                   {formatMsgTime(msg.sent_at)}
-                                  {!isOut && <span className="ml-1 text-[10px] text-[#c1c0bb]">(registrado)</span>}
+                                  {!isOut && msg.channel === 'app' && (
+                                    <span className="ml-1 text-[10px]">· desde la app</span>
+                                  )}
+                                  {!isOut && msg.channel === 'whatsapp' && (
+                                    <span className="ml-1 text-[10px] text-[#c1c0bb]">(registrado)</span>
+                                  )}
                                 </p>
                               </div>
                             </div>
