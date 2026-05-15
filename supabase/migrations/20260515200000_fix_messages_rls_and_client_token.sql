@@ -65,7 +65,12 @@ CREATE POLICY "messages: student marks read" ON public.messages
     )
   );
 
--- ─── 6) Ampliar get_client_by_token: devolver todos los campos del alumno ─────
+-- ─── 6) Agregar columna avatar_url a clients si no existe ────────────────────
+--    (usada por el perfil del alumno para mostrar/subir su foto)
+ALTER TABLE public.clients
+  ADD COLUMN IF NOT EXISTS avatar_url text;
+
+-- ─── 7) Ampliar get_client_by_token: devolver todos los campos del alumno ─────
 --    Antes solo devolvía: id, name, email, client_token
 --    Ahora devuelve: + trainer_id, whatsapp, notes, avatar_url, strength_data
 --    Necesario para: chat (trainer_id), perfil (strength_data, avatar_url, etc.)
@@ -101,5 +106,5 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.get_client_by_token(text) TO anon, authenticated;
 
--- ─── 7) Recargar schema cache ─────────────────────────────────────────────────
+-- ─── 8) Recargar schema cache ─────────────────────────────────────────────────
 NOTIFY pgrst, 'reload schema';
