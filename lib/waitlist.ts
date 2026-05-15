@@ -13,7 +13,7 @@ function pruneAndCheck(slots: number[]): boolean {
   return true
 }
 
-/** Devuelve false si hay que mostrar “Demasiados intentos…”. */
+/** Devuelve false si hay que mostrar "Demasiados intentos…". */
 export function tryConsumeWaitlistRateSlot(): boolean {
   return pruneAndCheck(waitlistSlots)
 }
@@ -22,7 +22,12 @@ export function isLandingHoneypotFilled(websiteField: string): boolean {
   return websiteField.trim().length > 0
 }
 
-export async function saveWaitlist(email: string): Promise<void> {
+export type WaitlistResult = {
+  position: number | null
+}
+
+/** Registra el email en la waitlist y devuelve la posición en la fila. */
+export async function saveWaitlist(email: string): Promise<WaitlistResult> {
   const response = await fetch('/api/waitlist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -39,4 +44,7 @@ export async function saveWaitlist(email: string): Promise<void> {
     }
     throw new Error(message)
   }
+
+  const data = (await response.json()) as { position?: number }
+  return { position: data.position ?? null }
 }

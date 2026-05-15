@@ -99,21 +99,25 @@ export function LandingFeatures() {
             </p>
           </FeatureRow>
 
-          <FeatureRow reversed={false} title="Tus alumnos, sin que instalen nada">
+          <FeatureRow reversed={false} title="Tus alumnos acceden con un link, sin instalar nada">
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Mandás un link. El alumno ve su rutina completa, registra la sesión y te manda
-              el RPE — todo desde el navegador del celu.{' '}
+              Compartís el link y listo. El alumno ve su rutina completa y registra su sesión
+              desde el navegador del celu —{' '}
               <span className="font-semibold text-[var(--color-primary)]">
-                Sin apps, sin registros, sin fricción.
-              </span>
+                sin crear cuenta, sin descargar nada, sin fricción.
+              </span>{' '}
+              La app nativa para iOS y Android ya está en camino.
             </p>
           </FeatureRow>
 
-          <FeatureRow reversed title="Cobros sin charlas incómodas">
+          <FeatureRow reversed title="Cobrá sin perseguir a nadie">
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Chau mensajes de &ldquo;che, ¿pagaste?&rdquo;. Configurás el monto y la fecha, y Blox se
-              encarga del recordatorio automático.
-              Integración con Mercado Pago, Stripe y PayPal. <span className="font-semibold text-[var(--color-primary)]">Próximamente.</span>
+              Terminá con los mensajes incómodos de fin de mes. Configurás el monto y la
+              fecha, y Blox se encarga del recordatorio automático.{' '}
+              <span className="font-semibold text-[var(--color-primary)]">
+                El sistema cobra por vos mientras entrenás.
+              </span>{' '}
+              Integración con Mercado Pago, Stripe y PayPal. <em>Próximamente.</em>
             </p>
           </FeatureRow>
         </div>
