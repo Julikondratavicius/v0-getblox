@@ -73,6 +73,8 @@ export async function POST(request: NextRequest) {
     sameSite: 'lax',
     path: '/',
     maxAge: 60 * 60 * 24 * 7,
+    // En producción: compartir cookie entre getblox.io y coach.getblox.io
+    ...(isProd ? { domain: '.getblox.io' } : {}),
   })
   return res
 }
