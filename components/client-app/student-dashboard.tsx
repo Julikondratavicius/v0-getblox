@@ -259,6 +259,11 @@ export function StudentDashboard({ token }: { token: string }) {
   const [rpeSubmitted, setRpeSubmitted] = useState(false)
   const [clientPreview, setClientPreview] = useState<ClientPreview | null>(null)
 
+  // UI de perfil / logout
+  const [showProfileSheet, setShowProfileSheet]   = useState(false)
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [loggingOut, setLoggingOut]               = useState(false)
+
   // Crear supabase una sola vez para evitar re-renders innecesarios
   const supabase = useRef(createBrowserSupabase()).current
 
@@ -301,16 +306,26 @@ export function StudentDashboard({ token }: { token: string }) {
         setAuthState('authenticated')
         void loadData(session.user)
       } else {
+        // Limpiar TODO el estado al desloguearse para que el próximo usuario
+        // no vea datos residuales del anterior.
         setUser(null)
         setAuthState('unauthenticated')
         setData(null)
         setDataError(false)
+        setClientPreview(null)
+        setShowProfileSheet(false)
+        setShowLogoutConfirm(false)
       }
     })
     return () => subscription.unsubscribe()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function handleLogout() { await supabase.auth.signOut() }
+  async function handleLogoutConfirmed() {
+    setLoggingOut(true)
+    await supabase.auth.signOut()
+    // El onAuthStateChange se encarga de limpiar el estado.
+    setLoggingOut(false)
+  }
 
   // ── Estados de carga / auth ────────────────────────────────────────────────
 
@@ -349,7 +364,7 @@ export function StudentDashboard({ token }: { token: string }) {
         <p className="mt-4 text-[18px] font-bold text-[#302f2b]">Este link no es válido o expiró</p>
         <p className="mt-2 max-w-xs text-[14px] text-[#8f8e8b]">Pedile a tu entrenador que te reenvíe el link.</p>
         <button
-          onClick={handleLogout}
+          onClick={() => setShowLogoutConfirm(true)}
           className="mt-6 text-[13px] font-medium text-[#2a6b4a] underline-offset-2 hover:underline"
         >
           Cerrar sesión
@@ -409,11 +424,12 @@ export function StudentDashboard({ token }: { token: string }) {
           <p className="text-[12px] font-semibold uppercase tracking-widest text-white/40">
             {getGreeting()}
           </p>
+          {/* Avatar → abre sheet de perfil, NO desloguea directamente */}
           <button
-            onClick={handleLogout}
+            onClick={() => setShowProfileSheet(true)}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-white/90 transition-opacity active:opacity-70"
             style={{ background: 'rgba(255,255,255,0.10)' }}
-            aria-label="Cerrar sesión"
+            aria-label="Mi perfil"
           >
             {nameInitials(client.name)}
           </button>
@@ -602,6 +618,108 @@ export function StudentDashboard({ token }: { token: string }) {
         )}
 
       </div>
+
+      {/* ── Sheet de perfil ────────────────────────────────────────────────── */}
+      {showProfileSheet && (
+        <div className="fixed inset-0 z-50 flex items-end">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+            onClick={() => setShowProfileSheet(false)}
+          />
+          {/* Panel */}
+          <div
+            className="relative w-full rounded-t-3xl bg-white"
+            style={{ paddingBottom: 'max(24px, env(safe-area-inset-bottom))' }}
+          >
+            {/* Handle */}
+            <div className="flex justify-center pt-3 pb-1">
+              <div className="h-1 w-10 rounded-full bg-[#e2e1dc]" />
+            </div>
+
+            {/* Avatar + info */}
+            <div className="flex flex-col items-center gap-2 px-6 py-5">
+              <div
+                className="flex size-16 items-center justify-center rounded-full text-[20px] font-black text-[#2a6b4a]"
+                style={{ background: '#f0f9f4' }}
+              >
+                {nameInitials(client.name)}
+              </div>
+              <div className="text-center">
+                <p className="text-[18px] font-black text-[#302f2b]">{client.name}</p>
+                <p className="mt-0.5 text-[13px] text-[#8f8e8b]">{user?.email ?? ''}</p>
+              </div>
+            </div>
+
+            <div className="mx-6 border-t border-[#f0efea]" />
+
+            {/* Acciones */}
+            <div className="flex flex-col gap-2 px-6 pt-4">
+              <button
+                type="button"
+                onClick={() => { setShowProfileSheet(false); setShowLogoutConfirm(true) }}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-100 bg-red-50 text-[14px] font-bold text-red-600 transition-colors active:bg-red-100"
+              >
+                Cerrar sesión
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowProfileSheet(false)}
+                className="flex h-12 w-full items-center justify-center rounded-xl border border-[#edece7] bg-white text-[14px] font-semibold text-[#302f2b] transition-colors active:bg-[#f5f5f3]"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal confirmación logout ──────────────────────────────────────── */}
+      {showLogoutConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-6">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+            onClick={() => !loggingOut && setShowLogoutConfirm(false)}
+          />
+          {/* Card */}
+          <div className="relative w-full max-w-[320px] overflow-hidden rounded-2xl bg-white shadow-xl">
+            <div className="px-6 pb-2 pt-6 text-center">
+              <div
+                className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl"
+                style={{ background: '#fef2f2' }}
+              >
+                <span className="text-[22px]">👋</span>
+              </div>
+              <p className="text-[17px] font-black text-[#302f2b]">¿Cerrar sesión?</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#8f8e8b]">
+                Vas a tener que volver a ingresar con tu email y contraseña para acceder a tu app.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 px-6 pb-6 pt-4">
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={handleLogoutConfirmed}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 text-[14px] font-bold text-white transition-colors active:bg-red-700 disabled:opacity-60"
+              >
+                {loggingOut ? (
+                  <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                ) : 'Sí, cerrar sesión'}
+              </button>
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => setShowLogoutConfirm(false)}
+                className="flex h-12 w-full items-center justify-center rounded-xl border border-[#edece7] bg-white text-[14px] font-semibold text-[#302f2b] transition-colors active:bg-[#f5f5f3] disabled:opacity-60"
+              >
+                No, quedarme
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }
