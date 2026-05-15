@@ -47,6 +47,7 @@ export type RoutineExerciseRow = {
   sets_reps_text: string | null
   rest_text: string | null
   notes: string | null
+  video_url: string | null
 }
 
 export type RoutineAssignmentRow = {
@@ -389,6 +390,7 @@ function serializeExercise(
     time_seconds: null,
     distance_m: null,
     rest_seconds: restSec,
+    video_url: ex.videoUrl?.trim() || null,
   }
 }
 
@@ -442,6 +444,7 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
     rest,
     notes: notes.trim(),
     libraryId: ex.exercise_id ?? undefined,
+    videoUrl: ex.video_url ?? undefined,
   }
 }
 

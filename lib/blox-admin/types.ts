@@ -19,6 +19,7 @@ export type RoutineExercise = {
   rest: string       // seconds as string, e.g. "90"
   notes: string
   libraryId?: string
+  videoUrl?: string  // URL de video (YouTube, Instagram, etc.)
 }
 
 export type RoutineSection = {

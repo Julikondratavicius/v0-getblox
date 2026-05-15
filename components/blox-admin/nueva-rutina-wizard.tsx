@@ -11,6 +11,7 @@ import {
   ChevronUp,
   Copy,
   Dumbbell,
+  Link2,
   Plus,
   Search,
   Settings2,
@@ -78,10 +79,10 @@ const DAY_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
 /* ─── Constructores ─── */
 function newExercise(): RoutineExercise {
-  return { id: crypto.randomUUID(), name: '', sets: '3', reps: '10', weight: '', weightType: 'kg', rest: '90', notes: '' }
+  return { id: crypto.randomUUID(), name: '', sets: '3', reps: '10', weight: '', weightType: 'kg', rest: '90', notes: '', videoUrl: '' }
 }
 function exFromLibrary(lib: LibraryExercise): RoutineExercise {
-  return { id: crypto.randomUUID(), name: lib.name, sets: '3', reps: '10', weight: '', weightType: 'kg', rest: '90', notes: lib.notes ?? '', libraryId: lib.id }
+  return { id: crypto.randomUUID(), name: lib.name, sets: '3', reps: '10', weight: '', weightType: 'kg', rest: '90', notes: lib.notes ?? '', libraryId: lib.id, videoUrl: lib.videoUrl ?? '' }
 }
 function newSection(name = 'Bloque principal'): RoutineSection {
   return { id: crypto.randomUUID(), name, collapsed: false, exercises: [] }
@@ -140,78 +141,115 @@ function ExerciseRow({
   onRemove: () => void
 }) {
   const isBw = ex.weightType === 'bw'
+  const [showVideo, setShowVideo] = React.useState(!!ex.videoUrl)
   return (
-    <div className="group flex items-center gap-1.5 border-b border-[#f0efe9] px-3 py-2 last:border-0">
-      {/* Número */}
-      <span className="w-5 shrink-0 text-center text-[11px] font-bold text-[#c1c0bb]">{index + 1}</span>
+    <div className="border-b border-[#f0efe9] last:border-0">
+      <div className="group flex items-center gap-1.5 px-3 py-2">
+        {/* Número */}
+        <span className="w-5 shrink-0 text-center text-[11px] font-bold text-[#c1c0bb]">{index + 1}</span>
 
-      {/* Nombre */}
-      <input
-        className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#302f2b] outline-none placeholder:text-[#c1c0bb]"
-        value={ex.name}
-        onChange={(e) => onUpdate({ name: e.target.value })}
-        placeholder="Nombre del ejercicio"
-      />
-
-      {/* Sets × Reps */}
-      <div className="flex shrink-0 items-center gap-0.5">
+        {/* Nombre */}
         <input
-          className="w-7 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
-          value={ex.sets}
-          onChange={(e) => onUpdate({ sets: e.target.value })}
-          placeholder="3"
+          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#302f2b] outline-none placeholder:text-[#c1c0bb]"
+          value={ex.name}
+          onChange={(e) => onUpdate({ name: e.target.value })}
+          placeholder="Nombre del ejercicio"
         />
-        <span className="text-[10px] text-[#8f8e8b]">×</span>
-        <input
-          className="w-9 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
-          value={ex.reps}
-          onChange={(e) => onUpdate({ reps: e.target.value })}
-          placeholder="10"
-        />
-      </div>
 
-      {/* Carga */}
-      <div className="flex shrink-0 items-center gap-0.5">
-        {!isBw && (
+        {/* Sets × Reps */}
+        <div className="flex shrink-0 items-center gap-0.5">
           <input
-            className="w-10 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
-            value={ex.weight}
-            onChange={(e) => onUpdate({ weight: e.target.value })}
-            placeholder="0"
+            className="w-7 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+            value={ex.sets}
+            onChange={(e) => onUpdate({ sets: e.target.value })}
+            placeholder="3"
           />
-        )}
-        <select
-          className="rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-[11px] text-[#5e5d5c] outline-none"
-          style={{ paddingLeft: 4, paddingRight: 4 }}
-          value={ex.weightType}
-          onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
+          <span className="text-[10px] text-[#8f8e8b]">×</span>
+          <input
+            className="w-9 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+            value={ex.reps}
+            onChange={(e) => onUpdate({ reps: e.target.value })}
+            placeholder="10"
+          />
+        </div>
+
+        {/* Carga */}
+        <div className="flex shrink-0 items-center gap-0.5">
+          {!isBw && (
+            <input
+              className="w-10 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+              value={ex.weight}
+              onChange={(e) => onUpdate({ weight: e.target.value })}
+              placeholder="0"
+            />
+          )}
+          <select
+            className="rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-[11px] text-[#5e5d5c] outline-none"
+            style={{ paddingLeft: 4, paddingRight: 4 }}
+            value={ex.weightType}
+            onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
+          >
+            {(Object.keys(WEIGHT_LABELS) as WeightType[]).map((t) => (
+              <option key={t} value={t}>{WEIGHT_LABELS[t]}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Descanso */}
+        <div className="flex shrink-0 items-center gap-0.5">
+          <input
+            className="w-9 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+            value={ex.rest}
+            onChange={(e) => onUpdate({ rest: e.target.value })}
+            placeholder="90"
+          />
+          <span className="text-[10px] text-[#8f8e8b]">s</span>
+        </div>
+
+        {/* Video toggle */}
+        <button
+          type="button"
+          onClick={() => setShowVideo((v) => !v)}
+          aria-label="Agregar video"
+          title="Agregar link de video"
+          className={`ml-0.5 shrink-0 transition-colors ${ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#c1c0bb] opacity-0 group-hover:opacity-100'}`}
         >
-          {(Object.keys(WEIGHT_LABELS) as WeightType[]).map((t) => (
-            <option key={t} value={t}>{WEIGHT_LABELS[t]}</option>
-          ))}
-        </select>
+          <Link2 className="size-3.5" />
+        </button>
+
+        {/* Borrar */}
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label="Quitar ejercicio"
+          className="ml-0.5 shrink-0 text-[#c1c0bb] opacity-0 transition-opacity group-hover:opacity-100 hover:!text-red-500"
+        >
+          <Trash2 className="size-3.5" />
+        </button>
       </div>
 
-      {/* Descanso */}
-      <div className="flex shrink-0 items-center gap-0.5">
-        <input
-          className="w-9 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
-          value={ex.rest}
-          onChange={(e) => onUpdate({ rest: e.target.value })}
-          placeholder="90"
-        />
-        <span className="text-[10px] text-[#8f8e8b]">s</span>
-      </div>
-
-      {/* Borrar */}
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label="Quitar ejercicio"
-        className="ml-0.5 shrink-0 text-[#c1c0bb] opacity-0 transition-opacity group-hover:opacity-100 hover:!text-red-500"
-      >
-        <Trash2 className="size-3.5" />
-      </button>
+      {/* Campo de video URL (toggle) */}
+      {showVideo && (
+        <div className="flex items-center gap-1.5 border-t border-[#f5f5f3] bg-[#fafaf8] px-3 py-1.5">
+          <Link2 className="size-3 shrink-0 text-[#2a6b4a]" />
+          <input
+            className="min-w-0 flex-1 bg-transparent text-[12px] text-[#5e5d5c] outline-none placeholder:text-[#c1c0bb]"
+            value={ex.videoUrl ?? ''}
+            onChange={(e) => onUpdate({ videoUrl: e.target.value })}
+            placeholder="URL del video (YouTube, Instagram…)"
+          />
+          {ex.videoUrl && (
+            <a
+              href={ex.videoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 text-[11px] font-medium text-[#2a6b4a] hover:underline"
+            >
+              Ver
+            </a>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -312,6 +350,7 @@ function SectionCard({
   exercises,
   onUpdate,
   onRemoveSection,
+  onDuplicateSection,
   onToggleCollapse,
   onAddExercise,
   onUpdateExercise,
@@ -324,6 +363,7 @@ function SectionCard({
   exercises: LibraryExercise[]
   onUpdate: (patch: Partial<RoutineSection>) => void
   onRemoveSection: () => void
+  onDuplicateSection: () => void
   onToggleCollapse: () => void
   onAddExercise: (ex: RoutineExercise) => void
   onUpdateExercise: (exIdx: number, patch: Partial<RoutineExercise>) => void
@@ -364,14 +404,24 @@ function SectionCard({
           />
         </div>
 
-        <button
-          type="button"
-          onClick={onRemoveSection}
-          className="shrink-0 text-[#c1c0bb] transition-colors hover:text-red-500"
-          aria-label="Quitar bloque"
-        >
-          <X className="size-4" />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={onDuplicateSection}
+            className="rounded border border-[#edece7] px-2 py-0.5 text-[10px] font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+            aria-label="Duplicar bloque"
+          >
+            Duplicar
+          </button>
+          <button
+            type="button"
+            onClick={onRemoveSection}
+            className="text-[#c1c0bb] transition-colors hover:text-red-500"
+            aria-label="Quitar bloque"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
       </div>
 
       {/* Contenido de la sección */}
@@ -446,6 +496,7 @@ function DayEditor({
   onAddSection,
   onUpdateSection,
   onRemoveSection,
+  onDuplicateSection,
   onToggleSectionCollapse,
   onAddExercise,
   onUpdateExercise,
@@ -460,6 +511,7 @@ function DayEditor({
   onAddSection: (name: string) => void
   onUpdateSection: (secIdx: number, patch: Partial<RoutineSection>) => void
   onRemoveSection: (secIdx: number) => void
+  onDuplicateSection: (secIdx: number) => void
   onToggleSectionCollapse: (secIdx: number) => void
   onAddExercise: (secIdx: number, ex: RoutineExercise) => void
   onUpdateExercise: (secIdx: number, exIdx: number, patch: Partial<RoutineExercise>) => void
@@ -504,6 +556,7 @@ function DayEditor({
             exercises={exercises}
             onUpdate={(p) => onUpdateSection(secIdx, p)}
             onRemoveSection={() => onRemoveSection(secIdx)}
+            onDuplicateSection={() => onDuplicateSection(secIdx)}
             onToggleCollapse={() => onToggleSectionCollapse(secIdx)}
             onAddExercise={(ex) => onAddExercise(secIdx, ex)}
             onUpdateExercise={(exIdx, p) => onUpdateExercise(secIdx, exIdx, p)}
@@ -880,6 +933,21 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
     }))
   }
 
+  function duplicateSection(dayIdx: number, secIdx: number) {
+    const src = days[dayIdx]?.sections[secIdx]
+    if (!src) return
+    const dup: RoutineSection = {
+      ...structuredClone(src),
+      id: crypto.randomUUID(),
+      name: src.name ? `${src.name} (copia)` : 'Bloque',
+      exercises: src.exercises.map((ex) => ({ ...structuredClone(ex), id: crypto.randomUUID() })),
+    }
+    setDays((p) => p.map((d, di) => di !== dayIdx ? d : {
+      ...d,
+      sections: [...d.sections.slice(0, secIdx + 1), dup, ...d.sections.slice(secIdx + 1)],
+    }))
+  }
+
   function toggleSectionCollapse(dayIdx: number, secIdx: number) {
     setDays((p) => p.map((d, di) => di !== dayIdx ? d : {
       ...d,
@@ -1055,6 +1123,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
             onAddSection={(n) => addSection(activeDayIdx, n)}
             onUpdateSection={(si, p) => updateSection(activeDayIdx, si, p)}
             onRemoveSection={(si) => removeSection(activeDayIdx, si)}
+            onDuplicateSection={(si) => duplicateSection(activeDayIdx, si)}
             onToggleSectionCollapse={(si) => toggleSectionCollapse(activeDayIdx, si)}
             onAddExercise={(si, ex) => addExercise(activeDayIdx, si, ex)}
             onUpdateExercise={(si, ei, p) => updateExercise(activeDayIdx, si, ei, p)}

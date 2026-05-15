@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ChevronUp, Play, Timer, Repeat2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Play, Timer, Repeat2, Video } from 'lucide-react'
 import type { ClientAppRoutine } from '@/lib/supabase/clientAppRepo'
 
 type Day = ClientAppRoutine['days'][number]
@@ -48,6 +48,7 @@ function getSectionAccent(name: string): { color: string; bg: string; emoji: str
 function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last: boolean }) {
   const rest = formatRest(ex)
   const setsReps = formatSetsReps(ex)
+  const videoUrl = ex.video_url
 
   return (
     <div
@@ -71,6 +72,18 @@ function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        {videoUrl && (
+          <a
+            href={videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Ver video del ejercicio"
+            className="flex size-7 items-center justify-center rounded-lg transition-opacity hover:opacity-80"
+            style={{ background: `${accent}22` }}
+          >
+            <Video className="size-3.5" style={{ color: accent }} />
+          </a>
+        )}
         <span
           className="text-[13px] font-bold"
           style={{ color: accent }}
