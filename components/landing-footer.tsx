@@ -1,18 +1,28 @@
+import Link from 'next/link'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 
-const linkCols = [
-  {
-    title: 'Producto',
-    links: ['Funcionalidades', 'Precios', 'Changelog'],
-  },
-  {
-    title: 'Empresa',
-    links: ['Sobre nosotros', 'Blog', 'Contacto'],
-  },
-  {
-    title: 'Seguinos',
-    links: ['Instagram', 'TikTok', 'LinkedIn'],
-  },
+const PRODUCT_LINKS = [
+  { label: 'Funcionalidades', href: '/#features' },
+  { label: 'Precios', href: '/#precios' },
+  { label: 'Changelog', href: '#' },
+]
+
+const COMPANY_LINKS = [
+  { label: 'Sobre nosotros', href: '#' },
+  { label: 'Blog', href: '#' },
+  { label: 'Contacto', href: 'mailto:getbloxapp@gmail.com' },
+]
+
+const SOCIAL_LINKS = [
+  { label: 'Instagram', href: '#' },
+  { label: 'TikTok', href: '#' },
+  { label: 'LinkedIn', href: '#' },
+]
+
+const LINK_COLS = [
+  { title: 'Producto', links: PRODUCT_LINKS },
+  { title: 'Empresa', links: COMPANY_LINKS },
+  { title: 'Seguinos', links: SOCIAL_LINKS },
 ] as const
 
 export function LandingFooter() {
@@ -27,19 +37,19 @@ export function LandingFooter() {
             </p>
           </div>
           <div className="flex flex-wrap gap-12">
-            {linkCols.map((col) => (
+            {LINK_COLS.map((col) => (
               <div key={col.title} className="flex flex-col gap-3">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
                   {col.title}
                 </p>
                 <ul className="flex flex-col gap-2">
-                  {col.links.map((label) => (
-                    <li key={label}>
+                  {col.links.map((link) => (
+                    <li key={link.label}>
                       <a
-                        href="#"
+                        href={link.href}
                         className="footer-link text-[13px] font-medium text-muted-foreground hover:text-foreground"
                       >
-                        {label}
+                        {link.label}
                       </a>
                     </li>
                   ))}
@@ -48,13 +58,23 @@ export function LandingFooter() {
             ))}
           </div>
         </div>
+
         <div className="flex flex-col gap-2 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-[11.5px] text-muted-foreground">
             © 2026 Blox. Todos los derechos reservados.
           </p>
-          <p className="text-[11.5px] text-muted-foreground">
-            🌎 Hecho en LATAM
-          </p>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/terminos"
+              className="text-[11.5px] text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Términos y condiciones
+            </Link>
+            <span className="text-muted-foreground/40">·</span>
+            <p className="text-[11.5px] text-muted-foreground">
+              🌎 Hecho en LATAM
+            </p>
+          </div>
         </div>
       </div>
     </footer>

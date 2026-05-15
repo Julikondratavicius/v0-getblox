@@ -1,7 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { Check, Copy, Gift, Share2, Users, Zap, Trophy, Star } from 'lucide-react'
+import { Check, Copy, ExternalLink, Gift, Share2, Users, Zap, Trophy, Star } from 'lucide-react'
 
 const APP_URL = 'https://www.getblox.io'
 
@@ -278,7 +279,7 @@ export function ReferidosPageClient() {
         </div>
       </div>
 
-      {/* Footer */}
+      {/* Cómo funciona */}
       <div className="rounded-2xl border border-[#edece7] bg-[#fafaf8] p-5">
         <div className="flex items-center gap-2">
           <Zap className="size-4 text-[#2a6b4a]" strokeWidth={2} />
@@ -288,7 +289,8 @@ export function ReferidosPageClient() {
           {[
             'Copiás tu link y lo compartís con entrenadores que conozcás.',
             'Cuando alguien se registra usando tu link, se cuenta como un referido tuyo.',
-            'Los beneficios se acreditan automáticamente al abrir el registro.',
+            'Con 3 referidos con plan pago activo por 30+ días, se genera tu cupón.',
+            'Tenés 15 días para usarlo. Por ahora escribinos a getbloxapp@gmail.com para aplicarlo.',
           ].map((step, i) => (
             <li key={i} className="flex items-start gap-2 text-[13px] text-[#6b7280]">
               <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-[#f0fdf4] text-[10px] font-bold text-[#2a6b4a]">
@@ -298,6 +300,38 @@ export function ReferidosPageClient() {
             </li>
           ))}
         </ul>
+      </div>
+
+      {/* Términos del programa */}
+      <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+        <p className="text-[12px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+          Condiciones del programa
+        </p>
+        <ul className="mt-3 flex flex-col gap-2">
+          {[
+            'El cupón equivale a 1 mes sin cargo en tu plan activo. No tiene valor en dinero.',
+            'Un referido califica solo si tiene plan pago activo por al menos 30 días corridos.',
+            'El cupón expira a los 15 días de generado y no se puede reactivar.',
+            'No es acumulable: solo puede existir un cupón activo a la vez.',
+            'No es transferible ni canjeable por dinero en efectivo.',
+            'Blox puede modificar o discontinuar el programa con 30 días de aviso previo.',
+          ].map((cond, i) => (
+            <li key={i} className="flex items-start gap-2 text-[13px] leading-relaxed text-[#6b7280]">
+              <span className="mt-0.5 text-[#9ca3af]">·</span>
+              {cond}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 pt-4 border-t border-[#f3f4f6]">
+          <Link
+            href="/terminos#referidos"
+            target="_blank"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#2a6b4a] hover:underline"
+          >
+            <ExternalLink className="size-3.5" strokeWidth={2} />
+            Ver términos completos del Programa de Referidos
+          </Link>
+        </div>
       </div>
     </div>
   )
