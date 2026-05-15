@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ChevronRight, LogOut, Dumbbell, Bell, Lock, HelpCircle, User } from 'lucide-react'
+import { ChevronRight, LogOut, Dumbbell, Bell, Lock, User } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
 import { useParams } from 'next/navigation'
@@ -102,14 +102,6 @@ export default function PerfilPage() {
       label: 'Privacidad y datos',
       sublabel: 'Contraseña y seguridad',
       href: `/c/${profile.client_token}/perfil/contrasena`,
-    },
-    {
-      icon: HelpCircle,
-      iconBg: 'bg-blue-50',
-      iconColor: 'text-blue-400',
-      label: 'Ayuda y soporte',
-      sublabel: 'Contactá a tu entrenador',
-      href: null,
     },
   ]
 

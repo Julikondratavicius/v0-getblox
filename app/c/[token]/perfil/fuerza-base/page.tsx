@@ -1,21 +1,41 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useParams } from 'next/navigation'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 
 const EXERCISES = [
-  { key: 'back_squat',       label: 'Back Squat',      emoji: '🏋️', bg: 'bg-gray-100' },
-  { key: 'bench_press',      label: 'Press de Banco',  emoji: '💪', bg: 'bg-amber-50' },
-  { key: 'deadlift',         label: 'Peso Muerto',     emoji: '🔩', bg: 'bg-gray-100' },
-  { key: 'overhead_press',   label: 'Press Militar',   emoji: '🥊', bg: 'bg-orange-50' },
-  { key: 'power_clean',      label: 'Power Clean',     emoji: '⚡', bg: 'bg-yellow-50' },
+  { key: 'back_squat',    label: 'Back Squat',        emoji: '🏋️', category: 'Sentadilla' },
+  { key: 'front_squat',   label: 'Front Squat',        emoji: '🏋️', category: 'Sentadilla' },
+  { key: 'bench_press',   label: 'Press de Banco',     emoji: '💪', category: 'Empuje' },
+  { key: 'incline_press', label: 'Press Inclinado',    emoji: '💪', category: 'Empuje' },
+  { key: 'overhead_press',label: 'Press Militar',      emoji: '🥊', category: 'Empuje' },
+  { key: 'deadlift',      label: 'Peso Muerto',        emoji: '🔩', category: 'Bisagra' },
+  { key: 'rdl',           label: 'RDL',                emoji: '🔩', category: 'Bisagra' },
+  { key: 'hip_thrust',    label: 'Hip Thrust',         emoji: '🍑', category: 'Bisagra' },
+  { key: 'barbell_row',   label: 'Remo con Barra',     emoji: '🚣', category: 'Tirón' },
+  { key: 'pullup',        label: 'Dominadas (+peso)',  emoji: '🧗', category: 'Tirón' },
+  { key: 'power_clean',   label: 'Power Clean',        emoji: '⚡', category: 'Olímpico' },
+  { key: 'power_snatch',  label: 'Power Snatch',       emoji: '⚡', category: 'Olímpico' },
 ]
+
+// Paleta de color por categoría
+const CATEGORY_STYLES: Record<string, { bg: string; dot: string }> = {
+  Sentadilla: { bg: 'bg-amber-50',  dot: 'bg-amber-400' },
+  Empuje:     { bg: 'bg-blue-50',   dot: 'bg-blue-400' },
+  Bisagra:    { bg: 'bg-orange-50', dot: 'bg-orange-400' },
+  Tirón:      { bg: 'bg-teal-50',   dot: 'bg-teal-500' },
+  Olímpico:   { bg: 'bg-yellow-50', dot: 'bg-yellow-500' },
+}
+
+// Agrupar ejercicios por categoría manteniendo el orden de aparición
+const CATEGORIES = Array.from(new Set(EXERCISES.map((e) => e.category)))
 
 export default function FuerzaBasePage() {
   const router = useRouter()
-  const { state, supabase, reload } = useStudentProfile()
+  const params = useParams<{ token: string }>()
+  const { state, supabase, reload } = useStudentProfile(params.token)
   const [values, setValues] = useState<Record<string, string>>({})
   const initialRef = useRef<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -86,52 +106,85 @@ export default function FuerzaBasePage() {
   }
 
   return (
-    <div className="min-h-screen pb-32 pt-5">
+    <div
+      className="min-h-screen pb-32 pt-5"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
       {/* Header */}
-      <div className="mb-6 flex items-center gap-3 px-4">
+      <div className="mb-4 flex items-center gap-3 px-4">
         <button
           onClick={() => router.back()}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#edece7] bg-white transition-colors hover:bg-[#fafaf8]"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#edece7] bg-white transition-colors hover:bg-[#fafaf8] active:bg-[#edece7]"
         >
           <ArrowLeft className="size-4 text-[#302f2b]" />
         </button>
         <div>
           <h1 className="text-[20px] font-bold text-[#302f2b]">Fuerza Base</h1>
-          <p className="text-[12px] text-[#8f8e8b]">
-            Ingresá tus 1RM para calcular cargas automáticamente
-          </p>
+          <p className="text-[12px] text-[#8f8e8b]">Ingresá tus máximos en 1 repetición (1RM)</p>
         </div>
       </div>
 
-      {/* Lista de ejercicios */}
-      <div className="mx-4 overflow-hidden rounded-2xl border border-[#edece7] bg-white">
-        {EXERCISES.map(({ key, label, emoji, bg }, i) => (
-          <div
-            key={key}
-            className={`flex items-center gap-4 px-4 py-4 ${i > 0 ? 'border-t border-[#edece7]' : ''}`}
-          >
-            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xl ${bg}`}>
-              {emoji}
+      {/* Descripción */}
+      <div className="mx-4 mb-5 rounded-2xl border border-[#edece7] bg-white px-4 py-3">
+        <p className="text-[13px] text-[#8f8e8b] leading-relaxed">
+          Tu entrenador usa estos datos para calcular tus cargas automáticamente.
+        </p>
+      </div>
+
+      {/* Ejercicios agrupados por categoría */}
+      <div className="space-y-5 px-4">
+        {CATEGORIES.map((cat) => {
+          const catExercises = EXERCISES.filter((e) => e.category === cat)
+          const style = CATEGORY_STYLES[cat] ?? { bg: 'bg-gray-100', dot: 'bg-gray-400' }
+
+          return (
+            <div key={cat}>
+              {/* Etiqueta de categoría */}
+              <div className="mb-2 flex items-center gap-2 px-1">
+                <div className={`h-2 w-2 rounded-full ${style.dot}`} />
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+                  {cat}
+                </p>
+              </div>
+
+              {/* Card de ejercicios */}
+              <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+                {catExercises.map(({ key, label, emoji }, i) => (
+                  <div
+                    key={key}
+                    className={`flex items-center gap-4 px-4 py-4 ${i > 0 ? 'border-t border-[#f0efea]' : ''}`}
+                  >
+                    {/* Ícono */}
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[20px] ${style.bg}`}>
+                      {emoji}
+                    </div>
+
+                    {/* Nombre */}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[14px] font-semibold text-[#302f2b]">{label}</p>
+                      <p className="text-[11px] text-[#8f8e8b]">Máx. 1 rep</p>
+                    </div>
+
+                    {/* Input de peso */}
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step={0.5}
+                        value={values[key] ?? ''}
+                        onChange={(e) => updateValue(key, e.target.value)}
+                        placeholder="—"
+                        className="h-11 w-[72px] rounded-xl border border-[#edece7] bg-[#fafaf8] text-center text-[15px] font-bold text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                      />
+                      <span className="text-[12px] font-medium text-[#8f8e8b]">kg</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="flex-1">
-              <p className="text-[14px] font-semibold text-[#302f2b]">{label}</p>
-              <p className="text-[12px] text-[#8f8e8b]">Máximo en 1 repetición</p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <input
-                type="number"
-                inputMode="decimal"
-                min={0}
-                step={0.5}
-                value={values[key] ?? ''}
-                onChange={(e) => updateValue(key, e.target.value)}
-                placeholder="0"
-                className="h-10 w-20 rounded-xl border border-[#edece7] bg-[#fafaf8] text-center text-[14px] font-semibold text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
-              />
-              <span className="text-[13px] font-medium text-[#8f8e8b]">kg</span>
-            </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {error && (

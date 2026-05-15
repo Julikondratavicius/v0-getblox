@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { ArrowLeft, Check } from 'lucide-react'
+import { useRouter, useParams } from 'next/navigation'
+import { ArrowLeft, Check, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 
 type FormValues = {
@@ -23,7 +23,8 @@ function hasChanges(a: FormValues, b: FormValues): boolean {
 
 export default function InformacionPersonalPage() {
   const router = useRouter()
-  const { state, supabase, reload } = useStudentProfile()
+  const params = useParams<{ token: string }>()
+  const { state, supabase, reload } = useStudentProfile(params.token)
 
   const [form, setForm] = useState<FormValues>({ name: '', email: '', whatsapp: '', notes: '' })
   const initialRef = useRef<FormValues>({ name: '', email: '', whatsapp: '', notes: '' })
@@ -31,7 +32,6 @@ export default function InformacionPersonalPage() {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Precargar valores cuando el perfil cargue
   useEffect(() => {
     if (state.status !== 'ready') return
     const initial: FormValues = {
@@ -102,24 +102,29 @@ export default function InformacionPersonalPage() {
     }
   }
 
-  const FIELDS: Array<{
+  type FieldDef = {
     key: keyof FormValues
     label: string
     placeholder: string
+    icon: React.ElementType
     type?: string
     multiline?: boolean
     hint?: string
-  }> = [
+  }
+
+  const FIELDS: FieldDef[] = [
     {
       key: 'name',
       label: 'Nombre completo',
       placeholder: 'Tu nombre',
+      icon: User,
       type: 'text',
     },
     {
       key: 'email',
       label: 'Email',
       placeholder: 'tu@email.com',
+      icon: Mail,
       type: 'email',
       hint: 'Si cambiás el email, recibirás un correo de confirmación.',
     },
@@ -127,43 +132,59 @@ export default function InformacionPersonalPage() {
       key: 'whatsapp',
       label: 'WhatsApp',
       placeholder: '+54 9 11 1234-5678',
+      icon: Phone,
       type: 'tel',
     },
     {
       key: 'notes',
       label: 'Notas para el entrenador',
       placeholder: 'Lesiones, objetivos, preferencias...',
+      icon: MessageSquare,
       multiline: true,
     },
   ]
 
   return (
-    <div className="min-h-screen px-4 pb-32 pt-5">
+    <div
+      className="min-h-screen pb-32 pt-5"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
       {/* Header */}
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-6 flex items-center gap-3 px-4">
         <button
           onClick={() => router.back()}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#edece7] bg-white transition-colors hover:bg-[#fafaf8]"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#edece7] bg-white transition-colors hover:bg-[#fafaf8] active:bg-[#edece7]"
         >
           <ArrowLeft className="size-4 text-[#302f2b]" />
         </button>
-        <h1 className="text-[20px] font-bold text-[#302f2b]">Información personal</h1>
+        <div>
+          <h1 className="text-[20px] font-bold text-[#302f2b]">Información personal</h1>
+          <p className="text-[12px] text-[#8f8e8b]">Nombre, teléfono y más</p>
+        </div>
       </div>
 
-      {/* Formulario */}
-      <div className="space-y-4">
-        {FIELDS.map(({ key, label, placeholder, type, multiline, hint }) => (
-          <div key={key}>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[#302f2b]">
-              {label}
-            </label>
+      {/* Card con todos los campos */}
+      <div className="mx-4 overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        {FIELDS.map(({ key, label, placeholder, icon: Icon, type, multiline, hint }, idx) => (
+          <div
+            key={key}
+            className={`px-4 py-4 ${idx > 0 ? 'border-t border-[#f0efea]' : ''}`}
+          >
+            {/* Label con ícono */}
+            <div className="mb-2 flex items-center gap-1.5">
+              <Icon className="size-3.5 text-[#8f8e8b]" strokeWidth={2} />
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">
+                {label}
+              </label>
+            </div>
+
             {multiline ? (
               <textarea
                 value={form[key]}
                 onChange={(e) => update(key, e.target.value)}
                 placeholder={placeholder}
                 rows={3}
-                className="w-full resize-none rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                className="w-full resize-none rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2.5 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
               />
             ) : (
               <input
@@ -171,16 +192,16 @@ export default function InformacionPersonalPage() {
                 value={form[key]}
                 onChange={(e) => update(key, e.target.value)}
                 placeholder={placeholder}
-                className="h-12 w-full rounded-xl border border-[#edece7] bg-white px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
               />
             )}
-            {hint && <p className="mt-1 text-[11px] text-[#8f8e8b]">{hint}</p>}
+            {hint && <p className="mt-1.5 text-[11px] text-[#8f8e8b]">{hint}</p>}
           </div>
         ))}
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-600">{error}</p>
+        <p className="mx-4 mt-4 rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-600">{error}</p>
       )}
 
       {/* Botón guardar — sticky al fondo */}

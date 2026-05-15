@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { ArrowLeft, Check, Eye, EyeOff } from 'lucide-react'
+import { useRouter, useParams } from 'next/navigation'
+import { ArrowLeft, Check, Eye, EyeOff, Lock } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 
 export default function EditarContrasenaPage() {
   const router = useRouter()
-  const { state, supabase } = useStudentProfile()
+  const params = useParams<{ token: string }>()
+  const { state, supabase } = useStudentProfile(params.token)
 
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -81,23 +82,26 @@ export default function EditarContrasenaPage() {
   }
 
   return (
-    <div className="min-h-screen px-4 pb-32 pt-5">
+    <div
+      className="min-h-screen pb-32 pt-5"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
       {/* Header */}
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-6 flex items-center gap-3 px-4">
         <button
           onClick={() => router.back()}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#edece7] bg-white transition-colors hover:bg-[#fafaf8]"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#edece7] bg-white transition-colors hover:bg-[#fafaf8] active:bg-[#edece7]"
         >
           <ArrowLeft className="size-4 text-[#302f2b]" />
         </button>
         <div>
-          <h1 className="text-[20px] font-bold text-[#302f2b]">Editar contraseña</h1>
-          <p className="text-[12px] text-[#8f8e8b]">Mínimo 6 caracteres</p>
+          <h1 className="text-[20px] font-bold text-[#302f2b]">Privacidad y datos</h1>
+          <p className="text-[12px] text-[#8f8e8b]">Cambiar contraseña</p>
         </div>
       </div>
 
       {saved && (
-        <div className="mb-5 flex items-center gap-2 rounded-xl bg-[#f0f9f4] px-4 py-3">
+        <div className="mx-4 mb-5 flex items-center gap-2 rounded-xl bg-[#f0f9f4] px-4 py-3">
           <Check className="size-4 shrink-0 text-[#2a6b4a]" />
           <p className="text-[13px] font-semibold text-[#2a6b4a]">
             Contraseña actualizada correctamente
@@ -105,12 +109,17 @@ export default function EditarContrasenaPage() {
         </div>
       )}
 
-      <div className="space-y-4">
+      {/* Card con los campos de contraseña */}
+      <div className="mx-4 overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+
         {/* Contraseña actual */}
-        <div>
-          <label className="mb-1.5 block text-[12px] font-semibold text-[#302f2b]">
-            Contraseña actual
-          </label>
+        <div className="px-4 py-4">
+          <div className="mb-2 flex items-center gap-1.5">
+            <Lock className="size-3.5 text-[#8f8e8b]" strokeWidth={2} />
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">
+              Contraseña actual
+            </label>
+          </div>
           <div className="relative">
             <input
               type={showCurrent ? 'text' : 'password'}
@@ -118,7 +127,7 @@ export default function EditarContrasenaPage() {
               onChange={(e) => { setCurrent(e.target.value); setError(null) }}
               placeholder="Tu contraseña actual"
               autoComplete="current-password"
-              className="h-12 w-full rounded-xl border border-[#edece7] bg-white px-4 pr-11 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+              className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 pr-11 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
             />
             <button
               type="button"
@@ -131,10 +140,13 @@ export default function EditarContrasenaPage() {
         </div>
 
         {/* Nueva contraseña */}
-        <div>
-          <label className="mb-1.5 block text-[12px] font-semibold text-[#302f2b]">
-            Nueva contraseña
-          </label>
+        <div className="border-t border-[#f0efea] px-4 py-4">
+          <div className="mb-2 flex items-center gap-1.5">
+            <Lock className="size-3.5 text-[#8f8e8b]" strokeWidth={2} />
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">
+              Nueva contraseña
+            </label>
+          </div>
           <div className="relative">
             <input
               type={showNext ? 'text' : 'password'}
@@ -142,7 +154,7 @@ export default function EditarContrasenaPage() {
               onChange={(e) => { setNext(e.target.value); setError(null) }}
               placeholder="Mínimo 6 caracteres"
               autoComplete="new-password"
-              className="h-12 w-full rounded-xl border border-[#edece7] bg-white px-4 pr-11 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+              className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 pr-11 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
             />
             <button
               type="button"
@@ -155,7 +167,7 @@ export default function EditarContrasenaPage() {
 
           {/* Barra de fortaleza */}
           {next.length > 0 && (
-            <div className="mt-2 flex gap-1">
+            <div className="mt-2.5 flex gap-1">
               {[1, 2, 3, 4].map((i) => (
                 <div
                   key={i}
@@ -178,35 +190,45 @@ export default function EditarContrasenaPage() {
           )}
         </div>
 
-        {/* Confirmar */}
-        <div>
-          <label className="mb-1.5 block text-[12px] font-semibold text-[#302f2b]">
-            Confirmar nueva contraseña
-          </label>
+        {/* Confirmar contraseña */}
+        <div className="border-t border-[#f0efea] px-4 py-4">
+          <div className="mb-2 flex items-center gap-1.5">
+            <Lock className="size-3.5 text-[#8f8e8b]" strokeWidth={2} />
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">
+              Confirmar nueva contraseña
+            </label>
+          </div>
           <input
             type="password"
             value={confirm}
             onChange={(e) => { setConfirm(e.target.value); setError(null) }}
             placeholder="Repetí la nueva contraseña"
             autoComplete="new-password"
-            className={`h-12 w-full rounded-xl border px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:outline-none focus:ring-1 ${
+            className={`h-11 w-full rounded-xl border px-3 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbc] focus:outline-none focus:ring-1 ${
               confirm.length > 0 && next !== confirm
                 ? 'border-red-300 bg-red-50 focus:border-red-400 focus:ring-red-200'
-                : 'border-[#edece7] bg-white focus:border-[#2a6b4a] focus:ring-[#2a6b4a]'
+                : 'border-[#edece7] bg-[#fafaf8] focus:border-[#2a6b4a] focus:bg-white focus:ring-[#2a6b4a]'
             }`}
           />
           {confirm.length > 0 && next !== confirm && (
-            <p className="mt-1 text-[11px] text-red-500">Las contraseñas no coinciden</p>
+            <p className="mt-1.5 text-[11px] text-red-500">Las contraseñas no coinciden</p>
           )}
           {confirm.length > 0 && next === confirm && next.length >= 6 && (
-            <p className="mt-1 text-[11px] text-[#2a6b4a]">✓ Las contraseñas coinciden</p>
+            <p className="mt-1.5 text-[11px] text-[#2a6b4a]">✓ Las contraseñas coinciden</p>
           )}
         </div>
       </div>
 
       {error && (
-        <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-600">{error}</p>
+        <p className="mx-4 mt-4 rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-600">{error}</p>
       )}
+
+      {/* Nota de seguridad */}
+      <div className="mx-4 mt-4 rounded-xl border border-[#edece7] bg-white px-4 py-3">
+        <p className="text-[12px] text-[#8f8e8b] leading-relaxed">
+          Usamos Supabase Auth para proteger tu cuenta.
+        </p>
+      </div>
 
       {/* CTA sticky */}
       <div className="fixed bottom-[72px] left-0 right-0 border-t border-[#edece7] bg-white px-4 py-3">
