@@ -11,6 +11,12 @@ import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesR
 import { useCoach } from '@/components/blox-admin/coach-context'
 import type { BloxClient } from '@/lib/blox-admin/types'
 
+// URL base siempre apunta a getblox.io (no al subdominio coach)
+const CLIENT_APP_ORIGIN =
+  typeof window !== 'undefined' && window.location.hostname === 'localhost'
+    ? window.location.origin
+    : 'https://getblox.io'
+
 // ── Tipos internos ───────────────────────────────────────────────────────────
 
 type UiState =
@@ -151,7 +157,7 @@ export function ClientesPageClient() {
       })
 
     // Realtime: INSERT / UPDATE / DELETE en la tabla clients del entrenador
-    const channel = supabase
+    const clientsChannel = supabase
       .channel('clientes-realtime')
       .on(
         'postgres_changes',
@@ -192,9 +198,56 @@ export function ClientesPageClient() {
       )
       .subscribe()
 
+    // Realtime: sesiones nuevas de cualquier cliente del coach
+    // Actualiza el sessionMap en tiempo real sin recargar la página
+    const sessionsChannel = supabase
+      .channel('session-logs-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'session_logs',
+        },
+        (payload) => {
+          if (cancelled) return
+          const row = payload.new as {
+            client_id: string
+            logged_at: string
+            rpe: number | null
+          }
+          setSessionMap((prev) => {
+            // Solo actualizar si este cliente pertenece al coach actual
+            // (el mapa ya tiene solo clientes del trainer)
+            const newMap = new Map(prev)
+            const existing = newMap.get(row.client_id)
+            if (existing) {
+              // Ya existe → actualizar último entreno y sumar sesión
+              newMap.set(row.client_id, {
+                ...existing,
+                last_logged_at: row.logged_at,
+                last_rpe: row.rpe,
+                total_sessions: existing.total_sessions + 1,
+              })
+            } else {
+              // Primera sesión de este cliente
+              newMap.set(row.client_id, {
+                client_id: row.client_id,
+                last_logged_at: row.logged_at,
+                last_rpe: row.rpe,
+                total_sessions: 1,
+              })
+            }
+            return newMap
+          })
+        },
+      )
+      .subscribe()
+
     return () => {
       cancelled = true
-      void supabase.removeChannel(channel)
+      void supabase.removeChannel(clientsChannel)
+      void supabase.removeChannel(sessionsChannel)
     }
   }, [trainerId, supabase])
 
@@ -599,15 +652,15 @@ export function ClientesPageClient() {
                               ✓ Asignada
                             </span>
                             {client.clientToken && (
-                              <Link
-                                href={`/c/${client.clientToken}/rutina`}
+                              <a
+                                href={`${CLIENT_APP_ORIGIN}/c/${client.clientToken}/rutina`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2a6b4a] px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                               >
                                 <BookOpen className="size-3.5" strokeWidth={2} />
                                 Ver rutina
-                              </Link>
+                              </a>
                             )}
                           </>
                         )}
@@ -617,7 +670,7 @@ export function ClientesPageClient() {
                           <button
                             type="button"
                             onClick={() => {
-                              const url = `${window.location.origin}/c/${client.clientToken}`
+                              const url = `${CLIENT_APP_ORIGIN}/c/${client.clientToken}`
                               void navigator.clipboard.writeText(url)
                               toast.success(`Link de ${client.name.split(' ')[0]} copiado`)
                             }}

@@ -18,6 +18,11 @@ function isPassThrough(pathname: string): boolean {
   )
 }
 
+/** Rutas de la app del cliente (/c/*) que deben vivir en getblox.io, no en coach. */
+function isClientAppRoute(pathname: string): boolean {
+  return pathname.startsWith('/c/')
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const host = request.headers.get('host') ?? ''
@@ -29,6 +34,15 @@ export async function middleware(request: NextRequest) {
   if (isCoachSubdomain) {
     // Archivos estáticos, API y rutas de Next.js → sin tocar
     if (isPassThrough(pathname)) return NextResponse.next()
+
+    // Rutas del cliente (/c/*) no pertenecen al subdominio coach →
+    // redirigir al dominio principal para no romper la app del alumno
+    if (isClientAppRoute(pathname)) {
+      return NextResponse.redirect(
+        `https://${MAIN_HOST}${pathname}${request.nextUrl.search}`,
+        { status: 301 },
+      )
+    }
 
     // Si alguien llega con el prefijo interno /blox/admin/X → limpiar URL a /X
     // (sucede cuando un Link interno usa href="/blox/admin/clientes")
