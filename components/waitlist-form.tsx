@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
 import {
@@ -26,7 +26,15 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
   const [position, setPosition] = useState<number | null>(null)
+  const [refCode, setRefCode] = useState<string | null>(null)
   const reduce = useReducedMotion() ?? false
+
+  // Capturar ?ref=CODE de la URL al montar (para tracking de referidos)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const ref = params.get('ref')
+    if (ref) setRefCode(ref.trim().toUpperCase())
+  }, [])
 
   const isValid = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
 
@@ -57,7 +65,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
     setStatus('loading')
     const trimmed = email.trim()
     try {
-      const result = await saveWaitlist(trimmed)
+      const result = await saveWaitlist(trimmed, refCode)
       setPosition(result.position)
       setStatus('success')
       setEmail('')

@@ -27,11 +27,11 @@ export type WaitlistResult = {
 }
 
 /** Registra el email en la waitlist y devuelve la posición en la fila. */
-export async function saveWaitlist(email: string): Promise<WaitlistResult> {
+export async function saveWaitlist(email: string, ref?: string | null): Promise<WaitlistResult> {
   const response = await fetch('/api/waitlist', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, ...(ref ? { ref } : {}) }),
   })
 
   if (!response.ok) {

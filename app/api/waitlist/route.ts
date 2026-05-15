@@ -14,8 +14,11 @@ function escapeHtml(s: string): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json() as { email?: unknown }
+    const body = await request.json() as { email?: unknown; ref?: unknown }
     const email = typeof body.email === 'string' ? body.email.trim() : ''
+    const ref = typeof body.ref === 'string' && body.ref.trim().length > 0
+      ? body.ref.trim().toUpperCase()
+      : null
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: 'Email inválido' }, { status: 400 })
@@ -31,9 +34,11 @@ export async function POST(request: NextRequest) {
       const supabase = createClient(supabaseUrl, serviceRoleKey)
 
       // Upsert: si el email ya existe, no falla — solo actualiza created_at
+      const upsertPayload: Record<string, string> = { email }
+      if (ref) upsertPayload.referred_by = ref
       await supabase
         .from('waitlist_signups')
-        .upsert({ email }, { onConflict: 'email', ignoreDuplicates: true })
+        .upsert(upsertPayload, { onConflict: 'email', ignoreDuplicates: true })
 
       // Contar posición real en la fila
       const { count } = await supabase
