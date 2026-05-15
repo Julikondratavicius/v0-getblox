@@ -79,8 +79,10 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
     <BloxAdminNavProvider>
 
       {/* ── DESKTOP (lg+): sidebar fijo + contenido ─────────────────────── */}
-      <div className="blox-admin hidden lg:flex box-border min-h-screen gap-3 bg-[#fafaf8] p-3">
-        <BloxAdminSidebar />
+      <div className="blox-admin hidden lg:flex box-border h-screen overflow-hidden gap-3 bg-[#fafaf8] p-3">
+        <div className="flex h-full flex-col overflow-y-auto overflow-x-hidden shrink-0">
+          <BloxAdminSidebar />
+        </div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white">
           <BloxAdminAppTopbar />
           <div className="min-h-0 flex-1 overflow-auto bg-white">{children}</div>
