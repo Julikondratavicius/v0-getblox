@@ -1,7 +1,22 @@
 -- Migración: seed_exercises_v2
+-- 0. Agrega columnas faltantes a exercises (idempotente con ADD COLUMN IF NOT EXISTS).
 -- 1. Renombra ejercicios con nombres en inglés a español rioplatense.
 -- 2. Inserta ~77 ejercicios nuevos cubriendo todos los grupos musculares principales.
 --    Idempotente: no inserta si ya existe un ejercicio con el mismo nombre.
+
+-- ─────────────────────────────────────────────
+-- PASO 0 — Asegurar que existen todas las columnas necesarias
+-- ─────────────────────────────────────────────
+
+ALTER TABLE public.exercises
+  ADD COLUMN IF NOT EXISTS measurement_type text
+    check (measurement_type in ('time', 'distance', 'reps_weight'));
+
+ALTER TABLE public.exercises
+  ADD COLUMN IF NOT EXISTS video_url text;
+
+ALTER TABLE public.exercises
+  ADD COLUMN IF NOT EXISTS description text;
 
 -- ─────────────────────────────────────────────
 -- PASO 1 — Normalizar nombres en inglés → español
