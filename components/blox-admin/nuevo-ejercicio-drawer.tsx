@@ -122,14 +122,14 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
   return (
     <>
       {/* Overlay */}
-      <div className="fixed inset-0 z-40 bg-black/30 transition-opacity" aria-hidden onClick={onClose} />
+      <div className="fixed inset-0 z-[60] bg-black/30 transition-opacity" aria-hidden onClick={onClose} />
 
       {/* Drawer */}
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="ejercicio-drawer-title"
-        className="fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-md flex-col bg-white shadow-2xl"
+        className="fixed bottom-0 right-0 top-0 z-[70] flex w-full max-w-md flex-col bg-white shadow-2xl"
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
         {/* Header */}

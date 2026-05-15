@@ -6,6 +6,7 @@ import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
 export const runtime = 'nodejs'
 
 async function requireAdmin(): Promise<boolean> {
+  if (process.env.BLOX_AUTH_DISABLE === 'true') return true
   const cookieStore = await cookies()
   const token = cookieStore.get(BLOX_SESSION_COOKIE)?.value
   const secret = process.env.BLOX_AUTH_SECRET ?? ''

@@ -1,7 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Check, ChevronDown, User, UserRound } from 'lucide-react'
+import Link from 'next/link'
+import {
+  Camera, Check, ChevronDown, ChevronRight,
+  Users, Dumbbell, Zap, Award,
+  User, Phone, Mail, Calendar, FileText,
+  Shield,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCoach } from '@/components/blox-admin/coach-context'
 
@@ -16,6 +22,11 @@ type FormValues = {
   birthDate: string
   phone: string
   gender: string
+}
+
+type CoachStats = {
+  clientCount: number
+  routineCount: number
 }
 
 const EMPTY_FORM: FormValues = {
@@ -34,70 +45,105 @@ const GENDERS   = ['Masculino', 'Femenino', 'No binario', 'Prefiero no decir']
 
 // ─── Subcomponentes ───────────────────────────────────────────────────────────
 
-function FloatingInput({
+function FieldRow({
   label,
-  value,
-  onChange,
-  type = 'text',
-  className,
+  icon,
+  children,
 }: {
   label: string
-  value: string
-  onChange: (v: string) => void
-  type?: string
-  className?: string
+  icon: React.ReactNode
+  children: React.ReactNode
 }) {
   return (
-    <div className={cn('relative', className)}>
-      <div className="relative rounded-xl border border-[#edece7] bg-white px-4 pb-3 pt-[22px] focus-within:border-[#2a6b4a] focus-within:ring-1 focus-within:ring-[#2a6b4a] transition-colors">
-        <span className="absolute left-3 top-0 -translate-y-1/2 bg-white px-1 text-[13px] font-medium leading-4 text-[#8f8e8b]">
-          {label}
-        </span>
-        <input
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full bg-transparent text-[17px] font-medium leading-6 text-[#302f2b] outline-none placeholder:text-[#c1c0bb]"
-        />
+    <div className="flex items-start gap-3 py-4 border-b border-[#f5f5f3] last:border-0">
+      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f5f5f3] text-[#8f8e8b]">
+        {icon}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">{label}</span>
+        {children}
       </div>
     </div>
   )
 }
 
-function FloatingSelect({
-  label,
+function InlineInput({
+  value,
+  onChange,
+  type = 'text',
+  placeholder,
+}: {
+  value: string
+  onChange: (v: string) => void
+  type?: string
+  placeholder?: string
+}) {
+  return (
+    <input
+      type={type}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder ?? '—'}
+      className="w-full bg-transparent text-[15px] font-semibold text-[#302f2b] placeholder:text-[#c1c0bb] outline-none focus:border-b focus:border-[#2a6b4a] transition-colors"
+    />
+  )
+}
+
+function InlineSelect({
   value,
   onChange,
   options,
-  className,
+  placeholder,
 }: {
-  label: string
   value: string
   onChange: (v: string) => void
   options: string[]
-  className?: string
+  placeholder?: string
 }) {
   return (
-    <div className={cn('relative', className)}>
-      <div className="relative rounded-xl border border-[#edece7] bg-white px-4 pb-3 pt-[22px] focus-within:border-[#2a6b4a] focus-within:ring-1 focus-within:ring-[#2a6b4a] transition-colors">
-        <span className="absolute left-3 top-0 -translate-y-1/2 bg-white px-1 text-[13px] font-medium leading-4 text-[#8f8e8b]">
-          {label}
-        </span>
-        <div className="flex items-center gap-2">
-          <select
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            className="flex-1 appearance-none bg-transparent text-[17px] font-medium leading-6 text-[#302f2b] outline-none"
-          >
-            <option value="">—</option>
-            {options.map((o) => (
-              <option key={o} value={o}>{o}</option>
-            ))}
-          </select>
-          <ChevronDown className="size-5 shrink-0 text-[#8f8e8b] pointer-events-none" aria-hidden />
-        </div>
-      </div>
+    <div className="flex items-center gap-1">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="flex-1 appearance-none bg-transparent text-[15px] font-semibold text-[#302f2b] outline-none"
+      >
+        <option value="">{placeholder ?? '—'}</option>
+        {options.map((o) => (
+          <option key={o} value={o}>{o}</option>
+        ))}
+      </select>
+      <ChevronDown className="size-4 shrink-0 text-[#c1c0bb] pointer-events-none" />
     </div>
+  )
+}
+
+// ─── Quick link card ──────────────────────────────────────────────────────────
+
+function QuickLink({
+  href,
+  label,
+  sub,
+  icon,
+}: {
+  href: string
+  label: string
+  sub: string
+  icon: React.ReactNode
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-center gap-3 rounded-2xl border border-[#edece7] bg-white p-4 transition-all hover:border-[#2a6b4a]/30 hover:bg-[#f5fbf7]"
+    >
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4] text-[#2a6b4a] transition-colors group-hover:bg-[#dcf5e8]">
+        {icon}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[14px] font-bold text-[#302f2b]">{label}</p>
+        <p className="text-[12px] text-[#8f8e8b]">{sub}</p>
+      </div>
+      <ChevronRight className="size-4 shrink-0 text-[#c1c0bb] transition-colors group-hover:text-[#2a6b4a]" />
+    </Link>
   )
 }
 
@@ -108,6 +154,7 @@ export function BloxAdminPerfilClient() {
 
   const [form, setForm] = useState<FormValues>(EMPTY_FORM)
   const initialRef = useRef<FormValues>(EMPTY_FORM)
+  const [stats, setStats] = useState<CoachStats>({ clientCount: 0, routineCount: 0 })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -117,14 +164,24 @@ export function BloxAdminPerfilClient() {
   useEffect(() => {
     async function load() {
       try {
-        const { data } = await supabase
-          .from('trainers')
-          .select('name, email, phone, document_type, document_number, birth_date, gender')
-          .eq('id', trainerId)
-          .maybeSingle()
+        const [profileRes, clientsRes, routinesRes] = await Promise.all([
+          supabase
+            .from('trainers')
+            .select('name, email, phone, document_type, document_number, birth_date, gender')
+            .eq('id', trainerId)
+            .maybeSingle(),
+          supabase
+            .from('clients')
+            .select('*', { count: 'exact', head: true })
+            .eq('trainer_id', trainerId),
+          supabase
+            .from('routines')
+            .select('*', { count: 'exact', head: true })
+            .eq('trainer_id', trainerId),
+        ])
 
-        if (data) {
-          const raw = data as Record<string, string | null>
+        if (profileRes.data) {
+          const raw = profileRes.data as Record<string, string | null>
           const parts = (raw.name ?? '').trim().split(/\s+/)
           const initial: FormValues = {
             firstName:      parts[0] ?? '',
@@ -139,6 +196,11 @@ export function BloxAdminPerfilClient() {
           setForm(initial)
           initialRef.current = initial
         }
+
+        setStats({
+          clientCount: clientsRes.count ?? 0,
+          routineCount: routinesRes.count ?? 0,
+        })
       } finally {
         setLoading(false)
       }
@@ -201,90 +263,202 @@ export function BloxAdminPerfilClient() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   const displayName = [form.firstName, form.lastName].filter(Boolean).join(' ') || '—'
+  const initials = displayName !== '—'
+    ? displayName.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+    : '?'
 
   return (
     <div
-      className="flex flex-col gap-6 px-6 py-6"
+      className="flex flex-col gap-5 px-5 py-6 pb-12 md:px-6"
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
     >
-      <h1 className="text-2xl font-medium leading-normal text-[#302f2b]">Perfil</h1>
 
-      {/* ── Avatar + nombre ─────────────────────────────────────────────────── */}
-      <div className="rounded-xl border border-[#edece7] bg-white px-6 py-4">
-        <div className="flex items-center gap-4">
-          <div className="relative size-20 shrink-0">
+      {/* ── Hero card ─────────────────────────────────────────────────────── */}
+      <div
+        className="relative overflow-hidden rounded-2xl p-6 text-white"
+        style={{ background: 'linear-gradient(135deg, #0f2318 0%, #1a3829 60%, #2a5240 100%)' }}
+      >
+        {/* Decorative blobs */}
+        <div
+          className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full opacity-10"
+          style={{ background: 'radial-gradient(circle, #72e0a0, transparent)' }}
+        />
+        <div
+          className="pointer-events-none absolute -bottom-12 left-1/3 size-40 rounded-full opacity-[0.06]"
+          style={{ background: 'radial-gradient(circle, #72e0a0, transparent)' }}
+        />
+
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+          {/* Avatar */}
+          <div className="relative size-[72px] shrink-0 sm:size-20">
             <div
-              className="flex size-20 items-end justify-center overflow-hidden rounded-full"
-              style={{ background: '#f4f9f4' }}
+              className="flex size-full items-center justify-center rounded-2xl text-[24px] font-black tracking-tight sm:text-[28px]"
+              style={{ background: 'rgba(114,224,160,0.15)', color: '#72e0a0' }}
             >
-              <UserRound className="mb-1 size-16 text-[#2a6b4a]" strokeWidth={1.75} aria-hidden />
+              {initials}
             </div>
-            <div className="absolute -bottom-0.5 -right-0.5 flex size-8 items-center justify-center rounded-2xl bg-white shadow-[0px_2px_2px_0px_rgba(70,76,74,0.04)]">
-              <Camera className="size-5 text-[#5e5d5c]" strokeWidth={2} />
-            </div>
+            <button
+              type="button"
+              aria-label="Cambiar foto"
+              className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white/70 backdrop-blur-sm transition-colors hover:bg-white/20"
+            >
+              <Camera className="size-3.5" strokeWidth={2} />
+            </button>
           </div>
-          <div className="min-w-0">
-            <p className="truncate text-[17px] font-medium leading-[22px] text-[#5e5d5c]">
-              {displayName}
+
+          {/* Nombre + plan */}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-[24px] font-black leading-tight text-white sm:text-[28px]">
+                {displayName}
+              </h1>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#72e0a0]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#72e0a0]">
+                <Award className="size-3" />
+                Plan Fundador
+              </span>
+            </div>
+            <p className="mt-0.5 text-[14px] text-white/60">
+              {form.email || 'Entrenador personal'}
             </p>
-            <p className="truncate text-[15px] font-medium leading-5 text-[#8f8e8b]">
-              {form.email || '—'}
-            </p>
+          </div>
+        </div>
+
+        {/* ── Stats bar ──────────────────────────────────────────────────── */}
+        <div className="relative mt-6 grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-white/5">
+          <div className="flex flex-col items-center gap-0.5 px-3 py-3.5 text-center">
+            <p className="text-[22px] font-black text-white">{stats.clientCount}</p>
+            <p className="text-[11px] text-white/50">clientes</p>
+          </div>
+          <div className="flex flex-col items-center gap-0.5 px-3 py-3.5 text-center">
+            <p className="text-[22px] font-black text-white">{stats.routineCount}</p>
+            <p className="text-[11px] text-white/50">rutinas</p>
+          </div>
+          <div className="flex flex-col items-center gap-0.5 px-3 py-3.5 text-center">
+            <p className="text-[22px] font-black text-[#72e0a0]">✓</p>
+            <p className="text-[11px] text-white/50">activo</p>
           </div>
         </div>
       </div>
 
-      {/* ── Formulario ──────────────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-xl border border-[#edece7]">
-        <div className="flex items-center gap-2 border-b border-[#edeeee] px-6 py-4">
-          <User className="size-5 shrink-0 text-[#302f2b]" strokeWidth={2} aria-hidden />
-          <span className="text-[17px] font-bold leading-[22px] text-[#302f2b]">
-            Información personal
-          </span>
+      {/* ── Accesos rápidos ────────────────────────────────────────────────── */}
+      <div>
+        <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">Accesos rápidos</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <QuickLink
+            href="/blox/admin/clientes"
+            label="Mis clientes"
+            sub={`${stats.clientCount} activos`}
+            icon={<Users className="size-5" />}
+          />
+          <QuickLink
+            href="/blox/admin/rutinas"
+            label="Rutinas"
+            sub={`${stats.routineCount} creadas`}
+            icon={<Dumbbell className="size-5" />}
+          />
+          <QuickLink
+            href="/blox/admin/ejercicios"
+            label="Ejercicios"
+            sub="Catálogo completo"
+            icon={<Zap className="size-5" />}
+          />
+        </div>
+      </div>
+
+      {/* ── Información personal ────────────────────────────────────────────── */}
+      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        <div className="flex items-center gap-2.5 border-b border-[#f0efea] px-5 py-4">
+          <div className="flex size-8 items-center justify-center rounded-xl bg-[#f5f5f3]">
+            <User className="size-4 text-[#302f2b]" />
+          </div>
+          <span className="text-[15px] font-bold text-[#302f2b]">Información personal</span>
         </div>
 
-        <div className="flex flex-col gap-3 px-6 py-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FloatingInput label="Nombre/s"   value={form.firstName} onChange={(v) => update('firstName', v)} />
-            <FloatingInput label="Apellido/s"  value={form.lastName}  onChange={(v) => update('lastName', v)} />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FloatingSelect
-              label="Tipo de documento"
-              value={form.documentType}
-              onChange={(v) => update('documentType', v)}
-              options={DOC_TYPES}
+        <div className="px-5">
+          <FieldRow label="Nombre completo" icon={<User className="size-4" />}>
+            <div className="grid grid-cols-2 gap-4">
+              <InlineInput
+                value={form.firstName}
+                onChange={(v) => update('firstName', v)}
+                placeholder="Nombre/s"
+              />
+              <InlineInput
+                value={form.lastName}
+                onChange={(v) => update('lastName', v)}
+                placeholder="Apellido/s"
+              />
+            </div>
+          </FieldRow>
+
+          <FieldRow label="Email" icon={<Mail className="size-4" />}>
+            <InlineInput
+              value={form.email}
+              onChange={(v) => update('email', v)}
+              type="email"
+              placeholder="tu@email.com"
             />
-            <FloatingInput label="Número de documento" value={form.documentNumber} onChange={(v) => update('documentNumber', v)} />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FloatingInput label="Email"               value={form.email}     onChange={(v) => update('email', v)}     type="email" />
-            <FloatingInput label="Fecha de nacimiento" value={form.birthDate}  onChange={(v) => update('birthDate', v)}  type="date" />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FloatingInput label="Número de teléfono" value={form.phone}   onChange={(v) => update('phone', v)}   type="tel" />
-            <FloatingSelect
-              label="Género"
+          </FieldRow>
+
+          <FieldRow label="Teléfono" icon={<Phone className="size-4" />}>
+            <InlineInput
+              value={form.phone}
+              onChange={(v) => update('phone', v)}
+              type="tel"
+              placeholder="+54 11 0000-0000"
+            />
+          </FieldRow>
+
+          <FieldRow label="Fecha de nacimiento" icon={<Calendar className="size-4" />}>
+            <InlineInput
+              value={form.birthDate}
+              onChange={(v) => update('birthDate', v)}
+              type="date"
+            />
+          </FieldRow>
+
+          <FieldRow label="Documento" icon={<FileText className="size-4" />}>
+            <div className="grid grid-cols-2 gap-4">
+              <InlineSelect
+                value={form.documentType}
+                onChange={(v) => update('documentType', v)}
+                options={DOC_TYPES}
+                placeholder="Tipo"
+              />
+              <InlineInput
+                value={form.documentNumber}
+                onChange={(v) => update('documentNumber', v)}
+                placeholder="Número"
+              />
+            </div>
+          </FieldRow>
+
+          <FieldRow label="Género" icon={<Shield className="size-4" />}>
+            <InlineSelect
               value={form.gender}
               onChange={(v) => update('gender', v)}
               options={GENDERS}
+              placeholder="Seleccioná"
             />
-          </div>
+          </FieldRow>
         </div>
 
         {error && (
-          <p className="mx-6 mb-4 rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-600">
+          <p className="mx-5 mb-4 rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-600">
             {error}
           </p>
         )}
 
-        {/* ── Botón guardar ─────────────────────────────────────────────────── */}
-        <div className="border-t border-[#edece7] px-6 py-4">
+        <div className="flex items-center justify-between border-t border-[#f0efea] px-5 py-4">
+          <p className="text-[12px] text-[#c1c0bb]">
+            {dirty ? 'Tenés cambios sin guardar' : saved ? '¡Cambios guardados!' : 'Tus datos están al día.'}
+          </p>
           <button
             onClick={handleSave}
             disabled={!dirty || saving}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-8 text-[15px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40"
-            style={{ backgroundColor: saved ? '#16a34a' : '#2a6b4a' }}
+            className={cn(
+              'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-6 text-[14px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40',
+              saved ? 'bg-[#16a34a]' : 'bg-[#2a6b4a] hover:bg-[#235a3e]',
+            )}
           >
             {saved ? (
               <><Check className="size-4" />¡Guardado!</>
@@ -296,6 +470,36 @@ export function BloxAdminPerfilClient() {
           </button>
         </div>
       </div>
+
+      {/* ── Plan ──────────────────────────────────────────────────────────────── */}
+      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        <div className="flex items-center gap-2.5 border-b border-[#f0efea] px-5 py-4">
+          <div className="flex size-8 items-center justify-center rounded-xl bg-[#f0f9f4]">
+            <Award className="size-4 text-[#2a6b4a]" />
+          </div>
+          <span className="text-[15px] font-bold text-[#302f2b]">Tu plan</span>
+        </div>
+        <div className="flex items-center justify-between gap-4 px-5 py-5">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[17px] font-black text-[#302f2b]">Plan Fundador</span>
+              <span className="rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
+                Activo
+              </span>
+            </div>
+            <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+              Acceso completo durante el período de fundadores · $12 USD/mes
+            </p>
+          </div>
+          <Link
+            href="/blox/admin/planes"
+            className="shrink-0 inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#edece7] px-4 text-[13px] font-semibold text-[#302f2b] transition-colors hover:bg-[#f5f5f3]"
+          >
+            Ver planes →
+          </Link>
+        </div>
+      </div>
+
     </div>
   )
 }

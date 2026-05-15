@@ -3,7 +3,12 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, BookOpen, Copy, ExternalLink } from 'lucide-react'
+import {
+  ArrowLeft, BookOpen, Copy, ExternalLink,
+  MessageCircle, Phone, Mail, Calendar,
+  Dumbbell, TrendingUp, Zap, Clock,
+  Pencil, Check, X as XIcon,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
@@ -21,6 +26,7 @@ type ProfileData = {
   client: ClientRow
   sessions: SessionLogRow[]
   assignment: RoutineAssignment | null
+  totalSessions: number
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -41,6 +47,12 @@ function formatRelative(iso: string): string {
   return `Hace ${Math.floor(diff / 30)} mes${Math.floor(diff / 30) > 1 ? 'es' : ''}`
 }
 
+function formatFullDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-AR', {
+    day: 'numeric', month: 'short', year: 'numeric',
+  })
+}
+
 function formatAssignedAgo(iso: string): string {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
   if (diff === 0) return 'Asignada hoy'
@@ -50,7 +62,7 @@ function formatAssignedAgo(iso: string): string {
   return `Asignada hace ${weeks} semana${weeks > 1 ? 's' : ''}`
 }
 
-/** Genera los últimos N días como strings YYYY-MM-DD */
+/** Genera los últimos N días como strings YYYY-MM-DD (más antiguo primero) */
 function lastNDays(n: number): string[] {
   const days: string[] = []
   for (let i = n - 1; i >= 0; i--) {
@@ -61,6 +73,31 @@ function lastNDays(n: number): string[] {
   return days
 }
 
+/** Días de semana abreviados (Lun = índice 0) */
+const DOW_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+
+function getDow(iso: string): number {
+  // JS: 0=Dom, so remap to Lun=0
+  const raw = new Date(iso + 'T12:00:00').getDay()
+  return (raw + 6) % 7
+}
+
+function rpeColor(rpe: number): string {
+  if (rpe <= 4) return '#22c55e'  // verde intenso
+  if (rpe <= 6) return '#2a6b4a'  // verde oscuro
+  if (rpe <= 7) return '#d97706'  // amarillo
+  if (rpe <= 8) return '#ea580c'  // naranja
+  return '#dc2626'                // rojo
+}
+
+function rpeBg(rpe: number): string {
+  if (rpe <= 4) return '#f0fdf4'
+  if (rpe <= 6) return '#f0f9f4'
+  if (rpe <= 7) return '#fffbeb'
+  if (rpe <= 8) return '#fff7ed'
+  return '#fef2f2'
+}
+
 // ── Componente principal ─────────────────────────────────────────────────────
 
 export function ClientePerfilClient({ clientId }: { clientId: string }) {
@@ -68,6 +105,15 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const router = useRouter()
   const [data, setData] = React.useState<ProfileData | null>(null)
   const [loading, setLoading] = React.useState(true)
+
+  // Notes editing
+  const [notes, setNotes] = React.useState('')
+  const [notesEditing, setNotesEditing] = React.useState(false)
+  const [notesSaving, setNotesSaving] = React.useState(false)
+
+  React.useEffect(() => {
+    if (data) setNotes(data.client.notes ?? '')
+  }, [data])
 
   React.useEffect(() => {
     let cancelled = false
@@ -85,15 +131,21 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
       if (!client || cancelled) { setLoading(false); return }
 
-      // Sesiones (últimas 60)
+      // Total de sesiones (count exacto)
+      const { count: totalSessions } = await supabase
+        .from('session_logs')
+        .select('*', { count: 'exact', head: true })
+        .eq('client_id', clientId)
+
+      // Sesiones (últimas 84)
       const { data: sessions } = await supabase
         .from('session_logs')
         .select('*')
         .eq('client_id', clientId)
         .order('logged_at', { ascending: false })
-        .limit(60)
+        .limit(84)
 
-      // Asignación activa: buscar en routine_assignments primero
+      // Asignación activa
       const { data: assignments } = await supabase
         .from('routine_assignments')
         .select('routine_id, assigned_at')
@@ -121,10 +173,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         }
       }
 
-      // Fallback: si routine_assignments está vacío pero current_routine_name está seteado
-      // (puede pasar cuando la asignación se hizo por el camino viejo sin insertar en la tabla)
       if (!assignment && (client as ClientRow).current_routine_name) {
-        // Buscar la rutina activa del coach que coincida con ese nombre
         const { data: matchingRoutine } = await supabase
           .from('routines')
           .select('id, name, created_at')
@@ -147,6 +196,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           client: client as ClientRow,
           sessions: (sessions ?? []) as SessionLogRow[],
           assignment,
+          totalSessions: totalSessions ?? 0,
         })
         setLoading(false)
       }
@@ -155,6 +205,22 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
     void load()
     return () => { cancelled = true }
   }, [clientId, trainerId, supabase])
+
+  async function saveNotes() {
+    if (!data) return
+    setNotesSaving(true)
+    const { error } = await supabase
+      .from('clients')
+      .update({ notes: notes.trim() || null })
+      .eq('id', clientId)
+    setNotesSaving(false)
+    if (error) {
+      toast.error('No se pudieron guardar las notas')
+    } else {
+      setNotesEditing(false)
+      toast.success('Notas guardadas')
+    }
+  }
 
   const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 
@@ -179,9 +245,11 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
   const { client, sessions, assignment } = data
 
-  // ── Stats ──────────────────────────────────────────────────────────────────
+  // ── Métricas clave ─────────────────────────────────────────────────────────
 
   const last28 = lastNDays(28)
+  const last84 = lastNDays(84)
+
   const sessionDays = new Set(
     sessions.map((s) => new Date(s.logged_at).toISOString().slice(0, 10))
   )
@@ -195,30 +263,59 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
   const lastSession = sessions[0] ?? null
 
-  // ── Heatmap ────────────────────────────────────────────────────────────────
+  // RPE promedio (últimas 10 sesiones con RPE)
+  const sessionsWithRpe = sessions.filter((s) => s.rpe != null).slice(0, 10)
+  const avgRpe = sessionsWithRpe.length > 0
+    ? (sessionsWithRpe.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / sessionsWithRpe.length).toFixed(1)
+    : null
 
-  // Agrupar días en semanas (4 semanas × 7 días)
-  const weeks: string[][] = []
-  for (let w = 0; w < 4; w++) {
-    weeks.push(last28.slice(w * 7, w * 7 + 7))
+  // Adherencia visual
+  const adherenciaColor =
+    adherencia == null ? '#8f8e8b'
+    : adherencia >= 80 ? '#2a6b4a'
+    : adherencia >= 50 ? '#d97706'
+    : '#dc2626'
+
+  // ── Heatmap 12 semanas ──────────────────────────────────────────────────────
+
+  // Alinear al lunes de la semana más antigua para que quede prolijo
+  const startDow = getDow(last84[0]) // 0=Lun
+  // Rellenar días antes del primer día para completar la semana
+  const paddedDays: (string | null)[] = Array(startDow).fill(null).concat(last84)
+  // Organizar en semanas (columnas)
+  const heatmapWeeks: (string | null)[][] = []
+  for (let i = 0; i < paddedDays.length; i += 7) {
+    heatmapWeeks.push(paddedDays.slice(i, i + 7))
+  }
+  // Asegurar que la última semana tenga 7 elementos
+  const lastWeek = heatmapWeeks[heatmapWeeks.length - 1]
+  if (lastWeek && lastWeek.length < 7) {
+    while (lastWeek.length < 7) lastWeek.push(null)
   }
 
-  function dayColor(day: string): string {
-    if (sessionDays.has(day)) return '#2a6b4a' // completó
-    const d = new Date(day)
-    const dow = d.getDay() // 0=Dom,6=Sáb
-    if (dow === 0 || dow === 6) return '#eeecea' // fin de semana = descanso
-    return '#eeecea' // sin datos = neutro
+  function heatColor(day: string | null): string {
+    if (!day) return 'transparent'
+    if (sessionDays.has(day)) return '#2a6b4a'
+    return '#eeecea'
   }
+
+  // ── Links ──────────────────────────────────────────────────────────────────
 
   const clientLink = client.client_token
     ? `${typeof window !== 'undefined' ? window.location.origin : 'https://www.getblox.io'}/c/${client.client_token}`
     : null
 
+  const whatsappLink = client.whatsapp
+    ? `https://wa.me/${client.whatsapp.replace(/\D/g, '')}`
+    : null
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+
   return (
-    <div className="p-6" style={font}>
+    <div className="flex flex-col gap-5 p-5 pb-12 md:p-6" style={font}>
+
       {/* Breadcrumb */}
-      <div className="mb-5 flex items-center gap-2 text-[14px]">
+      <div className="flex items-center gap-2 text-[13px]">
         <button
           type="button"
           onClick={() => router.back()}
@@ -230,198 +327,374 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           Mis clientes
         </Link>
         <span className="text-[#c1c0bb]">/</span>
-        <span className="font-medium text-[#302f2b]">{client.name}</span>
+        <span className="font-semibold text-[#302f2b]">{client.name}</span>
       </div>
 
-      {/* Card principal del cliente */}
-      <div className="mb-4 flex items-center gap-4 rounded-xl border border-[#edece7] bg-white px-5 py-4">
-        <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-[14px] font-bold text-[#2a6b4a]"
-          style={{ background: '#f0f9f4' }}
-        >
-          {initials(client.name)}
-        </span>
-        <div className="min-w-0">
-          <p className="text-[20px] font-bold text-[#302f2b]">{client.name}</p>
-          <p className="text-[12px] text-[#8f8e8b]">
-            {client.email || '—'}
-            {client.whatsapp ? ` · ${client.whatsapp}` : ''}
-          </p>
-        </div>
-        {client.client_token && (
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (clientLink) {
+      {/* ── Hero del cliente ──────────────────────────────────────────────────── */}
+      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        {/* Top accent bar */}
+        <div className="h-1.5 w-full" style={{ background: 'linear-gradient(90deg, #2a6b4a 0%, #72e0a0 100%)' }} />
+
+        <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-start sm:gap-5">
+          {/* Avatar */}
+          <div
+            className="flex size-16 shrink-0 items-center justify-center rounded-2xl text-[22px] font-black tracking-tight text-[#2a6b4a] sm:size-20 sm:text-[26px]"
+            style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}
+          >
+            {initials(client.name)}
+          </div>
+
+          {/* Info */}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h1 className="text-[22px] font-black leading-tight text-[#302f2b] sm:text-[26px]">
+              {client.name}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#8f8e8b]">
+              {client.email && (
+                <span className="flex items-center gap-1">
+                  <Mail className="size-3.5 shrink-0" />
+                  {client.email}
+                </span>
+              )}
+              {client.whatsapp && (
+                <span className="flex items-center gap-1">
+                  <Phone className="size-3.5 shrink-0" />
+                  {client.whatsapp}
+                </span>
+              )}
+              <span className="flex items-center gap-1">
+                <Dumbbell className="size-3.5 shrink-0" />
+                {trainingDaysPerWeek} días/semana
+              </span>
+              <span className="flex items-center gap-1">
+                <Calendar className="size-3.5 shrink-0" />
+                Desde {formatFullDate(client.created_at)}
+              </span>
+            </div>
+          </div>
+
+          {/* Acciones rápidas */}
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {whatsappLink && (
+              <a
+                href={whatsappLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#22c55e] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#16a34a]"
+              >
+                <MessageCircle className="size-4" />
+                WhatsApp
+              </a>
+            )}
+            {clientLink && (
+              <button
+                type="button"
+                onClick={() => {
                   void navigator.clipboard.writeText(clientLink)
                   toast.success('Link copiado')
-                }
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white px-3 text-[12px] font-medium text-[#374151] transition-colors hover:bg-[#f3f4f6]"
-            >
-              <Copy className="size-3.5" />
-              Copiar link
-            </button>
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#edece7] bg-white px-3.5 text-[13px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+              >
+                <Copy className="size-4" />
+                Copiar link
+              </button>
+            )}
+            {client.client_token && (
+              <Link
+                href={`/c/${client.client_token}/rutina`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#edece7] bg-white px-3.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+              >
+                <ExternalLink className="size-4" />
+                Ver app
+              </Link>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Stats row */}
-      <div className="mb-4 grid grid-cols-3 gap-4">
-        <div className="rounded-xl border border-[#edece7] bg-white px-5 py-4">
-          <p className="text-[12px] text-[#8f8e8b]">Adherencia</p>
-          <p className="mt-1 text-[18px] font-semibold text-[#2a6b4a]">
+      {/* ── 4 métricas clave ──────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+
+        {/* Adherencia */}
+        <div className="flex flex-col gap-1.5 rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+          <div className="flex items-center gap-1.5">
+            <TrendingUp className="size-4 shrink-0 text-[#8f8e8b]" />
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">Adherencia</span>
+          </div>
+          <p className="text-[28px] font-black leading-none" style={{ color: adherenciaColor }}>
             {adherencia !== null ? `${adherencia}%` : '—'}
           </p>
+          <p className="text-[11px] text-[#c1c0bb]">últimas 4 sem.</p>
         </div>
-        <div className="rounded-xl border border-[#edece7] bg-white px-5 py-4">
-          <p className="text-[12px] text-[#8f8e8b]">Última sesión</p>
-          <p className="mt-1 text-[18px] font-semibold text-[#2a6b4a]">
+
+        {/* Última sesión */}
+        <div className="flex flex-col gap-1.5 rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+          <div className="flex items-center gap-1.5">
+            <Clock className="size-4 shrink-0 text-[#8f8e8b]" />
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">Última sesión</span>
+          </div>
+          <p className="text-[20px] font-black leading-tight text-[#302f2b]">
             {lastSession ? formatRelative(lastSession.logged_at) : '—'}
           </p>
+          {lastSession && (
+            <p className="text-[11px] text-[#c1c0bb]">{formatFullDate(lastSession.logged_at)}</p>
+          )}
         </div>
-        <div className="rounded-xl border border-[#edece7] bg-white px-5 py-4">
-          <p className="text-[12px] text-[#8f8e8b]">Pago</p>
-          <p className="mt-1 text-[18px] font-semibold text-[#8f8e8b]">—</p>
+
+        {/* Total sesiones */}
+        <div className="flex flex-col gap-1.5 rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+          <div className="flex items-center gap-1.5">
+            <Dumbbell className="size-4 shrink-0 text-[#8f8e8b]" />
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">Sesiones</span>
+          </div>
+          <p className="text-[28px] font-black leading-none text-[#302f2b]">
+            {data.totalSessions}
+          </p>
+          <p className="text-[11px] text-[#c1c0bb]">totales registradas</p>
+        </div>
+
+        {/* RPE promedio */}
+        <div className="flex flex-col gap-1.5 rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+          <div className="flex items-center gap-1.5">
+            <Zap className="size-4 shrink-0 text-[#8f8e8b]" />
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">RPE prom.</span>
+          </div>
+          <p
+            className="text-[28px] font-black leading-none"
+            style={{ color: avgRpe ? rpeColor(parseFloat(avgRpe)) : '#c1c0bb' }}
+          >
+            {avgRpe ?? '—'}
+          </p>
+          <p className="text-[11px] text-[#c1c0bb]">últ. 10 sesiones</p>
         </div>
       </div>
 
-      {/* Panels row */}
-      <div className="grid gap-4 md:grid-cols-[1fr_1.4fr]">
+      {/* ── Contenido principal ───────────────────────────────────────────────── */}
+      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
 
-        {/* Panel adherencia */}
-        <div className="rounded-xl border border-[#edece7] bg-white p-5">
-          <p className="mb-4 text-[12px] text-[#8f8e8b]">Adherencia — últimas 4 semanas</p>
-          <div className="space-y-1.5">
-            {weeks.map((week, wi) => (
-              <div key={wi} className="flex gap-1.5">
-                {week.map((day) => (
+        {/* Columna izquierda */}
+        <div className="flex flex-col gap-4">
+
+          {/* Heatmap 12 semanas */}
+          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <p className="text-[13px] font-bold text-[#302f2b]">Actividad — últimas 12 semanas</p>
+              <div className="flex items-center gap-3 text-[11px] text-[#8f8e8b]">
+                <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[#2a6b4a]" />Entrenó</span>
+                <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[#eeecea]" />Sin registro</span>
+              </div>
+            </div>
+
+            {/* Labels días */}
+            <div className="flex gap-1.5">
+              {DOW_LABELS.map((label) => (
+                <div key={label} className="w-[18px] text-center text-[10px] font-semibold text-[#c1c0bb]">
+                  {label}
+                </div>
+              ))}
+            </div>
+
+            {/* Grid de semanas: cada columna = 1 semana */}
+            <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
+              {heatmapWeeks.map((week, wi) => (
+                <div key={wi} className="flex flex-col gap-1.5">
+                  {week.map((day, di) => (
+                    <div
+                      key={`${wi}-${di}`}
+                      title={day ?? undefined}
+                      className="size-[18px] rounded-[3px]"
+                      style={{ background: heatColor(day) }}
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Historial de sesiones */}
+          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+            <p className="mb-4 text-[13px] font-bold text-[#302f2b]">
+              Historial de sesiones
+              {sessions.length > 0 && (
+                <span className="ml-2 text-[12px] font-normal text-[#8f8e8b]">
+                  ({sessions.length} cargadas)
+                </span>
+              )}
+            </p>
+
+            {sessions.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-center">
+                <Clock className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+                <p className="mt-2 text-[13px] text-[#8f8e8b]">Sin sesiones registradas todavía</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {sessions.slice(0, 12).map((s) => (
                   <div
-                    key={day}
-                    title={day}
-                    className="size-[18px] rounded-[3px]"
-                    style={{ background: dayColor(day) }}
-                  />
+                    key={s.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#f3f4f6] px-4 py-3 transition-colors hover:border-[#e5e5e0]"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[#302f2b]">
+                        {formatRelative(s.logged_at)}
+                      </p>
+                      <p className="text-[11px] text-[#8f8e8b]">{formatFullDate(s.logged_at)}</p>
+                      {s.comments && (
+                        <p className="mt-0.5 truncate text-[12px] text-[#5e5d5c]">
+                          &ldquo;{s.comments}&rdquo;
+                        </p>
+                      )}
+                    </div>
+                    {s.rpe != null && (
+                      <div
+                        className="shrink-0 rounded-xl px-3 py-1.5 text-center"
+                        style={{ background: rpeBg(s.rpe) }}
+                      >
+                        <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: rpeColor(s.rpe) }}>
+                          RPE
+                        </p>
+                        <p className="text-[17px] font-black leading-tight" style={{ color: rpeColor(s.rpe) }}>
+                          {s.rpe}
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
-            ))}
-          </div>
-          {/* Leyenda */}
-          <div className="mt-4 flex gap-4">
-            <span className="flex items-center gap-1.5 text-[11px] text-[#8f8e8b]">
-              <span className="block size-2.5 rounded-sm bg-[#2a6b4a]" />
-              Completó
-            </span>
-            <span className="flex items-center gap-1.5 text-[11px] text-[#8f8e8b]">
-              <span className="block size-2.5 rounded-sm bg-[#eeecea]" />
-              Sin registro
-            </span>
+            )}
           </div>
         </div>
 
-        {/* Panel rutina actual */}
-        <div className="rounded-xl border border-[#edece7] bg-white p-5">
-          <p className="mb-4 text-[12px] text-[#8f8e8b]">Rutina actual</p>
+        {/* Columna derecha */}
+        <div className="flex flex-col gap-4">
 
-          {assignment ? (
-            <div className="flex flex-col gap-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-[15px] font-semibold text-[#111827]">
-                    {assignment.routine_name}
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
-                    {formatAssignedAgo(assignment.assigned_at)}
-                  </p>
+          {/* Rutina actual */}
+          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+            <p className="mb-4 text-[13px] font-bold text-[#302f2b]">Rutina actual</p>
+
+            {assignment ? (
+              <div className="flex flex-col gap-3">
+                <div className="rounded-xl border border-[#e8f5ee] bg-[#f5fbf7] px-4 py-3">
+                  <p className="text-[15px] font-bold text-[#1a3829]">{assignment.routine_name}</p>
+                  <p className="mt-0.5 text-[12px] text-[#2a6b4a]">{formatAssignedAgo(assignment.assigned_at)}</p>
                 </div>
                 <Link
                   href={`/blox/admin/rutinas/${assignment.routine_id}`}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#f0f9f4] px-3 py-1.5 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#dcfce7]"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#edece7] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                 >
-                  Ver detalle →
+                  Ver detalle de la rutina →
+                </Link>
+                {clientLink && (
+                  <div className="flex items-stretch overflow-hidden rounded-xl border border-[#e5e7eb] bg-[#f9fafb] text-[12px]">
+                    <span className="flex-1 truncate px-3 py-2.5 font-mono text-[#6b7280]">
+                      {clientLink}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => { void navigator.clipboard.writeText(clientLink); toast.success('Link copiado') }}
+                      className="flex shrink-0 items-center gap-1.5 border-l border-[#e5e7eb] bg-[#f0f9f4] px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#dcf5e8]"
+                    >
+                      <Copy className="size-3" />
+                      Copiar
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center py-6 text-center">
+                <BookOpen className="mx-auto size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+                <p className="mt-3 text-[14px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
+                <p className="mt-1 text-[12px] text-[#8f8e8b]">
+                  Asignale una rutina desde el listado de clientes.
+                </p>
+                <Link
+                  href="/blox/admin/clientes"
+                  className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+                >
+                  Ir a clientes
                 </Link>
               </div>
+            )}
+          </div>
 
-              {/* Link del cliente */}
-              {clientLink && (
-                <div className="flex items-stretch overflow-hidden rounded-lg border border-[#e5e7eb] bg-[#f9fafb] text-[12px]">
-                  <span className="flex-1 truncate px-3 py-2 font-mono text-[#6b7280]">
-                    {clientLink}
-                  </span>
+          {/* Info del cliente */}
+          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+            <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Datos del cliente</p>
+            <div className="flex flex-col gap-2">
+              {[
+                { label: 'Email', value: client.email || '—' },
+                { label: 'WhatsApp', value: client.whatsapp || '—' },
+                { label: 'Días/semana', value: `${trainingDaysPerWeek} días` },
+                { label: 'Cliente desde', value: formatFullDate(client.created_at) },
+              ].map(({ label, value }) => (
+                <div key={label} className="flex items-baseline justify-between gap-2 py-1.5 border-b border-[#f5f5f3] last:border-0">
+                  <span className="shrink-0 text-[12px] text-[#8f8e8b]">{label}</span>
+                  <span className="truncate text-right text-[13px] font-semibold text-[#302f2b]">{value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Notas del coach */}
+          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-[13px] font-bold text-[#302f2b]">Notas del coach</p>
+              {!notesEditing ? (
+                <button
+                  type="button"
+                  onClick={() => setNotesEditing(true)}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                >
+                  <Pencil className="size-3.5" /> Editar
+                </button>
+              ) : (
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      void navigator.clipboard.writeText(clientLink)
-                      toast.success('Link copiado')
-                    }}
-                    className="flex shrink-0 items-center gap-1.5 border-l border-[#e5e7eb] bg-[#eeecea] px-4 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#e5e5e0]"
+                    onClick={() => { setNotes(data.client.notes ?? ''); setNotesEditing(false) }}
+                    className="flex size-7 items-center justify-center rounded-lg border border-[#edece7] text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
                   >
-                    <Copy className="size-3" />
-                    Copiar
+                    <XIcon className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveNotes}
+                    disabled={notesSaving}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-60"
+                  >
+                    {notesSaving ? (
+                      <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    ) : (
+                      <><Check className="size-3.5" /> Guardar</>
+                    )}
                   </button>
                 </div>
               )}
+            </div>
 
-              {/* Ver rutina en la app del alumno */}
-              {client.client_token && (
-                <Link
-                  href={`/c/${client.client_token}/rutina`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#2a6b4a] hover:underline"
-                >
-                  <ExternalLink className="size-3.5" />
-                  Ver como lo ve el alumno
-                </Link>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <BookOpen className="mx-auto size-8 text-[#c1c0bb]" strokeWidth={1.5} />
-              <p className="mt-3 text-[14px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
-              <p className="mt-1 text-[12px] text-[#8f8e8b]">
-                Asignale una rutina desde el listado de clientes.
+            {notesEditing ? (
+              <textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Lesiones, objetivos, observaciones, ciclo menstrual, historial clínico relevante…"
+                rows={5}
+                maxLength={800}
+                className="w-full resize-none rounded-xl border border-[#edece7] px-3 py-2.5 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+                autoFocus
+              />
+            ) : notes ? (
+              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#5e5d5c]">{notes}</p>
+            ) : (
+              <p className="text-[13px] italic text-[#c1c0bb]">
+                Sin notas. Escribí lesiones, objetivos, ciclo menstrual, historial clínico…
               </p>
-              <Link
-                href="/blox/admin/clientes"
-                className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-4 text-[12px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
-              >
-                Ir a clientes
-              </Link>
-            </div>
-          )}
+            )}
+          </div>
+
         </div>
       </div>
-
-      {/* Historial de sesiones */}
-      {sessions.length > 0 && (
-        <div className="mt-4 rounded-xl border border-[#edece7] bg-white p-5">
-          <p className="mb-4 text-[12px] text-[#8f8e8b]">Últimas sesiones</p>
-          <div className="space-y-2">
-            {sessions.slice(0, 5).map((s) => (
-              <div
-                key={s.id}
-                className="flex items-center justify-between rounded-lg border border-[#f3f4f6] px-4 py-2.5 text-[13px]"
-              >
-                <span className="text-[#302f2b]">{formatRelative(s.logged_at)}</span>
-                <div className="flex items-center gap-3 text-[#8f8e8b]">
-                  {s.rpe != null && (
-                    <span className="font-semibold" style={{
-                      color: s.rpe <= 5 ? '#2a6b4a' : s.rpe <= 7 ? '#d4a024' : '#e04a6b'
-                    }}>
-                      RPE {s.rpe}/10
-                    </span>
-                  )}
-                  {s.comments && (
-                    <span className="max-w-[200px] truncate text-[12px]">{s.comments}</span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }
