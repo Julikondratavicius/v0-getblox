@@ -36,7 +36,7 @@ export function BloxAdminSidebar({
 
   return (
     <aside
-      className="flex w-[276px] shrink-0 flex-col self-stretch rounded-2xl bg-white px-6 pb-4 pt-6"
+      className="flex w-[276px] shrink-0 flex-1 flex-col rounded-2xl bg-white px-6 pb-4 pt-6"
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       aria-label="Navegación principal"
     >
