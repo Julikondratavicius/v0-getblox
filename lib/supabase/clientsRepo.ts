@@ -35,6 +35,8 @@ export async function listClientsByTrainer(
   supabase: SupabaseClient,
   trainerId: string,
 ): Promise<ClientRow[]> {
+  // Intentar con filtro archived_at (requiere migración 20260515230000).
+  // Si la columna todavía no existe, Supabase devuelve 400 → reintentar sin filtro.
   const { data, error } = await supabase
     .from('clients')
     .select('*')
@@ -43,6 +45,19 @@ export async function listClientsByTrainer(
     .order('created_at', { ascending: false })
 
   if (error) {
+    // Columna archived_at inexistente → retry sin el filtro
+    if (error.message?.includes('archived_at') || error.code === '42703') {
+      const { data: fallback, error: fallbackErr } = await supabase
+        .from('clients')
+        .select('*')
+        .eq('trainer_id', trainerId)
+        .order('created_at', { ascending: false })
+      if (fallbackErr) {
+        console.error('[clientsRepo:listClientsByTrainer]', fallbackErr)
+        throw new Error(`listClientsByTrainer: ${fallbackErr.message}`)
+      }
+      return (fallback ?? []) as ClientRow[]
+    }
     console.error('[clientsRepo:listClientsByTrainer]', error)
     throw new Error(`listClientsByTrainer: ${error.message}`)
   }
