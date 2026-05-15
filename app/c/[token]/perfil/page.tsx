@@ -6,10 +6,12 @@ import Image from 'next/image'
 import { ChevronRight, LogOut, Dumbbell, Bell, Lock, HelpCircle, User } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
+import { useParams } from 'next/navigation'
 
 export default function PerfilPage() {
   const router = useRouter()
-  const { state, supabase, reload } = useStudentProfile()
+  const params = useParams<{ token: string }>()
+  const { state, supabase, reload } = useStudentProfile(params.token)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)

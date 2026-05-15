@@ -1,14 +1,14 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { StudentAuthScreen } from './student-auth-screen'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import Link from 'next/link'
 import {
-  ArrowRight, ChevronRight, Dumbbell, Flame,
-  MessageCircle, Play, TrendingUp,
+  ChevronRight, Dumbbell, Flame,
+  MessageCircle, Play,
 } from 'lucide-react'
 import { RpeQuickCard } from './rpe-quick-card'
 
@@ -134,55 +134,6 @@ function nameInitials(name: string): string {
   return name.split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase() || '?'
 }
 
-// ─── Activity Ring ─────────────────────────────────────────────────────────────
-
-function ActivityRing({
-  percent,
-  size = 80,
-}: {
-  percent: number
-  size?: number
-}) {
-  const [animated, setAnimated] = useState(false)
-  useEffect(() => {
-    const t = setTimeout(() => setAnimated(true), 150)
-    return () => clearTimeout(t)
-  }, [])
-
-  const sw = 7
-  const r = (size - sw) / 2
-  const circ = 2 * Math.PI * r
-  const offset = circ * (1 - (animated ? Math.min(percent, 100) / 100 : 0))
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      aria-hidden
-      style={{ transform: 'rotate(-90deg)' }}
-    >
-      {/* Track */}
-      <circle
-        cx={size / 2} cy={size / 2} r={r}
-        fill="none"
-        stroke="rgba(255,255,255,0.10)"
-        strokeWidth={sw}
-      />
-      {/* Progress */}
-      <circle
-        cx={size / 2} cy={size / 2} r={r}
-        fill="none"
-        stroke="#72e0a0"
-        strokeWidth={sw}
-        strokeDasharray={circ}
-        strokeDashoffset={offset}
-        strokeLinecap="round"
-        style={{ transition: 'stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1)' }}
-      />
-    </svg>
-  )
-}
-
 // ─── Fetch de datos ───────────────────────────────────────────────────────────
 
 async function fetchDashboardData(
@@ -207,32 +158,41 @@ async function fetchDashboardData(
   }
   if (!client) return null
 
+  const clientId = (client as ClientProfile).id
+  const trainerId = (client as ClientProfile).trainer_id
+
+  // Fetch en paralelo: coach, último mensaje, assignments, sesiones
+  const [trainerRes, lastMsgRes, assignmentsRes, sessionsRes] = await Promise.all([
+    trainerId
+      ? supabase.from('trainers').select('name').eq('id', trainerId).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from('messages')
+      .select('body, sent_at')
+      .eq('client_id', clientId)
+      .eq('direction', 'outbound')
+      .neq('channel', 'note')
+      .order('sent_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from('routine_assignments')
+      .select('routine_id')
+      .eq('client_id', clientId)
+      .is('unassigned_at', null)
+      .limit(1),
+    supabase
+      .from('session_logs')
+      .select('*')
+      .eq('client_id', clientId)
+      .order('logged_at', { ascending: false })
+      .limit(60),
+  ])
+
   let coachName = 'Tu entrenador'
-  if ((client as ClientProfile).trainer_id) {
-    const { data: trainer } = await supabase
-      .from('trainers')
-      .select('name')
-      .eq('id', (client as ClientProfile).trainer_id)
-      .maybeSingle()
-    if (trainer?.name) coachName = (trainer as { name: string }).name
-  }
+  if (trainerRes.data?.name) coachName = (trainerRes.data as { name: string }).name
 
-  const { data: lastMsgRow } = await supabase
-    .from('messages')
-    .select('body, sent_at')
-    .eq('client_id', (client as ClientProfile).id)
-    .eq('direction', 'outbound')
-    .neq('channel', 'note')
-    .order('sent_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  const { data: assignments } = await supabase
-    .from('routine_assignments')
-    .select('routine_id')
-    .eq('client_id', (client as ClientProfile).id)
-    .is('unassigned_at', null)
-    .limit(1)
+  const assignments = assignmentsRes.data
 
   let routine: Routine | null = null
   if (assignments && assignments.length > 0) {
@@ -279,19 +239,12 @@ async function fetchDashboardData(
     }
   }
 
-  const { data: sessions } = await supabase
-    .from('session_logs')
-    .select('*')
-    .eq('client_id', (client as ClientProfile).id)
-    .order('logged_at', { ascending: false })
-    .limit(60)
-
   return {
     client: client as ClientProfile,
     routine,
-    sessions: (sessions ?? []) as SessionLogRow[],
+    sessions: (sessionsRes.data ?? []) as SessionLogRow[],
     coachName,
-    lastCoachMsg: lastMsgRow as LastCoachMsg | null,
+    lastCoachMsg: lastMsgRes.data as LastCoachMsg | null,
   }
 }
 
@@ -306,7 +259,8 @@ export function StudentDashboard({ token }: { token: string }) {
   const [rpeSubmitted, setRpeSubmitted] = useState(false)
   const [clientPreview, setClientPreview] = useState<ClientPreview | null>(null)
 
-  const supabase = createBrowserSupabase()
+  // Crear supabase una sola vez para evitar re-renders innecesarios
+  const supabase = useRef(createBrowserSupabase()).current
 
   const loadData = useCallback(
     async (authUser: User) => {
@@ -415,7 +369,6 @@ export function StudentDashboard({ token }: { token: string }) {
   const nextDayResult  = getNextDay(routine, sessions)
   const streak         = calcStreak(sessions)
   const monthSessions  = sessionsThisMonth(sessions)
-  const adh            = adherence28(sessions, client.training_days_per_week ?? 3)
 
   // Ejercicios del próximo día (preview: hasta 4)
   const previewExercises = nextDayResult
@@ -466,34 +419,11 @@ export function StudentDashboard({ token }: { token: string }) {
           </button>
         </div>
 
-        {/* Name + activity ring */}
-        <div className="relative mt-2 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-[36px] font-black leading-none tracking-tight text-white">
-              {firstName}
-            </h1>
-            <p className="mt-2 text-[13px] text-white/50">
-              entrenando con{' '}
-              <span className="font-bold text-[#72e0a0]">
-                {coachName.split(' ')[0]}
-              </span>
-            </p>
-          </div>
-
-          {adh !== null ? (
-            <div className="relative shrink-0">
-              <ActivityRing percent={adh} size={82} />
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[19px] font-black leading-none text-white">{adh}%</span>
-                <span className="mt-0.5 text-[8px] font-bold uppercase tracking-widest text-white/35">adh</span>
-              </div>
-            </div>
-          ) : (
-            <div className="flex size-[82px] shrink-0 items-center justify-center rounded-full"
-              style={{ background: 'rgba(255,255,255,0.05)' }}>
-              <TrendingUp className="size-7 text-white/20" strokeWidth={1.5} />
-            </div>
-          )}
+        {/* Nombre grande */}
+        <div className="relative mt-2">
+          <h1 className="text-[38px] font-black leading-none tracking-tight text-white">
+            {firstName}
+          </h1>
         </div>
 
         {/* Stats chips */}

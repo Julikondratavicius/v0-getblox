@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Check, ChevronLeft, Clock } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { ChevronLeft, Clock, X, Play, Info } from 'lucide-react'
+import { createBrowserSupabase } from '@/lib/supabase/browser'
 import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib/supabase/routinesRepo'
 
 type DayWithSections = RoutineDayRow & {
@@ -11,6 +11,14 @@ type DayWithSections = RoutineDayRow & {
 }
 
 type Phase = 'day-select' | 'workout' | 'rpe' | 'saving' | 'done'
+
+type ExerciseCatalog = {
+  id: string
+  name: string
+  description: string | null
+  video_url: string | null
+  muscle_group: string | null
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -22,28 +30,24 @@ function formatMmSs(totalSec: number) {
 
 function formatSetsReps(ex: RoutineExerciseRow): string {
   if (ex.sets_reps_text) return ex.sets_reps_text
-  if (ex.sets && ex.reps) return `${ex.sets} series × ${ex.reps} reps`
-  if (ex.sets && ex.time_seconds) return `${ex.sets} series × ${ex.time_seconds}seg`
+  if (ex.sets && ex.reps) return `${ex.sets} × ${ex.reps} reps`
+  if (ex.sets && ex.time_seconds) return `${ex.sets} × ${ex.time_seconds}seg`
   if (ex.sets) return `${ex.sets} series`
   return '—'
 }
 
-/** Extrae info de peso desde weight_kg o desde el texto de notas */
 function extractWeight(ex: RoutineExerciseRow): { main: string; sub: string } | null {
   if (ex.weight_kg) {
     const rmMatch = ex.notes?.match(/(\d+(?:[.,]\d+)?)\s*%\s*RM/i)
     return { main: String(ex.weight_kg), sub: rmMatch ? `${rmMatch[1]}% RM` : 'kg' }
   }
-  // "X% RM" en notas
   const rmMatch = ex.notes?.match(/(\d+(?:[.,]\d+)?)\s*%\s*RM/i)
   if (rmMatch) return { main: `${rmMatch[1]}%`, sub: 'RM' }
-  // "X kg" en notas (sin weight_kg)
   const kgMatch = ex.notes?.match(/^(\d+(?:[.,]\d+)?)\s*kg/i)
   if (kgMatch) return { main: kgMatch[1]!, sub: 'kg' }
   return null
 }
 
-/** Nota limpia: quita la parte de peso/RM para no repetirla */
 function cleanNote(ex: RoutineExerciseRow): string {
   if (!ex.notes) return ''
   return ex.notes
@@ -72,84 +76,224 @@ function getSectionAccent(name: string): { color: string; bg: string; emoji: str
   return { color: '#16a34a', bg: '#f0fdf4', emoji: '💪' }
 }
 
-// ─── ExerciseCard ─────────────────────────────────────────────────────────────
+function getYouTubeEmbed(url: string): string | null {
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([^&?\s]+)/)
+  return match ? `https://www.youtube.com/embed/${match[1]}?modestbranding=1&rel=0` : null
+}
+
+// ─── Video embed ──────────────────────────────────────────────────────────────
+
+function VideoPlayer({ url }: { url: string }) {
+  const embed = getYouTubeEmbed(url)
+  if (embed) {
+    return (
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
+        <iframe
+          src={embed}
+          className="absolute inset-0 h-full w-full"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+          title="Video del ejercicio"
+        />
+      </div>
+    )
+  }
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center gap-2 rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[14px] font-semibold text-[#2a6b4a]"
+    >
+      <Play className="size-4 fill-[#2a6b4a]" strokeWidth={0} />
+      Ver video del ejercicio
+    </a>
+  )
+}
+
+// ─── Exercise detail bottom sheet ────────────────────────────────────────────
+
+function ExerciseSheet({
+  ex,
+  catalog,
+  loading,
+  onClose,
+}: {
+  ex: RoutineExerciseRow
+  catalog: ExerciseCatalog | null
+  loading: boolean
+  onClose: () => void
+}) {
+  const setsReps = formatSetsReps(ex)
+  const weight = extractWeight(ex)
+  const note = cleanNote(ex)
+  const videoUrl = ex.video_url ?? catalog?.video_url ?? null
+  const description = catalog?.description ?? null
+  const muscleGroup = catalog?.muscle_group ?? null
+
+  // Bloquear scroll del body mientras el sheet está abierto
+  useEffect(() => {
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = '' }
+  }, [])
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-end">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        onClick={onClose}
+      />
+
+      {/* Sheet */}
+      <div
+        className="relative max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-white"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      >
+        {/* Handle */}
+        <div className="sticky top-0 z-10 bg-white px-5 pb-2 pt-3">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#edece7]" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[20px] font-black leading-tight text-[#302f2b]">{ex.name}</h2>
+              {muscleGroup && (
+                <p className="mt-0.5 text-[12px] font-medium text-[#8f8e8b]">{muscleGroup}</p>
+              )}
+            </div>
+            <button
+              onClick={onClose}
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f5f5f3] text-[#8f8e8b]"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-5 pb-10">
+          {/* Sets / reps / peso */}
+          {(setsReps !== '—' || weight) && (
+            <div
+              className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3"
+              style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)' }}
+            >
+              <div>
+                <p className="text-[16px] font-black text-[#2a6b4a]">{setsReps}</p>
+                {weight && (
+                  <p className="text-[13px] font-semibold text-[#2a6b4a]/70">
+                    {weight.main} {weight.sub}
+                  </p>
+                )}
+              </div>
+              {ex.rest_text && (
+                <span className="ml-auto rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5e5d5c]">
+                  {ex.rest_text} descanso
+                </span>
+              )}
+              {ex.rest_seconds && !ex.rest_text && (
+                <span className="ml-auto rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5e5d5c]">
+                  {ex.rest_seconds}s descanso
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Video */}
+          {loading ? (
+            <div className="flex aspect-video items-center justify-center rounded-2xl bg-[#f5f5f3]">
+              <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+            </div>
+          ) : videoUrl ? (
+            <div className="mb-4">
+              <VideoPlayer url={videoUrl} />
+            </div>
+          ) : null}
+
+          {/* Nota del coach */}
+          {note && (
+            <div className="mb-4 rounded-2xl border border-[#edece7] bg-white px-4 py-3">
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-[#8f8e8b]">Nota del coach</p>
+              <p className="text-[13px] leading-relaxed text-[#5e5d5c]">{note}</p>
+            </div>
+          )}
+
+          {/* Descripción del ejercicio */}
+          {description && (
+            <div>
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-[#8f8e8b]">Descripción</p>
+              <p className="text-[14px] leading-relaxed text-[#5e5d5c]">{description}</p>
+            </div>
+          )}
+
+          {!videoUrl && !description && !note && !loading && (
+            <div className="flex flex-col items-center gap-2 py-8 text-center">
+              <Info className="size-8 text-[#edece7]" strokeWidth={1.5} />
+              <p className="text-[13px] text-[#c1c0bb]">Sin información adicional para este ejercicio.</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Exercise card (sin checkbox) ────────────────────────────────────────────
 
 function ExerciseCard({
   ex,
   index,
-  done,
-  onToggle,
+  onTap,
 }: {
   ex: RoutineExerciseRow
   index: number
-  done: boolean
-  onToggle: () => void
+  onTap: () => void
 }) {
   const setsReps = formatSetsReps(ex)
   const weight   = extractWeight(ex)
   const note     = cleanNote(ex)
   const subtitle = [setsReps, note].filter(Boolean).join(' · ')
+  const hasDetail = !!(ex.exercise_id || ex.video_url || ex.notes)
 
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3 rounded-2xl border bg-white px-4 py-4 transition-all',
-        done ? 'border-[#2a6b4a] opacity-60' : 'border-[#e8e7e2]',
-      )}
+    <button
+      type="button"
+      onClick={onTap}
+      className="flex w-full items-center gap-3 rounded-2xl border border-[#e8e7e2] bg-white px-4 py-4 text-left transition-colors active:bg-[#f9f9f7]"
     >
       {/* Badge numérico */}
-      <div
-        className={cn(
-          'flex size-9 shrink-0 items-center justify-center rounded-[10px] text-[14px] font-bold',
-          done ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efe9] text-[#8f8e8b]',
-        )}
-      >
-        {done ? <Check className="size-4" /> : index}
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#f0efe9] text-[14px] font-bold text-[#8f8e8b]">
+        {index}
       </div>
 
       {/* Nombre + subtítulo */}
       <div className="min-w-0 flex-1">
-        <p className={cn(
-          'text-[15px] font-bold leading-snug',
-          done ? 'text-[#8f8e8b] line-through' : 'text-[#1a1917]',
-        )}>
-          {ex.name}
-        </p>
+        <p className="text-[15px] font-bold leading-snug text-[#1a1917]">{ex.name}</p>
         {subtitle && (
           <p className="mt-0.5 text-[12px] leading-snug text-[#8f8e8b]">{subtitle}</p>
         )}
       </div>
 
       {/* Peso / % RM */}
-      {weight && !done && (
+      {weight && (
         <div className="shrink-0 text-right">
-          <p className="text-[18px] font-extrabold leading-none text-[#2a6b4a]">
+          <p className="text-[17px] font-extrabold leading-none text-[#2a6b4a]">
             {weight.main}
-            <span className="ml-0.5 text-[12px] font-semibold text-[#8f8e8b]">
+            <span className="ml-0.5 text-[11px] font-semibold text-[#8f8e8b]">
               {weight.sub === 'kg' || weight.sub === 'RM' ? weight.sub : ''}
             </span>
           </p>
           {weight.sub !== 'kg' && weight.sub !== 'RM' && (
-            <p className="text-[11px] font-semibold text-[#8f8e8b]">{weight.sub}</p>
+            <p className="text-[10px] font-semibold text-[#8f8e8b]">{weight.sub}</p>
           )}
         </div>
       )}
 
-      {/* Botón de marcar — visible y dedicado */}
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-label={done ? 'Desmarcar ejercicio' : 'Marcar como hecho'}
-        className={cn(
-          'flex size-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
-          done
-            ? 'border-[#2a6b4a] bg-[#2a6b4a]'
-            : 'border-[#d1d0cb] bg-white hover:border-[#2a6b4a]',
-        )}
-      >
-        {done && <Check className="size-3.5 text-white" />}
-      </button>
-    </div>
+      {/* Indicador de detalle */}
+      {hasDetail && (
+        <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#f0f9f4]">
+          <Info className="size-3.5 text-[#2a6b4a]" strokeWidth={2} />
+        </div>
+      )}
+    </button>
   )
 }
 
@@ -168,30 +312,21 @@ export function ClientSessionView({
 }) {
   const [phase, setPhase] = useState<Phase>(days.length > 1 ? 'day-select' : 'workout')
   const [activeDayIndex, setActiveDayIndex] = useState(0)
-  const [checks, setChecks] = useState<Record<string, boolean>>({})
   const [elapsed, setElapsed] = useState(0)
   const [sessionStart] = useState(() => Date.now())
   const [rpe, setRpe] = useState<number | null>(null)
   const [comments, setComments] = useState('')
 
+  // Exercise detail sheet
+  const [selectedEx, setSelectedEx] = useState<RoutineExerciseRow | null>(null)
+  const [catalogDetail, setCatalogDetail] = useState<ExerciseCatalog | null>(null)
+  const [loadingDetail, setLoadingDetail] = useState(false)
+
+  const supabase = useRef(createBrowserSupabase()).current
   const day = days[activeDayIndex]
 
-  const allExercises = useMemo(
-    () => (day ? day.sections.flatMap((s) => s.exercises) : []),
-    [day],
-  )
-
-  const totalSeries = useMemo(
-    () => allExercises.reduce((n, ex) => n + (ex.sets ?? 0), 0),
-    [allExercises],
-  )
-
-  const doneCount = useMemo(
-    () => allExercises.filter((ex) => checks[ex.id]).length,
-    [allExercises, checks],
-  )
-
-  const allDone = allExercises.length > 0 && doneCount === allExercises.length
+  const allExercises = day ? day.sections.flatMap((s) => s.exercises) : []
+  const totalSeries  = allExercises.reduce((n, ex) => n + (ex.sets ?? 0), 0)
 
   // Timer
   useEffect(() => {
@@ -203,14 +338,20 @@ export function ClientSessionView({
     return () => clearInterval(t)
   }, [phase, sessionStart])
 
-  // Auto-avanzar a RPE cuando todos completos
-  useEffect(() => {
-    if (allDone && phase === 'workout') setPhase('rpe')
-  }, [allDone, phase])
-
-  const toggleCheck = useCallback((exId: string) => {
-    setChecks((c) => ({ ...c, [exId]: !c[exId] }))
-  }, [])
+  // Abrir detalle del ejercicio
+  async function openExercise(ex: RoutineExerciseRow) {
+    setSelectedEx(ex)
+    setCatalogDetail(null)
+    if (!ex.exercise_id) return
+    setLoadingDetail(true)
+    const { data } = await supabase
+      .from('exercises')
+      .select('id, name, description, video_url, muscle_group')
+      .eq('id', ex.exercise_id)
+      .maybeSingle()
+    setCatalogDetail(data as ExerciseCatalog | null)
+    setLoadingDetail(false)
+  }
 
   async function saveSession() {
     setPhase('saving')
@@ -225,14 +366,12 @@ export function ClientSessionView({
           rpe,
           duration_minutes: Math.round(elapsed / 60),
           comments: comments.trim() || null,
-          exercises_completed: allExercises
-            .filter((ex) => checks[ex.id])
-            .map((ex) => ({
-              exercise_name: ex.name,
-              sets_done: ex.sets ?? 1,
-              reps_done: ex.reps ?? ex.sets_reps_text ?? null,
-              weight_used: ex.weight_kg ?? null,
-            })),
+          exercises_completed: allExercises.map((ex) => ({
+            exercise_name: ex.name,
+            sets_done: ex.sets ?? 1,
+            reps_done: ex.reps ?? ex.sets_reps_text ?? null,
+            weight_used: ex.weight_kg ?? null,
+          })),
         }),
       })
     } catch { /* silencioso */ }
@@ -242,27 +381,32 @@ export function ClientSessionView({
   // ─── Selección de día ──────────────────────────────────────────────────────
   if (phase === 'day-select') {
     return (
-      <div className="flex min-h-screen flex-col px-5 pb-10 pt-8">
-        <h2 className="text-[20px] font-bold text-[#1a1917]">¿Qué día entrenás hoy?</h2>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">Seleccioná el día de tu rutina</p>
+      <div
+        className="flex min-h-screen flex-col px-5 pb-10 pt-12"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      >
+        <h2 className="text-[22px] font-black text-[#1a1917]">¿Qué día entrenás hoy?</h2>
+        <p className="mt-1 text-[13px] text-[#8f8e8b]">Seleccioná el bloque de tu rutina</p>
         <ul className="mt-6 space-y-2">
           {days.map((d, i) => {
             const exCount = d.sections.reduce((n, s) => n + s.exercises.length, 0)
-            const serCount = d.sections.reduce((n, s) => n + s.exercises.reduce((m, e) => m + (e.sets ?? 0), 0), 0)
             return (
               <li key={d.id}>
                 <button
                   type="button"
-                  onClick={() => { setActiveDayIndex(i); setChecks({}); setPhase('workout') }}
-                  className="flex w-full items-center justify-between rounded-2xl border border-[#e8e7e2] bg-white px-5 py-4 text-left transition-colors hover:border-[#2a6b4a]"
+                  onClick={() => { setActiveDayIndex(i); setPhase('workout') }}
+                  className="flex w-full items-center justify-between rounded-2xl border border-[#e8e7e2] bg-white px-5 py-4 text-left transition-all hover:border-[#2a6b4a] active:scale-[0.98]"
                 >
                   <div>
                     <p className="font-bold text-[#1a1917]">{d.name || `Día ${i + 1}`}</p>
-                    <p className="text-[13px] text-[#8f8e8b]">
-                      {exCount} ejercicios · {serCount} series
-                    </p>
+                    <p className="text-[13px] text-[#8f8e8b]">{exCount} ejercicios</p>
                   </div>
-                  <span className="text-[#2a6b4a] font-bold">→</span>
+                  <span
+                    className="flex size-8 items-center justify-center rounded-xl text-white"
+                    style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+                  >
+                    →
+                  </span>
                 </button>
               </li>
             )
@@ -278,61 +422,71 @@ export function ClientSessionView({
   // ─── RPE ───────────────────────────────────────────────────────────────────
   if (phase === 'rpe' || phase === 'saving') {
     return (
-      <div className="flex min-h-screen flex-col px-5 pb-10 pt-8">
-        <h2 className="text-[20px] font-bold text-[#1a1917]">¿Cómo te sentiste?</h2>
+      <div
+        className="flex min-h-screen flex-col px-5 pb-10 pt-12"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      >
+        <h2 className="text-[22px] font-black text-[#1a1917]">¿Cómo te sentiste?</h2>
         <p className="mt-1 text-[13px] text-[#8f8e8b]">
-          {formatMmSs(elapsed)} · {doneCount}/{allExercises.length} ejercicios
+          {formatMmSs(elapsed)} · {allExercises.length} ejercicios
         </p>
 
         <div className="mt-8">
-          <p className="mb-3 text-sm font-semibold text-[#1a1917]">Esfuerzo percibido (RPE 1–10)</p>
+          <p className="mb-3 text-[13px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+            Esfuerzo percibido (RPE 1–10)
+          </p>
           <div className="grid grid-cols-5 gap-2">
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => setRpe(n)}
-                className={cn(
-                  'flex h-12 w-full items-center justify-center rounded-xl border-2 text-lg font-bold transition-all',
-                  rpe === n
-                    ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
-                    : 'border-[#e8e7e2] bg-white text-[#1a1917] hover:border-[#2a6b4a]',
-                )}
+                className="flex h-12 w-full items-center justify-center rounded-xl border-2 text-[17px] font-black transition-all active:scale-95"
+                style={rpe === n
+                  ? { borderColor: '#2a6b4a', background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)', color: '#fff' }
+                  : { borderColor: '#e8e7e2', background: '#fff', color: '#1a1917' }}
               >
                 {n}
               </button>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-xs text-[#8f8e8b]">
+          <div className="mt-1.5 flex justify-between text-[11px] text-[#8f8e8b]">
             <span>Muy fácil</span>
             <span>Máximo esfuerzo</span>
           </div>
         </div>
 
         <div className="mt-6">
-          <label className="text-sm font-semibold text-[#1a1917]">
-            Comentario para tu entrenador (opcional)
+          <label className="text-[13px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+            Comentario para tu entrenador
           </label>
           <textarea
-            className="mt-2 w-full rounded-xl border border-[#e8e7e2] bg-white px-4 py-3 text-[15px] text-[#1a1917] outline-none focus:border-[#2a6b4a]"
+            className="mt-2 w-full rounded-2xl border border-[#e8e7e2] bg-white px-4 py-3 text-[15px] text-[#1a1917] outline-none focus:border-[#2a6b4a]"
             rows={3}
-            placeholder="Ej: Me cansé más de lo habitual en las sentadillas..."
+            placeholder="Ej: Me cansé más de lo habitual en las sentadillas…"
             value={comments}
             onChange={(e) => setComments(e.target.value)}
           />
         </div>
 
-        <button
-          type="button"
-          onClick={saveSession}
-          disabled={phase === 'saving'}
-          className="mt-auto h-14 w-full rounded-2xl bg-[#2a6b4a] text-[16px] font-bold text-white disabled:opacity-60"
-        >
-          {phase === 'saving' ? 'Guardando...' : 'Terminar y guardar →'}
-        </button>
-        <button type="button" onClick={() => setPhase('workout')} className="mt-3 text-sm text-[#8f8e8b]">
-          ← Volver a los ejercicios
-        </button>
+        <div className="mt-auto pt-6 space-y-2">
+          <button
+            type="button"
+            onClick={saveSession}
+            disabled={phase === 'saving'}
+            className="h-[52px] w-full rounded-2xl text-[16px] font-black text-white transition-all disabled:opacity-60 active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+          >
+            {phase === 'saving' ? 'Guardando…' : 'Guardar sesión →'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPhase('workout')}
+            className="w-full py-3 text-[13px] font-semibold text-[#8f8e8b]"
+          >
+            ← Volver a los ejercicios
+          </button>
+        </div>
       </div>
     )
   }
@@ -340,22 +494,35 @@ export function ClientSessionView({
   // ─── Done ──────────────────────────────────────────────────────────────────
   if (phase === 'done') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-        <p className="text-5xl">🎉</p>
-        <p className="mt-4 text-[22px] font-bold text-[#1a1917]">¡Sesión registrada!</p>
+      <div
+        className="flex min-h-screen flex-col items-center justify-center px-6 text-center"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      >
+        <div
+          className="mb-4 flex size-20 items-center justify-center rounded-3xl text-4xl"
+          style={{ background: 'linear-gradient(135deg, #f0f9f4, #dcf5e8)' }}
+        >
+          🎉
+        </div>
+        <p className="text-[24px] font-black text-[#1a1917]">¡Sesión registrada!</p>
         <p className="mt-2 text-[14px] text-[#8f8e8b]">
-          {formatMmSs(elapsed)} · {doneCount} ejercicios{rpe ? ` · RPE ${rpe}/10` : ''}
+          {formatMmSs(elapsed)} · {allExercises.length} ejercicios
+          {rpe ? ` · RPE ${rpe}/10` : ''}
         </p>
         <p className="mt-4 max-w-xs text-[13px] text-[#8f8e8b]">
-          Tu entrenador ya puede ver tu progreso. ¡Buen trabajo!
+          Tu entrenador puede ver tu progreso. ¡Buen trabajo!
         </p>
         <Link
           href={`/c/${clientToken}`}
-          className="mt-8 flex h-12 w-full max-w-xs items-center justify-center rounded-2xl bg-[#2a6b4a] text-[15px] font-bold text-white"
+          className="mt-8 flex h-[52px] w-full max-w-xs items-center justify-center rounded-2xl text-[15px] font-black text-white"
+          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
         >
           Volver al inicio
         </Link>
-        <Link href={`/c/${clientToken}/historial`} className="mt-3 text-[13px] font-semibold text-[#2a6b4a]">
+        <Link
+          href={`/c/${clientToken}/historial`}
+          className="mt-3 text-[13px] font-semibold text-[#2a6b4a]"
+        >
           Ver mi historial →
         </Link>
       </div>
@@ -366,10 +533,18 @@ export function ClientSessionView({
   let globalIndex = 0
 
   return (
-    <div className="min-h-screen bg-[#f5f4f0] pb-32">
-      {/* Header */}
-      <div className="bg-[#f5f4f0] px-4 pb-3 pt-5">
-        <div className="flex items-center justify-between">
+    <div
+      className="min-h-screen bg-[#f5f4f0] pb-20"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
+      {/* ── Header sticky ──────────────────────────────────────────────────── */}
+      <div
+        className="sticky top-0 z-20 bg-[#f5f4f0] px-4 pb-4"
+        style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 16px))' }}
+      >
+        {/* 3-column: back | timer (centered) | terminar */}
+        <div className="relative flex items-center justify-between">
+          {/* ← Atrás */}
           <Link
             href={`/c/${clientToken}/rutina`}
             className="flex size-9 items-center justify-center rounded-xl bg-white text-[#302f2b] shadow-sm"
@@ -377,30 +552,35 @@ export function ClientSessionView({
             <ChevronLeft className="size-5" />
           </Link>
 
-          {/* Timer pill */}
-          <div className="flex items-center gap-1.5 rounded-full bg-[#1a1917] px-4 py-1.5 text-white">
-            <Clock className="size-3.5 opacity-70" />
-            <span className="text-[14px] font-bold tabular-nums">{formatMmSs(elapsed)}</span>
+          {/* Timer — absolutamente centrado */}
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-[#1a1917] px-4 py-1.5 text-white">
+            <Clock className="size-3.5 opacity-60" />
+            <span className="text-[14px] font-black tabular-nums">{formatMmSs(elapsed)}</span>
           </div>
+
+          {/* Terminar — botón terciario (solo texto) */}
+          <button
+            type="button"
+            onClick={() => setPhase('rpe')}
+            className="text-[14px] font-bold text-[#2a6b4a] transition-opacity active:opacity-60"
+          >
+            Terminar →
+          </button>
         </div>
 
+        {/* Subtítulo del día */}
         <div className="mt-4">
-          <h1 className="text-[20px] font-extrabold leading-tight text-[#1a1917]">
-            {day?.name || 'Entrenamiento de hoy'}
+          <h1 className="text-[20px] font-black leading-tight text-[#1a1917]">
+            {day?.name || 'Entrenamiento'}
           </h1>
-          <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
             {allExercises.length} ejercicios · {totalSeries} series
-            {doneCount > 0 && (
-              <span className="ml-2 font-semibold text-[#2a6b4a]">
-                · {doneCount}/{allExercises.length} hechos
-              </span>
-            )}
           </p>
         </div>
       </div>
 
-      {/* Secciones */}
-      <div className="space-y-6 px-4 pt-2">
+      {/* ── Secciones + ejercicios ─────────────────────────────────────────── */}
+      <div className="space-y-6 px-4 pt-1 pb-4">
         {day?.sections.map((section) => {
           const { color, bg, emoji } = getSectionAccent(section.name)
           return (
@@ -415,7 +595,7 @@ export function ClientSessionView({
                 </span>
               </div>
 
-              {/* Cards de ejercicios */}
+              {/* Cards */}
               <div className="space-y-2">
                 {section.exercises.map((ex) => {
                   globalIndex++
@@ -425,8 +605,7 @@ export function ClientSessionView({
                       key={ex.id}
                       ex={ex}
                       index={idx}
-                      done={!!checks[ex.id]}
-                      onToggle={() => toggleCheck(ex.id)}
+                      onTap={() => openExercise(ex)}
                     />
                   )
                 })}
@@ -436,18 +615,14 @@ export function ClientSessionView({
         })}
       </div>
 
-      {/* CTA sticky */}
-      {doneCount > 0 && !allDone && (
-        <div className="fixed bottom-[64px] left-0 right-0 border-t border-[#e8e7e2] bg-white px-4 py-3">
-          <button
-            type="button"
-            onClick={() => setPhase('rpe')}
-            className="w-full rounded-2xl bg-[#2a6b4a] text-[15px] font-bold text-white"
-            style={{ height: 52 }}
-          >
-            Terminar sesión ({doneCount}/{allExercises.length}) →
-          </button>
-        </div>
+      {/* ── Exercise detail bottom sheet ──────────────────────────────────── */}
+      {selectedEx && (
+        <ExerciseSheet
+          ex={selectedEx}
+          catalog={catalogDetail}
+          loading={loadingDetail}
+          onClose={() => { setSelectedEx(null); setCatalogDetail(null) }}
+        />
       )}
     </div>
   )

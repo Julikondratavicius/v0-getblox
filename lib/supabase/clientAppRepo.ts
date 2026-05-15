@@ -52,13 +52,21 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
 
   if (eClient || !client) return null
 
-  // 2) Buscar rutina activa asignada
-  const { data: assignments } = await supabase
-    .from('routine_assignments')
-    .select('routine_id')
-    .eq('client_id', client.id)
-    .is('unassigned_at', null)
-    .limit(1)
+  // 2) Assignments + sesiones en paralelo
+  const [{ data: assignments }, { data: sessionRows }] = await Promise.all([
+    supabase
+      .from('routine_assignments')
+      .select('routine_id')
+      .eq('client_id', client.id)
+      .is('unassigned_at', null)
+      .limit(1),
+    supabase
+      .from('session_logs')
+      .select('*')
+      .eq('client_id', client.id)
+      .order('logged_at', { ascending: false })
+      .limit(5),
+  ])
 
   let routine: ClientAppRoutine | null = null
 
@@ -73,7 +81,6 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
       .maybeSingle()
 
     if (routineRow) {
-      // Días
       const { data: days } = await supabase
         .from('routine_days')
         .select('*')
@@ -107,7 +114,6 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
         }
       }
 
-      // Armar árbol
       const exBySection = new Map<string, RoutineExerciseRow[]>()
       exerciseRows.forEach((ex) => {
         const arr = exBySection.get(ex.section_id) ?? []
@@ -129,17 +135,9 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
     }
   }
 
-  // 3) Últimas 5 sesiones
-  const { data: sessions } = await supabase
-    .from('session_logs')
-    .select('*')
-    .eq('client_id', client.id)
-    .order('logged_at', { ascending: false })
-    .limit(5)
-
   return {
     client: { ...client, trainer_name: null } as ClientAppProfile,
     routine,
-    recentSessions: (sessions ?? []) as SessionLogRow[],
+    recentSessions: (sessionRows ?? []) as SessionLogRow[],
   }
 }

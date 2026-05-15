@@ -21,7 +21,7 @@ type State =
   | { status: 'ready'; user: User; profile: StudentProfile }
   | { status: 'error'; message: string }
 
-export function useStudentProfile() {
+export function useStudentProfile(fallbackToken?: string) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const supabase = createBrowserSupabase()
 
@@ -33,23 +33,36 @@ export function useStudentProfile() {
       return
     }
 
+    // Intentar por user_id primero
     const { data, error } = await supabase
       .from('clients')
       .select('id, name, email, whatsapp, notes, avatar_url, client_token, strength_data')
       .eq('user_id', session.user.id)
       .maybeSingle()
 
-    if (error || !data) {
-      setState({ status: 'error', message: 'No se pudo cargar tu perfil' })
+    if (!error && data) {
+      setState({ status: 'ready', user: session.user, profile: data as StudentProfile })
       return
     }
 
-    setState({ status: 'ready', user: session.user, profile: data as StudentProfile })
+    // Fallback: buscar por token (cuando user_id aún no fue linkeado)
+    if (fallbackToken) {
+      const { data: rows } = await supabase.rpc('get_client_by_token', { p_token: fallbackToken })
+      const row = Array.isArray(rows) ? (rows[0] ?? null) : rows
+      if (row) {
+        // Linkear user_id al cliente
+        await supabase.rpc('claim_client_by_token', { p_token: fallbackToken })
+        setState({ status: 'ready', user: session.user, profile: row as StudentProfile })
+        return
+      }
+    }
+
+    setState({ status: 'error', message: 'No se pudo cargar tu perfil' })
   }
 
   useEffect(() => {
     void load()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fallbackToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return { state, supabase, reload: load }
 }
