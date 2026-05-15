@@ -16,6 +16,8 @@ export default function PerfilPage() {
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [notif, setNotif] = useState(true)
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   useEffect(() => {
     setNotif(localStorage.getItem('blox_notif') !== 'false')
@@ -67,7 +69,8 @@ export default function PerfilPage() {
     }
   }
 
-  async function handleLogout() {
+  async function handleLogoutConfirmed() {
+    setLoggingOut(true)
     await supabase.auth.signOut()
     router.refresh()
   }
@@ -234,13 +237,54 @@ export default function PerfilPage() {
       {/* ── Cerrar sesión ───────────────────────────────────────────────────── */}
       <div className="px-4 mb-5">
         <button
-          onClick={handleLogout}
+          onClick={() => setShowLogoutConfirm(true)}
           className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-100 bg-white py-4 text-[14px] font-semibold text-red-500 transition-colors hover:bg-red-50 active:bg-red-100"
         >
           <LogOut className="size-4" strokeWidth={2} />
           Cerrar sesión
         </button>
       </div>
+
+      {/* ── Modal confirmación logout ────────────────────────────────────────── */}
+      {showLogoutConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+            onClick={() => !loggingOut && setShowLogoutConfirm(false)}
+          />
+          <div className="relative w-full max-w-[320px] overflow-hidden rounded-2xl bg-white shadow-xl">
+            <div className="px-6 pb-2 pt-6 text-center">
+              <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-red-50">
+                <span className="text-[22px]">👋</span>
+              </div>
+              <p className="text-[17px] font-black text-[#302f2b]">¿Cerrar sesión?</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#8f8e8b]">
+                Vas a tener que volver a ingresar con tu email y contraseña.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 px-6 pb-6 pt-4">
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={handleLogoutConfirmed}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 text-[14px] font-bold text-white transition-colors active:bg-red-700 disabled:opacity-60"
+              >
+                {loggingOut
+                  ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  : 'Sí, cerrar sesión'}
+              </button>
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => setShowLogoutConfirm(false)}
+                className="flex h-12 w-full items-center justify-center rounded-xl border border-[#edece7] bg-white text-[14px] font-semibold text-[#302f2b] transition-colors active:bg-[#f5f5f3] disabled:opacity-60"
+              >
+                No, quedarme
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Versión ─────────────────────────────────────────────────────────── */}
       <p className="text-center text-[11px] text-[#c0bfbc]">BLOX v1.0 · Hecho en LATAM 🌎</p>
