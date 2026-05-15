@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Filter, MoreVertical, Pencil, Plus, Trash2, ChevronDown } from 'lucide-react'
+import { ChevronDown, ExternalLink, MoreVertical, Pencil, Plus, Search, Trash2, Video } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   DropdownMenu,
@@ -10,21 +10,66 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import { NuevoEjercicioDrawer } from '@/components/blox-admin/nuevo-ejercicio-drawer'
+import { NuevoEjercicioDrawer, type ExerciseOut } from '@/components/blox-admin/nuevo-ejercicio-drawer'
+
+// ── Tipos ─────────────────────────────────────────────────────────────────────
 
 type ExerciseRow = {
   id: string
   name: string
   muscleGroup: string
+  videoUrl?: string
+  description?: string
+  measurementType: string
 }
+
+// ── Paleta de colores por grupo muscular ──────────────────────────────────────
+
+const MUSCLE_COLORS: Record<string, { bg: string; text: string }> = {
+  Pecho:            { bg: '#fef2f2', text: '#dc2626' },
+  Espalda:          { bg: '#eff6ff', text: '#2563eb' },
+  Hombros:          { bg: '#f5f3ff', text: '#7c3aed' },
+  Deltoides:        { bg: '#f5f3ff', text: '#7c3aed' },
+  Bíceps:           { bg: '#f0fdf4', text: '#16a34a' },
+  Tríceps:          { bg: '#fef9c3', text: '#a16207' },
+  Cuádriceps:       { bg: '#fff7ed', text: '#ea580c' },
+  Isquiotibiales:   { bg: '#fdf4ff', text: '#9333ea' },
+  Glúteos:          { bg: '#fdf2f8', text: '#db2777' },
+  Core:             { bg: '#fefce8', text: '#d97706' },
+  Abdominales:      { bg: '#fefce8', text: '#d97706' },
+  Gemelos:          { bg: '#f0fdfa', text: '#0d9488' },
+  Trapecios:        { bg: '#f0f9ff', text: '#0891b2' },
+  Aductores:        { bg: '#fdf4ff', text: '#a21caf' },
+  Antebrazos:       { bg: '#f8fafc', text: '#64748b' },
+  'Full body':      { bg: '#f0fdf4', text: '#2a6b4a' },
+  'Flexores de cadera': { bg: '#fff7ed', text: '#c2410c' },
+}
+const MUSCLE_DEFAULT = { bg: '#f9fafb', text: '#6b7280' }
+
+function muscleColor(group: string) {
+  return MUSCLE_COLORS[group] ?? MUSCLE_DEFAULT
+}
+
+// ── Badge de tipo de medición ─────────────────────────────────────────────────
+
+const MEASUREMENT_LABELS: Record<string, string> = {
+  reps_weight: 'Reps',
+  time:        'Tiempo',
+  distance:    'Distancia',
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
 
 export function EjerciciosPageClient() {
   const [rows, setRows] = React.useState<ExerciseRow[]>([])
   const [query, setQuery] = React.useState('')
   const [muscleFilter, setMuscleFilter] = React.useState('')
+  const [filterOpen, setFilterOpen] = React.useState(false)
   const [drawerOpen, setDrawerOpen] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState<string | null>(null)
+
+  // ── Carga ──────────────────────────────────────────────────────────────────
 
   const load = React.useCallback(async () => {
     setLoading(true)
@@ -42,7 +87,7 @@ export function EjerciciosPageClient() {
       if (!data.ok) {
         const msg = [data.detail, data.hint].filter(Boolean).join(' ')
         setLoadError(msg || data.error || 'Error desconocido')
-        toast.error('No se pudieron cargar los ejercicios desde Supabase.')
+        toast.error('No se pudieron cargar los ejercicios.')
       }
     } catch {
       setRows([])
@@ -57,7 +102,20 @@ export function EjerciciosPageClient() {
     void load()
   }, [load])
 
-  const filtered = rows.filter((row) => row.name.toLowerCase().includes(query.trim().toLowerCase()))
+  // ── Filtros ────────────────────────────────────────────────────────────────
+
+  const muscleGroups = React.useMemo(
+    () => [...new Set(rows.map((r) => r.muscleGroup))].sort(),
+    [rows],
+  )
+
+  const filtered = rows.filter((row) => {
+    const matchesQuery = row.name.toLowerCase().includes(query.trim().toLowerCase())
+    const matchesMuscle = !muscleFilter || row.muscleGroup === muscleFilter
+    return matchesQuery && matchesMuscle
+  })
+
+  // ── Acciones ───────────────────────────────────────────────────────────────
 
   async function handleDelete(id: string, name: string) {
     if (!confirm(`¿Eliminar «${name}»? Esta acción no se puede deshacer.`)) return
@@ -75,147 +133,322 @@ export function EjerciciosPageClient() {
     }
   }
 
-  function handleEdit(_row: ExerciseRow) {
-    toast.message('Edición de ejercicio', {
-      description: 'Disponible próximamente.',
-    })
+  function handleSaved(ex: ExerciseOut) {
+    setRows((prev) =>
+      [...prev, {
+        id: ex.id,
+        name: ex.name,
+        muscleGroup: ex.muscleGroup,
+        videoUrl: ex.videoUrl,
+        description: ex.description,
+        measurementType: ex.measurementType,
+      }].sort((a, b) => a.name.localeCompare(b.name)),
+    )
   }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
     <div className="p-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-[24px] font-medium text-[#302f2b]">Ejercicios</h1>
-        <button type="button" className="blox-btn-primary !h-10 !rounded-xl !px-6 !text-[15px]">
-          <Plus className="size-5" />
+
+      {/* Header */}
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <h1 className="text-[22px] font-semibold text-[#302f2b]">Ejercicios</h1>
+          {!loading && (
+            <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+              {rows.length} ejercicios en el catálogo
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+        >
+          <Plus className="size-4" />
           Nuevo ejercicio
         </button>
       </div>
 
-      {loadError ? (
+      {/* Error banner */}
+      {loadError && (
         <div
-          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-[14px] text-amber-950"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-950"
           role="alert"
         >
           <p className="font-medium">No se pudo leer el catálogo</p>
           <p className="mt-1 text-amber-900/90">{loadError}</p>
         </div>
-      ) : null}
+      )}
 
-      <div className="mb-4 flex items-center gap-6">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar por nombre"
-          className="h-10 w-[416px] max-w-full rounded-xl border border-[#edece7] bg-white px-4 text-base text-[#302f2b] placeholder:text-[#8f8e8b] focus:outline-none focus:ring-0"
-        />
-        <button
-          type="button"
-          className="inline-flex h-10 items-center gap-1 rounded-xl border border-[#edece7] px-3 text-base text-[#8f8e8b]"
-        >
-          <Filter className="size-5" />
-          Filtros
-        </button>
+      {/* Búsqueda + Filtros */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        {/* Search */}
+        <div className="relative flex-1 min-w-[200px] max-w-[400px]">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8f8e8b]" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar ejercicio…"
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-white pl-9 pr-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none"
+          />
+        </div>
+
+        {/* Filtro por grupo muscular */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setFilterOpen((o) => !o)}
+            className={cn(
+              'flex h-10 items-center gap-2 rounded-xl border px-4 text-[14px] transition-colors',
+              muscleFilter
+                ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a] font-semibold'
+                : 'border-[#edece7] bg-white text-[#5e5d5c]',
+            )}
+          >
+            {muscleFilter || 'Grupo muscular'}
+            <ChevronDown className={cn('size-3.5 transition-transform', filterOpen && 'rotate-180')} />
+          </button>
+
+          {filterOpen && (
+            <div className="absolute left-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-[#edece7] bg-white shadow-lg">
+              <button
+                type="button"
+                onClick={() => { setMuscleFilter(''); setFilterOpen(false) }}
+                className={cn(
+                  'flex w-full items-center px-3 py-2 text-[13px] transition-colors hover:bg-[#fafaf8]',
+                  !muscleFilter ? 'font-semibold text-[#2a6b4a]' : 'text-[#5e5d5c]',
+                )}
+              >
+                Todos los grupos
+              </button>
+              {muscleGroups.map((g) => {
+                const { bg, text } = muscleColor(g)
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => { setMuscleFilter(g); setFilterOpen(false) }}
+                    className={cn(
+                      'flex w-full items-center gap-2 px-3 py-2 text-[13px] transition-colors hover:bg-[#fafaf8]',
+                      muscleFilter === g ? 'font-semibold' : 'text-[#5e5d5c]',
+                    )}
+                    style={muscleFilter === g ? { color: text } : {}}
+                  >
+                    <span className="size-2 rounded-full" style={{ background: text }} />
+                    {g}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        {muscleFilter && (
+          <button
+            type="button"
+            onClick={() => setMuscleFilter('')}
+            className="text-[13px] text-[#8f8e8b] hover:text-[#302f2b]"
+          >
+            Limpiar filtro
+          </button>
+        )}
       </div>
 
+      {/* Tabla */}
       <div className="overflow-hidden rounded-xl border border-[#edece7]">
         <table className="w-full border-collapse">
           <thead>
-            <tr className="h-10 border-b border-[#edece7] bg-white text-left">
-              <th className="px-4 text-[15px] font-medium text-[#4a5051]">Ejercicio</th>
-              <th className="px-4 text-[15px] font-medium text-[#4a5051]">Grupo muscular</th>
-              <th className="w-20 px-4 text-right text-[15px] font-medium text-[#4a5051]">Acciones</th>
+            <tr className="border-b border-[#edece7] bg-[#fafaf8]">
+              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+                Ejercicio
+              </th>
+              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+                Grupo muscular
+              </th>
+              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+                Medición
+              </th>
+              <th className="w-16 px-4 py-3 text-right text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+                Video
+              </th>
+              <th className="w-14 px-4 py-3" />
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={3} className="px-4 py-8 text-center text-[#8f8e8b]">
-                  Cargando ejercicios…
-                </td>
-              </tr>
+              /* Skeleton */
+              Array.from({ length: 8 }).map((_, i) => (
+                <tr key={i} className="border-b border-[#edece7] last:border-0">
+                  <td className="px-4 py-3">
+                    <div className="h-4 w-48 animate-pulse rounded bg-[#f0efe9]" />
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="h-5 w-24 animate-pulse rounded-full bg-[#f0efe9]" />
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="h-5 w-16 animate-pulse rounded-full bg-[#f0efe9]" />
+                  </td>
+                  <td className="px-4 py-3" />
+                  <td className="px-4 py-3" />
+                </tr>
+              ))
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={3} className="px-4 py-8 text-center text-[#8f8e8b]">
-                  <p>
+                <td colSpan={5} className="px-4 py-12 text-center">
+                  <p className="text-[14px] text-[#8f8e8b]">
                     {rows.length === 0
-                      ? 'No hay ejercicios para mostrar. Si en Table Editor sí ves filas: suele ser RLS (anon sin SELECT) o variables .env de otro proyecto. En SQL Editor podés ejecutar la migración 20260412120100_exercises_disable_rls.sql, o 20260409120000_exercises_rls_anon.sql para permitir SELECT a anon.'
+                      ? 'No hay ejercicios en el catálogo todavía.'
                       : 'Ningún ejercicio coincide con la búsqueda.'}
                   </p>
-                  {rows.length === 0 ? (
-                    <p className="mx-auto mt-3 max-w-xl text-[13px] text-[#8f8e8b]">
-                      También verificá que <code className="text-[#5e5d5c]">NEXT_PUBLIC_SUPABASE_URL</code> y la clave anónima en{' '}
-                      <code className="text-[#5e5d5c]">.env.local</code> sean del mismo proyecto donde importaste datos; en Vercel hay que
-                      definir esas variables y redeployar.
-                    </p>
-                  ) : null}
+                  {rows.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setDrawerOpen(true)}
+                      className="mt-3 flex items-center gap-1.5 mx-auto rounded-xl bg-[#2a6b4a] px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
+                    >
+                      <Plus className="size-3.5" />
+                      Agregar el primero
+                    </button>
+                  )}
                 </td>
               </tr>
             ) : (
-              filtered.map((row) => (
-                <tr key={row.id} className="h-[66px] border-b border-[#edece7] last:border-b-0">
-                  <td className="px-4">
-                    <p className="truncate text-base font-medium text-[#6e7374]">{row.name}</p>
-                  </td>
-                  <td className="px-4">
-                    <span className="inline-flex rounded-md bg-[#faf9f6] px-2 py-1 text-sm font-medium text-[#5e5d5c]">
-                      {row.muscleGroup}
-                    </span>
-                  </td>
-                  <td className="px-4 text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          type="button"
-                          className={cn(
-                            'inline-flex size-9 items-center justify-center rounded-lg text-[#8f8e8b] outline-none',
-                            'transition-colors hover:bg-[#fafaf8] hover:text-[#5e5d5c] focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25',
-                          )}
-                          aria-label={`Acciones: ${row.name}`}
-                        >
-                          <MoreVertical className="size-5" strokeWidth={2} aria-hidden />
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        align="end"
-                        sideOffset={6}
-                        className="min-w-[160px] rounded-xl border border-[#edece7] bg-white p-1 shadow-lg"
+              filtered.map((row) => {
+                const { bg, text } = muscleColor(row.muscleGroup)
+                return (
+                  <tr key={row.id} className="group border-b border-[#edece7] last:border-0 hover:bg-[#fafaf8]">
+                    {/* Nombre + descripción */}
+                    <td className="px-4 py-3">
+                      <p className="text-[14px] font-medium text-[#302f2b]">{row.name}</p>
+                      {row.description && (
+                        <p className="mt-0.5 line-clamp-1 text-[12px] text-[#8f8e8b]">
+                          {row.description}
+                        </p>
+                      )}
+                    </td>
+
+                    {/* Grupo muscular */}
+                    <td className="px-4 py-3">
+                      <span
+                        className="inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold"
+                        style={{ background: bg, color: text }}
                       >
-                        <DropdownMenuItem
-                          className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] text-[#302f2b] focus:bg-[#fafaf8]"
-                          onSelect={(e) => {
-                            e.preventDefault()
-                            handleEdit(row)
-                          }}
+                        {row.muscleGroup}
+                      </span>
+                    </td>
+
+                    {/* Medición */}
+                    <td className="px-4 py-3">
+                      <span className="text-[12px] text-[#8f8e8b]">
+                        {MEASUREMENT_LABELS[row.measurementType] ?? row.measurementType}
+                      </span>
+                    </td>
+
+                    {/* Video */}
+                    <td className="px-4 py-3 text-right">
+                      {row.videoUrl ? (
+                        <a
+                          href={row.videoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`Ver video de ${row.name}`}
+                          className="inline-flex size-7 items-center justify-center rounded-lg bg-[#f0fdf4] text-[#2a6b4a] transition-colors hover:bg-[#dcfce7]"
                         >
-                          <Pencil className="size-4 shrink-0" strokeWidth={2} aria-hidden />
-                          Editar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] text-red-600 focus:bg-red-50 focus:text-red-700"
-                          onSelect={(e) => {
-                            e.preventDefault()
-                            void handleDelete(row.id, row.name)
-                          }}
+                          <Video className="size-3.5" />
+                        </a>
+                      ) : (
+                        <span className="text-[11px] text-[#d1d0cb]">—</span>
+                      )}
+                    </td>
+
+                    {/* Acciones */}
+                    <td className="px-4 py-3 text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            className={cn(
+                              'inline-flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] outline-none',
+                              'opacity-0 transition-all group-hover:opacity-100',
+                              'hover:bg-[#f0efe9] hover:text-[#302f2b] focus-visible:opacity-100',
+                            )}
+                            aria-label={`Acciones: ${row.name}`}
+                          >
+                            <MoreVertical className="size-4" strokeWidth={2} />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="end"
+                          sideOffset={4}
+                          className="min-w-[160px] rounded-xl border border-[#edece7] bg-white p-1 shadow-lg"
                         >
-                          <Trash2 className="size-4 shrink-0" strokeWidth={2} aria-hidden />
-                          Eliminar
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </td>
-                </tr>
-              ))
+                          {row.videoUrl && (
+                            <DropdownMenuItem asChild>
+                              <a
+                                href={row.videoUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-[14px] text-[#302f2b] hover:bg-[#fafaf8]"
+                              >
+                                <ExternalLink className="size-4 shrink-0" />
+                                Ver video
+                              </a>
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[14px] text-[#302f2b] focus:bg-[#fafaf8]"
+                            onSelect={(e) => {
+                              e.preventDefault()
+                              toast.message('Edición próximamente', { description: 'Vas a poder editar ejercicios muy pronto.' })
+                            }}
+                          >
+                            <Pencil className="size-4 shrink-0" />
+                            Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[14px] text-red-600 focus:bg-red-50 focus:text-red-700"
+                            onSelect={(e) => {
+                              e.preventDefault()
+                              void handleDelete(row.id, row.name)
+                            }}
+                          >
+                            <Trash2 className="size-4 shrink-0" />
+                            Eliminar
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>
       </div>
 
-      <div className="mt-4 flex items-center justify-end gap-3 px-3 text-[15px]">
-        <span className="text-[#929697]">Mostrando</span>
-        <span className="text-[#4a5051]">{filtered.length}</span>
-        <span className="text-[#929697]">de</span>
-        <span className="text-[#4a5051]">{rows.length}</span>
-      </div>
+      {/* Footer contador */}
+      {!loading && rows.length > 0 && (
+        <div className="mt-3 flex items-center justify-between px-1 text-[13px] text-[#8f8e8b]">
+          <span>
+            Mostrando <strong className="text-[#302f2b]">{filtered.length}</strong> de{' '}
+            <strong className="text-[#302f2b]">{rows.length}</strong> ejercicios
+          </span>
+          {muscleFilter && (
+            <span>
+              Filtrado por <strong className="text-[#302f2b]">{muscleFilter}</strong>
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Drawer */}
+      <NuevoEjercicioDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        onSaved={handleSaved}
+      />
     </div>
   )
 }

@@ -9,6 +9,9 @@ type ExerciseRow = {
   id: string
   name: string
   muscle_group: string
+  video_url: string | null
+  description: string | null
+  measurement_type: string
 }
 
 async function requireAdminSession(): Promise<boolean> {
@@ -29,7 +32,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'supabase_not_configured' }, { status: 503 })
   }
 
-  let body: { name?: string; muscle_group?: string; measurement_type?: string; description?: string }
+  let body: { name?: string; muscle_group?: string; measurement_type?: string; description?: string; video_url?: string }
   try {
     body = (await request.json()) as typeof body
   } catch {
@@ -49,10 +52,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'invalid_measurement_type' }, { status: 422 })
   }
 
+  const video_url = body.video_url?.trim() || null
+
   const { data, error } = await supabase
     .from('exercises')
-    .insert({ name, muscle_group, measurement_type, description: body.description?.trim() ?? null, is_custom: true })
-    .select('id, name, muscle_group')
+    .insert({
+      name,
+      muscle_group,
+      measurement_type,
+      description: body.description?.trim() ?? null,
+      video_url,
+      is_custom: true,
+    })
+    .select('id, name, muscle_group, video_url, description, measurement_type')
     .single()
 
   if (error) {
@@ -60,9 +72,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
   }
 
+  const row = data as ExerciseRow
   return NextResponse.json({
     ok: true,
-    data: { id: (data as ExerciseRow).id, name: (data as ExerciseRow).name, muscleGroup: (data as ExerciseRow).muscle_group },
+    data: {
+      id: row.id,
+      name: row.name,
+      muscleGroup: row.muscle_group,
+      videoUrl: row.video_url ?? undefined,
+      description: row.description ?? undefined,
+      measurementType: row.measurement_type,
+    },
   })
 }
 
@@ -80,7 +100,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from('exercises')
-    .select('id, name, muscle_group')
+    .select('id, name, muscle_group, video_url, description, measurement_type')
     .order('name', { ascending: true })
 
   if (error) {
@@ -103,6 +123,9 @@ export async function GET() {
     id: r.id,
     name: r.name,
     muscleGroup: r.muscle_group,
+    videoUrl: r.video_url ?? undefined,
+    description: r.description ?? undefined,
+    measurementType: r.measurement_type,
   }))
 
   return NextResponse.json({ ok: true, data: dataOut })

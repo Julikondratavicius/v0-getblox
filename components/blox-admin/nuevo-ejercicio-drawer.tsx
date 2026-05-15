@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { X } from 'lucide-react'
+import { Link2, X } from 'lucide-react'
 
 const MUSCLE_GROUPS = [
   'Abdominales',
@@ -13,31 +13,36 @@ const MUSCLE_GROUPS = [
   'Deltoides',
   'Espalda',
   'Flexores de cadera',
+  'Gemelos',
   'Glúteos',
   'Hombros',
   'Isquiotibiales',
-  'Pantorrillas',
   'Pecho',
   'Tríceps',
   'Trapecios',
+  'Antebrazos',
+  'Full body',
 ]
 
 const MEASUREMENT_LABELS: Record<string, string> = {
-  reps_weight: 'Repeticiones / Peso',
+  reps_weight: 'Reps / Peso',
   time: 'Tiempo',
   distance: 'Distancia',
 }
 
-type NewExercise = {
+export type ExerciseOut = {
   id: string
   name: string
   muscleGroup: string
+  videoUrl?: string
+  description?: string
+  measurementType: string
 }
 
 type Props = {
   open: boolean
   onClose: () => void
-  onSaved: (exercise: NewExercise) => void
+  onSaved: (exercise: ExerciseOut) => void
 }
 
 export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
@@ -45,6 +50,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
   const [muscleGroup, setMuscleGroup] = React.useState('')
   const [measurementType, setMeasurementType] = React.useState('reps_weight')
   const [description, setDescription] = React.useState('')
+  const [videoUrl, setVideoUrl] = React.useState('')
   const [saving, setSaving] = React.useState(false)
 
   React.useEffect(() => {
@@ -53,14 +59,19 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
       setMuscleGroup('')
       setMeasurementType('reps_weight')
       setDescription('')
+      setVideoUrl('')
       setSaving(false)
     }
   }, [open])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim() || !muscleGroup) {
-      toast.error('Completá el nombre y el grupo muscular.')
+    if (!name.trim()) {
+      toast.error('Escribí el nombre del ejercicio.')
+      return
+    }
+    if (!muscleGroup) {
+      toast.error('Seleccioná el grupo muscular.')
       return
     }
     setSaving(true)
@@ -73,9 +84,10 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
           muscle_group: muscleGroup,
           measurement_type: measurementType,
           description: description.trim() || undefined,
+          video_url: videoUrl.trim() || undefined,
         }),
       })
-      const json = (await res.json()) as { ok?: boolean; data?: NewExercise; error?: string }
+      const json = (await res.json()) as { ok?: boolean; data?: ExerciseOut; error?: string }
       if (!res.ok || !json.ok || !json.data) {
         toast.error(json.error ?? 'No se pudo guardar el ejercicio.')
         setSaving(false)
@@ -96,7 +108,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
     <>
       {/* Overlay */}
       <div
-        className="fixed inset-0 z-40 bg-black/30"
+        className="fixed inset-0 z-40 bg-black/30 transition-opacity"
         aria-hidden
         onClick={onClose}
       />
@@ -111,7 +123,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#edece7] px-6 py-4">
-          <h2 id="nuevo-ejercicio-title" className="text-lg font-semibold text-[#302f2b]">
+          <h2 id="nuevo-ejercicio-title" className="text-[17px] font-semibold text-[#302f2b]">
             Nuevo ejercicio
           </h2>
           <button
@@ -125,106 +137,147 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-6">
-          {/* Nombre */}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="ex-name" className="text-[15px] font-medium text-[#302f2b]">
-              Nombre <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="ex-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="ej. Sentadilla trasera con barra"
-              className="h-10 rounded-xl border border-[#edece7] px-4 text-base text-[#302f2b] placeholder:text-[#c0bfbb] focus:border-[#2a6b4a] focus:outline-none"
-              autoFocus
-              maxLength={120}
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-y-auto">
+          <div className="flex flex-col gap-5 px-6 py-6">
 
-          {/* Grupo muscular */}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="ex-muscle" className="text-[15px] font-medium text-[#302f2b]">
-              Grupo muscular <span className="text-red-500">*</span>
-            </label>
-            <select
-              id="ex-muscle"
-              value={muscleGroup}
-              onChange={(e) => setMuscleGroup(e.target.value)}
-              className="h-10 rounded-xl border border-[#edece7] px-4 text-base text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
-            >
-              <option value="">Seleccioná un grupo…</option>
-              {MUSCLE_GROUPS.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Medición */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[15px] font-medium text-[#302f2b]">Tipo de medición</span>
-            <div className="flex gap-3">
-              {Object.entries(MEASUREMENT_LABELS).map(([value, label]) => (
-                <label
-                  key={value}
-                  className={[
-                    'flex flex-1 cursor-pointer items-center justify-center rounded-xl border py-2.5 text-[14px] font-medium transition-colors',
-                    measurementType === value
-                      ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
-                      : 'border-[#edece7] text-[#5e5d5c] hover:border-[#2a6b4a]/40',
-                  ].join(' ')}
-                >
-                  <input
-                    type="radio"
-                    name="measurement_type"
-                    value={value}
-                    checked={measurementType === value}
-                    onChange={() => setMeasurementType(value)}
-                    className="sr-only"
-                  />
-                  {label}
-                </label>
-              ))}
+            {/* Nombre */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="ex-name" className="text-[14px] font-semibold text-[#302f2b]">
+                Nombre <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="ex-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="ej. Sentadilla trasera con barra"
+                className="h-11 rounded-xl border border-[#edece7] px-4 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbb] focus:border-[#2a6b4a] focus:outline-none"
+                autoFocus
+                maxLength={120}
+              />
             </div>
-          </div>
 
-          {/* Descripción */}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="ex-desc" className="text-[15px] font-medium text-[#302f2b]">
-              Descripción{' '}
-              <span className="text-[13px] font-normal text-[#929697]">(opcional)</span>
-            </label>
-            <textarea
-              id="ex-desc"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Cómo ejecutar el ejercicio, puntos clave de técnica…"
-              rows={4}
-              maxLength={500}
-              className="resize-none rounded-xl border border-[#edece7] px-4 py-3 text-base text-[#302f2b] placeholder:text-[#c0bfbb] focus:border-[#2a6b4a] focus:outline-none"
-            />
+            {/* Grupo muscular */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="ex-muscle" className="text-[14px] font-semibold text-[#302f2b]">
+                Grupo muscular <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="ex-muscle"
+                value={muscleGroup}
+                onChange={(e) => setMuscleGroup(e.target.value)}
+                className="h-11 rounded-xl border border-[#edece7] px-4 text-[14px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
+              >
+                <option value="">Seleccioná un grupo…</option>
+                {MUSCLE_GROUPS.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Tipo de medición */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[14px] font-semibold text-[#302f2b]">Tipo de medición</span>
+              <div className="grid grid-cols-3 gap-2">
+                {Object.entries(MEASUREMENT_LABELS).map(([value, label]) => (
+                  <label
+                    key={value}
+                    className={[
+                      'flex cursor-pointer items-center justify-center rounded-xl border py-2.5 text-[13px] font-medium transition-colors',
+                      measurementType === value
+                        ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
+                        : 'border-[#edece7] text-[#5e5d5c] hover:border-[#2a6b4a]/40',
+                    ].join(' ')}
+                  >
+                    <input
+                      type="radio"
+                      name="measurement_type"
+                      value={value}
+                      checked={measurementType === value}
+                      onChange={() => setMeasurementType(value)}
+                      className="sr-only"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <p className="text-[12px] text-[#8f8e8b]">
+                {measurementType === 'reps_weight' && 'Para ejercicios que se miden en series, reps y carga (la mayoría).'}
+                {measurementType === 'time' && 'Para planchas, isométricos y ejercicios de tiempo sostenido.'}
+                {measurementType === 'distance' && 'Para correr, caminata cargada y ejercicios de distancia.'}
+              </p>
+            </div>
+
+            {/* Video URL */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="ex-video" className="text-[14px] font-semibold text-[#302f2b]">
+                Video de referencia{' '}
+                <span className="text-[12px] font-normal text-[#929697]">(opcional)</span>
+              </label>
+              <div className="flex items-center gap-2 rounded-xl border border-[#edece7] px-3 focus-within:border-[#2a6b4a]">
+                <Link2 className="size-4 shrink-0 text-[#8f8e8b]" />
+                <input
+                  id="ex-video"
+                  type="url"
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="https://youtube.com/watch?v=..."
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[14px] text-[#302f2b] placeholder:text-[#c0bfbb] focus:outline-none"
+                />
+                {videoUrl && (
+                  <a
+                    href={videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 text-[12px] font-semibold text-[#2a6b4a] hover:underline"
+                  >
+                    Ver
+                  </a>
+                )}
+              </div>
+              <p className="text-[12px] text-[#8f8e8b]">
+                El cliente ve este video al revisar su rutina. YouTube, Instagram, etc.
+              </p>
+            </div>
+
+            {/* Descripción */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="ex-desc" className="text-[14px] font-semibold text-[#302f2b]">
+                Descripción / Técnica{' '}
+                <span className="text-[12px] font-normal text-[#929697]">(opcional)</span>
+              </label>
+              <textarea
+                id="ex-desc"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Cómo ejecutar el ejercicio, puntos clave de técnica, errores comunes…"
+                rows={4}
+                maxLength={600}
+                className="resize-none rounded-xl border border-[#edece7] px-4 py-3 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbb] focus:border-[#2a6b4a] focus:outline-none"
+              />
+              <p className="text-right text-[11px] text-[#c0bfbb]">{description.length}/600</p>
+            </div>
           </div>
 
           {/* Spacer */}
           <div className="flex-1" />
 
           {/* Actions */}
-          <div className="flex gap-3 border-t border-[#edece7] pt-4">
+          <div className="flex gap-3 border-t border-[#edece7] px-6 py-4">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[15px] font-medium text-[#5e5d5c] transition-colors hover:bg-[#fafaf8] disabled:opacity-40"
+              className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[14px] font-medium text-[#5e5d5c] transition-colors hover:bg-[#fafaf8] disabled:opacity-40"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-xl bg-[#2a6b4a] py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+              className="flex-1 rounded-xl bg-[#2a6b4a] py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
             >
               {saving ? 'Guardando…' : 'Guardar ejercicio'}
             </button>
