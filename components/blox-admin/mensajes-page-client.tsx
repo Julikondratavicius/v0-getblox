@@ -122,6 +122,8 @@ export function MensajesPageClient() {
   const textareaRef     = React.useRef<HTMLTextAreaElement>(null)
   const realtimeRef     = React.useRef<ReturnType<typeof supabase.channel> | null>(null)
   const globalChanRef   = React.useRef<ReturnType<typeof supabase.channel> | null>(null)
+  // Ref para acceder a selectedId dentro del efecto global sin que sea dependencia
+  const selectedIdRef   = React.useRef<string | null>(null)
 
   const selectedClient = clients.find((c) => c.id === selectedId) ?? null
 
@@ -176,12 +178,15 @@ export function MensajesPageClient() {
   // ── Suscripción global: mensajes nuevos de CUALQUIER alumno ───────────────
   // Necesario para mostrar el badge de no leídos en el sidebar aunque
   // el coach no tenga ese cliente seleccionado.
+  // IMPORTANTE: no incluir selectedId en las deps — se accede via ref para
+  // evitar recrear el canal cada vez que el coach cambia de cliente, lo que
+  // causaba "cannot add postgres_changes callbacks after subscribe()".
   React.useEffect(() => {
     if (!trainerId) return
-    if (globalChanRef.current) void supabase.removeChannel(globalChanRef.current)
 
+    const nonce = Date.now()
     const chan = supabase
-      .channel(`coach_inbox:${trainerId}`)
+      .channel(`coach_inbox:${trainerId}:${nonce}`)
       .on(
         'postgres_changes',
         {
@@ -197,9 +202,8 @@ export function MensajesPageClient() {
           setClients((prev) => {
             const updated = prev.map((c) => {
               if (c.id !== msg.client_id) return c
-              // Solo sumar unread si el alumno mandó el mensaje (inbound) y no es
-              // el cliente que tenemos seleccionado ahora mismo.
-              const addUnread = msg.direction === 'inbound' && selectedId !== msg.client_id
+              // Usar el ref para saber el cliente activo sin que sea dependencia del efecto
+              const addUnread = msg.direction === 'inbound' && selectedIdRef.current !== msg.client_id
               return {
                 ...c,
                 lastMsg:     msg,
@@ -220,8 +224,9 @@ export function MensajesPageClient() {
       .subscribe()
 
     globalChanRef.current = chan
-    return () => { if (globalChanRef.current) void supabase.removeChannel(globalChanRef.current) }
-  }, [trainerId, supabase, selectedId])
+    return () => { void supabase.removeChannel(chan) }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trainerId, supabase])
 
   // ── Carga de mensajes al seleccionar cliente ───────────────────────────────
 
@@ -247,7 +252,7 @@ export function MensajesPageClient() {
     // Realtime: escuchar nuevos mensajes (útil para futura integración de API)
     if (realtimeRef.current) void supabase.removeChannel(realtimeRef.current)
     const channel = supabase
-      .channel(`messages:${selectedId}`)
+      .channel(`messages:${selectedId}:${Date.now()}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `client_id=eq.${selectedId}` },
@@ -287,6 +292,7 @@ export function MensajesPageClient() {
   // ── Seleccionar cliente ────────────────────────────────────────────────────
 
   function selectClient(id: string) {
+    selectedIdRef.current = id
     setSelectedId(id)
     setDraft('')
     setIsInbound(false)
