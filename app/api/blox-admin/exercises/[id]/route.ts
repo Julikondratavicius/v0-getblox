@@ -1,17 +1,76 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getSupabaseAnon } from '@/lib/supabase-anon'
 import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
 
 export const runtime = 'nodejs'
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
-  // Verificar sesión de admin antes de borrar
+async function requireAdmin(): Promise<boolean> {
   const cookieStore = await cookies()
   const token = cookieStore.get(BLOX_SESSION_COOKIE)?.value
   const secret = process.env.BLOX_AUTH_SECRET ?? ''
   const role = await verifySessionToken(token, secret)
-  if (role !== 'admin') {
+  return role === 'admin'
+}
+
+export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  if (!(await requireAdmin())) {
+    return NextResponse.json({ ok: false, error: 'No autorizado' }, { status: 401 })
+  }
+
+  const { id } = await context.params
+  if (!id) return NextResponse.json({ ok: false, error: 'missing_id' }, { status: 400 })
+
+  const supabase = getSupabaseAnon()
+  if (!supabase) return NextResponse.json({ ok: false, error: 'supabase_not_configured' }, { status: 503 })
+
+  let body: { name?: string; muscle_group?: string; measurement_type?: string; description?: string; video_url?: string }
+  try {
+    body = (await request.json()) as typeof body
+  } catch {
+    return NextResponse.json({ ok: false, error: 'invalid_json' }, { status: 400 })
+  }
+
+  const patch: Record<string, unknown> = {}
+  if (body.name?.trim())             patch.name             = body.name.trim()
+  if (body.muscle_group?.trim())     patch.muscle_group     = body.muscle_group.trim()
+  if (body.measurement_type?.trim()) patch.measurement_type = body.measurement_type.trim()
+  // description y video_url pueden ser string vacío (para borrarlos)
+  if ('description' in body)         patch.description      = body.description?.trim() || null
+  if ('video_url' in body)           patch.video_url        = body.video_url?.trim()   || null
+
+  if (Object.keys(patch).length === 0) {
+    return NextResponse.json({ ok: false, error: 'no_fields' }, { status: 422 })
+  }
+
+  const { data, error } = await supabase
+    .from('exercises')
+    .update(patch)
+    .eq('id', id)
+    .select('id, name, muscle_group, video_url, description, measurement_type')
+    .single()
+
+  if (error) {
+    console.error('[blox-admin/exercises PATCH]', error.message)
+    return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
+  }
+
+  const row = data as { id: string; name: string; muscle_group: string; video_url: string | null; description: string | null; measurement_type: string }
+  return NextResponse.json({
+    ok: true,
+    data: {
+      id: row.id,
+      name: row.name,
+      muscleGroup: row.muscle_group,
+      videoUrl: row.video_url ?? undefined,
+      description: row.description ?? undefined,
+      measurementType: row.measurement_type,
+    },
+  })
+}
+
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  if (!(await requireAdmin())) {
     return NextResponse.json({ ok: false, error: 'No autorizado' }, { status: 401 })
   }
 

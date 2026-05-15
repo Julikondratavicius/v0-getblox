@@ -66,6 +66,7 @@ export function EjerciciosPageClient() {
   const [muscleFilter, setMuscleFilter] = React.useState('')
   const [filterOpen, setFilterOpen] = React.useState(false)
   const [drawerOpen, setDrawerOpen] = React.useState(false)
+  const [editingExercise, setEditingExercise] = React.useState<ExerciseRow | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState<string | null>(null)
 
@@ -134,16 +135,32 @@ export function EjerciciosPageClient() {
   }
 
   function handleSaved(ex: ExerciseOut) {
-    setRows((prev) =>
-      [...prev, {
-        id: ex.id,
-        name: ex.name,
-        muscleGroup: ex.muscleGroup,
-        videoUrl: ex.videoUrl,
-        description: ex.description,
-        measurementType: ex.measurementType,
-      }].sort((a, b) => a.name.localeCompare(b.name)),
-    )
+    const updated: ExerciseRow = {
+      id: ex.id,
+      name: ex.name,
+      muscleGroup: ex.muscleGroup,
+      videoUrl: ex.videoUrl,
+      description: ex.description,
+      measurementType: ex.measurementType,
+    }
+    setRows((prev) => {
+      const exists = prev.some((r) => r.id === ex.id)
+      const next = exists
+        ? prev.map((r) => r.id === ex.id ? updated : r)
+        : [...prev, updated]
+      return next.sort((a, b) => a.name.localeCompare(b.name))
+    })
+    setEditingExercise(null)
+  }
+
+  function openEdit(row: ExerciseRow) {
+    setEditingExercise(row)
+    setDrawerOpen(true)
+  }
+
+  function closeDrawer() {
+    setDrawerOpen(false)
+    setEditingExercise(null)
   }
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -163,7 +180,7 @@ export function EjerciciosPageClient() {
         </div>
         <button
           type="button"
-          onClick={() => setDrawerOpen(true)}
+          onClick={() => { setEditingExercise(null); setDrawerOpen(true) }}
           className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
         >
           <Plus className="size-4" />
@@ -305,7 +322,7 @@ export function EjerciciosPageClient() {
                   {rows.length === 0 && (
                     <button
                       type="button"
-                      onClick={() => setDrawerOpen(true)}
+                      onClick={() => { setEditingExercise(null); setDrawerOpen(true) }}
                       className="mt-3 flex items-center gap-1.5 mx-auto rounded-xl bg-[#2a6b4a] px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
                     >
                       <Plus className="size-3.5" />
@@ -401,7 +418,7 @@ export function EjerciciosPageClient() {
                             className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[14px] text-[#302f2b] focus:bg-[#fafaf8]"
                             onSelect={(e) => {
                               e.preventDefault()
-                              toast.message('Edición próximamente', { description: 'Vas a poder editar ejercicios muy pronto.' })
+                              openEdit(row)
                             }}
                           >
                             <Pencil className="size-4 shrink-0" />
@@ -446,8 +463,9 @@ export function EjerciciosPageClient() {
       {/* Drawer */}
       <NuevoEjercicioDrawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeDrawer}
         onSaved={handleSaved}
+        editingExercise={editingExercise}
       />
     </div>
   )

@@ -7,21 +7,21 @@ import { Link2, X } from 'lucide-react'
 const MUSCLE_GROUPS = [
   'Abdominales',
   'Aductores',
+  'Antebrazos',
   'Bíceps',
   'Core',
   'Cuádriceps',
   'Deltoides',
   'Espalda',
   'Flexores de cadera',
+  'Full body',
   'Gemelos',
   'Glúteos',
   'Hombros',
   'Isquiotibiales',
   'Pecho',
-  'Tríceps',
   'Trapecios',
-  'Antebrazos',
-  'Full body',
+  'Tríceps',
 ]
 
 const MEASUREMENT_LABELS: Record<string, string> = {
@@ -43,9 +43,13 @@ type Props = {
   open: boolean
   onClose: () => void
   onSaved: (exercise: ExerciseOut) => void
+  /** Si se pasa, el drawer funciona en modo edición */
+  editingExercise?: ExerciseOut | null
 }
 
-export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
+export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }: Props) {
+  const isEditing = !!editingExercise
+
   const [name, setName] = React.useState('')
   const [muscleGroup, setMuscleGroup] = React.useState('')
   const [measurementType, setMeasurementType] = React.useState('reps_weight')
@@ -53,8 +57,15 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
   const [videoUrl, setVideoUrl] = React.useState('')
   const [saving, setSaving] = React.useState(false)
 
+  // Hidratar campos cuando se abre en modo edición
   React.useEffect(() => {
-    if (!open) {
+    if (open && editingExercise) {
+      setName(editingExercise.name)
+      setMuscleGroup(editingExercise.muscleGroup)
+      setMeasurementType(editingExercise.measurementType ?? 'reps_weight')
+      setDescription(editingExercise.description ?? '')
+      setVideoUrl(editingExercise.videoUrl ?? '')
+    } else if (!open) {
       setName('')
       setMuscleGroup('')
       setMeasurementType('reps_weight')
@@ -62,38 +73,42 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
       setVideoUrl('')
       setSaving(false)
     }
-  }, [open])
+  }, [open, editingExercise])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim()) {
-      toast.error('Escribí el nombre del ejercicio.')
-      return
-    }
-    if (!muscleGroup) {
-      toast.error('Seleccioná el grupo muscular.')
-      return
-    }
+    if (!name.trim()) { toast.error('Escribí el nombre del ejercicio.'); return }
+    if (!muscleGroup) { toast.error('Seleccioná el grupo muscular.'); return }
+
     setSaving(true)
     try {
-      const res = await fetch('/api/blox-admin/exercises', {
-        method: 'POST',
+      const payload = {
+        name: name.trim(),
+        muscle_group: muscleGroup,
+        measurement_type: measurementType,
+        description: description.trim() || undefined,
+        video_url: videoUrl.trim() || undefined,
+      }
+
+      const url = isEditing
+        ? `/api/blox-admin/exercises/${encodeURIComponent(editingExercise!.id)}`
+        : '/api/blox-admin/exercises'
+      const method = isEditing ? 'PATCH' : 'POST'
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          muscle_group: muscleGroup,
-          measurement_type: measurementType,
-          description: description.trim() || undefined,
-          video_url: videoUrl.trim() || undefined,
-        }),
+        body: JSON.stringify(payload),
       })
       const json = (await res.json()) as { ok?: boolean; data?: ExerciseOut; error?: string }
+
       if (!res.ok || !json.ok || !json.data) {
         toast.error(json.error ?? 'No se pudo guardar el ejercicio.')
         setSaving(false)
         return
       }
-      toast.success(`«${json.data.name}» agregado al catálogo.`)
+
+      toast.success(isEditing ? `«${json.data.name}» actualizado.` : `«${json.data.name}» agregado al catálogo.`)
       onSaved(json.data)
       onClose()
     } catch {
@@ -107,25 +122,26 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
   return (
     <>
       {/* Overlay */}
-      <div
-        className="fixed inset-0 z-40 bg-black/30 transition-opacity"
-        aria-hidden
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 z-40 bg-black/30 transition-opacity" aria-hidden onClick={onClose} />
 
       {/* Drawer */}
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="nuevo-ejercicio-title"
+        aria-labelledby="ejercicio-drawer-title"
         className="fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-md flex-col bg-white shadow-2xl"
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#edece7] px-6 py-4">
-          <h2 id="nuevo-ejercicio-title" className="text-[17px] font-semibold text-[#302f2b]">
-            Nuevo ejercicio
-          </h2>
+          <div>
+            <h2 id="ejercicio-drawer-title" className="text-[17px] font-semibold text-[#302f2b]">
+              {isEditing ? 'Editar ejercicio' : 'Nuevo ejercicio'}
+            </h2>
+            {isEditing && (
+              <p className="mt-0.5 text-[12px] text-[#8f8e8b]">{editingExercise!.name}</p>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -170,9 +186,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
               >
                 <option value="">Seleccioná un grupo…</option>
                 {MUSCLE_GROUPS.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
+                  <option key={g} value={g}>{g}</option>
                 ))}
               </select>
             </div>
@@ -261,7 +275,6 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
             </div>
           </div>
 
-          {/* Spacer */}
           <div className="flex-1" />
 
           {/* Actions */}
@@ -279,7 +292,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved }: Props) {
               disabled={saving}
               className="flex-1 rounded-xl bg-[#2a6b4a] py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
             >
-              {saving ? 'Guardando…' : 'Guardar ejercicio'}
+              {saving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Guardar ejercicio'}
             </button>
           </div>
         </form>
