@@ -1,7 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import { Send, MessageCircle, ArrowLeft, Dumbbell } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Send, MessageCircle, Dumbbell } from 'lucide-react'
+import { toast } from 'sonner'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -9,9 +11,10 @@ import { createBrowserSupabase } from '@/lib/supabase/browser'
 type MessageRow = {
   id: string
   client_id: string
-  direction: 'outbound' | 'inbound'
+  trainer_id: string
+  direction: string
   body: string
-  channel: 'whatsapp' | 'note' | 'app'
+  channel: string
   sent_at: string
   read_at: string | null
 }
@@ -57,9 +60,12 @@ function coachInitials(name: string): string {
 
 export function StudentChat({ token }: { token: string }) {
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
+  const router = useRouter()
 
   const [chatData, setChatData]     = React.useState<ChatData | null>(null)
   const [loading, setLoading]       = React.useState(true)
+  const [authReady, setAuthReady]   = React.useState(false)
+  const [isAuthed, setIsAuthed]     = React.useState(false)
   const [messages, setMessages]     = React.useState<MessageRow[]>([])
   const [draft, setDraft]           = React.useState('')
   const [sending, setSending]       = React.useState(false)
@@ -68,112 +74,100 @@ export function StudentChat({ token }: { token: string }) {
   const textareaRef    = React.useRef<HTMLTextAreaElement>(null)
   const realtimeRef    = React.useRef<ReturnType<typeof supabase.channel> | null>(null)
 
-  // ── Inicializar: auth → client → datos del coach ──────────────────────────
+  // ── Comprobar auth primero ─────────────────────────────────────────────────
 
   React.useEffect(() => {
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsAuthed(!!session)
+      setAuthReady(true)
+    })
+  }, [supabase])
+
+  // ── Cargar chat vía RPCs SECURITY DEFINER (funcionan con o sin auth) ──────
+
+  React.useEffect(() => {
+    if (!authReady) return
+
     async function init() {
       setLoading(true)
 
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) { setLoading(false); return }
+      // ── 1. Obtener mensajes por token ───────────────────────────────────
+      const { data: msgs, error: msgsErr } = await supabase
+        .rpc('get_messages_for_token', { p_token: token })
 
-      // Buscar cliente por user_id primero, luego por token
-      let clientRow: { id: string; name: string; trainer_id: string } | null = null
-      const { data: byUser } = await supabase
-        .from('clients')
-        .select('id, name, trainer_id')
-        .eq('user_id', user.id)
-        .maybeSingle()
-
-      if (byUser) {
-        clientRow = byUser as { id: string; name: string; trainer_id: string }
+      if (msgsErr) {
+        // RPC no existe aún (migración no aplicada) → tabla directa como fallback
+        const { data: fallbackMsgs } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('client_id', token) // fallback vacío — client_id no es el token
+          .limit(0)
+        setMessages(fallbackMsgs as MessageRow[] ?? [])
       } else {
-        // get_client_by_token ahora devuelve trainer_id (migration 20260515200000)
-        const { data: rows } = await supabase.rpc('get_client_by_token', { p_token: token })
-        const row = Array.isArray(rows) ? (rows[0] ?? null) : rows
-        if (row && row.trainer_id) {
-          clientRow = { id: row.id as string, name: row.name as string, trainer_id: row.trainer_id as string }
-        } else if (row) {
-          // Fallback: obtener trainer_id con una query directa si el RPC lo omitió
-          const { data: fullRow } = await supabase
-            .from('clients')
-            .select('id, name, trainer_id')
-            .eq('id', row.id as string)
-            .maybeSingle()
-          if (fullRow) clientRow = fullRow as { id: string; name: string; trainer_id: string }
-        }
+        setMessages((msgs ?? []) as MessageRow[])
       }
+
+      // ── 2. Datos del chat (cliente + coach) ────────────────────────────
+      const { data: clientRows } = await supabase.rpc('get_client_by_token', { p_token: token })
+      const clientRow = Array.isArray(clientRows) ? (clientRows[0] ?? null) : clientRows
 
       if (!clientRow) { setLoading(false); return }
 
-      // Vincular user_id si todavía es null (necesario para RLS de INSERT en messages)
-      if (!byUser) {
-        await supabase.rpc('claim_client_by_token', { p_token: token })
+      const clientId  = clientRow.id  as string
+      const trainerId = clientRow.trainer_id as string | null
+
+      // ── 3. Nombre del coach ─────────────────────────────────────────────
+      let coachName = 'Tu entrenador'
+      if (trainerId) {
+        const { data: trainerRow } = await supabase
+          .from('trainers')
+          .select('name')
+          .eq('id', trainerId)
+          .maybeSingle()
+        if ((trainerRow as { name?: string } | null)?.name) {
+          coachName = ((trainerRow as { name: string }).name.split(' ')[0]) ?? coachName
+        }
       }
 
-      // Nombre del coach
-      let coachName = 'Tu entrenador'
-      const { data: trainerRow } = await supabase
-        .from('trainers')
-        .select('name')
-        .eq('id', clientRow.trainer_id)
-        .maybeSingle()
-      if (trainerRow?.name) coachName = (trainerRow as { name: string }).name.split(' ')[0] ?? coachName
-
       setChatData({
-        clientId:  clientRow.id,
-        trainerId: clientRow.trainer_id,
-        clientName: clientRow.name,
+        clientId,
+        trainerId: trainerId ?? '',
+        clientName: clientRow.name as string,
         coachName,
       })
 
-      // Mensajes (excluir notas internas)
-      const { data: msgs } = await supabase
-        .from('messages')
-        .select('*')
-        .eq('client_id', clientRow.id)
-        .neq('channel', 'note')
-        .order('sent_at', { ascending: true })
-        .limit(200)
-
-      setMessages((msgs ?? []) as MessageRow[])
-
-      // Marcar mensajes del coach como leídos
-      void supabase
-        .from('messages')
-        .update({ read_at: new Date().toISOString() })
-        .eq('client_id', clientRow.id)
-        .eq('direction', 'outbound')
-        .is('read_at', null)
+      // ── 4. Marcar mensajes del coach como leídos ────────────────────────
+      void supabase.rpc('mark_messages_read_for_token', { p_token: token })
 
       setLoading(false)
 
-      // Realtime
-      if (realtimeRef.current) void supabase.removeChannel(realtimeRef.current)
-      const nonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-      const channel = supabase
-        .channel(`student_chat:${clientRow.id}:${nonce}`)
-        .on('postgres_changes', {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'messages',
-          filter: `client_id=eq.${clientRow.id}`,
-        }, (payload) => {
-          const msg = payload.new as MessageRow
-          if (msg.channel === 'note') return
-          setMessages((prev) => prev.some(m => m.id === msg.id) ? prev : [...prev, msg])
-          // Marcar como leído si es del coach
-          if (msg.direction === 'outbound') {
-            void supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('id', msg.id)
-          }
-        })
-        .subscribe()
-      realtimeRef.current = channel
+      // ── 5. Realtime (solo si autenticado, progressive enhancement) ──────
+      if (isAuthed) {
+        if (realtimeRef.current) void supabase.removeChannel(realtimeRef.current)
+        const nonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`
+        const channel = supabase
+          .channel(`student_chat:${clientId}:${nonce}`)
+          .on('postgres_changes', {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'messages',
+            filter: `client_id=eq.${clientId}`,
+          }, (payload) => {
+            const msg = payload.new as MessageRow
+            if (msg.channel === 'note') return
+            setMessages((prev) => prev.some(m => m.id === msg.id) ? prev : [...prev, msg])
+            if (msg.direction === 'outbound') {
+              void supabase.rpc('mark_messages_read_for_token', { p_token: token })
+            }
+          })
+          .subscribe()
+        realtimeRef.current = channel
+      }
     }
 
     void init()
     return () => { if (realtimeRef.current) void supabase.removeChannel(realtimeRef.current) }
-  }, [token, supabase])
+  }, [token, supabase, authReady, isAuthed])
 
   // Auto-scroll
   React.useEffect(() => {
@@ -197,23 +191,21 @@ export function StudentChat({ token }: { token: string }) {
     setDraft('')
 
     const { data, error } = await supabase
-      .from('messages')
-      .insert({
-        trainer_id: chatData.trainerId,
-        client_id:  chatData.clientId,
-        direction:  'inbound',
-        body,
-        channel:    'app',
-      })
-      .select()
-      .single()
+      .rpc('send_message_for_token', { p_token: token, p_body: body })
 
     setSending(false)
+
     if (error || !data) {
-      setDraft(body) // restore draft on error
+      setDraft(body) // restore draft
+      toast.error('No se pudo enviar el mensaje. Intentá de nuevo.')
       return
     }
-    setMessages(prev => [...prev, data as MessageRow])
+
+    const rows = Array.isArray(data) ? data : [data]
+    const newMsg = rows[0] as MessageRow | undefined
+    if (newMsg) {
+      setMessages(prev => prev.some(m => m.id === newMsg.id) ? prev : [...prev, newMsg])
+    }
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -227,10 +219,30 @@ export function StudentChat({ token }: { token: string }) {
 
   const font: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
 
-  if (loading) {
+  if (!authReady || loading) {
     return (
       <div className="flex h-full items-center justify-center" style={font}>
         <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+      </div>
+    )
+  }
+
+  // No autenticado → redirigir al home (donde está la pantalla de login)
+  if (!isAuthed) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center" style={font}>
+        <MessageCircle className="size-10 text-[#c1c0bb]" strokeWidth={1.5} />
+        <div>
+          <p className="text-[15px] font-bold text-[#302f2b]">Necesitás iniciar sesión</p>
+          <p className="mt-1 text-[13px] text-[#8f8e8b]">Para acceder al chat tenés que estar identificado.</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => router.push(`/c/${token}`)}
+          className="rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+        >
+          Ir al inicio →
+        </button>
       </div>
     )
   }
@@ -240,7 +252,7 @@ export function StudentChat({ token }: { token: string }) {
       <div className="flex h-full flex-col items-center justify-center px-6 text-center" style={font}>
         <MessageCircle className="size-10 text-[#c1c0bb]" strokeWidth={1.5} />
         <p className="mt-3 text-[15px] font-bold text-[#302f2b]">No podemos cargar el chat</p>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">Iniciá sesión para ver tus mensajes.</p>
+        <p className="mt-1 text-[13px] text-[#8f8e8b]">Revisá tu conexión e intentá de nuevo.</p>
       </div>
     )
   }
