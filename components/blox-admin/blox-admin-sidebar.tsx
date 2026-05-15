@@ -2,17 +2,18 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CreditCard, Dumbbell, FileText, Gift, LayoutGrid, Users, type LucideIcon } from 'lucide-react'
+import { CreditCard, Dumbbell, FileText, Gift, LayoutGrid, MessageCircle, Users, type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { cn } from '@/lib/utils'
 
 type NavItem = { href: string; label: string; icon: LucideIcon }
 
 const MAIN_NAV_ITEMS: NavItem[] = [
-  { href: '/blox/admin/clientes', label: 'Mis clientes', icon: Users },
-  { href: '/blox/admin/planes', label: 'Planes de pago', icon: CreditCard },
-  { href: '/blox/admin/dashboard', label: 'Mi negocio', icon: LayoutGrid },
-  { href: '/blox/admin/referidos', label: 'Referidos', icon: Gift },
+  { href: '/blox/admin/clientes',  label: 'Mis clientes',   icon: Users },
+  { href: '/blox/admin/mensajes',  label: 'Mensajes',       icon: MessageCircle },
+  { href: '/blox/admin/planes',    label: 'Planes de pago', icon: CreditCard },
+  { href: '/blox/admin/dashboard', label: 'Mi negocio',     icon: LayoutGrid },
+  { href: '/blox/admin/referidos', label: 'Referidos',      icon: Gift },
 ]
 
 const LIBRARY_NAV_ITEMS: NavItem[] = [

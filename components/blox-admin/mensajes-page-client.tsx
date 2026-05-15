@@ -1,0 +1,799 @@
+'use client'
+
+import * as React from 'react'
+import { toast } from 'sonner'
+import {
+  MessageCircle, Search, Send, StickyNote,
+  ChevronLeft, Phone, ExternalLink,
+  Zap, AlertCircle, Plus, X,
+  ArrowDownCircle,
+} from 'lucide-react'
+import { useCoach } from '@/components/blox-admin/coach-context'
+import type { ClientRow } from '@/lib/supabase/clientsRepo'
+
+// ── Tipos ─────────────────────────────────────────────────────────────────────
+
+type MessageRow = {
+  id: string
+  client_id: string
+  direction: 'outbound' | 'inbound'
+  body: string
+  channel: 'whatsapp' | 'note'
+  sent_at: string
+}
+
+type ClientEntry = ClientRow & {
+  lastMsg?: MessageRow
+}
+
+// ── Templates ─────────────────────────────────────────────────────────────────
+
+const TEMPLATES = [
+  { id: 'post_workout',   label: '¿Cómo te fue?',         body: '¡Hola {nombre}! ¿Cómo te fue hoy con el entrenamiento? 💪' },
+  { id: 'reminder',       label: 'Recordatorio',           body: 'Hola {nombre}, te recuerdo que mañana entrenamos. ¿Confirmás asistencia?' },
+  { id: 'motivation',     label: 'Motivación',             body: '¡Hola {nombre}! Seguís sumando esta semana. Muy buen trabajo 🔥' },
+  { id: 'routine_ready',  label: 'Rutina lista',           body: 'Hola {nombre}, ya actualicé tu rutina. La podés ver en la app 💪' },
+  { id: 'payment',        label: 'Recordatorio de pago',  body: 'Hola {nombre}! Te recuerdo que el pago del mes está pendiente. ¡Gracias! 🙏' },
+  { id: 'check_in',       label: 'Check-in semanal',      body: 'Hola {nombre}, ¿cómo venís esta semana? Contame si sentís algo raro o querés ajustar algo en la rutina.' },
+  { id: 'absence',        label: 'Ausencia detectada',    body: 'Hola {nombre}, te extrañamos hoy en el entrenamiento 👀 ¿Estás bien? Avisame si necesitás reprogramar.' },
+]
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?'
+}
+
+function formatTime(iso: string): string {
+  const d = new Date(iso)
+  const now = new Date()
+  const diffDays = Math.floor((now.getTime() - d.getTime()) / 86_400_000)
+  if (diffDays === 0) return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+  if (diffDays === 1) return 'Ayer'
+  if (diffDays < 7) return d.toLocaleDateString('es-AR', { weekday: 'short' })
+  return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
+}
+
+function formatMsgTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+}
+
+function formatMsgDate(iso: string): string {
+  const d = new Date(iso)
+  const now = new Date()
+  const diffDays = Math.floor((now.getTime() - d.getTime()) / 86_400_000)
+  if (diffDays === 0) return 'Hoy'
+  if (diffDays === 1) return 'Ayer'
+  return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })
+}
+
+// Agrupa mensajes por fecha para mostrar separadores
+function groupByDate(messages: MessageRow[]): { date: string; items: MessageRow[] }[] {
+  const groups: { date: string; items: MessageRow[] }[] = []
+  for (const msg of messages) {
+    const dateKey = new Date(msg.sent_at).toISOString().slice(0, 10)
+    const last = groups[groups.length - 1]
+    if (last && last.date === dateKey) {
+      last.items.push(msg)
+    } else {
+      groups.push({ date: dateKey, items: [msg] })
+    }
+  }
+  return groups
+}
+
+// ── Avatar ────────────────────────────────────────────────────────────────────
+
+const AVATAR_COLORS = [
+  { bg: '#f0f9f4', text: '#2a6b4a' },
+  { bg: '#eff6ff', text: '#2563eb' },
+  { bg: '#fdf4ff', text: '#9333ea' },
+  { bg: '#fff7ed', text: '#ea580c' },
+  { bg: '#fef2f2', text: '#dc2626' },
+  { bg: '#fdf2f8', text: '#db2777' },
+]
+
+function avatarColor(name: string) {
+  const idx = name.charCodeAt(0) % AVATAR_COLORS.length
+  return AVATAR_COLORS[idx]!
+}
+
+// ── Componente principal ───────────────────────────────────────────────────────
+
+export function MensajesPageClient() {
+  const { supabase, trainerId } = useCoach()
+
+  const [clients, setClients]           = React.useState<ClientEntry[]>([])
+  const [loadingClients, setLoadingClients] = React.useState(true)
+  const [selectedId, setSelectedId]     = React.useState<string | null>(null)
+  const [messages, setMessages]         = React.useState<MessageRow[]>([])
+  const [loadingMsgs, setLoadingMsgs]   = React.useState(false)
+  const [draft, setDraft]               = React.useState('')
+  const [sending, setSending]           = React.useState(false)
+  const [isInbound, setIsInbound]       = React.useState(false)
+  const [isNote, setIsNote]             = React.useState(false)
+  const [showTemplates, setShowTemplates] = React.useState(false)
+  const [search, setSearch]             = React.useState('')
+  const [mobileView, setMobileView]     = React.useState<'list' | 'chat'>('list')
+
+  const messagesEndRef = React.useRef<HTMLDivElement>(null)
+  const textareaRef    = React.useRef<HTMLTextAreaElement>(null)
+  const realtimeRef    = React.useRef<ReturnType<typeof supabase.channel> | null>(null)
+
+  const selectedClient = clients.find((c) => c.id === selectedId) ?? null
+
+  // ── Carga de clientes ──────────────────────────────────────────────────────
+
+  React.useEffect(() => {
+    async function loadClients() {
+      setLoadingClients(true)
+      const { data: clientsData } = await supabase
+        .from('clients')
+        .select('*')
+        .eq('trainer_id', trainerId)
+        .order('name', { ascending: true })
+
+      if (!clientsData) { setLoadingClients(false); return }
+
+      // Último mensaje por cliente
+      const clientIds = clientsData.map((c) => (c as ClientRow).id)
+      const { data: lastMsgs } = await supabase
+        .from('messages')
+        .select('*')
+        .in('client_id', clientIds)
+        .eq('trainer_id', trainerId)
+        .order('sent_at', { ascending: false })
+
+      const lastByClient: Record<string, MessageRow> = {}
+      for (const msg of (lastMsgs ?? []) as MessageRow[]) {
+        if (!lastByClient[msg.client_id]) lastByClient[msg.client_id] = msg
+      }
+
+      const entries: ClientEntry[] = (clientsData as ClientRow[]).map((c) => ({
+        ...c,
+        lastMsg: lastByClient[c.id],
+      }))
+
+      // Sort: con mensajes primero (más reciente arriba), sin mensajes al final
+      entries.sort((a, b) => {
+        if (a.lastMsg && b.lastMsg) {
+          return new Date(b.lastMsg.sent_at).getTime() - new Date(a.lastMsg.sent_at).getTime()
+        }
+        if (a.lastMsg) return -1
+        if (b.lastMsg) return 1
+        return a.name.localeCompare(b.name, 'es')
+      })
+
+      setClients(entries)
+      setLoadingClients(false)
+    }
+    void loadClients()
+  }, [trainerId, supabase])
+
+  // ── Carga de mensajes al seleccionar cliente ───────────────────────────────
+
+  React.useEffect(() => {
+    if (!selectedId) return
+    setMessages([])
+    setLoadingMsgs(true)
+
+    async function loadMessages() {
+      const { data } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('client_id', selectedId)
+        .eq('trainer_id', trainerId)
+        .order('sent_at', { ascending: true })
+        .limit(200)
+
+      setMessages((data ?? []) as MessageRow[])
+      setLoadingMsgs(false)
+    }
+    void loadMessages()
+
+    // Realtime: escuchar nuevos mensajes (útil para futura integración de API)
+    if (realtimeRef.current) void supabase.removeChannel(realtimeRef.current)
+    const channel = supabase
+      .channel(`messages:${selectedId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages', filter: `client_id=eq.${selectedId}` },
+        (payload) => {
+          setMessages((prev) => {
+            const msg = payload.new as MessageRow
+            if (prev.some((m) => m.id === msg.id)) return prev
+            return [...prev, msg]
+          })
+          // Actualizar last message en la lista
+          setClients((prev) => prev.map((c) =>
+            c.id === selectedId ? { ...c, lastMsg: payload.new as MessageRow } : c
+          ))
+        },
+      )
+      .subscribe()
+    realtimeRef.current = channel
+
+    return () => {
+      if (realtimeRef.current) void supabase.removeChannel(realtimeRef.current)
+    }
+  }, [selectedId, trainerId, supabase])
+
+  // Auto-scroll al fondo cuando llegan mensajes
+  React.useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  // Auto-resize textarea
+  React.useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`
+  }, [draft])
+
+  // ── Seleccionar cliente ────────────────────────────────────────────────────
+
+  function selectClient(id: string) {
+    setSelectedId(id)
+    setDraft('')
+    setIsInbound(false)
+    setIsNote(false)
+    setShowTemplates(false)
+    setMobileView('chat')
+  }
+
+  // ── Aplicar template ────────────────────────────────────────────────────────
+
+  function applyTemplate(body: string) {
+    const name = selectedClient?.name.split(' ')[0] ?? 'vos'
+    const link = selectedClient?.client_token
+      ? `${window.location.origin}/c/${selectedClient.client_token}`
+      : ''
+    const resolved = body
+      .replace(/{nombre}/g, name)
+      .replace(/{link}/g, link)
+    setDraft(resolved)
+    setShowTemplates(false)
+    textareaRef.current?.focus()
+  }
+
+  // ── Enviar / guardar ────────────────────────────────────────────────────────
+
+  async function handleSend() {
+    if (!selectedId || !draft.trim() || sending) return
+
+    const body = draft.trim()
+    const direction = isInbound ? 'inbound' : 'outbound'
+    const channel   = isNote    ? 'note'    : 'whatsapp'
+
+    setSending(true)
+    try {
+      const { data, error } = await supabase
+        .from('messages')
+        .insert({ trainer_id: trainerId, client_id: selectedId, direction, body, channel })
+        .select()
+        .single()
+
+      if (error || !data) {
+        toast.error('No se pudo guardar el mensaje')
+        setSending(false)
+        return
+      }
+
+      const saved = data as MessageRow
+      setMessages((prev) => [...prev, saved])
+      setClients((prev) => {
+        const updated = prev.map((c) => c.id === selectedId ? { ...c, lastMsg: saved } : c)
+        return [...updated].sort((a, b) => {
+          if (a.lastMsg && b.lastMsg) return new Date(b.lastMsg.sent_at).getTime() - new Date(a.lastMsg.sent_at).getTime()
+          if (a.lastMsg) return -1; if (b.lastMsg) return 1
+          return a.name.localeCompare(b.name, 'es')
+        })
+      })
+
+      // Abrir WhatsApp si es outbound + whatsapp
+      if (direction === 'outbound' && channel === 'whatsapp') {
+        const phone = selectedClient?.whatsapp?.replace(/\D/g, '')
+        if (phone) {
+          window.open(`https://wa.me/${phone}?text=${encodeURIComponent(body)}`, '_blank')
+          toast.success('Mensaje guardado · WhatsApp abierto')
+        } else {
+          toast.success('Mensaje guardado (cliente sin número WA registrado)')
+        }
+      } else if (channel === 'note') {
+        toast.success('Nota interna guardada')
+      } else {
+        toast.success('Respuesta del cliente registrada')
+      }
+
+      setDraft('')
+      setIsInbound(false)
+      setIsNote(false)
+    } catch {
+      toast.error('Error de red al guardar')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      void handleSend()
+    }
+  }
+
+  // ── Filtro de búsqueda ──────────────────────────────────────────────────────
+
+  const filteredClients = clients.filter((c) =>
+    c.name.toLowerCase().includes(search.toLowerCase()) ||
+    c.email?.toLowerCase().includes(search.toLowerCase())
+  )
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+
+  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+
+  const grouped = groupByDate(messages)
+
+  return (
+    <div className="flex h-full overflow-hidden" style={font}>
+
+      {/* ── Lista de clientes ──────────────────────────────────────────────── */}
+      <div className={[
+        'flex w-full flex-col border-r border-[#f0efea] bg-[#fafaf8] sm:w-[300px] sm:flex-shrink-0 md:w-[320px]',
+        mobileView === 'chat' ? 'hidden sm:flex' : 'flex',
+      ].join(' ')}>
+
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[#f0efea] px-5 py-4">
+          <h1 className="text-[17px] font-black text-[#302f2b]">Mensajes</h1>
+          <span className="rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[12px] font-bold text-[#2a6b4a]">
+            {clients.length}
+          </span>
+        </div>
+
+        {/* Search */}
+        <div className="px-4 py-3">
+          <div className="flex items-center gap-2 rounded-xl border border-[#edece7] bg-white px-3 py-2 focus-within:border-[#2a6b4a]">
+            <Search className="size-4 shrink-0 text-[#c1c0bb]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar cliente…"
+              className="flex-1 bg-transparent text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] outline-none"
+            />
+            {search && (
+              <button type="button" onClick={() => setSearch('')}>
+                <X className="size-3.5 text-[#c1c0bb] hover:text-[#302f2b]" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Client list */}
+        <div className="flex-1 overflow-y-auto">
+          {loadingClients ? (
+            <div className="flex flex-col gap-1 px-2 py-2">
+              {Array(5).fill(null).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 rounded-xl px-3 py-3">
+                  <div className="size-10 animate-pulse rounded-full bg-[#edece7]" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-3 w-2/3 animate-pulse rounded bg-[#edece7]" />
+                    <div className="h-2.5 w-1/2 animate-pulse rounded bg-[#f3f3f0]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredClients.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <MessageCircle className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+              <p className="mt-2 text-[13px] text-[#8f8e8b]">
+                {search ? 'Sin resultados' : 'Sin clientes aún'}
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-0.5 px-2 py-1">
+              {filteredClients.map((client) => {
+                const color = avatarColor(client.name)
+                const isSelected = selectedId === client.id
+                return (
+                  <button
+                    key={client.id}
+                    type="button"
+                    onClick={() => selectClient(client.id)}
+                    className={[
+                      'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors',
+                      isSelected
+                        ? 'bg-[#2a6b4a] text-white'
+                        : 'hover:bg-white',
+                    ].join(' ')}
+                  >
+                    {/* Avatar */}
+                    <div
+                      className="flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
+                      style={isSelected ? { background: 'rgba(255,255,255,0.2)', color: '#fff' } : { background: color.bg, color: color.text }}
+                    >
+                      {initials(client.name)}
+                    </div>
+
+                    {/* Info */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-1">
+                        <p className={['truncate text-[14px] font-semibold', isSelected ? 'text-white' : 'text-[#302f2b]'].join(' ')}>
+                          {client.name}
+                        </p>
+                        {client.lastMsg && (
+                          <span className={['shrink-0 text-[11px]', isSelected ? 'text-white/70' : 'text-[#c1c0bb]'].join(' ')}>
+                            {formatTime(client.lastMsg.sent_at)}
+                          </span>
+                        )}
+                      </div>
+                      <p className={['mt-0.5 truncate text-[12px]', isSelected ? 'text-white/70' : 'text-[#8f8e8b]'].join(' ')}>
+                        {client.lastMsg
+                          ? (client.lastMsg.direction === 'outbound' ? '↗ ' : '↙ ') + client.lastMsg.body
+                          : client.whatsapp ? client.whatsapp : 'Sin mensajes'}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Conversación ───────────────────────────────────────────────────── */}
+      <div className={[
+        'flex min-w-0 flex-1 flex-col',
+        mobileView === 'list' ? 'hidden sm:flex' : 'flex',
+      ].join(' ')}>
+
+        {selectedClient ? (
+          <>
+            {/* Conversation header */}
+            <div className="flex items-center gap-3 border-b border-[#f0efea] bg-white px-4 py-3">
+              {/* Mobile back */}
+              <button
+                type="button"
+                className="flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] hover:bg-[#f5f5f3] sm:hidden"
+                onClick={() => setMobileView('list')}
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+
+              {/* Avatar */}
+              {(() => {
+                const color = avatarColor(selectedClient.name)
+                return (
+                  <div
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
+                    style={{ background: color.bg, color: color.text }}
+                  >
+                    {initials(selectedClient.name)}
+                  </div>
+                )
+              })()}
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-bold text-[#302f2b]">{selectedClient.name}</p>
+                <p className="text-[12px] text-[#8f8e8b]">
+                  {selectedClient.whatsapp || selectedClient.email || '—'}
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-1.5">
+                {selectedClient.whatsapp && (
+                  <a
+                    href={`https://wa.me/${selectedClient.whatsapp.replace(/\D/g, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#edece7] bg-white px-3 text-[12px] font-semibold text-[#302f2b] transition-colors hover:bg-[#f5f5f3]"
+                  >
+                    <Phone className="size-3.5 text-[#22c55e]" />
+                    <span className="hidden sm:inline">WhatsApp</span>
+                  </a>
+                )}
+                {selectedClient.client_token && (
+                  <a
+                    href={`/c/${selectedClient.client_token}/rutina`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#edece7] bg-white px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                  >
+                    <ExternalLink className="size-3.5" />
+                    <span className="hidden sm:inline">Ver app</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {/* Messages area */}
+            <div className="relative flex-1 overflow-y-auto bg-[#fafaf8] p-4">
+              {loadingMsgs ? (
+                <div className="flex h-full items-center justify-center">
+                  <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+                </div>
+              ) : messages.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+                  <div className="flex size-16 items-center justify-center rounded-2xl bg-white shadow-sm">
+                    <MessageCircle className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+                  </div>
+                  <div>
+                    <p className="text-[15px] font-bold text-[#302f2b]">Empezá la conversación</p>
+                    <p className="mt-1 text-[13px] text-[#8f8e8b]">
+                      Escribí un mensaje o usá una plantilla rápida
+                    </p>
+                  </div>
+                  {!selectedClient.whatsapp && (
+                    <div className="mt-2 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12px] text-amber-700">
+                      <AlertCircle className="size-4 shrink-0" />
+                      {selectedClient.name} no tiene número de WhatsApp registrado
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {grouped.map((group) => (
+                    <div key={group.date}>
+                      {/* Date separator */}
+                      <div className="flex items-center gap-3 py-3">
+                        <div className="h-px flex-1 bg-[#edece7]" />
+                        <span className="text-[11px] font-semibold text-[#c1c0bb]">
+                          {formatMsgDate(group.items[0]!.sent_at)}
+                        </span>
+                        <div className="h-px flex-1 bg-[#edece7]" />
+                      </div>
+
+                      {group.items.map((msg, i) => {
+                        const isOut = msg.direction === 'outbound'
+                        const isNoteMsg = msg.channel === 'note'
+                        const prevMsg = group.items[i - 1]
+                        const showTime = !prevMsg ||
+                          new Date(msg.sent_at).getTime() - new Date(prevMsg.sent_at).getTime() > 5 * 60 * 1000
+
+                        // Nota interna — estilo centrado
+                        if (isNoteMsg) {
+                          return (
+                            <div key={msg.id} className="flex justify-center py-1">
+                              <div className="flex max-w-[80%] items-start gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
+                                <StickyNote className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
+                                <div>
+                                  <p className="text-[11px] font-semibold text-amber-600">Nota interna</p>
+                                  <p className="text-[13px] text-amber-800">{msg.body}</p>
+                                  <p className="mt-0.5 text-[10px] text-amber-500">{formatMsgTime(msg.sent_at)}</p>
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        }
+
+                        return (
+                          <div
+                            key={msg.id}
+                            className={['flex', isOut ? 'justify-end' : 'justify-start'].join(' ')}
+                          >
+                            <div className={['max-w-[75%] sm:max-w-[65%]', showTime ? 'mt-2' : 'mt-0.5'].join(' ')}>
+                              {/* Inbound label */}
+                              {!isOut && showTime && (
+                                <p className="mb-0.5 ml-1 text-[11px] font-semibold text-[#8f8e8b]">
+                                  {selectedClient.name.split(' ')[0]}
+                                </p>
+                              )}
+
+                              <div
+                                className={[
+                                  'relative rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed',
+                                  isOut
+                                    ? 'rounded-br-md bg-[#2a6b4a] text-white'
+                                    : 'rounded-bl-md bg-white text-[#302f2b] shadow-sm',
+                                ].join(' ')}
+                              >
+                                <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                                <p className={['mt-1 text-right text-[10px]', isOut ? 'text-white/60' : 'text-[#c1c0bb]'].join(' ')}>
+                                  {formatMsgTime(msg.sent_at)}
+                                  {!isOut && <span className="ml-1 text-[10px] text-[#c1c0bb]">(registrado)</span>}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ))}
+                  <div ref={messagesEndRef} />
+                </div>
+              )}
+            </div>
+
+            {/* ── Compose area ─────────────────────────────────────────────── */}
+            <div className="border-t border-[#f0efea] bg-white">
+
+              {/* Mode toggle */}
+              <div className="flex items-center gap-2 border-b border-[#f8f8f6] px-4 py-2">
+                <button
+                  type="button"
+                  onClick={() => { setIsInbound(false); setIsNote(false) }}
+                  className={[
+                    'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
+                    !isInbound && !isNote
+                      ? 'bg-[#2a6b4a] text-white'
+                      : 'text-[#8f8e8b] hover:bg-[#f5f5f3] hover:text-[#302f2b]',
+                  ].join(' ')}
+                >
+                  <Send className="size-3.5" />
+                  Enviar por WA
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsInbound(true); setIsNote(false) }}
+                  className={[
+                    'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
+                    isInbound && !isNote
+                      ? 'bg-[#2563eb] text-white'
+                      : 'text-[#8f8e8b] hover:bg-[#f5f5f3] hover:text-[#302f2b]',
+                  ].join(' ')}
+                >
+                  <ArrowDownCircle className="size-3.5" />
+                  Registrar respuesta
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsNote(true); setIsInbound(false) }}
+                  className={[
+                    'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
+                    isNote
+                      ? 'bg-amber-500 text-white'
+                      : 'text-[#8f8e8b] hover:bg-[#f5f5f3] hover:text-[#302f2b]',
+                  ].join(' ')}
+                >
+                  <StickyNote className="size-3.5" />
+                  Nota interna
+                </button>
+              </div>
+
+              {/* Templates panel */}
+              {showTemplates && (
+                <div className="border-b border-[#f0efea] px-4 py-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <p className="text-[12px] font-bold text-[#302f2b]">Plantillas rápidas</p>
+                    <button type="button" onClick={() => setShowTemplates(false)}>
+                      <X className="size-4 text-[#c1c0bb] hover:text-[#302f2b]" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+                    {TEMPLATES.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => applyTemplate(t.body)}
+                        className="flex flex-col items-start gap-0.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2.5 text-left transition-colors hover:border-[#2a6b4a]/40 hover:bg-[#f0f9f4]"
+                      >
+                        <p className="text-[12px] font-semibold text-[#302f2b]">{t.label}</p>
+                        <p className="line-clamp-2 text-[11px] text-[#8f8e8b]">{t.body.replace('{nombre}', '…').replace('{link}', '…')}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Input row */}
+              <div className="flex items-end gap-2 px-4 py-3">
+                {/* Templates toggle */}
+                <button
+                  type="button"
+                  onClick={() => setShowTemplates((v) => !v)}
+                  className={[
+                    'flex size-9 shrink-0 items-center justify-center rounded-xl border transition-colors',
+                    showTemplates
+                      ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
+                      : 'border-[#edece7] bg-white text-[#8f8e8b] hover:border-[#2a6b4a]/40 hover:text-[#2a6b4a]',
+                  ].join(' ')}
+                  title="Plantillas"
+                >
+                  <Zap className="size-4" />
+                </button>
+
+                {/* Textarea */}
+                <div className={[
+                  'flex flex-1 items-end gap-2 rounded-2xl border px-4 py-2.5 transition-colors focus-within:border-[#2a6b4a]',
+                  isNote ? 'border-amber-300 bg-amber-50'
+                  : isInbound ? 'border-blue-200 bg-blue-50'
+                  : 'border-[#edece7] bg-[#fafaf8]',
+                ].join(' ')}>
+                  <textarea
+                    ref={textareaRef}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder={
+                      isNote ? 'Nota interna (solo vos la ves)…'
+                      : isInbound ? 'Escribí lo que respondió el cliente…'
+                      : 'Escribí un mensaje… (⌘↵ para enviar)'
+                    }
+                    rows={1}
+                    className="flex-1 resize-none bg-transparent text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] outline-none"
+                    style={{ minHeight: '24px', maxHeight: '140px' }}
+                  />
+                </div>
+
+                {/* Send button */}
+                <button
+                  type="button"
+                  onClick={handleSend}
+                  disabled={!draft.trim() || sending}
+                  className={[
+                    'flex size-9 shrink-0 items-center justify-center rounded-xl transition-all disabled:opacity-40',
+                    isNote
+                      ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                      : isInbound
+                      ? 'bg-[#2563eb] hover:bg-[#1d4ed8] text-white'
+                      : 'bg-[#2a6b4a] hover:bg-[#235a3e] text-white',
+                  ].join(' ')}
+                  title={isNote ? 'Guardar nota' : isInbound ? 'Registrar respuesta' : 'Enviar por WhatsApp'}
+                >
+                  {sending ? (
+                    <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  ) : isNote ? (
+                    <Plus className="size-4" />
+                  ) : (
+                    <Send className="size-4" />
+                  )}
+                </button>
+              </div>
+
+              {/* Footer hint */}
+              <div className="px-4 pb-3">
+                <p className="text-[11px] text-[#c1c0bb]">
+                  {isNote
+                    ? 'Esta nota es solo visible para vos. No se envía al cliente.'
+                    : isInbound
+                    ? 'Registrá lo que te respondió para mantener el historial completo.'
+                    : !selectedClient.whatsapp
+                    ? '⚠ Este cliente no tiene número de WhatsApp registrado — el mensaje se guarda igual.'
+                    : 'Al enviar, se abre WhatsApp con el mensaje listo. El historial queda guardado en BLOX.'}
+                </p>
+              </div>
+            </div>
+          </>
+        ) : (
+
+          /* Empty state — ningún cliente seleccionado */
+          <div className="flex h-full flex-col items-center justify-center gap-4 bg-[#fafaf8] p-8 text-center">
+            <div
+              className="flex size-20 items-center justify-center rounded-3xl shadow-sm"
+              style={{ background: 'linear-gradient(135deg, #f0f9f4 0%, #dcf5e8 100%)' }}
+            >
+              <MessageCircle className="size-9 text-[#2a6b4a]" strokeWidth={1.5} />
+            </div>
+            <div>
+              <p className="text-[20px] font-black text-[#302f2b]">Mensajes</p>
+              <p className="mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#8f8e8b]">
+                Seleccioná un cliente para ver el historial y enviar mensajes directo a su WhatsApp.
+              </p>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-left">
+              {[
+                { icon: <Send className="size-4" />, label: 'Enviar por WhatsApp', desc: 'Abre WA con el mensaje listo' },
+                { icon: <ArrowDownCircle className="size-4" />, label: 'Registrar respuestas', desc: 'Guardá lo que te responde' },
+                { icon: <Zap className="size-4" />, label: 'Plantillas rápidas', desc: '7 mensajes listos para usar' },
+                { icon: <StickyNote className="size-4" />, label: 'Notas internas', desc: 'Sólo visibles para vos' },
+              ].map(({ icon, label, desc }) => (
+                <div key={label} className="flex items-start gap-2.5 rounded-xl border border-[#edece7] bg-white p-3">
+                  <div className="mt-0.5 text-[#2a6b4a]">{icon}</div>
+                  <div>
+                    <p className="text-[12px] font-bold text-[#302f2b]">{label}</p>
+                    <p className="text-[11px] text-[#8f8e8b]">{desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
