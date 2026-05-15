@@ -6,7 +6,10 @@ import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { StudentAuthScreen } from './student-auth-screen'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import Link from 'next/link'
-import { ArrowRight, MessageCircle, Dumbbell, Flame, TrendingUp, ChevronRight } from 'lucide-react'
+import {
+  ArrowRight, ChevronRight, Dumbbell, Flame,
+  MessageCircle, Play, TrendingUp,
+} from 'lucide-react'
 import { RpeQuickCard } from './rpe-quick-card'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -91,7 +94,7 @@ function calcStreak(sessions: SessionLogRow[]): number {
     if (days.has(key)) {
       streak++
     } else if (i === 0) {
-      continue // hoy puede no tener sesión aún
+      continue
     } else {
       break
     }
@@ -127,8 +130,57 @@ function relativeTime(iso: string): string {
   return `Hace ${Math.floor(days / 7)} sem.`
 }
 
-function initials(name: string): string {
+function nameInitials(name: string): string {
   return name.split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase() || '?'
+}
+
+// ─── Activity Ring ─────────────────────────────────────────────────────────────
+
+function ActivityRing({
+  percent,
+  size = 80,
+}: {
+  percent: number
+  size?: number
+}) {
+  const [animated, setAnimated] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setAnimated(true), 150)
+    return () => clearTimeout(t)
+  }, [])
+
+  const sw = 7
+  const r = (size - sw) / 2
+  const circ = 2 * Math.PI * r
+  const offset = circ * (1 - (animated ? Math.min(percent, 100) / 100 : 0))
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      aria-hidden
+      style={{ transform: 'rotate(-90deg)' }}
+    >
+      {/* Track */}
+      <circle
+        cx={size / 2} cy={size / 2} r={r}
+        fill="none"
+        stroke="rgba(255,255,255,0.10)"
+        strokeWidth={sw}
+      />
+      {/* Progress */}
+      <circle
+        cx={size / 2} cy={size / 2} r={r}
+        fill="none"
+        stroke="#72e0a0"
+        strokeWidth={sw}
+        strokeDasharray={circ}
+        strokeDashoffset={offset}
+        strokeLinecap="round"
+        style={{ transition: 'stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1)' }}
+      />
+    </svg>
+  )
 }
 
 // ─── Fetch de datos ───────────────────────────────────────────────────────────
@@ -139,7 +191,6 @@ async function fetchDashboardData(
   token: string,
 ): Promise<DashboardData | null> {
 
-  // 1. Cliente
   let { data: client } = await supabase
     .from('clients')
     .select('id, name, email, client_token, trainer_id, training_days_per_week')
@@ -156,7 +207,6 @@ async function fetchDashboardData(
   }
   if (!client) return null
 
-  // 2. Nombre del coach
   let coachName = 'Tu entrenador'
   if ((client as ClientProfile).trainer_id) {
     const { data: trainer } = await supabase
@@ -167,7 +217,6 @@ async function fetchDashboardData(
     if (trainer?.name) coachName = (trainer as { name: string }).name
   }
 
-  // 3. Último mensaje del coach
   const { data: lastMsgRow } = await supabase
     .from('messages')
     .select('body, sent_at')
@@ -178,7 +227,6 @@ async function fetchDashboardData(
     .limit(1)
     .maybeSingle()
 
-  // 4. Rutina activa
   const { data: assignments } = await supabase
     .from('routine_assignments')
     .select('routine_id')
@@ -231,7 +279,6 @@ async function fetchDashboardData(
     }
   }
 
-  // 5. Últimas 60 sesiones
   const { data: sessions } = await supabase
     .from('session_logs')
     .select('*')
@@ -315,8 +362,14 @@ export function StudentDashboard({ token }: { token: string }) {
 
   if (authState === 'loading' || dataLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fafaf8]">
-        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+      <div
+        className="flex min-h-screen items-center justify-center"
+        style={{ background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)' }}
+      >
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/20 border-t-[#72e0a0]" />
+          <p className="text-[13px] font-semibold text-white/40">Cargando tu app…</p>
+        </div>
       </div>
     )
   }
@@ -334,12 +387,17 @@ export function StudentDashboard({ token }: { token: string }) {
 
   if (dataError || !data) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#fafaf8] px-6 text-center"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+      <div
+        className="flex min-h-screen flex-col items-center justify-center px-6 text-center"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      >
         <p className="text-4xl">🔗</p>
         <p className="mt-4 text-[18px] font-bold text-[#302f2b]">Este link no es válido o expiró</p>
         <p className="mt-2 max-w-xs text-[14px] text-[#8f8e8b]">Pedile a tu entrenador que te reenvíe el link.</p>
-        <button onClick={handleLogout} className="mt-6 text-[13px] font-medium text-[#2a6b4a] underline-offset-2 hover:underline">
+        <button
+          onClick={handleLogout}
+          className="mt-6 text-[13px] font-medium text-[#2a6b4a] underline-offset-2 hover:underline"
+        >
           Cerrar sesión
         </button>
       </div>
@@ -359,70 +417,112 @@ export function StudentDashboard({ token }: { token: string }) {
   const monthSessions  = sessionsThisMonth(sessions)
   const adh            = adherence28(sessions, client.training_days_per_week ?? 3)
 
-  // ── Dashboard ──────────────────────────────────────────────────────────────
+  // Ejercicios del próximo día (preview: hasta 4)
+  const previewExercises = nextDayResult
+    ? nextDayResult.day.sections.flatMap((s) => s.exercises).slice(0, 4)
+    : []
+  const totalExercises = nextDayResult
+    ? nextDayResult.day.sections.reduce((n, s) => n + s.exercises.length, 0)
+    : 0
+
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="flex flex-col">
+    <div
+      className="flex flex-col"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
 
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
       <div
-        className="relative overflow-hidden px-5 pb-8 pt-10"
-        style={{ background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)' }}
+        className="relative overflow-hidden px-5 pb-7"
+        style={{
+          background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
+          paddingTop: 'max(40px, env(safe-area-inset-top, 40px))',
+        }}
       >
-        {/* Decorative circle */}
-        <div className="pointer-events-none absolute -right-12 -top-12 size-48 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, #72e0a0, transparent)' }} />
+        {/* Decorative blobs */}
+        <div
+          className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.07), transparent)' }}
+        />
+        <div
+          className="pointer-events-none absolute -left-10 bottom-0 size-48 rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.04), transparent)' }}
+        />
 
-        <div className="relative flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[13px] font-medium text-white/50">{getGreeting()},</p>
-            <h1 className="mt-0.5 text-[30px] font-black leading-tight text-white">
-              {firstName} 👋
-            </h1>
-            <p className="mt-1.5 text-[13px] text-white/60">
-              Con <span className="font-semibold text-[#72e0a0]">{coachName}</span>
-            </p>
-          </div>
+        {/* Top row: greeting + avatar */}
+        <div className="relative flex items-center justify-between gap-3">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-white/40">
+            {getGreeting()}
+          </p>
           <button
             onClick={handleLogout}
-            className="mt-1 flex size-10 shrink-0 items-center justify-center rounded-full text-[15px] font-black text-white/80"
-            style={{ background: 'rgba(255,255,255,0.1)' }}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-white/90 transition-opacity active:opacity-70"
+            style={{ background: 'rgba(255,255,255,0.10)' }}
             aria-label="Cerrar sesión"
           >
-            {initials(client.name)}
+            {nameInitials(client.name)}
           </button>
         </div>
 
-        {/* Stats row */}
-        <div className="relative mt-6 grid grid-cols-3 gap-2">
-          <div className="rounded-2xl px-3 py-3 text-center" style={{ background: 'rgba(255,255,255,0.08)' }}>
-            <div className="flex items-center justify-center gap-1 text-[#72e0a0]">
-              <Dumbbell className="size-3.5" />
-              <p className="text-[20px] font-black leading-none">{monthSessions}</p>
-            </div>
-            <p className="mt-1 text-[10px] font-medium text-white/50">este mes</p>
+        {/* Name + activity ring */}
+        <div className="relative mt-2 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-[36px] font-black leading-none tracking-tight text-white">
+              {firstName}
+            </h1>
+            <p className="mt-2 text-[13px] text-white/50">
+              entrenando con{' '}
+              <span className="font-bold text-[#72e0a0]">
+                {coachName.split(' ')[0]}
+              </span>
+            </p>
           </div>
-          <div className="rounded-2xl px-3 py-3 text-center" style={{ background: 'rgba(255,255,255,0.08)' }}>
-            <div className="flex items-center justify-center gap-1 text-[#72e0a0]">
-              <TrendingUp className="size-3.5" />
-              <p className="text-[20px] font-black leading-none">
-                {adh !== null ? `${adh}%` : '—'}
-              </p>
+
+          {adh !== null ? (
+            <div className="relative shrink-0">
+              <ActivityRing percent={adh} size={82} />
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-[19px] font-black leading-none text-white">{adh}%</span>
+                <span className="mt-0.5 text-[8px] font-bold uppercase tracking-widest text-white/35">adh</span>
+              </div>
             </div>
-            <p className="mt-1 text-[10px] font-medium text-white/50">adherencia</p>
+          ) : (
+            <div className="flex size-[82px] shrink-0 items-center justify-center rounded-full"
+              style={{ background: 'rgba(255,255,255,0.05)' }}>
+              <TrendingUp className="size-7 text-white/20" strokeWidth={1.5} />
+            </div>
+          )}
+        </div>
+
+        {/* Stats chips */}
+        <div className="relative mt-5 grid grid-cols-2 gap-2">
+          <div
+            className="flex items-center gap-2.5 rounded-xl px-3.5 py-3"
+            style={{ background: 'rgba(255,255,255,0.07)' }}
+          >
+            <Dumbbell className="size-4 shrink-0 text-[#72e0a0]" />
+            <div>
+              <p className="text-[17px] font-black leading-none text-white">{monthSessions}</p>
+              <p className="mt-0.5 text-[10px] text-white/40">sesiones este mes</p>
+            </div>
           </div>
-          <div className="rounded-2xl px-3 py-3 text-center" style={{ background: 'rgba(255,255,255,0.08)' }}>
-            <div className="flex items-center justify-center gap-1 text-[#72e0a0]">
-              <Flame className="size-3.5" />
-              <p className="text-[20px] font-black leading-none">{streak}</p>
+          <div
+            className="flex items-center gap-2.5 rounded-xl px-3.5 py-3"
+            style={{ background: 'rgba(255,255,255,0.07)' }}
+          >
+            <Flame className="size-4 shrink-0 text-[#72e0a0]" />
+            <div>
+              <p className="text-[17px] font-black leading-none text-white">{streak}</p>
+              <p className="mt-0.5 text-[10px] text-white/40">días de racha</p>
             </div>
-            <p className="mt-1 text-[10px] font-medium text-white/50">racha días</p>
           </div>
         </div>
       </div>
 
       {/* ── Contenido ────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 px-4 py-5">
+      <div className="flex flex-col gap-3 px-4 pt-4">
 
         {/* RPE pendiente */}
         {pendingRpeSession && (
@@ -439,41 +539,58 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* ── Próximo entrenamiento ──────────────────────────────────────── */}
         {routine && nextDayResult ? (
-          <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
-            {/* Header */}
-            <div className="px-5 py-4" style={{ background: 'linear-gradient(135deg, #1a3829, #2a6b4a)' }}>
+          <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
+            {/* Header del día */}
+            <div
+              className="relative overflow-hidden px-5 py-5"
+              style={{ background: 'linear-gradient(135deg, #1a3829 0%, #2a6b4a 100%)' }}
+            >
+              <div
+                className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full"
+                style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.12), transparent)' }}
+              />
               <p className="text-[10px] font-bold uppercase tracking-widest text-[#72e0a0]">
                 Próximo entrenamiento
               </p>
-              <h2 className="mt-1 text-[20px] font-black leading-tight text-white">
+              <h2 className="mt-1.5 text-[20px] font-black leading-tight text-white">
                 {nextDayResult.day.name ?? `Día ${nextDayResult.index + 1}`}
               </h2>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
                   {routine.name}
                 </span>
-                <span className="text-[11px] text-white/60">
-                  {nextDayResult.day.sections.reduce((n, s) => n + s.exercises.length, 0)} ejercicios
+                <span className="text-[11px] text-white/50">
+                  {totalExercises} ejercicios
                 </span>
               </div>
             </div>
 
-            {/* Section pills */}
-            {nextDayResult.day.sections.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 px-5 pt-4">
-                {nextDayResult.day.sections.slice(0, 4).map((sec) => (
-                  <span
-                    key={sec.id}
-                    className="rounded-full border border-[#edece7] bg-[#f9f9f7] px-2.5 py-1 text-[11px] font-semibold text-[#5e5d5c]"
-                  >
-                    {sec.name} · {sec.exercises.length}
-                  </span>
-                ))}
-                {nextDayResult.day.sections.length > 4 && (
-                  <span className="rounded-full border border-[#edece7] bg-[#f9f9f7] px-2.5 py-1 text-[11px] text-[#8f8e8b]">
-                    +{nextDayResult.day.sections.length - 4} más
-                  </span>
-                )}
+            {/* Preview de ejercicios */}
+            {previewExercises.length > 0 && (
+              <div className="px-5 pt-4">
+                <ul className="space-y-2">
+                  {previewExercises.map((ex, i) => (
+                    <li key={ex.id} className="flex items-center gap-2">
+                      <div
+                        className="flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black"
+                        style={{ background: '#f0f9f4', color: '#2a6b4a' }}
+                      >
+                        {i + 1}
+                      </div>
+                      <span className="flex-1 truncate text-[13px] text-[#302f2b]">{ex.name}</span>
+                      {ex.sets && ex.reps && (
+                        <span className="shrink-0 text-[11px] font-semibold text-[#8f8e8b]">
+                          {ex.sets}×{ex.reps}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                  {totalExercises > 4 && (
+                    <li className="text-[12px] font-medium text-[#8f8e8b]">
+                      +{totalExercises - 4} ejercicios más…
+                    </li>
+                  )}
+                </ul>
               </div>
             )}
 
@@ -481,26 +598,32 @@ export function StudentDashboard({ token }: { token: string }) {
             <div className="flex flex-col gap-2 px-5 py-4">
               <Link
                 href={`/c/${token}/sesion`}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-black text-white transition-colors"
+                className="group flex h-[50px] w-full items-center justify-center gap-2 overflow-hidden rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
                 style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
               >
+                <Play className="size-4 fill-white" strokeWidth={0} />
                 Comenzar entrenamiento
-                <ArrowRight className="size-5" />
               </Link>
               <Link
                 href={`/c/${token}/rutina`}
                 className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#edece7] text-[13px] font-semibold text-[#302f2b] transition-colors hover:bg-[#f9f9f7]"
               >
-                Ver plan completo <ChevronRight className="size-4 text-[#c1c0bb]" />
+                Ver plan completo
+                <ChevronRight className="size-4 text-[#c1c0bb]" />
               </Link>
             </div>
           </div>
         ) : (
           <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-8 text-center">
-            <Dumbbell className="mx-auto size-8 text-[#c1c0bb]" strokeWidth={1.5} />
-            <p className="mt-3 text-[15px] font-bold text-[#302f2b]">Sin rutina asignada</p>
+            <div
+              className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl"
+              style={{ background: '#f0f9f4' }}
+            >
+              <Dumbbell className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
+            </div>
+            <p className="text-[15px] font-bold text-[#302f2b]">Sin rutina asignada</p>
             <p className="mt-1 text-[13px] text-[#8f8e8b]">
-              {coachName} todavía no te asignó una rutina.
+              {coachName.split(' ')[0]} todavía no te asignó una rutina.
             </p>
           </div>
         )}
@@ -509,31 +632,40 @@ export function StudentDashboard({ token }: { token: string }) {
         {lastCoachMsg && (
           <Link
             href={`/c/${token}/mensajes`}
-            className="group flex items-start gap-3 rounded-2xl border border-[#edece7] bg-white px-4 py-4 transition-all hover:border-[#2a6b4a]/30 hover:bg-[#f5fbf7]"
+            className="group flex items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-4 py-4 transition-all active:scale-[0.98]"
           >
             <div
-              className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]"
               style={{ background: '#f0f9f4' }}
             >
-              {initials(coachName)}
+              {nameInitials(coachName)}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[13px] font-bold text-[#302f2b]">{coachName}</p>
+                <p className="text-[13px] font-bold text-[#302f2b]">{coachName.split(' ')[0]}</p>
                 <span className="shrink-0 text-[11px] text-[#c1c0bb]">{relativeTime(lastCoachMsg.sent_at)}</span>
               </div>
               <p className="mt-0.5 truncate text-[13px] text-[#8f8e8b]">{lastCoachMsg.body}</p>
             </div>
-            <MessageCircle className="mt-0.5 size-4 shrink-0 text-[#2a6b4a] opacity-0 transition-opacity group-hover:opacity-100" />
+            <div
+              className="flex size-8 shrink-0 items-center justify-center rounded-full"
+              style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+            >
+              <MessageCircle className="size-4 text-white" strokeWidth={1.75} />
+            </div>
           </Link>
         )}
 
-        {/* ── Motivación si no hay nada pendiente ───────────────────────── */}
+        {/* ── Motivación ────────────────────────────────────────────────── */}
         {!pendingRpeSession && sessions.length > 0 && !lastCoachMsg && (
-          <div className="rounded-2xl border border-[#e8f5ee] bg-[#f5fbf7] px-4 py-3">
-            <p className="text-[13px] font-semibold text-[#2a6b4a]">
-              🔥 {monthSessions > 0
-                ? `Ya hiciste ${monthSessions} sesión${monthSessions > 1 ? 'es' : ''} este mes. ¡Seguí así!`
+          <div
+            className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
+            style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)', border: '1px solid #c8eeda' }}
+          >
+            <span className="text-[22px] leading-none">🔥</span>
+            <p className="text-[13px] font-semibold text-[#1f5233]">
+              {monthSessions > 0
+                ? `${monthSessions} sesión${monthSessions > 1 ? 'es' : ''} este mes. ¡Seguí así!`
                 : 'Empezá el mes con todo. Tu entrenamiento te espera.'}
             </p>
           </div>

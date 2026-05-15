@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ChevronRight, LogOut } from 'lucide-react'
+import { ChevronRight, LogOut, Dumbbell, Bell, Lock, HelpCircle, User } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
+import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
 
 export default function PerfilPage() {
   const router = useRouter()
@@ -77,91 +78,126 @@ export default function PerfilPage() {
 
   const MENU = [
     {
-      emoji: '🏋️',
-      bg: 'bg-amber-50',
+      icon: Dumbbell,
+      iconBg: 'bg-amber-50',
+      iconColor: 'text-amber-500',
       label: 'Fuerza Base',
       sublabel: 'Gestionar mis 1RM',
       href: `/c/${profile.client_token}/perfil/fuerza-base`,
     },
     {
-      emoji: '👤',
-      bg: 'bg-gray-100',
+      icon: User,
+      iconBg: 'bg-gray-100',
+      iconColor: 'text-gray-500',
       label: 'Información personal',
       sublabel: 'Nombre, teléfono y más',
       href: `/c/${profile.client_token}/perfil/informacion`,
     },
     {
-      emoji: '🔒',
-      bg: 'bg-red-50',
+      icon: Lock,
+      iconBg: 'bg-red-50',
+      iconColor: 'text-red-400',
       label: 'Privacidad y datos',
-      sublabel: null,
+      sublabel: 'Contraseña y seguridad',
       href: `/c/${profile.client_token}/perfil/contrasena`,
     },
     {
-      emoji: '❓',
-      bg: 'bg-rose-50',
+      icon: HelpCircle,
+      iconBg: 'bg-blue-50',
+      iconColor: 'text-blue-400',
       label: 'Ayuda y soporte',
-      sublabel: null,
+      sublabel: 'Contactá a tu entrenador',
       href: null,
     },
   ]
 
   return (
-    <div className="min-h-screen pb-24 pt-7">
+    <div
+      className="min-h-screen pb-8"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
       {/* ── Header ──────────────────────────────────────────────────────────── */}
-      <div className="mb-5 px-5">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">
-          Mi perfil
-        </p>
+      <div
+        className="px-5 pb-4 pt-10"
+        style={{ paddingTop: 'max(40px, env(safe-area-inset-top, 40px))' }}
+      >
+        <p className="text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">Mi perfil</p>
       </div>
 
-      {/* ── Avatar + nombre ─────────────────────────────────────────────────── */}
-      <div className="mx-4 mb-6 flex items-center gap-4 rounded-2xl border border-[#edece7] bg-white px-4 py-5">
-        <button
-          className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#1a1a1a] focus:outline-none"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-          title="Cambiar foto"
-        >
-          {profile.avatar_url ? (
-            <Image src={profile.avatar_url} alt={profile.name} fill className="object-cover" unoptimized />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center text-xl font-bold text-white">
-              {initials}
-            </span>
-          )}
-          {uploading && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            </div>
-          )}
-          {/* Indicador verde (online) */}
-          <div className="absolute bottom-0 right-0 h-4 w-4 rounded-full border-2 border-white bg-[#2a6b4a]" />
-        </button>
-        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+      {/* ── Hero del perfil ─────────────────────────────────────────────────── */}
+      <div className="mx-4 mb-4 overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        {/* Gradient accent bar */}
+        <div
+          className="h-1.5 w-full"
+          style={{ background: 'linear-gradient(90deg, #2a6b4a, #72e0a0)' }}
+        />
+        <div className="flex items-center gap-4 px-4 py-5">
+          {/* Avatar con upload */}
+          <button
+            className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-2xl focus:outline-none"
+            style={{ background: '#1a1a1a' }}
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            title="Cambiar foto"
+          >
+            {profile.avatar_url ? (
+              <Image
+                src={profile.avatar_url}
+                alt={profile.name}
+                fill
+                className="object-cover"
+                unoptimized
+              />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center text-xl font-black text-white"
+                style={{ background: 'linear-gradient(135deg, #1a3829, #2a6b4a)' }}>
+                {initials}
+              </span>
+            )}
+            {uploading && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              </div>
+            )}
+            {/* Online dot */}
+            <div className="absolute bottom-1 right-1 h-3 w-3 rounded-full border-2 border-white bg-[#2a6b4a]" />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handleAvatarChange}
+          />
 
-        <div className="flex-1 min-w-0">
-          <p className="truncate text-[18px] font-bold text-[#302f2b]">{profile.name}</p>
-          <p className="truncate text-[13px] text-[#8f8e8b]">
-            {profile.email ?? 'Sin email registrado'}
-          </p>
-          {uploadError && (
-            <p className="mt-1 text-[11px] text-red-500">{uploadError}</p>
-          )}
+          <div className="flex-1 min-w-0">
+            <p className="truncate text-[19px] font-black text-[#302f2b]">{profile.name}</p>
+            <p className="truncate text-[13px] text-[#8f8e8b]">
+              {profile.email ?? 'Sin email registrado'}
+            </p>
+            {uploadError && (
+              <p className="mt-1 text-[11px] text-red-500">{uploadError}</p>
+            )}
+          </div>
         </div>
       </div>
 
+      {/* ── Instalar app ────────────────────────────────────────────────────── */}
+      <div className="px-4 mb-4">
+        <PwaInstallPrompt />
+      </div>
+
       {/* ── Configuración ───────────────────────────────────────────────────── */}
-      <div className="px-4 mb-5">
-        <p className="mb-3 px-1 text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+      <div className="px-4 mb-4">
+        <p className="mb-2.5 px-1 text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">
           Configuración
         </p>
 
         <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
-          {/* Notificaciones — con toggle */}
-          <div className="flex items-center gap-4 px-4 py-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-yellow-50 text-xl">
-              🔔
+          {/* Notificaciones — toggle */}
+          <div className="flex items-center gap-3 px-4 py-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-yellow-50">
+              <Bell className="size-5 text-yellow-500" strokeWidth={1.75} />
             </div>
             <div className="flex-1">
               <p className="text-[14px] font-semibold text-[#302f2b]">Notificaciones</p>
@@ -169,29 +205,29 @@ export default function PerfilPage() {
             </div>
             <button
               onClick={toggleNotif}
-              className="relative h-7 w-12 shrink-0 rounded-full transition-colors"
+              className="relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200"
               style={{ backgroundColor: notif ? '#2a6b4a' : '#d1d5db' }}
               aria-label={notif ? 'Desactivar notificaciones' : 'Activar notificaciones'}
             >
               <div
-                className="absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform"
+                className="absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200"
                 style={{ transform: notif ? 'translateX(20px)' : 'translateX(2px)' }}
               />
             </button>
           </div>
 
-          {/* Resto de ítems */}
-          {MENU.map(({ emoji, bg, label, sublabel, href }) => (
+          {/* Menú items */}
+          {MENU.map(({ icon: Icon, iconBg, iconColor, label, sublabel, href }, idx) => (
             <button
               key={label}
               onClick={() => href && router.push(href)}
               disabled={!href}
-              className="flex w-full items-center gap-4 border-t border-[#edece7] px-4 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2] disabled:cursor-default"
+              className="flex w-full items-center gap-3 border-t border-[#f0efea] px-4 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2] disabled:cursor-default"
             >
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xl ${bg}`}>
-                {emoji}
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${iconBg}`}>
+                <Icon className={`size-5 ${iconColor}`} strokeWidth={1.75} />
               </div>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <p className="text-[14px] font-semibold text-[#302f2b]">{label}</p>
                 {sublabel && <p className="text-[12px] text-[#8f8e8b]">{sublabel}</p>}
               </div>
@@ -202,10 +238,10 @@ export default function PerfilPage() {
       </div>
 
       {/* ── Cerrar sesión ───────────────────────────────────────────────────── */}
-      <div className="px-4 mb-6">
+      <div className="px-4 mb-5">
         <button
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-100 bg-white py-4 text-[15px] font-semibold text-red-500 transition-colors hover:bg-red-50 active:bg-red-100"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-100 bg-white py-4 text-[14px] font-semibold text-red-500 transition-colors hover:bg-red-50 active:bg-red-100"
         >
           <LogOut className="size-4" strokeWidth={2} />
           Cerrar sesión
@@ -213,7 +249,7 @@ export default function PerfilPage() {
       </div>
 
       {/* ── Versión ─────────────────────────────────────────────────────────── */}
-      <p className="text-center text-[12px] text-[#c0bfbc]">BloxApp v1.0</p>
+      <p className="text-center text-[11px] text-[#c0bfbc]">BLOX v1.0 · Hecho en LATAM 🌎</p>
     </div>
   )
 }

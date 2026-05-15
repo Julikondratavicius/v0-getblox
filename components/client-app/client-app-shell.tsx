@@ -32,7 +32,6 @@ export function ClientAppShell({
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
-      // Obtener client_id
       let clientId: string | null = null
       const { data: byUser } = await supabase
         .from('clients')
@@ -51,7 +50,6 @@ export function ClientAppShell({
       if (!clientId) return
       clientIdRef.current = clientId
 
-      // Contar mensajes no leídos del coach
       const { count } = await supabase
         .from('messages')
         .select('*', { count: 'exact', head: true })
@@ -62,7 +60,6 @@ export function ClientAppShell({
 
       setUnread(count ?? 0)
 
-      // Realtime: nuevo mensaje del coach → incrementar badge
       if (channelRef.current) void supabase.removeChannel(channelRef.current)
       const ch = supabase
         .channel(`shell_msgs:${clientId}`)
@@ -141,47 +138,84 @@ export function ClientAppShell({
   ]
 
   return (
-    <div className="relative min-h-screen" style={{ background: '#fafaf8', ...FONT }}>
-      <div className={cn('mx-auto min-h-screen w-full max-w-[430px]', !hiddenNav && 'pb-20')}>
+    <div
+      className="relative min-h-screen"
+      style={{ background: '#fafaf8', ...FONT }}
+    >
+      {/* Contenido con padding inferior para el nav flotante */}
+      <div className={cn(
+        'mx-auto min-h-screen w-full max-w-[430px]',
+        !hiddenNav && 'pb-[88px]',
+      )}>
         {children}
       </div>
 
+      {/* ── Nav flotante ─────────────────────────────────────────────────── */}
       {!hiddenNav && (
         <nav
-          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#edece7] bg-white"
-          style={{ height: 64 }}
+          className="fixed bottom-0 left-0 right-0 z-40 px-3"
+          style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
           aria-label="Navegación"
         >
-          <ul className="mx-auto flex h-full max-w-[430px] items-stretch justify-around px-1">
-            {NAV.map(({ href, label, icon: Icon, match, badge }) => {
-              const active = match(pathname)
-              return (
-                <li key={href} className="flex flex-1">
-                  <Link
-                    href={href}
-                    className={cn(
-                      'relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors',
-                      active ? 'text-[#2a6b4a]' : 'text-[#8f8e8b]',
-                    )}
-                  >
-                    <div className="relative">
-                      <Icon
-                        className="size-[22px] shrink-0"
-                        strokeWidth={active ? 2.25 : 1.75}
-                        aria-hidden
-                      />
-                      {badge > 0 && (
-                        <span className="absolute -right-1.5 -top-1.5 flex size-4 items-center justify-center rounded-full bg-[#ef4444] text-[9px] font-black text-white">
-                          {badge > 9 ? '9+' : badge}
-                        </span>
-                      )}
-                    </div>
-                    {label}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+          <div className="mx-auto max-w-[430px]">
+            <div
+              className="overflow-hidden rounded-2xl border border-white/60"
+              style={{
+                background: 'rgba(255,255,255,0.92)',
+                backdropFilter: 'blur(20px) saturate(1.8)',
+                WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.10), 0 1px 0 rgba(0,0,0,0.04)',
+              }}
+            >
+              <ul className="flex h-[58px] items-stretch">
+                {NAV.map(({ href, label, icon: Icon, match, badge }) => {
+                  const active = match(pathname)
+                  return (
+                    <li key={href} className="flex flex-1">
+                      <Link
+                        href={href}
+                        className="relative flex flex-1 flex-col items-center justify-center gap-0.5 transition-transform duration-100 active:scale-90"
+                        aria-current={active ? 'page' : undefined}
+                      >
+                        {/* Active pill bg */}
+                        {active && (
+                          <div
+                            className="absolute inset-x-1.5 inset-y-1.5 rounded-xl"
+                            style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)' }}
+                          />
+                        )}
+
+                        <div className="relative z-10 flex flex-col items-center gap-0.5">
+                          <div className="relative">
+                            <Icon
+                              className={cn(
+                                'size-[21px] transition-all duration-200',
+                                active ? 'text-[#2a6b4a]' : 'text-[#b0afa9]',
+                              )}
+                              strokeWidth={active ? 2.4 : 1.7}
+                            />
+                            {badge > 0 && (
+                              <span className="absolute -right-1.5 -top-1.5 flex size-[15px] items-center justify-center rounded-full bg-[#ef4444] text-[8px] font-black text-white">
+                                {badge > 9 ? '9+' : badge}
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={cn(
+                              'text-[9.5px] font-bold tracking-tight transition-colors duration-200',
+                              active ? 'text-[#2a6b4a]' : 'text-[#b0afa9]',
+                            )}
+                          >
+                            {label}
+                          </span>
+                        </div>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          </div>
         </nav>
       )}
     </div>

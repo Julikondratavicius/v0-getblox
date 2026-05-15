@@ -1,12 +1,20 @@
 import { notFound } from 'next/navigation'
-import { CheckCircle2, Clock, Flame } from 'lucide-react'
 import { getClientAppData } from '@/lib/supabase/clientAppRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
+import { CheckCircle2, Clock, TrendingUp, Dumbbell, Award } from 'lucide-react'
 
-function formatDate(iso: string) {
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatDateLong(iso: string) {
   return new Date(iso).toLocaleDateString('es-AR', {
     weekday: 'long',
     day: 'numeric',
+    month: 'long',
+  })
+}
+
+function formatDateMonth(iso: string) {
+  return new Date(iso).toLocaleDateString('es-AR', {
     month: 'long',
     year: 'numeric',
   })
@@ -16,66 +24,127 @@ function formatDuration(min: number) {
   if (min < 60) return `${min} min`
   const h = Math.floor(min / 60)
   const m = min % 60
-  return m > 0 ? `${h}h ${m}min` : `${h}h`
+  return m > 0 ? `${h}h ${m}m` : `${h}h`
 }
 
-function RpeBadge({ rpe }: { rpe: number }) {
-  const color = rpe <= 4 ? '#2a6b4a' : rpe <= 7 ? '#d4a024' : '#e04a6b'
-  const bg = rpe <= 4 ? '#f0f9f4' : rpe <= 7 ? '#fdf8ec' : '#fdf0f3'
-  return (
-    <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-bold"
-      style={{ color, background: bg }}
-    >
-      RPE {rpe}
-    </span>
-  )
+function monthKey(iso: string) {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-function SessionCard({ s }: { s: SessionLogRow }) {
+function groupByMonth(sessions: SessionLogRow[]): { month: string; items: SessionLogRow[] }[] {
+  const groups: { month: string; items: SessionLogRow[] }[] = []
+  for (const s of sessions) {
+    const key = monthKey(s.logged_at)
+    const last = groups[groups.length - 1]
+    if (last && last.month === key) last.items.push(s)
+    else groups.push({ month: key, items: [s] })
+  }
+  return groups
+}
+
+// ─── RPE color ────────────────────────────────────────────────────────────────
+
+function rpeColor(rpe: number): { text: string; bg: string; label: string } {
+  if (rpe <= 3) return { text: '#2a6b4a', bg: '#f0f9f4', label: 'Fácil' }
+  if (rpe <= 5) return { text: '#3b82f6', bg: '#eff6ff', label: 'Moderado' }
+  if (rpe <= 7) return { text: '#f59e0b', bg: '#fffbeb', label: 'Exigente' }
+  return { text: '#ef4444', bg: '#fef2f2', label: 'Máximo' }
+}
+
+// ─── Session item ─────────────────────────────────────────────────────────────
+
+function SessionItem({ s, isLast }: { s: SessionLogRow; isLast: boolean }) {
   const exList = Array.isArray(s.exercises_completed) ? s.exercises_completed : []
+  const rpe = s.rpe
+
   return (
-    <li className="rounded-2xl border border-[#edece7] bg-white p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[13px] font-bold capitalize text-[#302f2b]">
-            {formatDate(s.logged_at)}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            {s.duration_minutes != null && (
-              <span className="flex items-center gap-1 text-[12px] text-[#8f8e8b]">
-                <Clock className="size-3.5" />
-                {formatDuration(s.duration_minutes)}
-              </span>
-            )}
-            {s.rpe != null && <RpeBadge rpe={s.rpe} />}
-          </div>
+    <div className="flex gap-3">
+      {/* Timeline column */}
+      <div className="flex flex-col items-center">
+        <div
+          className="flex size-8 shrink-0 items-center justify-center rounded-full"
+          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+        >
+          <CheckCircle2 className="size-4 text-white" strokeWidth={2} />
         </div>
-        <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[#2a6b4a]" />
+        {!isLast && (
+          <div className="mt-1 w-px flex-1 bg-[#edece7]" style={{ minHeight: 24 }} />
+        )}
       </div>
 
-      {exList.length > 0 && (
-        <ul className="mt-3 space-y-1 border-t border-[#f3f4f2] pt-3">
-          {exList.map((ex, i) => (
-            <li key={i} className="flex items-center justify-between text-[13px]">
-              <span className="text-[#302f2b]">{ex.exercise_name}</span>
-              <span className="text-[#8f8e8b]">
-                {ex.sets_done} series
-                {ex.weight_used ? ` · ${ex.weight_used} kg` : ''}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* Content */}
+      <div className={`min-w-0 flex-1 ${isLast ? '' : 'pb-4'}`}>
+        <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+          {/* Header */}
+          <div className="flex items-center justify-between gap-2 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-[13px] font-bold capitalize text-[#302f2b]">
+                {formatDateLong(s.logged_at)}
+              </p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                {s.duration_minutes != null && (
+                  <span className="flex items-center gap-1 text-[11px] text-[#8f8e8b]">
+                    <Clock className="size-3" strokeWidth={1.75} />
+                    {formatDuration(s.duration_minutes)}
+                  </span>
+                )}
+                {exList.length > 0 && (
+                  <span className="flex items-center gap-1 text-[11px] text-[#8f8e8b]">
+                    <Dumbbell className="size-3" strokeWidth={1.75} />
+                    {exList.length} ejercicios
+                  </span>
+                )}
+              </div>
+            </div>
+            {rpe != null && (
+              <div
+                className="flex shrink-0 flex-col items-center rounded-xl px-2.5 py-1.5"
+                style={{ background: rpeColor(rpe).bg }}
+              >
+                <span className="text-[14px] font-black" style={{ color: rpeColor(rpe).text }}>
+                  {rpe}
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-wide" style={{ color: rpeColor(rpe).text }}>
+                  RPE
+                </span>
+              </div>
+            )}
+          </div>
 
-      {s.comments && (
-        <p className="mt-3 border-t border-[#f3f4f2] pt-3 text-[12px] leading-snug text-[#5e5d5c]">
-          "{s.comments}"
-        </p>
-      )}
-    </li>
+          {/* Exercises */}
+          {exList.length > 0 && (
+            <div className="border-t border-[#f3f4f2] px-4 py-3">
+              <div className="space-y-1.5">
+                {exList.slice(0, 5).map((ex, i) => (
+                  <div key={i} className="flex items-center justify-between gap-2 text-[12px]">
+                    <span className="truncate text-[#5e5d5c]">{ex.exercise_name}</span>
+                    <span className="shrink-0 font-semibold text-[#8f8e8b]">
+                      {ex.sets_done > 0 ? `${ex.sets_done} series` : ''}
+                      {ex.weight_used ? ` · ${ex.weight_used} kg` : ''}
+                    </span>
+                  </div>
+                ))}
+                {exList.length > 5 && (
+                  <p className="text-[11px] text-[#c1c0bb]">+{exList.length - 5} más</p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Comment */}
+          {s.comments && (
+            <div className="border-t border-[#f3f4f2] px-4 py-3">
+              <p className="text-[12px] italic leading-snug text-[#8f8e8b]">"{s.comments}"</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function ClientHistorialPage({
   params,
@@ -86,60 +155,101 @@ export default async function ClientHistorialPage({
   const data = await getClientAppData(token)
   if (!data) notFound()
 
-  const { client, recentSessions } = data
-  const firstName = client.name.split(' ')[0]
+  const { recentSessions } = data
+
+  // ── Stats generales ────────────────────────────────────────────────────────
+  const withRpe = recentSessions.filter((s) => s.rpe != null)
+  const avgRpe = withRpe.length
+    ? Math.round(withRpe.reduce((n, s) => n + (s.rpe ?? 0), 0) / withRpe.length * 10) / 10
+    : null
+  const totalMinutes = recentSessions
+    .filter((s) => s.duration_minutes != null)
+    .reduce((n, s) => n + (s.duration_minutes ?? 0), 0)
+
+  const grouped = groupByMonth(recentSessions)
 
   return (
-    <div className="px-4 pb-8 pt-7">
-      <header className="mb-6">
-        <h1 className="text-[22px] font-bold text-[#302f2b]">Tu historial</h1>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">
-          {recentSessions.length > 0
-            ? `${recentSessions.length} sesión${recentSessions.length !== 1 ? 'es' : ''} registrada${recentSessions.length !== 1 ? 's' : ''}`
-            : `Hola ${firstName}, acá va a aparecer tu historial de entrenamientos.`}
-        </p>
-      </header>
+    <div
+      className="min-h-screen pb-8"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
+      {/* ── Header ──────────────────────────────────────────────────────────── */}
+      <div
+        className="px-5 pb-6 pt-10"
+        style={{ paddingTop: 'max(40px, env(safe-area-inset-top, 40px))' }}
+      >
+        <p className="text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">Historial</p>
+        <h1 className="mt-1 text-[26px] font-black text-[#302f2b]">Mis sesiones</h1>
+      </div>
 
-      {/* Stat rápido */}
+      {/* ── Stats rápidas ────────────────────────────────────────────────────── */}
       {recentSessions.length > 0 && (
-        <div className="mb-6 flex gap-3">
-          <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-[#edece7] bg-white py-4">
-            <Flame className="size-5 text-[#e85d2a]" />
-            <p className="text-[20px] font-bold text-[#302f2b]">{recentSessions.length}</p>
-            <p className="text-[11px] text-[#8f8e8b]">sesiones</p>
+        <div className="px-4 pb-5">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="flex flex-col items-center gap-1 rounded-2xl border border-[#edece7] bg-white py-4">
+              <Dumbbell className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+              <p className="text-[20px] font-black text-[#302f2b]">{recentSessions.length}</p>
+              <p className="text-[10px] font-medium text-[#8f8e8b]">sesiones</p>
+            </div>
+            <div className="flex flex-col items-center gap-1 rounded-2xl border border-[#edece7] bg-white py-4">
+              <Award className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+              <p className="text-[20px] font-black text-[#302f2b]">
+                {avgRpe != null ? avgRpe : '—'}
+              </p>
+              <p className="text-[10px] font-medium text-[#8f8e8b]">RPE prom.</p>
+            </div>
+            <div className="flex flex-col items-center gap-1 rounded-2xl border border-[#edece7] bg-white py-4">
+              <TrendingUp className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+              <p className="text-[20px] font-black text-[#302f2b]">
+                {totalMinutes > 0 ? `${Math.round(totalMinutes / 60)}h` : '—'}
+              </p>
+              <p className="text-[10px] font-medium text-[#8f8e8b]">tiempo total</p>
+            </div>
           </div>
-          {(() => {
-            const withRpe = recentSessions.filter((s) => s.rpe != null)
-            const avg = withRpe.length
-              ? Math.round(withRpe.reduce((n, s) => n + (s.rpe ?? 0), 0) / withRpe.length)
-              : null
-            return avg != null ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-[#edece7] bg-white py-4">
-                <span className="text-[18px]">💪</span>
-                <p className="text-[20px] font-bold text-[#302f2b]">{avg}/10</p>
-                <p className="text-[11px] text-[#8f8e8b]">RPE promedio</p>
-              </div>
-            ) : null
-          })()}
         </div>
       )}
 
-      {/* Lista */}
+      {/* ── Timeline ─────────────────────────────────────────────────────────── */}
       {recentSessions.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#edece7] px-5 py-12 text-center">
-          <p className="text-[15px] font-semibold text-[#302f2b]">
-            Todavía no hay sesiones registradas
+        <div className="mx-4 rounded-2xl border border-dashed border-[#edece7] px-5 py-14 text-center">
+          <div
+            className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl"
+            style={{ background: '#f0f9f4' }}
+          >
+            <Dumbbell className="size-7 text-[#2a6b4a]" strokeWidth={1.5} />
+          </div>
+          <p className="text-[15px] font-bold text-[#302f2b]">
+            Todavía no hay sesiones
           </p>
-          <p className="mt-2 text-[13px] text-[#8f8e8b]">
+          <p className="mt-1 text-[13px] text-[#8f8e8b]">
             Completá tu primer entrenamiento y aparecerá acá.
           </p>
         </div>
       ) : (
-        <ul className="space-y-3">
-          {recentSessions.map((s) => (
-            <SessionCard key={s.id} s={s} />
+        <div className="flex flex-col gap-6 px-4">
+          {grouped.map(({ month, items }) => (
+            <div key={month}>
+              {/* Month pill */}
+              <div className="mb-3 flex items-center gap-3">
+                <div className="h-px flex-1 bg-[#edece7]" />
+                <span
+                  className="rounded-full px-3 py-1 text-[11px] font-bold capitalize text-[#2a6b4a]"
+                  style={{ background: '#f0f9f4' }}
+                >
+                  {formatDateMonth(items[0]!.logged_at)}
+                </span>
+                <div className="h-px flex-1 bg-[#edece7]" />
+              </div>
+
+              {/* Sessions */}
+              <div>
+                {items.map((s, i) => (
+                  <SessionItem key={s.id} s={s} isLast={i === items.length - 1} />
+                ))}
+              </div>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   )
