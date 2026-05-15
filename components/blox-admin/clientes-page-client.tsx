@@ -157,8 +157,9 @@ export function ClientesPageClient() {
       })
 
     // Realtime: INSERT / UPDATE / DELETE en la tabla clients del entrenador
+    // Nombre único por trainer para evitar conflicto si el efecto se re-ejecuta
     const clientsChannel = supabase
-      .channel('clientes-realtime')
+      .channel(`clientes-realtime:${trainerId}`)
       .on(
         'postgres_changes',
         {
@@ -201,7 +202,7 @@ export function ClientesPageClient() {
     // Realtime: sesiones nuevas de cualquier cliente del coach
     // Actualiza el sessionMap en tiempo real sin recargar la página
     const sessionsChannel = supabase
-      .channel('session-logs-realtime')
+      .channel(`session-logs-realtime:${trainerId}`)
       .on(
         'postgres_changes',
         {
