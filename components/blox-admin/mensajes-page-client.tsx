@@ -24,6 +24,7 @@ type MessageRow = {
 
 type ClientEntry = ClientRow & {
   lastMsg?: MessageRow
+  unreadCount?: number
 }
 
 // ── Templates ─────────────────────────────────────────────────────────────────
@@ -117,9 +118,10 @@ export function MensajesPageClient() {
   const [search, setSearch]             = React.useState('')
   const [mobileView, setMobileView]     = React.useState<'list' | 'chat'>('list')
 
-  const messagesEndRef = React.useRef<HTMLDivElement>(null)
-  const textareaRef    = React.useRef<HTMLTextAreaElement>(null)
-  const realtimeRef    = React.useRef<ReturnType<typeof supabase.channel> | null>(null)
+  const messagesEndRef  = React.useRef<HTMLDivElement>(null)
+  const textareaRef     = React.useRef<HTMLTextAreaElement>(null)
+  const realtimeRef     = React.useRef<ReturnType<typeof supabase.channel> | null>(null)
+  const globalChanRef   = React.useRef<ReturnType<typeof supabase.channel> | null>(null)
 
   const selectedClient = clients.find((c) => c.id === selectedId) ?? null
 
@@ -170,6 +172,56 @@ export function MensajesPageClient() {
     }
     void loadClients()
   }, [trainerId, supabase])
+
+  // ── Suscripción global: mensajes nuevos de CUALQUIER alumno ───────────────
+  // Necesario para mostrar el badge de no leídos en el sidebar aunque
+  // el coach no tenga ese cliente seleccionado.
+  React.useEffect(() => {
+    if (!trainerId) return
+    if (globalChanRef.current) void supabase.removeChannel(globalChanRef.current)
+
+    const chan = supabase
+      .channel(`coach_inbox:${trainerId}`)
+      .on(
+        'postgres_changes',
+        {
+          event:  'INSERT',
+          schema: 'public',
+          table:  'messages',
+          filter: `trainer_id=eq.${trainerId}`,
+        },
+        (payload) => {
+          const msg = payload.new as MessageRow
+          if (msg.channel === 'note') return
+
+          setClients((prev) => {
+            const updated = prev.map((c) => {
+              if (c.id !== msg.client_id) return c
+              // Solo sumar unread si el alumno mandó el mensaje (inbound) y no es
+              // el cliente que tenemos seleccionado ahora mismo.
+              const addUnread = msg.direction === 'inbound' && selectedId !== msg.client_id
+              return {
+                ...c,
+                lastMsg:     msg,
+                unreadCount: addUnread ? (c.unreadCount ?? 0) + 1 : (c.unreadCount ?? 0),
+              }
+            })
+            // Reordenar: con mensajes más recientes arriba
+            return [...updated].sort((a, b) => {
+              if (a.lastMsg && b.lastMsg)
+                return new Date(b.lastMsg.sent_at).getTime() - new Date(a.lastMsg.sent_at).getTime()
+              if (a.lastMsg) return -1
+              if (b.lastMsg) return 1
+              return a.name.localeCompare(b.name, 'es')
+            })
+          })
+        },
+      )
+      .subscribe()
+
+    globalChanRef.current = chan
+    return () => { if (globalChanRef.current) void supabase.removeChannel(globalChanRef.current) }
+  }, [trainerId, supabase, selectedId])
 
   // ── Carga de mensajes al seleccionar cliente ───────────────────────────────
 
@@ -241,6 +293,8 @@ export function MensajesPageClient() {
     setIsNote(false)
     setShowTemplates(false)
     setMobileView('chat')
+    // Limpiar badge de no leídos al abrir la conversación
+    setClients((prev) => prev.map((c) => c.id === id ? { ...c, unreadCount: 0 } : c))
   }
 
   // ── Aplicar template ────────────────────────────────────────────────────────
@@ -418,11 +472,19 @@ export function MensajesPageClient() {
                         <p className={['truncate text-[14px] font-semibold', isSelected ? 'text-white' : 'text-[#302f2b]'].join(' ')}>
                           {client.name}
                         </p>
-                        {client.lastMsg && (
-                          <span className={['shrink-0 text-[11px]', isSelected ? 'text-white/70' : 'text-[#c1c0bb]'].join(' ')}>
-                            {formatTime(client.lastMsg.sent_at)}
-                          </span>
-                        )}
+                        <div className="flex shrink-0 items-center gap-1">
+                          {/* Badge de no leídos */}
+                          {!isSelected && (client.unreadCount ?? 0) > 0 && (
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2a6b4a] px-1.5 text-[10px] font-black text-white">
+                              {client.unreadCount}
+                            </span>
+                          )}
+                          {client.lastMsg && (
+                            <span className={['text-[11px]', isSelected ? 'text-white/70' : 'text-[#c1c0bb]'].join(' ')}>
+                              {formatTime(client.lastMsg.sent_at)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <p className={['mt-0.5 truncate text-[12px]', isSelected ? 'text-white/70' : 'text-[#8f8e8b]'].join(' ')}>
                         {client.lastMsg

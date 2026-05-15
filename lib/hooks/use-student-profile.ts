@@ -46,13 +46,26 @@ export function useStudentProfile(fallbackToken?: string) {
     }
 
     // Fallback: buscar por token (cuando user_id aún no fue linkeado)
+    // get_client_by_token ahora devuelve todos los campos del alumno
+    // (migration 20260515200000)
     if (fallbackToken) {
       const { data: rows } = await supabase.rpc('get_client_by_token', { p_token: fallbackToken })
       const row = Array.isArray(rows) ? (rows[0] ?? null) : rows
       if (row) {
-        // Linkear user_id al cliente
+        // Linkear user_id al cliente (SECURITY DEFINER, bypasa RLS)
         await supabase.rpc('claim_client_by_token', { p_token: fallbackToken })
-        setState({ status: 'ready', user: session.user, profile: row as StudentProfile })
+        // Recargar con query directa para obtener todos los campos
+        // (incluyendo los que el RPC pudiera omitir en versiones viejas)
+        const { data: fullProfile } = await supabase
+          .from('clients')
+          .select('id, name, email, whatsapp, notes, avatar_url, client_token, strength_data')
+          .eq('id', (row as { id: string }).id)
+          .maybeSingle()
+        setState({
+          status: 'ready',
+          user: session.user,
+          profile: (fullProfile ?? row) as StudentProfile,
+        })
         return
       }
     }

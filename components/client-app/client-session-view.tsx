@@ -356,7 +356,7 @@ export function ClientSessionView({
   async function saveSession() {
     setPhase('saving')
     try {
-      await fetch('/api/blox-app/sessions', {
+      const res = await fetch('/api/blox-app/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -374,7 +374,28 @@ export function ClientSessionView({
           })),
         }),
       })
-    } catch { /* silencioso */ }
+      // Reintentar una vez si falló (ej. red inestable)
+      if (!res.ok) {
+        await fetch('/api/blox-app/sessions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            client_id: clientId,
+            routine_id: routineId,
+            routine_day_id: day?.id ?? null,
+            rpe,
+            duration_minutes: Math.round(elapsed / 60),
+            comments: comments.trim() || null,
+            exercises_completed: allExercises.map((ex) => ({
+              exercise_name: ex.name,
+              sets_done: ex.sets ?? 1,
+              reps_done: ex.reps ?? ex.sets_reps_text ?? null,
+              weight_used: ex.weight_kg ?? null,
+            })),
+          }),
+        })
+      }
+    } catch { /* red caída — igual marcamos done para no bloquear al alumno */ }
     setPhase('done')
   }
 

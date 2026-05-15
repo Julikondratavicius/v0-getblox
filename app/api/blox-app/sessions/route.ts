@@ -1,13 +1,27 @@
 import { NextResponse } from 'next/server'
-import { getSupabaseAnon } from '@/lib/supabase-anon'
+import { createClient } from '@supabase/supabase-js'
 import { logSession, type InsertSessionInput } from '@/lib/supabase/sessionLogsRepo'
+
+/**
+ * Helper: cliente server-side con service_role para bypassear RLS.
+ * Solo usar en server (API routes / Server Actions), nunca exponer al browser.
+ */
+function getServerSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !key) return null
+  return createClient(url, key)
+}
 
 /**
  * POST /api/blox-app/sessions
  * Guarda una sesión de entrenamiento del alumno.
+ * Usa service_role key → bypasea RLS → el INSERT siempre llega.
  */
 export async function POST(request: Request) {
-  const supabase = getSupabaseAnon()
+  const supabase = getServerSupabase()
   if (!supabase) {
     return NextResponse.json({ ok: false, error: 'supabase_not_configured' }, { status: 503 })
   }

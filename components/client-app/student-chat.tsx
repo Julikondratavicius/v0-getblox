@@ -88,9 +88,20 @@ export function StudentChat({ token }: { token: string }) {
       if (byUser) {
         clientRow = byUser as { id: string; name: string; trainer_id: string }
       } else {
+        // get_client_by_token ahora devuelve trainer_id (migration 20260515200000)
         const { data: rows } = await supabase.rpc('get_client_by_token', { p_token: token })
         const row = Array.isArray(rows) ? (rows[0] ?? null) : rows
-        if (row) clientRow = { id: row.id as string, name: row.name as string, trainer_id: row.trainer_id as string }
+        if (row && row.trainer_id) {
+          clientRow = { id: row.id as string, name: row.name as string, trainer_id: row.trainer_id as string }
+        } else if (row) {
+          // Fallback: obtener trainer_id con una query directa si el RPC lo omitió
+          const { data: fullRow } = await supabase
+            .from('clients')
+            .select('id, name, trainer_id')
+            .eq('id', row.id as string)
+            .maybeSingle()
+          if (fullRow) clientRow = fullRow as { id: string; name: string; trainer_id: string }
+        }
       }
 
       if (!clientRow) { setLoading(false); return }
