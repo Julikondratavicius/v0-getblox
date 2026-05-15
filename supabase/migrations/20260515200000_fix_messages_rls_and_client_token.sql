@@ -69,7 +69,9 @@ CREATE POLICY "messages: student marks read" ON public.messages
 --    Antes solo devolvía: id, name, email, client_token
 --    Ahora devuelve: + trainer_id, whatsapp, notes, avatar_url, strength_data
 --    Necesario para: chat (trainer_id), perfil (strength_data, avatar_url, etc.)
-CREATE OR REPLACE FUNCTION public.get_client_by_token(p_token text)
+--    Hay que DROP primero porque cambia el tipo de retorno (OUT parameters)
+DROP FUNCTION IF EXISTS public.get_client_by_token(text);
+CREATE FUNCTION public.get_client_by_token(p_token text)
 RETURNS TABLE (
   id            uuid,
   name          text,
