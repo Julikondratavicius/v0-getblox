@@ -24,6 +24,7 @@ export type ClientRow = {
   current_routine_name: string | null
   client_token: string | null
   created_at: string
+  archived_at: string | null
 }
 
 /**
@@ -38,6 +39,7 @@ export async function listClientsByTrainer(
     .from('clients')
     .select('*')
     .eq('trainer_id', trainerId)
+    .is('archived_at', null)
     .order('created_at', { ascending: false })
 
   if (error) {

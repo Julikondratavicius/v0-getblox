@@ -106,6 +106,11 @@ export function StudentChat({ token }: { token: string }) {
 
       if (!clientRow) { setLoading(false); return }
 
+      // Vincular user_id si todavía es null (necesario para RLS de INSERT en messages)
+      if (!byUser) {
+        await supabase.rpc('claim_client_by_token', { p_token: token })
+      }
+
       // Nombre del coach
       let coachName = 'Tu entrenador'
       const { data: trainerRow } = await supabase
@@ -145,8 +150,9 @@ export function StudentChat({ token }: { token: string }) {
 
       // Realtime
       if (realtimeRef.current) void supabase.removeChannel(realtimeRef.current)
+      const nonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`
       const channel = supabase
-        .channel(`student_chat:${clientRow.id}`)
+        .channel(`student_chat:${clientRow.id}:${nonce}`)
         .on('postgres_changes', {
           event: 'INSERT',
           schema: 'public',

@@ -6,6 +6,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import {
+  Archive,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
@@ -860,6 +861,26 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
     return `${base}/blox/r/${initialData.shareToken}`
   })
   const [saving, setSaving] = React.useState(false)
+  const [showArchiveConfirm, setShowArchiveConfirm] = React.useState(false)
+  const [archiving, setArchiving] = React.useState(false)
+
+  async function handleArchiveRoutine() {
+    if (!routineId) return
+    setArchiving(true)
+    try {
+      const { error } = await supabase
+        .from('routines')
+        .update({ status: 'archived' })
+        .eq('id', routineId)
+      if (error) throw error
+      toast.success('Rutina archivada')
+      router.push('/blox/admin/rutinas')
+      router.refresh()
+    } catch {
+      toast.error('No se pudo archivar la rutina')
+      setArchiving(false)
+    }
+  }
 
   React.useEffect(() => {
     if (shareLink && !shareUrl) {
@@ -1058,6 +1079,16 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
             placeholder="Nombre del programa de entrenamiento…"
           />
 
+          {isEditMode && (
+            <button
+              type="button"
+              onClick={() => setShowArchiveConfirm(true)}
+              title="Archivar rutina"
+              className="shrink-0 flex items-center justify-center rounded-xl border border-[#edece7] p-2 text-[#8f8e8b] transition-colors hover:border-[#fecaca] hover:bg-[#fff8f8] hover:text-[#dc2626]"
+            >
+              <Archive className="size-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -1158,6 +1189,51 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
         setShareLink={setShareLink}
         shareUrl={shareUrl}
       />
+
+      {/* Modal: confirmar archivado de rutina */}
+      {showArchiveConfirm && (
+        <div
+          role="presentation"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.45)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
+          onClick={(e) => { if (e.target === e.currentTarget) setShowArchiveConfirm(false) }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fff7ed]">
+              <Archive className="size-6 text-[#d97706]" />
+            </div>
+            <h3 className="text-[17px] font-bold text-[#302f2b]">¿Archivar &ldquo;{name}&rdquo;?</h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
+              La rutina dejará de aparecer en tu biblioteca pero los clientes que la tienen asignada pueden seguir viéndola.
+            </p>
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowArchiveConfirm(false)}
+                disabled={archiving}
+                className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleArchiveRoutine}
+                disabled={archiving}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#d97706] py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#b45309] disabled:opacity-50"
+              >
+                {archiving ? (
+                  <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                ) : 'Sí, archivar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

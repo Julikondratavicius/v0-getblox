@@ -14,7 +14,7 @@ import {
   ArrowLeft, BookOpen, Copy, ExternalLink,
   MessageCircle, Phone, Mail, Calendar,
   Dumbbell, TrendingUp, Zap, Clock,
-  Pencil, Check, X as XIcon,
+  Pencil, Check, X as XIcon, Archive, AlertTriangle,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -118,8 +118,26 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const [notesEditing, setNotesEditing] = React.useState(false)
   const [notesSaving, setNotesSaving] = React.useState(false)
 
+  // Client data editing
+  const [clientEditing, setClientEditing] = React.useState(false)
+  const [editName, setEditName] = React.useState('')
+  const [editEmail, setEditEmail] = React.useState('')
+  const [editWhatsapp, setEditWhatsapp] = React.useState('')
+  const [editDays, setEditDays] = React.useState(3)
+  const [clientSaving, setClientSaving] = React.useState(false)
+
+  // Archive (soft-delete)
+  const [showArchiveConfirm, setShowArchiveConfirm] = React.useState(false)
+  const [archiving, setArchiving] = React.useState(false)
+
   React.useEffect(() => {
-    if (data) setNotes(data.client.notes ?? '')
+    if (data) {
+      setNotes(data.client.notes ?? '')
+      setEditName(data.client.name)
+      setEditEmail(data.client.email ?? '')
+      setEditWhatsapp(data.client.whatsapp ?? '')
+      setEditDays(data.client.training_days_per_week ?? 3)
+    }
   }, [data])
 
   React.useEffect(() => {
@@ -226,6 +244,53 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
     } else {
       setNotesEditing(false)
       toast.success('Notas guardadas')
+    }
+  }
+
+  async function saveClientData() {
+    if (!data || !editName.trim()) return
+    setClientSaving(true)
+    const { error } = await supabase
+      .from('clients')
+      .update({
+        name: editName.trim(),
+        email: editEmail.trim() || null,
+        whatsapp: editWhatsapp.trim() || null,
+        training_days_per_week: editDays,
+      })
+      .eq('id', clientId)
+    setClientSaving(false)
+    if (error) {
+      toast.error('No se pudieron guardar los datos')
+    } else {
+      setClientEditing(false)
+      toast.success('Datos actualizados')
+      // Refrescar data local
+      setData((prev) => prev ? {
+        ...prev,
+        client: {
+          ...prev.client,
+          name: editName.trim(),
+          email: editEmail.trim() || '',
+          whatsapp: editWhatsapp.trim() || '',
+          training_days_per_week: editDays,
+        },
+      } : prev)
+    }
+  }
+
+  async function archiveClient() {
+    setArchiving(true)
+    const { error } = await supabase
+      .from('clients')
+      .update({ archived_at: new Date().toISOString() })
+      .eq('id', clientId)
+    setArchiving(false)
+    if (error) {
+      toast.error('No se pudo archivar el cliente')
+    } else {
+      toast.success('Cliente archivado')
+      router.push('/blox/admin/clientes')
     }
   }
 
@@ -628,20 +693,114 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
           {/* Info del cliente */}
           <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-            <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Datos del cliente</p>
-            <div className="flex flex-col gap-2">
-              {[
-                { label: 'Email', value: client.email || '—' },
-                { label: 'WhatsApp', value: client.whatsapp || '—' },
-                { label: 'Días/semana', value: `${trainingDaysPerWeek} días` },
-                { label: 'Cliente desde', value: formatFullDate(client.created_at) },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex items-baseline justify-between gap-2 py-1.5 border-b border-[#f5f5f3] last:border-0">
-                  <span className="shrink-0 text-[12px] text-[#8f8e8b]">{label}</span>
-                  <span className="truncate text-right text-[13px] font-semibold text-[#302f2b]">{value}</span>
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-[13px] font-bold text-[#302f2b]">Datos del cliente</p>
+              {!clientEditing ? (
+                <button
+                  type="button"
+                  onClick={() => setClientEditing(true)}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                >
+                  <Pencil className="size-3.5" /> Editar
+                </button>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditName(data.client.name)
+                      setEditEmail(data.client.email ?? '')
+                      setEditWhatsapp(data.client.whatsapp ?? '')
+                      setEditDays(data.client.training_days_per_week ?? 3)
+                      setClientEditing(false)
+                    }}
+                    className="flex size-7 items-center justify-center rounded-lg border border-[#edece7] text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
+                  >
+                    <XIcon className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveClientData}
+                    disabled={clientSaving || !editName.trim()}
+                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-60"
+                  >
+                    {clientSaving ? (
+                      <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    ) : (
+                      <><Check className="size-3.5" /> Guardar</>
+                    )}
+                  </button>
                 </div>
-              ))}
+              )}
             </div>
+
+            {clientEditing ? (
+              <div className="flex flex-col gap-3">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+                    Nombre <span className="text-[#e04a6b]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    maxLength={100}
+                    className="h-9 w-full rounded-xl border border-[#edece7] px-3 text-[13px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">Email</label>
+                  <input
+                    type="email"
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-[#edece7] px-3 text-[13px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">WhatsApp</label>
+                  <input
+                    type="text"
+                    value={editWhatsapp}
+                    onChange={(e) => setEditWhatsapp(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-[#edece7] px-3 text-[13px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">Días de entrenamiento/semana</label>
+                  <div className="flex gap-1.5">
+                    {[1,2,3,4,5,6,7].map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setEditDays(d)}
+                        className={`h-9 w-9 rounded-xl text-[13px] font-semibold transition-colors ${
+                          editDays === d
+                            ? 'bg-[#2a6b4a] text-white'
+                            : 'border border-[#edece7] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+                        }`}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {[
+                  { label: 'Email', value: client.email || '—' },
+                  { label: 'WhatsApp', value: client.whatsapp || '—' },
+                  { label: 'Días/semana', value: `${trainingDaysPerWeek} días` },
+                  { label: 'Cliente desde', value: formatFullDate(client.created_at) },
+                ].map(({ label, value }) => (
+                  <div key={label} className="flex items-baseline justify-between gap-2 py-1.5 border-b border-[#f5f5f3] last:border-0">
+                    <span className="shrink-0 text-[12px] text-[#8f8e8b]">{label}</span>
+                    <span className="truncate text-right text-[13px] font-semibold text-[#302f2b]">{value}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Notas del coach */}
@@ -702,6 +861,68 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
         </div>
       </div>
+
+      {/* ── Zona de peligro ─────────────────────────────────────────────────── */}
+      <div className="rounded-2xl border border-[#fee2e2] bg-[#fff8f8] p-5">
+        <p className="mb-1 text-[13px] font-bold text-[#dc2626]">Zona de peligro</p>
+        <p className="mb-4 text-[12px] text-[#8f8e8b]">
+          Al eliminar al cliente dejás de verlo en tu panel. Sus datos quedan guardados y pueden reactivarse.
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowArchiveConfirm(true)}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
+        >
+          <Archive className="size-4" />
+          Eliminar cliente
+        </button>
+      </div>
+
+      {/* Modal confirmación de archivado */}
+      {showArchiveConfirm && (
+        <div
+          role="presentation"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.45)' }}
+          onClick={(e) => { if (e.target === e.currentTarget) setShowArchiveConfirm(false) }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            style={font}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fee2e2]">
+              <AlertTriangle className="size-6 text-[#dc2626]" />
+            </div>
+            <h3 className="text-[17px] font-bold text-[#302f2b]">¿Eliminar a {client.name}?</h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
+              Dejará de aparecer en tu panel. Sus rutinas, sesiones y mensajes quedan guardados y se puede reactivar en el futuro.
+            </p>
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowArchiveConfirm(false)}
+                disabled={archiving}
+                className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={archiveClient}
+                disabled={archiving}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#dc2626] py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#b91c1c] disabled:opacity-50"
+              >
+                {archiving ? (
+                  <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                ) : 'Sí, eliminar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
