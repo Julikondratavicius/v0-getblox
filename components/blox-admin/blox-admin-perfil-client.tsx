@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import {
   Camera, Check, ChevronDown, ChevronRight,
   Users, Dumbbell, Zap, Award,
   User, Phone, Mail, Calendar, FileText,
-  Shield,
+  Shield, Loader2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -160,6 +161,11 @@ export function BloxAdminPerfilClient() {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Avatar
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   // ── Carga inicial ──────────────────────────────────────────────────────────
   useEffect(() => {
     async function load() {
@@ -167,7 +173,7 @@ export function BloxAdminPerfilClient() {
         const [profileRes, clientsRes, routinesRes] = await Promise.all([
           supabase
             .from('trainers')
-            .select('name, email, phone, document_type, document_number, birth_date, gender')
+            .select('name, email, phone, document_type, document_number, birth_date, gender, avatar_url')
             .eq('id', trainerId)
             .maybeSingle(),
           supabase
@@ -195,6 +201,7 @@ export function BloxAdminPerfilClient() {
           }
           setForm(initial)
           initialRef.current = initial
+          if (raw.avatar_url) setAvatarUrl(raw.avatar_url)
         }
 
         setStats({
@@ -252,6 +259,37 @@ export function BloxAdminPerfilClient() {
     }
   }
 
+  // ── Avatar upload ──────────────────────────────────────────────────────────
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file || !trainerId) return
+    setUploadingAvatar(true)
+    try {
+      const ext = file.name.split('.').pop() ?? 'jpg'
+      const path = `${trainerId}/avatar.${ext}`
+      const { error: upErr } = await supabase.storage
+        .from('avatars')
+        .upload(path, file, { upsert: true, contentType: file.type })
+      if (upErr) throw upErr
+
+      const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
+      // Bust cache with timestamp
+      const urlWithCache = `${publicUrl}?t=${Date.now()}`
+      setAvatarUrl(urlWithCache)
+
+      await supabase
+        .from('trainers')
+        .update({ avatar_url: urlWithCache })
+        .eq('id', trainerId)
+    } catch (err) {
+      console.error('Error uploading avatar:', err)
+    } finally {
+      setUploadingAvatar(false)
+      // Reset input so same file can be re-selected
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) {
     return (
@@ -274,68 +312,86 @@ export function BloxAdminPerfilClient() {
     >
 
       {/* ── Hero card ─────────────────────────────────────────────────────── */}
-      <div
-        className="relative overflow-hidden rounded-2xl p-6 text-white"
-        style={{ background: 'linear-gradient(135deg, #0f2318 0%, #1a3829 60%, #2a5240 100%)' }}
-      >
-        {/* Decorative blobs */}
+      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        {/* Accent bar */}
         <div
-          className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, #72e0a0, transparent)' }}
-        />
-        <div
-          className="pointer-events-none absolute -bottom-12 left-1/3 size-40 rounded-full opacity-[0.06]"
-          style={{ background: 'radial-gradient(circle, #72e0a0, transparent)' }}
+          className="h-1.5 w-full"
+          style={{ background: 'linear-gradient(90deg, #2a6b4a, #72e0a0)' }}
         />
 
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+        <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:gap-6">
           {/* Avatar */}
           <div className="relative size-[72px] shrink-0 sm:size-20">
-            <div
-              className="flex size-full items-center justify-center rounded-2xl text-[24px] font-black tracking-tight sm:text-[28px]"
-              style={{ background: 'rgba(114,224,160,0.15)', color: '#72e0a0' }}
-            >
-              {initials}
-            </div>
+            {avatarUrl ? (
+              <div className="size-full overflow-hidden rounded-2xl border-2 border-[#edece7]">
+                <Image
+                  src={avatarUrl}
+                  alt={displayName}
+                  width={80}
+                  height={80}
+                  className="size-full object-cover"
+                  unoptimized
+                />
+              </div>
+            ) : (
+              <div
+                className="flex size-full items-center justify-center rounded-2xl text-[24px] font-black tracking-tight sm:text-[28px]"
+                style={{ background: '#f0f9f4', color: '#2a6b4a' }}
+              >
+                {initials}
+              </div>
+            )}
             <button
               type="button"
               aria-label="Cambiar foto"
-              className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white/70 backdrop-blur-sm transition-colors hover:bg-white/20"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingAvatar}
+              className="absolute -bottom-1.5 -right-1.5 flex size-7 items-center justify-center rounded-xl border border-[#edece7] bg-white text-[#8f8e8b] shadow-sm transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a] disabled:opacity-50"
             >
-              <Camera className="size-3.5" strokeWidth={2} />
+              {uploadingAvatar
+                ? <Loader2 className="size-3.5 animate-spin" />
+                : <Camera className="size-3.5" strokeWidth={2} />
+              }
             </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarChange}
+            />
           </div>
 
           {/* Nombre + plan */}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[24px] font-black leading-tight text-white sm:text-[28px]">
+              <h1 className="text-[22px] font-black leading-tight text-[#302f2b] sm:text-[26px]">
                 {displayName}
               </h1>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#72e0a0]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#72e0a0]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
                 <Award className="size-3" />
                 Plan Fundador
               </span>
             </div>
-            <p className="mt-0.5 text-[14px] text-white/60">
+            <p className="mt-0.5 text-[14px] text-[#8f8e8b]">
               {form.email || 'Entrenador personal'}
             </p>
           </div>
         </div>
 
         {/* ── Stats bar ──────────────────────────────────────────────────── */}
-        <div className="relative mt-6 grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-white/5">
-          <div className="flex flex-col items-center gap-0.5 px-3 py-3.5 text-center">
-            <p className="text-[22px] font-black text-white">{stats.clientCount}</p>
-            <p className="text-[11px] text-white/50">clientes</p>
+        <div className="grid grid-cols-3 divide-x divide-[#f0efea] border-t border-[#f0efea]">
+          <div className="flex flex-col items-center gap-0.5 px-3 py-4 text-center">
+            <p className="text-[22px] font-black text-[#302f2b]">{stats.clientCount}</p>
+            <p className="text-[11px] font-medium text-[#8f8e8b]">clientes</p>
           </div>
-          <div className="flex flex-col items-center gap-0.5 px-3 py-3.5 text-center">
-            <p className="text-[22px] font-black text-white">{stats.routineCount}</p>
-            <p className="text-[11px] text-white/50">rutinas</p>
+          <div className="flex flex-col items-center gap-0.5 px-3 py-4 text-center">
+            <p className="text-[22px] font-black text-[#302f2b]">{stats.routineCount}</p>
+            <p className="text-[11px] font-medium text-[#8f8e8b]">rutinas</p>
           </div>
-          <div className="flex flex-col items-center gap-0.5 px-3 py-3.5 text-center">
-            <p className="text-[22px] font-black text-[#72e0a0]">✓</p>
-            <p className="text-[11px] text-white/50">activo</p>
+          <div className="flex flex-col items-center gap-0.5 px-3 py-4 text-center">
+            <p className="text-[18px] font-black text-[#2a6b4a]">✓</p>
+            <p className="text-[11px] font-medium text-[#8f8e8b]">activo</p>
           </div>
         </div>
       </div>
