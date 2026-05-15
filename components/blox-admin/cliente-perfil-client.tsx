@@ -3,6 +3,13 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+
+// Dominio del cliente — evita CORS cuando el admin está en coach.getblox.io
+const CLIENT_APP_ORIGIN =
+  typeof window !== 'undefined' && window.location.hostname === 'localhost'
+    ? window.location.origin
+    : 'https://getblox.io'
+
 import {
   ArrowLeft, BookOpen, Copy, ExternalLink,
   MessageCircle, Phone, Mail, Calendar,
@@ -400,15 +407,15 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               </button>
             )}
             {client.client_token && (
-              <Link
-                href={`/c/${client.client_token}/rutina`}
+              <a
+                href={`${CLIENT_APP_ORIGIN}/c/${client.client_token}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#edece7] bg-white px-3.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
               >
                 <ExternalLink className="size-4" />
                 Ver app
-              </Link>
+              </a>
             )}
           </div>
         </div>

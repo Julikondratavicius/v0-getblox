@@ -184,7 +184,9 @@ export function MensajesPageClient() {
   React.useEffect(() => {
     if (!trainerId) return
 
-    const nonce = Date.now()
+    // Combinar timestamp + random para garantizar unicidad incluso si dos efectos
+    // corren en el mismo milisegundo (React Strict Mode).
+    const nonce = `${Date.now()}-${Math.random().toString(36).slice(2)}`
     const chan = supabase
       .channel(`coach_inbox:${trainerId}:${nonce}`)
       .on(
@@ -252,7 +254,7 @@ export function MensajesPageClient() {
     // Realtime: escuchar nuevos mensajes (útil para futura integración de API)
     if (realtimeRef.current) void supabase.removeChannel(realtimeRef.current)
     const channel = supabase
-      .channel(`messages:${selectedId}:${Date.now()}`)
+      .channel(`messages:${selectedId}:${Date.now()}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `client_id=eq.${selectedId}` },
@@ -560,7 +562,7 @@ export function MensajesPageClient() {
                 )}
                 {selectedClient.client_token && (
                   <a
-                    href={`/c/${selectedClient.client_token}/rutina`}
+                    href={`https://getblox.io/c/${selectedClient.client_token}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#edece7] bg-white px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"

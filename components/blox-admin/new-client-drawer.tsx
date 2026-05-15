@@ -132,8 +132,28 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
       const row = Array.isArray(data) ? data[0] : data
       if (!row || typeof row !== 'object') throw new Error('No se devolvió fila al crear cliente')
 
-      onSaved(mapRowToBloxClient(row as Record<string, unknown>))
-      toast.success(`${n} agregado correctamente.`)
+      const savedClient = mapRowToBloxClient(row as Record<string, unknown>)
+      onSaved(savedClient)
+
+      // Si tiene email y token, enviarle la invitación para que cree su contraseña
+      const clientEmail = (row as Record<string, unknown>).email as string | null
+      const clientToken = (row as Record<string, unknown>).client_token as string | null
+      if (clientEmail?.trim() && clientToken) {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (session?.access_token) {
+          void fetch('/api/blox-admin/invite-client', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ clientEmail, clientName: n, clientToken }),
+          })
+        }
+        toast.success(`${n} agregado. Se le envió un email para crear su contraseña.`)
+      } else {
+        toast.success(`${n} agregado correctamente.`)
+      }
       onClose()
     } catch (err) {
       console.error(err)

@@ -148,10 +148,18 @@ async function fetchDashboardData(
     .eq('user_id', userId)
     .maybeSingle()
 
+  // Si encontramos un cliente por user_id pero su token no coincide con la URL
+  // actual, ignorarlo y buscar por el token de la URL (el usuario abrió otro link
+  // distinto al que está vinculado).
+  if (client && (client as ClientProfile).client_token !== token) {
+    client = null
+  }
+
   if (!client) {
     const { data: rows } = await supabase.rpc('get_client_by_token', { p_token: token })
     const clientByToken = Array.isArray(rows) ? (rows[0] ?? null) : rows
     if (clientByToken) {
+      // Vincular este usuario al cliente del token (si user_id todavía está vacío)
       await supabase.rpc('claim_client_by_token', { p_token: token })
       client = clientByToken as ClientProfile
     }
