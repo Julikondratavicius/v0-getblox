@@ -5,10 +5,12 @@ const DEMO_TRAINER_ID = '00000000-0000-0000-0000-000000000001'
 
 export async function POST(request: NextRequest) {
   try {
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    )
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceRoleKey) {
+      return NextResponse.json({ error: 'Configuración del servidor incompleta' }, { status: 500 })
+    }
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey)
 
     // Verificar sesión del coach
     const authHeader = request.headers.get('Authorization')

@@ -337,8 +337,10 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                           {sec.exercises.map((ex) => (
                             <li key={ex.id} className="flex items-center justify-between text-sm text-[#302f2b]">
                               <span>{ex.name}</span>
-                              {ex.setsReps && (
-                                <span className="text-xs font-semibold text-[#2a6b4a]">{ex.setsReps}</span>
+                              {(ex.sets || ex.reps) && (
+                                <span className="text-xs font-semibold text-[#2a6b4a]">
+                                  {[ex.sets, ex.reps].filter(Boolean).join('×')}
+                                </span>
                               )}
                             </li>
                           ))}

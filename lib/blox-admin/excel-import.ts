@@ -61,16 +61,14 @@ export function parseRowsToRoutineDays(rows: ExcelRow[], colMap: ColMap): Routin
     const restVal = colMap.rest  ? str(row[colMap.rest])  : ''
     const noteVal = colMap.notes ? str(row[colMap.notes]) : ''
 
-    let setsReps = ''
-    if (setsVal && repsVal) setsReps = `${setsVal}x${repsVal}`
-    else if (setsVal)       setsReps = `${setsVal} series`
-    else if (repsVal)       setsReps = repsVal
-
     const ex: RoutineExercise = {
       id: newId(),
       name: exName,
-      setsReps,
-      rest: restVal,
+      sets: setsVal,
+      reps: repsVal,
+      weight: '',
+      weightType: 'kg',
+      rest: restVal.replace(/[^0-9]/g, ''), // extraer solo segundos
       notes: noteVal,
     }
 

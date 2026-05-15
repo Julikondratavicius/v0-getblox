@@ -1,9 +1,20 @@
 import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
 import { getSupabaseAnon } from '@/lib/supabase-anon'
+import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
 
 export const runtime = 'nodejs'
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  // Verificar sesión de admin antes de borrar
+  const cookieStore = await cookies()
+  const token = cookieStore.get(BLOX_SESSION_COOKIE)?.value
+  const secret = process.env.BLOX_AUTH_SECRET ?? ''
+  const role = await verifySessionToken(token, secret)
+  if (role !== 'admin') {
+    return NextResponse.json({ ok: false, error: 'No autorizado' }, { status: 401 })
+  }
+
   const { id } = await context.params
   if (!id) {
     return NextResponse.json({ ok: false, error: 'missing_id' }, { status: 400 })

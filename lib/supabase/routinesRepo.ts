@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine } from '@/lib/blox-admin/types'
+import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightType } from '@/lib/blox-admin/types'
 
 // ──────────────────────────────────────────────────────────────
 // Tipos de fila (espejan las migraciones de Supabase)
@@ -174,25 +174,7 @@ export async function saveRoutine(
           const serverSectionId = sectionIdMap.get(s.id)
           if (!serverSectionId) return
           s.exercises.forEach((ex, i) => {
-            // Solo mandamos exercise_id si es un UUID válido (no IDs de seed local como "seed-1")
-            const isValidUuid = ex.libraryId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ex.libraryId)
-            exercisesPayload.push({
-              section_id: serverSectionId,
-              exercise_id: isValidUuid ? ex.libraryId : null,
-              name: ex.name,
-              order_index: i,
-              // Legacy text del wizard
-              sets_reps_text: ex.setsReps || null,
-              rest_text: ex.rest || null,
-              notes: ex.notes || '',
-              // Campos estructurados: el wizard actual no los parsea aún
-              sets: null,
-              reps: null,
-              weight_kg: null,
-              time_seconds: null,
-              distance_m: null,
-              rest_seconds: null,
-            })
+            exercisesPayload.push(serializeExercise(ex, serverSectionId, i))
           })
         })
       })
@@ -320,22 +302,7 @@ export async function updateRoutine(
         const serverSectionId = sectionIdMap.get(s.id)
         if (!serverSectionId) return
         s.exercises.forEach((ex, i) => {
-          const isValidUuid = ex.libraryId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ex.libraryId)
-          exercisesPayload.push({
-            section_id: serverSectionId,
-            exercise_id: isValidUuid ? ex.libraryId : null,
-            name: ex.name,
-            order_index: i,
-            sets_reps_text: ex.setsReps || null,
-            rest_text: ex.rest || null,
-            notes: ex.notes || '',
-            sets: null,
-            reps: null,
-            weight_kg: null,
-            time_seconds: null,
-            distance_m: null,
-            rest_seconds: null,
-          })
+          exercisesPayload.push(serializeExercise(ex, serverSectionId, i))
         })
       })
     })
@@ -368,6 +335,114 @@ export async function updateRoutine(
 /** Borra una rutina por id (CASCADE limpia days/sections/exercises/assignments). */
 export async function rollbackRoutine(supabase: SupabaseClient, routineId: string): Promise<void> {
   await supabase.from('routines').delete().eq('id', routineId)
+}
+
+// ──────────────────────────────────────────────────────────────
+// Helpers de serialización / deserialización de ejercicios
+// Codifican WeightType en campos existentes sin migración de DB.
+// ──────────────────────────────────────────────────────────────
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** Serializa un RoutineExercise a fila de DB */
+function serializeExercise(
+  ex: RoutineExercise,
+  sectionId: string,
+  idx: number,
+): Record<string, unknown> {
+  const isValidUuid = ex.libraryId && UUID_RE.test(ex.libraryId)
+
+  // Codificamos el tipo de carga en notes con prefijo parseble.
+  // Convención compatible con client-session-view.tsx:
+  //   kg    → se guarda en weight_kg, notes sin prefijo
+  //   %RM   → "X% RM · notes"  (extractWeight lo lee)
+  //   RPE   → "RPE X · notes"
+  //   BW    → "BW · notes"
+  let notes = ex.notes.trim()
+  let weightKg: number | null = null
+
+  if (ex.weightType === 'kg' && ex.weight) {
+    weightKg = parseFloat(ex.weight) || null
+  } else if (ex.weightType === 'pct_rm' && ex.weight) {
+    notes = notes ? `${ex.weight}% RM · ${notes}` : `${ex.weight}% RM`
+  } else if (ex.weightType === 'rpe' && ex.weight) {
+    notes = notes ? `RPE ${ex.weight} · ${notes}` : `RPE ${ex.weight}`
+  } else if (ex.weightType === 'bw') {
+    notes = notes ? `BW · ${notes}` : 'BW'
+  }
+
+  const setsNum = parseInt(ex.sets, 10) || null
+  const setsRepsText = ex.sets || ex.reps ? `${ex.sets}x${ex.reps}`.replace(/^x|x$/, '') : null
+  const restSec = parseInt(ex.rest, 10) || null
+
+  return {
+    section_id: sectionId,
+    exercise_id: isValidUuid ? ex.libraryId : null,
+    name: ex.name,
+    order_index: idx,
+    sets_reps_text: setsRepsText,
+    rest_text: ex.rest ? `${ex.rest}s` : null,
+    notes,
+    sets: setsNum,
+    reps: ex.reps || null,
+    weight_kg: weightKg,
+    time_seconds: null,
+    distance_m: null,
+    rest_seconds: restSec,
+  }
+}
+
+/** Deserializa una fila de DB a RoutineExercise */
+function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
+  let weightType: WeightType = 'kg'
+  let weight = ex.weight_kg != null ? String(ex.weight_kg) : ''
+  let notes = ex.notes ?? ''
+
+  // Detectar tipo por prefijo en notes (solo si no hay weight_kg)
+  if (ex.weight_kg == null) {
+    const pctMatch = /^(\d+(?:\.\d+)?)%\s*RM\s*(?:·\s*)?/.exec(notes)
+    const rpeMatch = /^RPE\s*(\d+(?:\.\d+)?)\s*(?:·\s*)?/.exec(notes)
+    const bwMatch = /^BW\s*(?:·\s*)?/.exec(notes)
+    if (pctMatch?.[1]) {
+      weightType = 'pct_rm'
+      weight = pctMatch[1]
+      notes = notes.slice(pctMatch[0].length)
+    } else if (rpeMatch?.[1]) {
+      weightType = 'rpe'
+      weight = rpeMatch[1]
+      notes = notes.slice(rpeMatch[0].length)
+    } else if (bwMatch) {
+      weightType = 'bw'
+      weight = ''
+      notes = notes.slice(bwMatch[0].length)
+    }
+  }
+
+  // Parsear sets y reps desde sets_reps_text ("3x10") o campos estructurados
+  let sets = ex.sets != null ? String(ex.sets) : ''
+  let reps = ex.reps ?? ''
+  if (!sets && ex.sets_reps_text) {
+    const parts = ex.sets_reps_text.split(/[x×]/i)
+    sets = parts[0]?.trim() ?? ''
+    reps = parts[1]?.trim() ?? reps
+  }
+
+  // Parsear rest desde rest_seconds o rest_text
+  const rest = ex.rest_seconds != null
+    ? String(ex.rest_seconds)
+    : (ex.rest_text?.replace(/[^0-9]/g, '') ?? '')
+
+  return {
+    id: ex.id,
+    name: ex.name,
+    sets,
+    reps,
+    weight,
+    weightType,
+    rest,
+    notes: notes.trim(),
+    libraryId: ex.exercise_id ?? undefined,
+  }
 }
 
 // ──────────────────────────────────────────────────────────────
@@ -541,14 +616,7 @@ export async function deleteRoutine(supabase: SupabaseClient, routineId: string)
 export function fullRoutineToSavedRoutine(full: FullRoutine): SavedRoutine {
   const days: RoutineDay[] = full.days.map((d) => {
     const sections: RoutineSection[] = d.sections.map((s) => {
-      const exercises: RoutineExercise[] = s.exercises.map((ex) => ({
-        id: ex.id,
-        name: ex.name,
-        setsReps: ex.sets_reps_text ?? '',
-        rest: ex.rest_text ?? '',
-        notes: ex.notes ?? '',
-        libraryId: ex.exercise_id ?? undefined,
-      }))
+      const exercises: RoutineExercise[] = s.exercises.map(deserializeExercise)
       return {
         id: s.id,
         name: s.name,

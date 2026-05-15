@@ -1,5 +1,7 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
 import { getSupabaseAnon } from '@/lib/supabase-anon'
+import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
 
 export const runtime = 'nodejs'
 
@@ -9,7 +11,19 @@ type ExerciseRow = {
   muscle_group: string
 }
 
-export async function POST(request: Request) {
+async function requireAdminSession(): Promise<boolean> {
+  const cookieStore = await cookies()
+  const token = cookieStore.get(BLOX_SESSION_COOKIE)?.value
+  const secret = process.env.BLOX_AUTH_SECRET ?? ''
+  const role = await verifySessionToken(token, secret)
+  return role === 'admin'
+}
+
+export async function POST(request: NextRequest) {
+  if (!(await requireAdminSession())) {
+    return NextResponse.json({ ok: false, error: 'No autorizado' }, { status: 401 })
+  }
+
   const supabase = getSupabaseAnon()
   if (!supabase) {
     return NextResponse.json({ ok: false, error: 'supabase_not_configured' }, { status: 503 })

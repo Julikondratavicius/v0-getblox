@@ -2,13 +2,26 @@ import { Resend } from 'resend'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
+/** Escapa caracteres HTML para prevenir inyección en emails */
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+}
+
 export async function POST(request: NextRequest) {
   try {
-    // Clientes creados de forma lazy para evitar errores en build sin env vars
-    const supabaseAdmin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    )
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error('[send-invitation] Faltan env vars')
+      return NextResponse.json({ error: 'Configuración del servidor incompleta' }, { status: 500 })
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey)
 
     // Verificar sesión del coach
     const authHeader = request.headers.get('Authorization')
@@ -54,16 +67,15 @@ export async function POST(request: NextRequest) {
     }
 
     const resend = new Resend(process.env.RESEND_API_KEY)
-    const firstName = clientName.split(' ')[0]
+    const firstName = escapeHtml(clientName.split(' ')[0] ?? clientName)
     // Link directo a la rutina — la página /rutina es pública (no requiere auth)
-    const appUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.getblox.io'}/c/${clientToken}/rutina`
-    const trainerDisplay = coachName?.trim() || 'Tu entrenador'
-    const routineDisplay = routineName?.trim() || 'una nueva rutina'
-
+    const appUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.getblox.io'}/c/${encodeURIComponent(clientToken)}/rutina`
+    const trainerDisplay = escapeHtml(coachName?.trim() || 'Tu entrenador')
+    const routineDisplay = escapeHtml(routineName?.trim() || 'una nueva rutina')
     await resend.emails.send({
       from: 'Blox <noreply@getblox.io>',
       to: [clientEmail],
-      subject: `${trainerDisplay} te asignó una rutina de entrenamiento`,
+      subject: `${coachName?.trim() || 'Tu entrenador'} te asignó una rutina de entrenamiento`,
       html: `<!DOCTYPE html>
 <html lang="es">
 <head>

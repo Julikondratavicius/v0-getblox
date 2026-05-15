@@ -1,3 +1,5 @@
+export type WeightType = 'kg' | 'pct_rm' | 'rpe' | 'bw'
+
 export type LibraryExercise = {
   id: string
   name: string
@@ -10,8 +12,11 @@ export type LibraryExercise = {
 export type RoutineExercise = {
   id: string
   name: string
-  setsReps: string
-  rest: string
+  sets: string       // "3"
+  reps: string       // "10" | "8-12" | "AMRAP"
+  weight: string     // "80" | "75" | "" (empty for BW)
+  weightType: WeightType
+  rest: string       // seconds as string, e.g. "90"
   notes: string
   libraryId?: string
 }
