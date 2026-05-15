@@ -27,13 +27,13 @@ export function LandingCta() {
           </p>
         </div>
         <h2 className="text-center text-[36px] font-medium leading-[1.2] text-foreground sm:text-[42px] md:text-[48px]">
-          El caos no escala,
+          Dejá de improvisar.
           <br />
-          <span className="text-[var(--color-primary)]">Tu negocio sí</span>
+          <span className="text-[var(--color-primary)]">Empezá a escalar.</span>
         </h2>
         <p className="w-full max-w-[644px] text-center text-lg leading-[1.5] text-muted-foreground">
-          Olvidate de los mensajes perdidos y los cobros manuales. Es hora de tener un negocio
-          que funcione tan bien como tus entrenamientos.
+          Los mejores entrenadores de LATAM ya están en la lista. Sumate antes de que abramos
+          el registro y asegurate el precio Fundador.
         </p>
         <WaitlistForm variant="cta" />
       </motion.div>

@@ -37,15 +37,27 @@ export function LandingNavbar() {
       <div className="flex items-center gap-3 sm:gap-5">
         <a
           href="#why"
-          className="px-2 py-1 text-sm font-medium text-[#0f3e17]"
+          className="hidden px-2 py-1 text-sm font-medium text-[#0f3e17] sm:block"
         >
-          ¿Porqué Blox?
+          ¿Por qué Blox?
         </a>
         <a
           href="#features"
+          className="hidden px-2 py-1 text-sm font-medium text-[#0f3e17] sm:block"
+        >
+          Features
+        </a>
+        <a
+          href="#precios"
           className="px-2 py-1 text-sm font-medium text-[#0f3e17]"
         >
-          Funcionalidades
+          Precios
+        </a>
+        <a
+          href="#waitlist"
+          className="rounded-xl bg-[#2a6b4a] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#235a3e]"
+        >
+          Sumarme
         </a>
       </div>
     </motion.nav>

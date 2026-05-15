@@ -73,43 +73,47 @@ export function LandingFeatures() {
             </p>
           </div>
           <h2 className="w-full max-w-[782px] text-center text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[56px]">
-            Un sistema que trabaja{' '}
-            <span className="text-[var(--color-primary)]">mientras vos entrenás</span>
+            Herramientas de entrenador pro,{' '}
+            <span className="text-[var(--color-primary)]">sin la complejidad</span>
           </h2>
         </div>
 
         <div className="flex w-full flex-col gap-10">
-          <FeatureRow reversed={false} title="Rutinas en minutos">
+          <FeatureRow reversed={false} title="Programá con %1RM y RPE">
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              No pierdas tu tiempo con Excel.{' '}
+              Blox habla el idioma del entrenamiento serio.{' '}
               <span className="font-semibold text-[var(--color-primary)]">
-                Armá rutinas y planes profesionales
+                Asignale cargas en kilogramos, porcentaje de 1RM o RPE
               </span>{' '}
-              en minutos usando tus propios ejercicios y plantillas personalizadas.
+              sin trucos raros ni celdas de Excel. Solo programación real.
             </p>
           </FeatureRow>
 
-          <FeatureRow reversed title="Automatizá los pagos">
+          <FeatureRow reversed title="Sabé quién está a punto de abandonar">
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Chau charlas incómodas. Integrado con Mercado Pago, Stripe y PayPal para cobrar
-              acá o en el exterior sin perseguir a nadie.
-            </p>
-          </FeatureRow>
-
-          <FeatureRow reversed={false} title="App con tu marca">
-            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              No sos un entrenador más en una lista. Tus alumnos se descargan una App que
-              tiene tu identidad, tus videos y tu sello personal.
-            </p>
-          </FeatureRow>
-
-          <FeatureRow reversed title="Seguimiento real">
-            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Conocé exactamente quién está entrenando, quién faltó y quién está a punto de
-              abandonar.{' '}
+              Detectamos automáticamente los alumnos que llevan más de 7 días sin entrenar y
+              te avisamos.{' '}
               <span className="font-semibold text-[var(--color-primary)]">
-                Actuá antes de perder un cliente.
+                Actuá antes de perder un cliente, no después.
               </span>
+            </p>
+          </FeatureRow>
+
+          <FeatureRow reversed={false} title="Tus alumnos, sin que instalen nada">
+            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
+              Mandás un link. El alumno ve su rutina completa, registra la sesión y te manda
+              el RPE — todo desde el navegador del celu.{' '}
+              <span className="font-semibold text-[var(--color-primary)]">
+                Sin apps, sin registros, sin fricción.
+              </span>
+            </p>
+          </FeatureRow>
+
+          <FeatureRow reversed title="Cobros sin charlas incómodas">
+            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
+              Chau mensajes de &ldquo;che, ¿pagaste?&rdquo;. Configurás el monto y la fecha, y Blox se
+              encarga del recordatorio automático.
+              Integración con Mercado Pago, Stripe y PayPal. <span className="font-semibold text-[var(--color-primary)]">Próximamente.</span>
             </p>
           </FeatureRow>
         </div>

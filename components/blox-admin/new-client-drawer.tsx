@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
+import { X } from 'lucide-react'
 import type { BloxClient } from '@/lib/blox-admin/types'
 import { supabaseErrorMessage } from '@/lib/createClient'
 import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
@@ -24,36 +25,42 @@ const COUNTRY_CODES = [
   { code: '+34', flag: '🇪🇸', label: 'ES +34' },
 ]
 
+const OBJECTIVES = [
+  'Fuerza',
+  'Hipertrofia',
+  'Pérdida de peso',
+  'Resistencia',
+  'Rehabilitación',
+  'Wellness',
+]
+
+const DAYS = [1, 2, 3, 4, 5, 6, 7]
+
 type Props = {
   open: boolean
   onClose: () => void
   onSaved: (client: BloxClient) => void
 }
 
-function mapRowToBloxClient(row: {
-  id: string
-  name: string
-  email: string | null
-  training_days?: string | null
-  training_days_per_week?: number | null
-  whatsapp?: string | null
-  notes?: string | null
-}): BloxClient {
+function mapRowToBloxClient(row: Record<string, unknown>): BloxClient {
   const fromText =
-    row.training_days != null && row.training_days !== '' ? parseInt(row.training_days, 10) : NaN
+    typeof row.training_days === 'string' && row.training_days !== ''
+      ? parseInt(row.training_days, 10)
+      : NaN
   const d = Number.isFinite(fromText)
     ? fromText
-    : row.training_days_per_week != null
+    : typeof row.training_days_per_week === 'number'
       ? row.training_days_per_week
       : NaN
   return {
-    id: row.id,
-    name: row.name,
-    email: row.email?.trim() ?? '',
-    trainingDaysPerWeek: Number.isFinite(d) ? d : null,
-    whatsapp: row.whatsapp?.trim() ?? '',
-    notes: row.notes?.trim() ?? '',
+    id: row.id as string,
+    name: row.name as string,
+    email: (row.email as string | null)?.trim() ?? '',
+    trainingDaysPerWeek: Number.isFinite(d) ? (d as number) : null,
+    whatsapp: (row.whatsapp as string | null)?.trim() ?? '',
+    notes: (row.notes as string | null)?.trim() ?? '',
     currentRoutineName: null,
+    clientToken: (row.client_token as string | null) ?? null,
   }
 }
 
@@ -63,19 +70,21 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   const [email, setEmail] = React.useState('')
   const [countryCode, setCountryCode] = React.useState('+54')
   const [phone, setPhone] = React.useState('')
+  const [trainingDays, setTrainingDays] = React.useState<number>(3)
+  const [objective, setObjective] = React.useState<string>('')
+  const [notes, setNotes] = React.useState('')
   const [saving, setSaving] = React.useState(false)
-  // Controla visibilidad del DOM para animación de salida
   const [visible, setVisible] = React.useState(false)
 
-  // Escapa con teclado
   React.useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  // Animación de entrada/salida: 1 tick de delay para que la transición CSS aplique
   React.useEffect(() => {
     if (open) {
       setVisible(true)
@@ -85,13 +94,15 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
     }
   }, [open])
 
-  // Reset form al cerrar
   React.useEffect(() => {
     if (!open) {
       setName('')
       setEmail('')
       setCountryCode('+54')
       setPhone('')
+      setTrainingDays(3)
+      setObjective('')
+      setNotes('')
       setSaving(false)
     }
   }, [open])
@@ -99,27 +110,29 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const n = name.trim()
-    const em = email.trim()
-    if (!n || !em || saving) return
+    if (!n || saving) return
 
     setSaving(true)
     try {
       const whatsappFull = phone.trim() ? `${countryCode} ${phone.trim()}` : ''
+      const notesValue = [objective ? `Objetivo: ${objective}` : '', notes.trim()]
+        .filter(Boolean)
+        .join('\n')
 
       const { data, error } = await insertClientAdaptive(supabase, {
         name: n,
-        email: em,
+        email: email.trim() || null,
         trainer_id: trainerId,
-        training_days_per_week: 3,
+        training_days_per_week: trainingDays,
         whatsapp: whatsappFull,
-        notes: '',
+        notes: notesValue,
       })
 
       if (error) throw error
       const row = Array.isArray(data) ? data[0] : data
       if (!row || typeof row !== 'object') throw new Error('No se devolvió fila al crear cliente')
 
-      onSaved(mapRowToBloxClient(row))
+      onSaved(mapRowToBloxClient(row as Record<string, unknown>))
       toast.success(`${n} agregado correctamente.`)
       onClose()
     } catch (err) {
@@ -131,22 +144,21 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   }
 
   if (!visible && !open) return null
-
   const isShowing = open && visible
 
   return (
-    // Overlay: fade in/out
     <div
       role="presentation"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+      className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
       style={{
         background: 'rgba(0,0,0,0.45)',
         transition: 'opacity 180ms ease',
         opacity: isShowing ? 1 : 0,
       }}
     >
-      {/* Modal card: scale + fade */}
       <div
         role="dialog"
         aria-modal="true"
@@ -156,28 +168,47 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
           fontFamily: "'Satoshi', system-ui, sans-serif",
           transition: 'opacity 180ms ease, transform 180ms ease',
           opacity: isShowing ? 1 : 0,
-          transform: isShowing ? 'scale(1)' : 'scale(0.96)',
+          transform: isShowing ? 'translateY(0)' : 'translateY(16px)',
         }}
-        className="w-full max-w-[500px] rounded-2xl bg-white shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
-        {/* Header */}
-        <div className="px-8 pb-2 pt-8">
-          <h2 id="agregar-cliente-title" className="text-[20px] font-semibold text-[#1a1a1a]">
-            Agregar cliente
-          </h2>
-          <p className="mt-1 text-[14px] leading-snug text-[#6b7280]">
-            Completá los datos básicos y agregá tu primer cliente para empezar a
-            asignar rutinas y hacer seguimiento.
-          </p>
+        {/* Header pegajoso */}
+        <div className="sticky top-0 z-10 rounded-t-2xl border-b border-[#f0efeb] bg-white px-8 pb-4 pt-8">
+          <div className="flex items-start justify-between">
+            <div>
+              <h2
+                id="agregar-cliente-title"
+                className="text-[20px] font-semibold text-[#1a1a1a]"
+              >
+                Nuevo cliente
+              </h2>
+              <p className="mt-0.5 text-[13px] text-[#6b7280]">
+                Completá los datos para empezar a asignarle rutinas y hacer seguimiento.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="ml-4 flex size-8 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+              aria-label="Cerrar"
+            >
+              <X className="size-4" strokeWidth={2} />
+            </button>
+          </div>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit}>
-          <div className="flex flex-col gap-5 px-8 pt-6">
+          <div className="flex flex-col gap-6 px-8 pt-6">
+
             {/* Nombre completo */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="nc-name" className="text-[14px] font-medium text-[#374151]">
-                Nombre completo
+              <label
+                htmlFor="nc-name"
+                className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]"
+              >
+                Nombre completo{' '}
+                <span className="text-[#e04a6b]">*</span>
               </label>
               <input
                 id="nc-name"
@@ -185,40 +216,50 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Escribí su nombre"
+                placeholder="Ej: Sofía Martínez"
                 autoFocus
                 maxLength={100}
                 className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
               />
             </div>
 
-            {/* Email */}
+            {/* Email (opcional) */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="nc-email" className="text-[14px] font-medium text-[#374151]">
-                Email
+              <label
+                htmlFor="nc-email"
+                className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]"
+              >
+                Email{' '}
+                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
+                  — para enviarle la rutina (opcional)
+                </span>
               </label>
               <input
                 id="nc-email"
                 type="email"
-                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Escribí el email"
+                placeholder="Ej: sofia@gmail.com"
                 className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
               />
             </div>
 
-            {/* Teléfono (opcional) */}
+            {/* WhatsApp (opcional) */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="nc-phone" className="text-[14px] font-medium text-[#374151]">
-                Número de teléfono{' '}
-                <span className="font-normal text-[#9ca3af]">(opcional)</span>
+              <label
+                htmlFor="nc-phone"
+                className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]"
+              >
+                WhatsApp{' '}
+                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
+                  — opcional
+                </span>
               </label>
               <div className="flex gap-2">
                 <select
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
-                  className="h-11 rounded-xl border border-[#d1d5db] bg-white px-3 text-[15px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                  className="h-11 rounded-xl border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
                   aria-label="Código de país"
                 >
                   {COUNTRY_CODES.map((c) => (
@@ -237,6 +278,80 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                 />
               </div>
             </div>
+
+            {/* Días de entrenamiento */}
+            <div className="flex flex-col gap-2">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                Días de entrenamiento por semana
+              </label>
+              <div className="flex gap-2">
+                {DAYS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setTrainingDays(d)}
+                    className={`h-10 w-10 rounded-xl text-[15px] font-semibold transition-colors ${
+                      trainingDays === d
+                        ? 'bg-[#2a6b4a] text-white shadow-sm'
+                        : 'border border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+                    }`}
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[12px] text-[#9ca3af]">
+                Se usa para calcular la adherencia real del cliente
+              </p>
+            </div>
+
+            {/* Objetivo principal */}
+            <div className="flex flex-col gap-2">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                Objetivo principal{' '}
+                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
+                  — opcional
+                </span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {OBJECTIVES.map((obj) => (
+                  <button
+                    key={obj}
+                    type="button"
+                    onClick={() => setObjective(objective === obj ? '' : obj)}
+                    className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                      objective === obj
+                        ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
+                        : 'border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+                    }`}
+                  >
+                    {obj}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Notas iniciales */}
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="nc-notes"
+                className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]"
+              >
+                Notas iniciales{' '}
+                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
+                  — lesiones, historial, contexto
+                </span>
+              </label>
+              <textarea
+                id="nc-notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Ej: Hernia L4-L5, evitar cargas axiales. Experiencia de 2 años en el gym."
+                rows={3}
+                maxLength={500}
+                className="resize-none rounded-xl border border-[#d1d5db] bg-white px-4 py-3 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+              />
+            </div>
           </div>
 
           {/* Footer */}
@@ -247,14 +362,14 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               disabled={saving}
               className="rounded-xl px-6 py-2.5 text-[15px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40"
             >
-              Volver
+              Cancelar
             </button>
             <button
               type="submit"
-              disabled={saving || !name.trim() || !email.trim()}
+              disabled={saving || !name.trim()}
               className="rounded-xl bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
             >
-              {saving ? 'Agregando…' : 'Agregar'}
+              {saving ? 'Agregando…' : 'Agregar cliente'}
             </button>
           </div>
         </form>

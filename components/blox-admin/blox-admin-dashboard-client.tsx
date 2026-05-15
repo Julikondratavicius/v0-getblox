@@ -1,9 +1,309 @@
 'use client'
 
+import * as React from 'react'
+import Link from 'next/link'
+import { AlertTriangle, BookOpen, Plus, TrendingUp, Users, Zap } from 'lucide-react'
+import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
+import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
+import { useCoach } from '@/components/blox-admin/coach-context'
+
+const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function daysSince(iso: string): number {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24))
+}
+
+function formatRelativeDate(iso: string): string {
+  const d = daysSince(iso)
+  if (d === 0) return 'Hoy'
+  if (d === 1) return 'Ayer'
+  if (d < 7) return `Hace ${d} días`
+  return `Hace ${Math.floor(d / 7)} sem.`
+}
+
+function initials(name: string) {
+  const p = name.trim().split(/\s+/).filter(Boolean)
+  const a = p[0]?.[0] ?? ''
+  const b = p.length > 1 ? (p[p.length - 1]?.[0] ?? '') : ''
+  return (a + b).toUpperCase() || '?'
+}
+
+const AVATAR_COLORS = [
+  { bg: '#f0fdf4', color: '#166534' },
+  { bg: '#eff6ff', color: '#1d4ed8' },
+  { bg: '#fdf4ff', color: '#7e22ce' },
+  { bg: '#fff7ed', color: '#9a3412' },
+  { bg: '#f0fdfa', color: '#0f766e' },
+  { bg: '#fef2f2', color: '#991b1b' },
+  { bg: '#f8fafc', color: '#334155' },
+]
+
+function avatarColor(id: string) {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  return AVATAR_COLORS[h % AVATAR_COLORS.length]!
+}
+
+// ── Componente ───────────────────────────────────────────────────────────────
+
+type ClientSummary = {
+  id: string
+  name: string
+  lastSession: ClientLastSession | undefined
+}
+
 export function BloxAdminDashboardClient() {
+  const { trainerId, supabase, name: coachName } = useCoach()
+  const [clients, setClients] = React.useState<SupabaseClientRow[]>([])
+  const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
+  const [loading, setLoading] = React.useState(true)
+
+  React.useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    listClientsByTrainer(supabase, trainerId)
+      .then(async (rows) => {
+        if (cancelled) return
+        setClients(rows)
+        if (rows.length === 0) { setLoading(false); return }
+        try {
+          const sessions = await listLastSessionPerClient(supabase, rows.map((r) => r.id))
+          if (!cancelled) setSessionMap(new Map(sessions.map((s) => [s.client_id, s])))
+        } catch { /* sin datos de sesiones */ }
+        if (!cancelled) setLoading(false)
+      })
+      .catch(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [trainerId, supabase])
+
+  // ── Métricas ────────────────────────────────────────────────────────────
+  const totalClients = clients.length
+
+  const activeThisWeek = React.useMemo(
+    () => [...sessionMap.values()].filter((s) => daysSince(s.last_logged_at) < 7).length,
+    [sessionMap],
+  )
+
+  const atRisk = React.useMemo(
+    () => clients.filter((c) => {
+      const s = sessionMap.get(c.id)
+      if (!s) return true // nunca entrenó
+      return daysSince(s.last_logged_at) >= 7
+    }).length,
+    [clients, sessionMap],
+  )
+
+  const totalSessions = React.useMemo(
+    () => [...sessionMap.values()].reduce((acc, s) => acc + s.total_sessions, 0),
+    [sessionMap],
+  )
+
+  // Últimas 5 sesiones (clientes ordenados por última actividad)
+  const recentActivity: ClientSummary[] = React.useMemo(() => {
+    return clients
+      .map((c) => ({ id: c.id, name: c.name, lastSession: sessionMap.get(c.id) }))
+      .filter((x) => x.lastSession != null)
+      .sort((a, b) =>
+        new Date(b.lastSession!.last_logged_at).getTime() -
+        new Date(a.lastSession!.last_logged_at).getTime(),
+      )
+      .slice(0, 5)
+  }, [clients, sessionMap])
+
+  const greetingHour = new Date().getHours()
+  const greeting =
+    greetingHour < 12 ? 'Buenos días' : greetingHour < 19 ? 'Buenas tardes' : 'Buenas noches'
+  const firstName = coachName?.split(' ')[0] ?? 'profe'
+
   return (
-    <div className="p-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
-      <h1 className="text-2xl font-medium text-[#302f2b]">Mi negocio</h1>
+    <div className="p-6" style={font}>
+      {/* Saludo */}
+      <div className="mb-6">
+        <h1 className="text-[24px] font-medium text-[#302f2b]">
+          {greeting}, {firstName} 👋
+        </h1>
+        <p className="mt-0.5 text-[14px] text-[#9ca3af]">
+          {new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}
+        </p>
+      </div>
+
+      {/* Tarjetas de métricas */}
+      {loading ? (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-28 animate-pulse rounded-2xl border border-[#edece7] bg-[#f7f7f5]"
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <MetricCard
+            icon={<Users className="size-5" strokeWidth={1.75} />}
+            label="Clientes totales"
+            value={totalClients}
+            sub={totalClients === 0 ? 'Agregá tu primer cliente' : `${totalClients} en la plataforma`}
+            accent="#2a6b4a"
+          />
+          <MetricCard
+            icon={<Zap className="size-5" strokeWidth={1.75} />}
+            label="Activos esta semana"
+            value={activeThisWeek}
+            sub={totalClients > 0 ? `${Math.round((activeThisWeek / Math.max(totalClients, 1)) * 100)}% del total` : '—'}
+            accent="#0d9488"
+          />
+          <MetricCard
+            icon={<TrendingUp className="size-5" strokeWidth={1.75} />}
+            label="Sesiones registradas"
+            value={totalSessions}
+            sub="desde el inicio"
+            accent="#7c3aed"
+          />
+          <MetricCard
+            icon={<AlertTriangle className="size-5" strokeWidth={1.75} />}
+            label="En riesgo"
+            value={atRisk}
+            sub={atRisk > 0 ? 'Más de 7 días sin entrenar' : 'Todo en orden 🎉'}
+            accent={atRisk > 0 ? '#b45309' : '#2a6b4a'}
+            highlight={atRisk > 0}
+          />
+        </div>
+      )}
+
+      {/* Acciones rápidas */}
+      <div className="mt-8">
+        <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+          Acciones rápidas
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            href="/blox/admin/rutinas/nueva"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          >
+            <Plus className="size-4" strokeWidth={2.5} />
+            Nueva rutina
+          </Link>
+          <Link
+            href="/blox/admin/clientes"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#edece7] bg-white px-5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+          >
+            <Users className="size-4" strokeWidth={2} />
+            Ver clientes
+          </Link>
+          {atRisk > 0 && (
+            <Link
+              href="/blox/admin/clientes?filter=riesgo"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-5 text-[14px] font-semibold text-[#92400e] transition-colors hover:bg-[#fef3c7]"
+            >
+              <AlertTriangle className="size-4" strokeWidth={2} />
+              {atRisk} {atRisk === 1 ? 'cliente' : 'clientes'} en riesgo
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Actividad reciente */}
+      {recentActivity.length > 0 && (
+        <div className="mt-8">
+          <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+            Actividad reciente
+          </h2>
+          <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+            {recentActivity.map((item, i) => {
+              const ac = avatarColor(item.id)
+              const s = item.lastSession!
+              return (
+                <div
+                  key={item.id}
+                  className={`flex items-center gap-4 px-5 py-3.5 ${i < recentActivity.length - 1 ? 'border-b border-[#f3f4f6]' : ''}`}
+                >
+                  <span
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full"
+                    style={{ background: ac.bg, color: ac.color }}
+                  >
+                    <span className="text-[12px] font-bold leading-none">{initials(item.name)}</span>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] font-medium text-[#111827]">{item.name}</p>
+                    <p className="text-[12px] text-[#9ca3af]">
+                      Entrenó {formatRelativeDate(s.last_logged_at).toLowerCase()}
+                      {s.last_rpe !== null && ` · RPE ${s.last_rpe}`}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/blox/admin/clientes/${item.id}`}
+                    className="shrink-0 text-[12px] font-medium text-[#2a6b4a] hover:underline"
+                  >
+                    Ver perfil
+                  </Link>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Estado vacío — sin clientes */}
+      {!loading && totalClients === 0 && (
+        <div className="mt-12 flex flex-col items-center gap-4 text-center">
+          <div className="flex size-16 items-center justify-center rounded-2xl bg-[#f0f9f4]">
+            <BookOpen className="size-8 text-[#2a6b4a]" strokeWidth={1.5} />
+          </div>
+          <div>
+            <p className="text-[17px] font-semibold text-[#302f2b]">
+              Todo listo para arrancar
+            </p>
+            <p className="mt-1 max-w-xs text-[14px] text-[#9ca3af]">
+              Agregá tu primer cliente para empezar a asignar rutinas y hacer seguimiento.
+            </p>
+          </div>
+          <Link
+            href="/blox/admin/clientes"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#2a6b4a] px-6 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          >
+            <Plus className="size-4" strokeWidth={2.5} />
+            Agregar primer cliente
+          </Link>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── MetricCard ────────────────────────────────────────────────────────────────
+
+function MetricCard({
+  icon,
+  label,
+  value,
+  sub,
+  accent,
+  highlight = false,
+}: {
+  icon: React.ReactNode
+  label: string
+  value: number
+  sub: string
+  accent: string
+  highlight?: boolean
+}) {
+  return (
+    <div
+      className={`flex flex-col gap-3 rounded-2xl border p-5 transition-shadow hover:shadow-sm ${
+        highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#edece7] bg-white'
+      }`}
+    >
+      <span style={{ color: accent }}>{icon}</span>
+      <div>
+        <p className="text-[28px] font-bold leading-none text-[#302f2b]">{value}</p>
+        <p className="mt-1 text-[12px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+          {label}
+        </p>
+        <p className="mt-0.5 text-[12px] text-[#9ca3af]">{sub}</p>
+      </div>
     </div>
   )
 }

@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { BookOpen, Copy, Filter, Plus, X } from 'lucide-react'
+import { AlertTriangle, BookOpen, Copy, Plus, X } from 'lucide-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
 import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
@@ -62,12 +62,55 @@ function rpeColor(rpe: number): string {
   return '#e04a6b'
 }
 
+// ── Helpers de riesgo ────────────────────────────────────────────────────────
+
+function daysSince(iso: string): number {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24))
+}
+
+type RiskLevel = 'activo' | 'riesgo' | 'inactivo' | 'sin_datos'
+
+function riskLevel(s: ClientLastSession | undefined): RiskLevel {
+  if (!s) return 'sin_datos'
+  const d = daysSince(s.last_logged_at)
+  if (d < 6) return 'activo'
+  if (d < 14) return 'riesgo'
+  return 'inactivo'
+}
+
+const RISK_BADGE: Record<RiskLevel, { label: string; bg: string; color: string; dot: string }> = {
+  activo:    { label: 'Activo',    bg: '#f0fdf4', color: '#15803d', dot: '#22c55e' },
+  riesgo:    { label: 'En riesgo', bg: '#fffbeb', color: '#92400e', dot: '#f59e0b' },
+  inactivo:  { label: 'Inactivo',  bg: '#fff1f2', color: '#9f1239', dot: '#f43f5e' },
+  sin_datos: { label: 'Sin datos', bg: '#f9fafb', color: '#6b7280', dot: '#d1d5db' },
+}
+
+// ── Avatar: color único por cliente (hash simple) ────────────────────────────
+
+const AVATAR_COLORS = [
+  { bg: '#f0fdf4', color: '#166534' },
+  { bg: '#eff6ff', color: '#1d4ed8' },
+  { bg: '#fdf4ff', color: '#7e22ce' },
+  { bg: '#fff7ed', color: '#9a3412' },
+  { bg: '#f0fdfa', color: '#0f766e' },
+  { bg: '#fef2f2', color: '#991b1b' },
+  { bg: '#f8fafc', color: '#334155' },
+  { bg: '#fff1f2', color: '#be123c' },
+]
+
+function avatarColor(id: string) {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  return AVATAR_COLORS[h % AVATAR_COLORS.length]!
+}
+
 export function ClientesPageClient() {
   const { trainerId, supabase, name: coachName } = useCoach()
   const [uiState, setUiState] = React.useState<UiState>({ kind: 'loading' })
   const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
   const [modalOpen, setModalOpen] = React.useState(false)
   const [search, setSearch] = React.useState('')
+  const [activeFilter, setActiveFilter] = React.useState<'todos' | 'riesgo' | 'sin_rutina'>('todos')
 
   // ── Estado "Asignar rutina" ──────────────────────────────────────────────
   const [assignClient, setAssignClient] = React.useState<BloxClient | null>(null)
@@ -240,15 +283,40 @@ export function ClientesPageClient() {
 
   // useMemo SIEMPRE antes de cualquier early return — regla de hooks de React.
   const activeClients = uiState.kind === 'loaded' ? uiState.clients : []
+
+  // ── Stats ────────────────────────────────────────────────────────────────
+  const statsAtRisk = React.useMemo(
+    () => activeClients.filter((c) => {
+      const r = riskLevel(sessionMap.get(c.id))
+      return r === 'riesgo' || r === 'inactivo'
+    }).length,
+    [activeClients, sessionMap],
+  )
+  const statsNoRoutine = React.useMemo(
+    () => activeClients.filter((c) => !c.currentRoutineName).length,
+    [activeClients],
+  )
+
   const filtered = React.useMemo(() => {
+    let list = activeClients
+    // Filtro activo
+    if (activeFilter === 'riesgo') {
+      list = list.filter((c) => {
+        const r = riskLevel(sessionMap.get(c.id))
+        return r === 'riesgo' || r === 'inactivo'
+      })
+    } else if (activeFilter === 'sin_rutina') {
+      list = list.filter((c) => !c.currentRoutineName)
+    }
+    // Búsqueda
     const q = search.trim().toLowerCase()
-    if (!q) return activeClients
-    return activeClients.filter(
+    if (!q) return list
+    return list.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
         (c.email?.toLowerCase() ?? '').includes(q),
     )
-  }, [activeClients, search])
+  }, [activeClients, search, activeFilter, sessionMap])
 
   const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 
@@ -330,7 +398,18 @@ export function ClientesPageClient() {
     <div className="p-6" style={font}>
       {/* Encabezado */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>
+        <div>
+          <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>
+          <p className="mt-0.5 text-[13px] text-[#9ca3af]">
+            {clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}
+            {statsAtRisk > 0 && (
+              <span className="ml-2 inline-flex items-center gap-1 font-medium text-[#b45309]">
+                <AlertTriangle className="size-3" strokeWidth={2.5} />
+                {statsAtRisk} en riesgo
+              </span>
+            )}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
@@ -343,7 +422,7 @@ export function ClientesPageClient() {
 
       {/* Búsqueda + filtros */}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-0 flex-1 sm:max-w-[416px]">
+        <div className="relative min-w-0 flex-1 sm:max-w-[360px]">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#9ca3af]" aria-hidden>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="11" cy="11" r="8" />
@@ -354,19 +433,34 @@ export function ClientesPageClient() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre"
+            placeholder="Buscar por nombre o email"
             autoComplete="off"
             className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-white py-2 pl-11 pr-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
-        <button
-          type="button"
-          onClick={() => toast.message('Filtros disponibles próximamente')}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white px-4 text-[14px] text-[#6b7280] transition-colors hover:bg-[#f9fafb]"
-        >
-          <Filter className="size-4" strokeWidth={2} aria-hidden />
-          Filtros
-        </button>
+        {/* Filtros funcionales */}
+        <div className="flex items-center gap-2">
+          {(
+            [
+              { id: 'todos', label: 'Todos' },
+              { id: 'riesgo', label: `En riesgo${statsAtRisk > 0 ? ` (${statsAtRisk})` : ''}` },
+              { id: 'sin_rutina', label: `Sin rutina${statsNoRoutine > 0 ? ` (${statsNoRoutine})` : ''}` },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setActiveFilter(f.id)}
+              className={`h-9 rounded-xl px-3.5 text-[13px] font-medium transition-colors ${
+                activeFilter === f.id
+                  ? 'bg-[#2a6b4a] text-white'
+                  : 'border border-[#e5e7eb] bg-white text-[#6b7280] hover:bg-[#f9fafb]'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Tabla */}
@@ -375,7 +469,7 @@ export function ClientesPageClient() {
           <table className="w-full min-w-[760px] text-left">
             <thead>
               <tr className="border-b border-[#e5e7eb]">
-                {['Cliente', 'Adherencia', 'Nivel de Actividad', 'Última actividad', 'Acciones'].map((h) => (
+                {['Cliente', 'Estado', 'Último entrenamiento', 'Sesiones', 'Acciones'].map((h) => (
                   <th
                     key={h}
                     className="px-5 py-3 text-[13px] font-medium text-[#6b7280]"
@@ -401,14 +495,19 @@ export function ClientesPageClient() {
                     {/* Cliente */}
                     <td className="px-5 py-3.5 align-middle">
                       <div className="flex items-center gap-3">
-                        <span
-                          className="flex size-9 shrink-0 items-center justify-center rounded-full text-[#2a6b4a]"
-                          style={{ background: '#f0f9f4' }}
-                        >
-                          <span className="text-[12px] font-semibold leading-none">
-                            {initials(client.name)}
-                          </span>
-                        </span>
+                        {(() => {
+                          const ac = avatarColor(client.id)
+                          return (
+                            <span
+                              className="flex size-9 shrink-0 items-center justify-center rounded-full"
+                              style={{ background: ac.bg, color: ac.color }}
+                            >
+                              <span className="text-[12px] font-bold leading-none">
+                                {initials(client.name)}
+                              </span>
+                            </span>
+                          )
+                        })()}
                         <div className="min-w-0">
                           <Link
                             href={`/blox/admin/clientes/${client.id}`}
@@ -417,49 +516,63 @@ export function ClientesPageClient() {
                             {client.name}
                           </Link>
                           <p className="text-[13px] leading-5 text-[#9ca3af]">
-                            {client.email || '—'}
+                            {client.email || (client.whatsapp ? `📱 ${client.whatsapp}` : '—')}
                           </p>
                         </div>
                       </div>
                     </td>
 
-                    {/* Adherencia — total de sesiones */}
+                    {/* Estado de riesgo */}
+                    <td className="px-5 py-3.5 align-middle">
+                      {(() => {
+                        const r = riskLevel(sessionMap.get(client.id))
+                        const b = RISK_BADGE[r]
+                        return (
+                          <span
+                            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold"
+                            style={{ background: b.bg, color: b.color }}
+                          >
+                            <span
+                              className="size-1.5 rounded-full"
+                              style={{ background: b.dot }}
+                            />
+                            {b.label}
+                          </span>
+                        )
+                      })()}
+                    </td>
+
+                    {/* Último entrenamiento + RPE */}
+                    <td className="px-5 py-3.5 align-middle">
+                      {(() => {
+                        const s = sessionMap.get(client.id)
+                        if (!s) return <span className="text-[14px] text-[#9ca3af]">—</span>
+                        return (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-[14px] text-[#374151]">
+                              {formatRelativeDate(s.last_logged_at)}
+                            </span>
+                            {s.last_rpe !== null && (
+                              <span
+                                className="inline-flex w-fit items-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-white"
+                                style={{ background: rpeColor(s.last_rpe) }}
+                              >
+                                RPE {s.last_rpe}
+                              </span>
+                            )}
+                          </div>
+                        )
+                      })()}
+                    </td>
+
+                    {/* Sesiones totales */}
                     <td className="px-5 py-3.5 align-middle">
                       {(() => {
                         const s = sessionMap.get(client.id)
                         if (!s) return <span className="text-[14px] text-[#9ca3af]">—</span>
                         return (
                           <span className="text-[14px] font-medium text-[#302f2b]">
-                            {s.total_sessions} {s.total_sessions === 1 ? 'sesión' : 'sesiones'}
-                          </span>
-                        )
-                      })()}
-                    </td>
-
-                    {/* Nivel de Actividad — último RPE */}
-                    <td className="px-5 py-3.5 align-middle">
-                      {(() => {
-                        const s = sessionMap.get(client.id)
-                        if (!s || s.last_rpe === null) return <span className="text-[14px] text-[#9ca3af]">—</span>
-                        return (
-                          <span
-                            className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold text-white"
-                            style={{ background: rpeColor(s.last_rpe) }}
-                          >
-                            RPE {s.last_rpe}
-                          </span>
-                        )
-                      })()}
-                    </td>
-
-                    {/* Última actividad */}
-                    <td className="px-5 py-3.5 align-middle">
-                      {(() => {
-                        const s = sessionMap.get(client.id)
-                        if (!s) return <span className="text-[14px] text-[#9ca3af]">—</span>
-                        return (
-                          <span className="text-[14px] text-[#6b7280]">
-                            {formatRelativeDate(s.last_logged_at)}
+                            {s.total_sessions}
                           </span>
                         )
                       })()}

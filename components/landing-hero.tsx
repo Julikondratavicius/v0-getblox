@@ -29,8 +29,7 @@ export function LandingHero() {
           {...enter(16, 0.5, 0)}
         >
           <p className="text-center text-sm text-[var(--color-primary)]">
-            El sistema que los mejores entrenadores de LATAM necesitaban. Disponible
-            pronto.
+            Para entrenadores que no improvisan · Hecho en LATAM
           </p>
         </motion.div>
 
@@ -39,15 +38,15 @@ export function LandingHero() {
             className="w-full max-w-[884px] text-[40px] font-medium leading-[1.2] sm:text-[52px] md:text-[64px]"
             {...enter(20, 0.55, 0.1)}
           >
-            <span className="block text-foreground">Gestioná más clientes.</span>
-            <span className="block text-[var(--color-primary)]">Trabajá menos horas.</span>
+            <span className="block text-foreground">El software que los mejores</span>
+            <span className="block text-[var(--color-primary)]">PF de LATAM usan para crecer.</span>
           </motion.h1>
           <motion.p
             className="w-full max-w-[592px] text-lg leading-[1.5] text-foreground"
             {...enter(20, 0.55, 0.2)}
           >
-            Gestioná tus alumnos, automatizá tus cobros y mantené tu criterio profesional,
-            todo desde un solo lugar. Sin vueltas.
+            Programá con %1RM y RPE, hacé seguimiento en tiempo real y cobrá sin perseguir
+            a nadie. Todo en español, al precio justo para la región.
           </motion.p>
         </div>
 

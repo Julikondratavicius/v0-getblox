@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { MessageSquare, Wallet, Sparkles, Zap } from 'lucide-react'
+import { MessageSquare, Wallet, Sparkles, Zap, Globe } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
 
 const CARDS = [
@@ -9,19 +9,25 @@ const CARDS = [
     Icon: MessageSquare,
     title: 'El caos de WhatsApp y Excel',
     body:
-      'Perder horas saltando de un chat a una planilla para ver qué le tocaba hoy a tu alumno te agota. El desorden de tener la información dispersa te quita tiempo y energía.',
+      'Pasás más tiempo buscando el archivo correcto que diseñando el entrenamiento. Tener todo disperso en chats, planillas y notas del celu te agota — y se te pasan cosas.',
   },
   {
     Icon: Wallet,
     title: 'Perseguir pagos es agotador',
     body:
-      'Perseguir alumnos para que te paguen es incómodo. Dejá que Blox gestione tus cobros y vencimientos, para que vos solo te concentres en entrenar.',
+      'Cobrar a tus propios alumnos es incómodo. Dejá que Blox gestione los vencimientos y los recordatorios, para que vos puedas concentrarte en lo que sabés hacer.',
   },
   {
     Icon: Sparkles,
     title: 'Tu método no es genérico',
     body:
-      'La mayoría de las apps te obligan a usar sus ejercicios y sus métodos. Vos necesitás libertad para subir tus videos y aplicar tu criterio profesional, no el de un algoritmo.',
+      'Las apps de fitness están diseñadas para el alumno, no para vos. Necesitás libertad para aplicar periodización real: %1RM, RPE, bloques de trabajo — sin que el software te limite.',
+  },
+  {
+    Icon: Globe,
+    title: 'Todo el software está en inglés',
+    body:
+      'Las herramientas pro para entrenadores cuestan en dólares, están en inglés y no contemplan la realidad de LATAM. Blox está hecho desde cero para vos.',
   },
 ] as const
 
@@ -41,17 +47,18 @@ export function LandingWhy() {
           </div>
           <div className="flex flex-col gap-2">
             <h2 className="text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[56px]">
-              Blox nace para que{' '}
-              <span className="text-[var(--color-primary)]">recuperes tu tiempo</span>
+              Blox nace porque{' '}
+              <span className="text-[var(--color-primary)]">el PF de LATAM merece mejor</span>
             </h2>
             <p className="w-full max-w-[686px] text-lg leading-[1.5] text-muted-foreground">
-              No somos otra plataforma que te dice cómo trabajar. Somos el apoyo que necesitás
-              para que tu negocio crezca sin que vos pierdas la cabeza (ni el toque humano).
+              No somos otra app genérica. Blox fue construido desde entrevistas reales con
+              entrenadores de Argentina, México y Colombia para resolver exactamente los dolores
+              que frenan tu crecimiento.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
           {CARDS.map((card, index) => {
             const CardIcon = card.Icon
             return (
