@@ -34,7 +34,14 @@ export function BloxAdminSidebar({
   const features = useFeatures()
 
   function isActive(href: string) {
-    return pathname === href || pathname.startsWith(`${href}/`)
+    // En coach.getblox.io el middleware reescribe /blox/admin/X → /X,
+    // así que usePathname() devuelve la URL del browser (/clientes, no /blox/admin/clientes).
+    // Comparamos contra ambas formas para que funcione en localhost y en el subdominio.
+    const short = href.replace('/blox/admin', '') || '/'
+    return (
+      pathname === href || pathname.startsWith(`${href}/`) ||
+      pathname === short || pathname.startsWith(`${short}/`)
+    )
   }
 
   const visibleMainItems = MAIN_NAV_ITEMS.filter((item) => features[item.featureKey])
