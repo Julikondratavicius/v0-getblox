@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -120,6 +121,26 @@ export function ClientesPageClient() {
   const [search, setSearch] = React.useState('')
   const [activeFilter, setActiveFilter] = React.useState<'todos' | 'riesgo' | 'sin_rutina'>('todos')
   const [openMenuId, setOpenMenuId] = React.useState<string | null>(null)
+  const [menuAnchor, setMenuAnchor] = React.useState<{ top: number; right: number } | null>(null)
+
+  // Cerrar menú al hacer scroll
+  React.useEffect(() => {
+    if (!openMenuId) return
+    const close = () => { setOpenMenuId(null); setMenuAnchor(null) }
+    window.addEventListener('scroll', close, true)
+    return () => window.removeEventListener('scroll', close, true)
+  }, [openMenuId])
+
+  function openMenu(e: React.MouseEvent<HTMLButtonElement>, id: string) {
+    e.stopPropagation()
+    if (openMenuId === id) { setOpenMenuId(null); setMenuAnchor(null); return }
+    const rect = e.currentTarget.getBoundingClientRect()
+    // Posición: aparece debajo-derecha del botón; en mobile se pega al lado derecho de la pantalla
+    setMenuAnchor({ top: rect.bottom + 6, right: window.innerWidth - rect.right })
+    setOpenMenuId(id)
+  }
+
+  function closeMenu() { setOpenMenuId(null); setMenuAnchor(null) }
 
   // ── Estado asignaciones activas (para columna "Asignada el") ─────────────
   type AssignmentInfo = { assigned_at: string; end_date: string | null; duration_weeks: number | null }
@@ -703,66 +724,15 @@ export function ClientesPageClient() {
                           </button>
                         )}
 
-                        {/* Menú contextual */}
-                        <div className="relative">
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === client.id ? null : client.id) }}
-                            className="flex size-8 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
-                            aria-label="Más acciones"
-                          >
-                            <MoreVertical className="size-4" />
-                          </button>
-
-                          {openMenuId === client.id && (
-                            <>
-                              {/* Backdrop */}
-                              <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
-                              {/* Dropdown */}
-                              <div className="absolute right-0 z-20 mt-1 w-52 overflow-hidden rounded-xl border border-[#edece7] bg-white shadow-lg">
-                                {/* Ver rutina (solo si tiene rutina y token) */}
-                                {client.currentRoutineName && client.clientToken && (
-                                  <a
-                                    href={`${CLIENT_APP_ORIGIN}/c/${client.clientToken}/rutina`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={() => setOpenMenuId(null)}
-                                    className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-[#374151] transition-colors hover:bg-[#f9fafb]"
-                                  >
-                                    <BookOpen className="size-4 shrink-0 text-[#9ca3af]" strokeWidth={2} />
-                                    Ver rutina
-                                  </a>
-                                )}
-
-                                {/* Compartir por WhatsApp (rutina asignada + whatsapp + token) */}
-                                {client.currentRoutineName && client.whatsapp && client.clientToken && (
-                                  <a
-                                    href={`https://wa.me/${client.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola ${client.name.split(' ')[0]}, acá podés ver tu rutina: ${CLIENT_APP_ORIGIN}/c/${client.clientToken}/rutina`)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={() => setOpenMenuId(null)}
-                                    className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-[#374151] transition-colors hover:bg-[#f9fafb]"
-                                  >
-                                    <Share2 className="size-4 shrink-0 text-[#9ca3af]" strokeWidth={2} />
-                                    Compartir por WhatsApp
-                                  </a>
-                                )}
-
-                                <div className="my-1 h-px bg-[#f3f4f6]" />
-
-                                {/* Editar alumno */}
-                                <button
-                                  type="button"
-                                  onClick={() => { setOpenMenuId(null); router.push(`/blox/admin/clientes/${client.id}`) }}
-                                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-[#374151] transition-colors hover:bg-[#f9fafb]"
-                                >
-                                  <Pencil className="size-4 shrink-0 text-[#9ca3af]" strokeWidth={2} />
-                                  Editar alumno
-                                </button>
-                              </div>
-                            </>
-                          )}
-                        </div>
+                        {/* Menú contextual — el dropdown se renderiza via portal */}
+                        <button
+                          type="button"
+                          onClick={(e) => openMenu(e, client.id)}
+                          className="flex size-8 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+                          aria-label="Más acciones"
+                        >
+                          <MoreVertical className="size-4" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -779,6 +749,66 @@ export function ClientesPageClient() {
           {filtered.length} de {clients.length} clientes
         </p>
       )}
+
+      {/* ── Dropdown contextual (portal — escapa overflow de la tabla) ─────── */}
+      {openMenuId && menuAnchor && (() => {
+        const mc = uiState.kind === 'loaded'
+          ? uiState.clients.find((c) => c.id === openMenuId) ?? null
+          : null
+        if (!mc) return null
+        return createPortal(
+          <>
+            {/* Backdrop invisible */}
+            <div className="fixed inset-0 z-40" onClick={closeMenu} />
+            {/* Menú */}
+            <div
+              className="fixed z-50 w-52 overflow-hidden rounded-xl border border-[#edece7] bg-white shadow-xl"
+              style={{ top: menuAnchor.top, right: menuAnchor.right }}
+            >
+              {/* Ver rutina */}
+              {mc.currentRoutineName && mc.clientToken && (
+                <a
+                  href={`${CLIENT_APP_ORIGIN}/c/${mc.clientToken}/rutina`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={closeMenu}
+                  className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-[#374151] transition-colors hover:bg-[#f9fafb] active:bg-[#f0f9f4]"
+                >
+                  <BookOpen className="size-4 shrink-0 text-[#9ca3af]" strokeWidth={2} />
+                  Ver rutina
+                </a>
+              )}
+
+              {/* Compartir por WhatsApp */}
+              {mc.currentRoutineName && mc.whatsapp && mc.clientToken && (
+                <a
+                  href={`https://wa.me/${mc.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola ${mc.name.split(' ')[0]}, acá podés ver tu rutina: ${CLIENT_APP_ORIGIN}/c/${mc.clientToken}/rutina`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={closeMenu}
+                  className="flex items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-[#374151] transition-colors hover:bg-[#f9fafb] active:bg-[#f0f9f4]"
+                >
+                  <Share2 className="size-4 shrink-0 text-[#22c55e]" strokeWidth={2} />
+                  Compartir por WhatsApp
+                </a>
+              )}
+
+              <div className="mx-4 h-px bg-[#f3f4f6]" />
+
+              {/* Editar alumno */}
+              <button
+                type="button"
+                onClick={() => { closeMenu(); router.push(`/blox/admin/clientes/${mc.id}`) }}
+                className="flex w-full items-center gap-2.5 px-4 py-3 text-[13px] font-medium text-[#374151] transition-colors hover:bg-[#f9fafb] active:bg-[#f0f9f4]"
+              >
+                <Pencil className="size-4 shrink-0 text-[#9ca3af]" strokeWidth={2} />
+                Editar alumno
+              </button>
+            </div>
+          </>,
+          document.body,
+        )
+      })()}
 
       {/* Modal nuevo cliente */}
       <NewClientDrawer
