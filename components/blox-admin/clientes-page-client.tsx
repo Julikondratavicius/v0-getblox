@@ -2,8 +2,9 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { AlertTriangle, BookOpen, Copy, Plus, X } from 'lucide-react'
+import { AlertTriangle, BookOpen, MoreVertical, Pencil, Plus, Share2, X } from 'lucide-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
 import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
@@ -112,11 +113,13 @@ function avatarColor(id: string) {
 
 export function ClientesPageClient() {
   const { trainerId, supabase, name: coachName } = useCoach()
+  const router = useRouter()
   const [uiState, setUiState] = React.useState<UiState>({ kind: 'loading' })
   const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
   const [modalOpen, setModalOpen] = React.useState(false)
   const [search, setSearch] = React.useState('')
   const [activeFilter, setActiveFilter] = React.useState<'todos' | 'riesgo' | 'sin_rutina'>('todos')
+  const [openMenuId, setOpenMenuId] = React.useState<string | null>(null)
 
   // ── Estado asignaciones activas (para columna "Asignada el") ─────────────
   type AssignmentInfo = { assigned_at: string; end_date: string | null; duration_weeks: number | null }
@@ -686,9 +689,9 @@ export function ClientesPageClient() {
 
                     {/* Acciones */}
                     <td className="px-5 py-3.5 align-middle">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {!client.currentRoutineName ? (
-                          /* Sin rutina → botón asignar */
+                      <div className="flex items-center justify-end gap-2">
+                        {/* CTA primario: asignar rutina (solo si no tiene) */}
+                        {!client.currentRoutineName && (
                           <button
                             type="button"
                             onClick={() => openAssignModal(client)}
@@ -698,42 +701,68 @@ export function ClientesPageClient() {
                             <BookOpen className="size-3.5" strokeWidth={2} />
                             Asignar rutina
                           </button>
-                        ) : (
-                          /* Rutina asignada → badge + ver rutina */
-                          <>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[12px] font-semibold text-[#2a6b4a]">
-                              ✓ Asignada
-                            </span>
-                            {client.clientToken && (
-                              <a
-                                href={`${CLIENT_APP_ORIGIN}/c/${client.clientToken}/rutina`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2a6b4a] px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
-                              >
-                                <BookOpen className="size-3.5" strokeWidth={2} />
-                                Ver rutina
-                              </a>
-                            )}
-                          </>
                         )}
 
-                        {/* Copiar link si tiene token (siempre visible) */}
-                        {client.clientToken && (
+                        {/* Menú contextual */}
+                        <div className="relative">
                           <button
                             type="button"
-                            onClick={() => {
-                              const url = `${CLIENT_APP_ORIGIN}/c/${client.clientToken}`
-                              void navigator.clipboard.writeText(url)
-                              toast.success(`Link de ${client.name.split(' ')[0]} copiado`)
-                            }}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white px-3 text-[12px] font-medium text-[#374151] transition-colors hover:bg-[#f3f4f6]"
-                            aria-label={`Copiar link de ${client.name}`}
+                            onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === client.id ? null : client.id) }}
+                            className="flex size-8 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+                            aria-label="Más acciones"
                           >
-                            <Copy className="size-3.5" strokeWidth={2} />
-                            Copiar link
+                            <MoreVertical className="size-4" />
                           </button>
-                        )}
+
+                          {openMenuId === client.id && (
+                            <>
+                              {/* Backdrop */}
+                              <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
+                              {/* Dropdown */}
+                              <div className="absolute right-0 z-20 mt-1 w-52 overflow-hidden rounded-xl border border-[#edece7] bg-white shadow-lg">
+                                {/* Ver rutina (solo si tiene rutina y token) */}
+                                {client.currentRoutineName && client.clientToken && (
+                                  <a
+                                    href={`${CLIENT_APP_ORIGIN}/c/${client.clientToken}/rutina`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => setOpenMenuId(null)}
+                                    className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-[#374151] transition-colors hover:bg-[#f9fafb]"
+                                  >
+                                    <BookOpen className="size-4 shrink-0 text-[#9ca3af]" strokeWidth={2} />
+                                    Ver rutina
+                                  </a>
+                                )}
+
+                                {/* Compartir por WhatsApp (rutina asignada + whatsapp + token) */}
+                                {client.currentRoutineName && client.whatsapp && client.clientToken && (
+                                  <a
+                                    href={`https://wa.me/${client.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola ${client.name.split(' ')[0]}, acá podés ver tu rutina: ${CLIENT_APP_ORIGIN}/c/${client.clientToken}/rutina`)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => setOpenMenuId(null)}
+                                    className="flex items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-[#374151] transition-colors hover:bg-[#f9fafb]"
+                                  >
+                                    <Share2 className="size-4 shrink-0 text-[#9ca3af]" strokeWidth={2} />
+                                    Compartir por WhatsApp
+                                  </a>
+                                )}
+
+                                <div className="my-1 h-px bg-[#f3f4f6]" />
+
+                                {/* Editar alumno */}
+                                <button
+                                  type="button"
+                                  onClick={() => { setOpenMenuId(null); router.push(`/blox/admin/clientes/${client.id}`) }}
+                                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-[13px] font-medium text-[#374151] transition-colors hover:bg-[#f9fafb]"
+                                >
+                                  <Pencil className="size-4 shrink-0 text-[#9ca3af]" strokeWidth={2} />
+                                  Editar alumno
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </td>
                   </tr>
