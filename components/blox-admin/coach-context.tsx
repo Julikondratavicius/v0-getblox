@@ -26,7 +26,9 @@ export function CoachProvider({ trainerId, email, name, children }: CoachProvide
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
 
   const signOut = React.useCallback(async () => {
+    localStorage.removeItem('blox_auth_next')
     await supabase.auth.signOut()
+    window.location.replace('/blox/admin/clientes')
   }, [supabase])
 
   const value = React.useMemo<CoachContextValue>(

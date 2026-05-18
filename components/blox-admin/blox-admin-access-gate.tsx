@@ -1,70 +1,117 @@
 'use client'
 
 import * as React from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, Eye, EyeOff, KeyRound, Mail, ShieldCheck } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { CoachProvider } from '@/components/blox-admin/coach-context'
 
-type Mode = 'login' | 'register'
+type Mode = 'login' | 'register' | 'forgot' | 'verify-otp' | 'new-password'
 
 type AuthState =
   | { kind: 'loading' }
   | { kind: 'unauthenticated' }
   | { kind: 'authenticated'; trainerId: string; email: string; name: string }
 
+const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+const INPUT_CLS =
+  'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+const BTN_CLS =
+  'mt-1 h-11 w-full rounded-xl bg-[#2a6b4a] text-[15px] font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50'
+
+async function fetchProviders(email: string): Promise<string[]> {
+  try {
+    const res = await fetch('/api/blox-auth/check-provider', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    })
+    const json = (await res.json()) as { providers?: string[] }
+    return json.providers ?? []
+  } catch {
+    return []
+  }
+}
+
 export function BloxAdminAccessGate({ children }: { children: React.ReactNode }) {
   const [authState, setAuthState] = React.useState<AuthState>({ kind: 'loading' })
   const [mode, setMode] = React.useState<Mode>('login')
+
+  // Login / Register
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [showPass, setShowPass] = React.useState(false)
+
+  // Password recovery
+  const [resetEmail, setResetEmail] = React.useState('')
+  const [otp, setOtp] = React.useState('')
+  const [newPass, setNewPass] = React.useState('')
+  const [confirmNewPass, setConfirmNewPass] = React.useState('')
+  const [showNewPass, setShowNewPass] = React.useState(false)
+
+  // UI
   const [submitting, setSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [successMsg, setSuccessMsg] = React.useState<string | null>(null)
   const [pendingConfirm, setPendingConfirm] = React.useState(false)
+  const [googleHint, setGoogleHint] = React.useState(false)
 
-  // Instancia estable — se crea una sola vez
+  const inRecoveryRef = React.useRef(false)
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
 
-  // Carga el nombre del coach en background (no bloquea el render)
-  function loadTrainerName(userId: string, userEmail: string) {
-    supabase
-      .from('trainers')
-      .upsert({ id: userId, email: userEmail, name: '' }, { onConflict: 'id', ignoreDuplicates: true })
-      .then(() =>
-        supabase.from('trainers').select('name').eq('id', userId).maybeSingle()
-      )
-      .then(({ data }) => {
-        const name = (data as { name?: string } | null)?.name ?? ''
-        setAuthState((prev) =>
-          prev.kind === 'authenticated' ? { ...prev, name } : prev
-        )
-      })
-      .catch(() => { /* tabla no creada aún — ignorar */ })
+  function clearMessages() {
+    setError(null)
+    setSuccessMsg(null)
+    setGoogleHint(false)
   }
 
-  // Verificar sesión al montar + escuchar cambios
+  function loadTrainerName(userId: string, userEmail: string) {
+    void (async () => {
+      try {
+        await supabase
+          .from('trainers')
+          .upsert({ id: userId, email: userEmail, name: '' }, { onConflict: 'id', ignoreDuplicates: true })
+        const { data } = await supabase.from('trainers').select('name').eq('id', userId).maybeSingle()
+        const name = (data as { name?: string } | null)?.name ?? ''
+        setAuthState((prev) => (prev.kind === 'authenticated' ? { ...prev, name } : prev))
+      } catch { /* tabla no creada aún — ignorar */ }
+    })()
+  }
+
   React.useEffect(() => {
     let mounted = true
 
-    // Sesión inicial — mostrar panel inmediatamente si hay sesión
-    supabase.auth.getSession()
+    supabase.auth
+      .getSession()
       .then(({ data: { session } }) => {
         if (!mounted) return
-        if (session?.user) {
-          setAuthState({ kind: 'authenticated', trainerId: session.user.id, email: session.user.email ?? '', name: '' })
+        if (session?.user && !inRecoveryRef.current) {
+          setAuthState({
+            kind: 'authenticated',
+            trainerId: session.user.id,
+            email: session.user.email ?? '',
+            name: '',
+          })
           loadTrainerName(session.user.id, session.user.email ?? '')
-        } else {
+        } else if (!inRecoveryRef.current) {
           setAuthState({ kind: 'unauthenticated' })
         }
       })
-      .catch(() => { if (mounted) setAuthState({ kind: 'unauthenticated' }) })
+      .catch(() => {
+        if (mounted && !inRecoveryRef.current) setAuthState({ kind: 'unauthenticated' })
+      })
 
-    // Escuchar cambios de auth (login / logout / OAuth callback)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted || inRecoveryRef.current) return
       if (session?.user) {
-        setAuthState({ kind: 'authenticated', trainerId: session.user.id, email: session.user.email ?? '', name: '' })
+        setAuthState({
+          kind: 'authenticated',
+          trainerId: session.user.id,
+          email: session.user.email ?? '',
+          name: '',
+        })
         loadTrainerName(session.user.id, session.user.email ?? '')
       } else {
         setAuthState({ kind: 'unauthenticated' })
@@ -77,15 +124,16 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
     }
   }, [supabase]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Handlers ───────────────────────────────────────────────────────────────
+
   async function handleGoogle() {
-    setError(null)
-    // Guardar destino para que AuthHashHandler redirija acá si Supabase
-    // cae al root (cuando la URL no está en el allowlist del Dashboard)
-    localStorage.setItem('blox_auth_next', window.location.pathname)
+    clearMessages()
+    await supabase.auth.signOut()
+    localStorage.setItem('blox_auth_next', '/blox/admin/clientes')
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(window.location.pathname)}`,
+        redirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent('/blox/admin/clientes')}`,
       },
     })
   }
@@ -99,44 +147,54 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
     }
 
     setSubmitting(true)
-    setError(null)
+    clearMessages()
 
     if (mode === 'register') {
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(window.location.pathname)}`,
+          emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent('/blox/admin/clientes')}`,
         },
       })
 
       if (authError) {
         const msg = authError.message.toLowerCase()
-        setError(
-          msg.includes('already registered') || msg.includes('already exists') || msg.includes('email address is already')
-            ? 'Ya existe una cuenta con ese email. Iniciá sesión.'
-            : 'Error al crear la cuenta. Intentá de nuevo.',
-        )
+        if (
+          msg.includes('already registered') ||
+          msg.includes('already exists') ||
+          msg.includes('email address is already')
+        ) {
+          const providers = await fetchProviders(email)
+          if (providers.includes('google') && !providers.includes('email')) {
+            setError('Ya existe una cuenta con ese email vinculada a Google. Usá el botón "Continuar con Google".')
+          } else {
+            setError('Ya existe una cuenta con ese email. Iniciá sesión.')
+          }
+        } else {
+          setError('Error al crear la cuenta. Intentá de nuevo.')
+        }
         setSubmitting(false)
         return
       }
 
-      // Detección de email duplicado: Supabase devuelve identities vacío cuando
-      // el email ya existe pero la confirmación está habilitada
       if (authData.user && (authData.user.identities?.length ?? 0) === 0) {
-        setError('Ya existe una cuenta con ese email. Iniciá sesión.')
+        const providers = await fetchProviders(email)
+        if (providers.includes('google')) {
+          setError('Ya existe una cuenta con ese email vinculada a Google. Usá el botón "Continuar con Google".')
+        } else {
+          setError('Ya existe una cuenta con ese email. Iniciá sesión.')
+        }
         setSubmitting(false)
         return
       }
 
-      // Si Supabase requiere confirmación de email (sin sesión inmediata)
       if (!authData.session) {
         setPendingConfirm(true)
         setSubmitting(false)
         return
       }
 
-      // Sesión inmediata — registrar perfil en trainers
       if (authData.user) {
         await supabase
           .from('trainers')
@@ -145,7 +203,6 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             { onConflict: 'id', ignoreDuplicates: true },
           )
       }
-      // onAuthStateChange dispara el cambio de estado
     } else {
       const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
@@ -153,12 +210,16 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
       })
 
       if (loginError) {
-        setError('Email o contraseña incorrectos')
+        const providers = await fetchProviders(email)
+        if (providers.includes('google') && !providers.includes('email')) {
+          setError('Esta cuenta fue creada con Google. Usá el botón "Continuar con Google" para ingresar.')
+        } else {
+          setError('Email o contraseña incorrectos.')
+        }
         setSubmitting(false)
         return
       }
 
-      // Asegurar que el perfil existe en trainers (coach ya registrado)
       if (loginData.user) {
         await supabase
           .from('trainers')
@@ -167,27 +228,136 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             { onConflict: 'id', ignoreDuplicates: true },
           )
       }
-      // onAuthStateChange dispara el cambio de estado
     }
 
     setSubmitting(false)
   }
 
-  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+  async function handleForgotSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!resetEmail.trim() || submitting) return
+    setSubmitting(true)
+    clearMessages()
 
-  // ── Cargando sesión ────────────────────────────────────────────────────────
+    const providers = await fetchProviders(resetEmail)
+    if (providers.includes('google') && !providers.includes('email')) {
+      setGoogleHint(true)
+      setSubmitting(false)
+      return
+    }
+
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+      resetEmail.trim().toLowerCase(),
+    )
+    if (resetError) {
+      setError('No se pudo enviar el código. Intentá de nuevo.')
+      setSubmitting(false)
+      return
+    }
+
+    setMode('verify-otp')
+    setSubmitting(false)
+  }
+
+  async function handleSendCodeAnyway() {
+    setSubmitting(true)
+    setGoogleHint(false)
+    setError(null)
+
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+      resetEmail.trim().toLowerCase(),
+    )
+    if (resetError) {
+      setError('No se pudo enviar el código. Intentá de nuevo.')
+      setSubmitting(false)
+      return
+    }
+
+    setMode('verify-otp')
+    setSubmitting(false)
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault()
+    if (!otp.trim() || submitting) return
+    setSubmitting(true)
+    setError(null)
+    inRecoveryRef.current = true
+
+    const { error: otpError } = await supabase.auth.verifyOtp({
+      email: resetEmail.trim().toLowerCase(),
+      token: otp.trim(),
+      type: 'recovery',
+    })
+
+    if (otpError) {
+      inRecoveryRef.current = false
+      setError('Código inválido o expirado. Revisá tu email e intentá de nuevo.')
+      setSubmitting(false)
+      return
+    }
+
+    setMode('new-password')
+    setError(null)
+    setSubmitting(false)
+  }
+
+  async function handleNewPassword(e: React.FormEvent) {
+    e.preventDefault()
+    if (newPass.length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres')
+      return
+    }
+    if (newPass !== confirmNewPass) {
+      setError('Las contraseñas no coinciden')
+      return
+    }
+
+    setSubmitting(true)
+    setError(null)
+
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPass })
+    if (updateError) {
+      setError('No se pudo actualizar la contraseña. Intentá de nuevo.')
+      setSubmitting(false)
+      return
+    }
+
+    inRecoveryRef.current = false
+    await supabase.auth.signOut()
+    setSuccessMsg('¡Contraseña actualizada! Ya podés iniciar sesión con tu nueva contraseña.')
+    setMode('login')
+    setPassword('')
+    setNewPass('')
+    setConfirmNewPass('')
+    setOtp('')
+    setResetEmail('')
+    setSubmitting(false)
+  }
+
+  async function handleResendCode() {
+    setError(null)
+    setSuccessMsg(null)
+    const { error: resendError } = await supabase.auth.resetPasswordForEmail(
+      resetEmail.trim().toLowerCase(),
+    )
+    if (resendError) {
+      setError('No se pudo reenviar el código.')
+      return
+    }
+    setSuccessMsg('Código reenviado. Revisá tu email.')
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+
   if (authState.kind === 'loading') {
     return (
-      <div
-        className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8]"
-        style={font}
-      >
+      <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8]" style={FONT}>
         <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
       </div>
     )
   }
 
-  // ── Autenticado → renderizar panel ─────────────────────────────────────────
   if (authState.kind === 'authenticated') {
     return (
       <CoachProvider trainerId={authState.trainerId} email={authState.email} name={authState.name}>
@@ -196,22 +366,22 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
     )
   }
 
-  // ── Email pendiente de confirmación ────────────────────────────────────────
   if (pendingConfirm) {
     return (
-      <div
-        className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4"
-        style={font}
-      >
+      <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
         <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8 text-center">
           <p className="text-4xl">📬</p>
           <p className="mt-4 text-[17px] font-bold text-[#302f2b]">Revisá tu email</p>
           <p className="mt-2 text-sm text-[#8f8e8b]">
-            Te mandamos un link para confirmar tu cuenta. Hacé clic ahí y vas a quedar logueado automáticamente.
+            Te mandamos un link para confirmar tu cuenta. Hacé clic ahí y vas a quedar logueado
+            automáticamente.
           </p>
           <button
             type="button"
-            onClick={() => { setPendingConfirm(false); setMode('login') }}
+            onClick={() => {
+              setPendingConfirm(false)
+              setMode('login')
+            }}
             className="mt-6 text-sm font-medium text-[#2a6b4a] underline-offset-2 hover:underline"
           >
             Volver al inicio de sesión
@@ -221,12 +391,257 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
     )
   }
 
-  // ── Sin sesión → formulario ────────────────────────────────────────────────
+  // ── Forgot password — enter email ──────────────────────────────────────────
+
+  if (mode === 'forgot') {
+    return (
+      <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
+        <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('login')
+              clearMessages()
+            }}
+            className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+          >
+            <ArrowLeft className="size-4" />
+            Volver al inicio de sesión
+          </button>
+
+          <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-[#f0f9f4]">
+            <Mail className="size-5 text-[#2a6b4a]" />
+          </div>
+          <h2 className="mt-3 text-[18px] font-bold text-[#302f2b]">Recuperar contraseña</h2>
+          <p className="mt-1 text-[13px] text-[#8f8e8b]">
+            Ingresá tu email y te enviamos un código de verificación.
+          </p>
+
+          {googleHint ? (
+            <div className="mt-5 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-4">
+              <p className="text-[13px] font-semibold text-[#92400e]">
+                Esta cuenta fue creada con Google
+              </p>
+              <p className="mt-1 text-[12px] text-[#a16207]">
+                Podés ingresar directamente con el botón de Google sin necesidad de contraseña.
+              </p>
+              <div className="mt-3 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={handleGoogle}
+                  className="flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#edece7] bg-white text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+                >
+                  <GoogleIcon />
+                  Ingresar con Google
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSendCodeAnyway}
+                  disabled={submitting}
+                  className="mt-1 text-[12px] font-medium text-[#8f8e8b] underline-offset-2 hover:underline"
+                >
+                  {submitting ? 'Enviando…' : 'Quiero agregar una contraseña de todas formas'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleForgotSubmit} className="mt-5 flex flex-col gap-3">
+              <div>
+                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
+                <input
+                  type="email"
+                  value={resetEmail}
+                  onChange={(e) => {
+                    setResetEmail(e.target.value)
+                    setError(null)
+                  }}
+                  placeholder="tu@email.com"
+                  autoComplete="email"
+                  required
+                  className={INPUT_CLS}
+                />
+              </div>
+
+              {error && (
+                <p className="text-[13px] text-red-600" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <button type="submit" disabled={submitting || !resetEmail.trim()} className={BTN_CLS}>
+                {submitting ? 'Enviando…' : 'Enviar código'}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // ── Verify OTP ─────────────────────────────────────────────────────────────
+
+  if (mode === 'verify-otp') {
+    return (
+      <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
+        <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('forgot')
+              setError(null)
+              setSuccessMsg(null)
+              setOtp('')
+              inRecoveryRef.current = false
+            }}
+            className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+          >
+            <ArrowLeft className="size-4" />
+            Volver
+          </button>
+
+          <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-[#f0f9f4]">
+            <ShieldCheck className="size-5 text-[#2a6b4a]" />
+          </div>
+          <h2 className="mt-3 text-[18px] font-bold text-[#302f2b]">Verificar código</h2>
+          <p className="mt-1 text-[13px] text-[#8f8e8b]">
+            Enviamos un código de verificación a{' '}
+            <span className="font-semibold text-[#302f2b]">{resetEmail}</span>
+          </p>
+
+          <form onSubmit={handleVerifyOtp} className="mt-5 flex flex-col gap-3">
+            <div>
+              <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
+                Código de verificación
+              </label>
+              <input
+                type="text"
+                value={otp}
+                onChange={(e) => {
+                  setOtp(e.target.value.replace(/[^0-9a-zA-Z]/g, '').slice(0, 6))
+                  setError(null)
+                }}
+                placeholder="123456"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                className={INPUT_CLS + ' text-center text-[20px] font-bold tracking-[0.3em]'}
+              />
+            </div>
+
+            {error && (
+              <p className="text-[13px] text-red-600" role="alert">
+                {error}
+              </p>
+            )}
+            {successMsg && <p className="text-[13px] text-[#2a6b4a]">{successMsg}</p>}
+
+            <button type="submit" disabled={submitting || otp.length < 6} className={BTN_CLS}>
+              {submitting ? 'Validando…' : 'Validar código'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResendCode}
+              className="mt-1 text-center text-[13px] font-medium text-[#2a6b4a] underline-offset-2 hover:underline"
+            >
+              ¿No recibiste el código? Reenviar
+            </button>
+          </form>
+
+          <p className="mt-4 text-center text-[11px] text-[#c1c0bb]">
+            Revisá tu bandeja de entrada y la carpeta de spam.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // ── New password ───────────────────────────────────────────────────────────
+
+  if (mode === 'new-password') {
+    return (
+      <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
+        <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8">
+          <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-[#f0f9f4]">
+            <KeyRound className="size-5 text-[#2a6b4a]" />
+          </div>
+          <h2 className="mt-3 text-[18px] font-bold text-[#302f2b]">Nueva contraseña</h2>
+          <p className="mt-1 text-[13px] text-[#8f8e8b]">
+            Elegí tu nueva contraseña para acceder al panel.
+          </p>
+
+          <form onSubmit={handleNewPassword} className="mt-5 flex flex-col gap-3">
+            <div>
+              <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
+                Contraseña nueva
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewPass ? 'text' : 'password'}
+                  value={newPass}
+                  onChange={(e) => {
+                    setNewPass(e.target.value)
+                    setError(null)
+                  }}
+                  placeholder="Mínimo 6 caracteres"
+                  autoComplete="new-password"
+                  required
+                  minLength={6}
+                  className={INPUT_CLS + ' pr-11'}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPass((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b] hover:text-[#302f2b]"
+                  tabIndex={-1}
+                >
+                  {showNewPass ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
+                Confirmar contraseña
+              </label>
+              <input
+                type={showNewPass ? 'text' : 'password'}
+                value={confirmNewPass}
+                onChange={(e) => {
+                  setConfirmNewPass(e.target.value)
+                  setError(null)
+                }}
+                placeholder="Repetí la contraseña"
+                autoComplete="new-password"
+                required
+                minLength={6}
+                className={INPUT_CLS}
+              />
+            </div>
+
+            {error && (
+              <p className="text-[13px] text-red-600" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting || !newPass || !confirmNewPass}
+              className={BTN_CLS}
+            >
+              {submitting ? 'Guardando…' : 'Guardar contraseña'}
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Login / Register ───────────────────────────────────────────────────────
+
   return (
-    <div
-      className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4"
-      style={font}
-    >
+    <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
       <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8">
         {/* Logo */}
         <div className="mb-6 flex justify-center">
@@ -234,6 +649,13 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         </div>
 
         <p className="mb-5 text-center text-[15px] font-semibold text-[#302f2b]">Panel Blox</p>
+
+        {/* Success message (e.g. after password reset) */}
+        {successMsg && (
+          <div className="mb-4 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-4 py-3">
+            <p className="text-[13px] font-medium text-[#166534]">{successMsg}</p>
+          </div>
+        )}
 
         {/* Google */}
         <button
@@ -245,7 +667,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
           Continuar con Google
         </button>
 
-        {/* Divisor */}
+        {/* Divider */}
         <div className="mb-5 flex items-center gap-3">
           <div className="h-px flex-1 bg-[#edece7]" />
           <span className="text-[12px] text-[#8f8e8b]">o con email</span>
@@ -258,7 +680,10 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             <button
               key={m}
               type="button"
-              onClick={() => { setMode(m); setError(null) }}
+              onClick={() => {
+                setMode(m)
+                clearMessages()
+              }}
               className="flex-1 rounded-lg py-2 text-[13px] font-semibold transition-all"
               style={{
                 backgroundColor: mode === m ? '#ffffff' : 'transparent',
@@ -278,15 +703,18 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             <input
               type="email"
               value={email}
-              onChange={(e) => { setEmail(e.target.value); setError(null) }}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                clearMessages()
+              }}
               placeholder="tu@email.com"
               autoComplete="email"
               required
-              className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+              className={INPUT_CLS}
             />
           </div>
 
-          {/* Contraseña */}
+          {/* Password */}
           <div>
             <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
               Contraseña
@@ -295,12 +723,15 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
               <input
                 type={showPass ? 'text' : 'password'}
                 value={password}
-                onChange={(e) => { setPassword(e.target.value); setError(null) }}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  clearMessages()
+                }}
                 placeholder="Mínimo 6 caracteres"
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 required
                 minLength={6}
-                className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 pr-11 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                className={INPUT_CLS + ' pr-11'}
               />
               <button
                 type="button"
@@ -314,6 +745,21 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             </div>
           </div>
 
+          {/* Forgot password link */}
+          {mode === 'login' && (
+            <button
+              type="button"
+              onClick={() => {
+                setResetEmail(email)
+                setMode('forgot')
+                clearMessages()
+              }}
+              className="-mt-1 self-end text-[12px] font-medium text-[#2a6b4a] underline-offset-2 hover:underline"
+            >
+              Olvidé mi contraseña
+            </button>
+          )}
+
           {/* Error */}
           {error && (
             <p className="text-[13px] text-red-600" role="alert">
@@ -325,11 +771,15 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
           <button
             type="submit"
             disabled={submitting || !email.trim() || !password.trim()}
-            className="mt-1 h-11 w-full rounded-xl bg-[#2a6b4a] text-[15px] font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+            className={BTN_CLS}
           >
             {submitting
-              ? mode === 'register' ? 'Creando cuenta…' : 'Iniciando…'
-              : mode === 'register' ? 'Crear cuenta' : 'Ingresar'}
+              ? mode === 'register'
+                ? 'Creando cuenta…'
+                : 'Iniciando…'
+              : mode === 'register'
+                ? 'Crear cuenta'
+                : 'Ingresar'}
           </button>
         </form>
       </div>
@@ -343,10 +793,22 @@ export const BLOX_ADMIN_AUTH_STORAGE_KEY = 'blox_admin_auth'
 function GoogleIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
-      <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/>
-      <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
-      <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
-      <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"
+      />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"
+      />
     </svg>
   )
 }
