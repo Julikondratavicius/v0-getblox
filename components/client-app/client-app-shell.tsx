@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { ClipboardList, History, Home, MessageCircle, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { useFeatures } from '@/hooks/useFeatures'
 
 const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
 
@@ -19,6 +20,7 @@ export function ClientAppShell({
   const { token } = use(params)
   const pathname = usePathname()
   const hiddenNav = pathname.includes('/sesion')
+  const features = useFeatures()
 
   const [unread, setUnread] = useState(0)
   const supabase = useRef(createBrowserSupabase()).current
@@ -28,6 +30,8 @@ export function ClientAppShell({
   // ── Cargar client_id + unread count + realtime ────────────────────────────
 
   useEffect(() => {
+    if (!features.mensajes) return
+
     async function init() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
@@ -80,11 +84,12 @@ export function ClientAppShell({
 
     void init()
     return () => { if (channelRef.current) void supabase.removeChannel(channelRef.current) }
-  }, [token, supabase])
+  }, [token, supabase, features.mensajes])
 
   // ── Reset badge cuando el alumno abre el chat ─────────────────────────────
 
   useEffect(() => {
+    if (!features.mensajes) return
     if (!pathname.includes('/mensajes')) return
     setUnread(0)
     const cid = clientIdRef.current
@@ -95,7 +100,7 @@ export function ClientAppShell({
       .eq('client_id', cid)
       .eq('direction', 'outbound')
       .is('read_at', null)
-  }, [pathname, supabase])
+  }, [pathname, supabase, features.mensajes])
 
   // ── Nav items ─────────────────────────────────────────────────────────────
 
@@ -114,13 +119,13 @@ export function ClientAppShell({
       match: (p: string) => p.startsWith(`/c/${token}/rutina`),
       badge: 0,
     },
-    {
+    ...(features.mensajes ? [{
       href: `/c/${token}/mensajes`,
       label: 'Mensajes',
       icon: MessageCircle,
       match: (p: string) => p.startsWith(`/c/${token}/mensajes`),
       badge: unread,
-    },
+    }] : []),
     {
       href: `/c/${token}/historial`,
       label: 'Historial',

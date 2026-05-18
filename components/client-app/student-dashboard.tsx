@@ -11,6 +11,7 @@ import {
   MessageCircle, Play,
 } from 'lucide-react'
 import { RpeQuickCard } from './rpe-quick-card'
+import { useFeatures } from '@/hooks/useFeatures'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -259,6 +260,7 @@ async function fetchDashboardData(
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export function StudentDashboard({ token }: { token: string }) {
+  const features = useFeatures()
   const [authState, setAuthState] = useState<'loading' | 'unauthenticated' | 'authenticated'>('loading')
   const [user, setUser]           = useState<User | null>(null)
   const [data, setData]           = useState<DashboardData | null>(null)
@@ -575,7 +577,7 @@ export function StudentDashboard({ token }: { token: string }) {
         )}
 
         {/* ── Mensaje del coach ──────────────────────────────────────────── */}
-        {lastCoachMsg && (
+        {features.mensajes && lastCoachMsg && (
           <Link
             href={`/c/${token}/mensajes`}
             className="group flex items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-4 py-4 transition-all active:scale-[0.98]"
@@ -603,7 +605,7 @@ export function StudentDashboard({ token }: { token: string }) {
         )}
 
         {/* ── Motivación ────────────────────────────────────────────────── */}
-        {!pendingRpeSession && sessions.length > 0 && !lastCoachMsg && (
+        {!pendingRpeSession && sessions.length > 0 && (!features.mensajes || !lastCoachMsg) && (
           <div
             className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
             style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)', border: '1px solid #c8eeda' }}
