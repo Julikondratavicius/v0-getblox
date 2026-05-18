@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { useFeatures } from '@/hooks/useFeatures'
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 
@@ -110,6 +111,7 @@ function rpeBg(rpe: number): string {
 export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const { supabase, trainerId } = useCoach()
   const router = useRouter()
+  const features = useFeatures()
   const [data, setData] = React.useState<ProfileData | null>(null)
   const [loading, setLoading] = React.useState(true)
 
@@ -704,6 +706,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             <div className="mb-3 flex items-center justify-between">
               <p className="text-[13px] font-bold text-[#302f2b]">Datos del cliente</p>
               {!clientEditing ? (
+                features.editarCliente && (
                 <button
                   type="button"
                   onClick={() => setClientEditing(true)}
@@ -711,6 +714,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                 >
                   <Pencil className="size-3.5" /> Editar
                 </button>
+                )
               ) : (
                 <div className="flex items-center gap-1.5">
                   <button
