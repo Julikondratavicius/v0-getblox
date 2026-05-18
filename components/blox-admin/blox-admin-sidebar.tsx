@@ -5,20 +5,22 @@ import { usePathname } from 'next/navigation'
 import { CreditCard, Dumbbell, FileText, Gift, LayoutGrid, MessageCircle, Users, type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { cn } from '@/lib/utils'
+import { useFeatures } from '@/hooks/useFeatures'
+import type { FeatureFlags } from '@/lib/config/features.config'
 
-type NavItem = { href: string; label: string; icon: LucideIcon }
+type NavItem = { href: string; label: string; icon: LucideIcon; featureKey: keyof FeatureFlags }
 
 const MAIN_NAV_ITEMS: NavItem[] = [
-  { href: '/blox/admin/clientes',  label: 'Mis clientes',   icon: Users },
-  { href: '/blox/admin/mensajes',  label: 'Mensajes',       icon: MessageCircle },
-  { href: '/blox/admin/planes',    label: 'Planes de pago', icon: CreditCard },
-  { href: '/blox/admin/dashboard', label: 'Mi negocio',     icon: LayoutGrid },
-  { href: '/blox/admin/referidos', label: 'Referidos',      icon: Gift },
+  { href: '/blox/admin/clientes',  label: 'Mis clientes',   icon: Users,          featureKey: 'misClientes' },
+  { href: '/blox/admin/mensajes',  label: 'Mensajes',       icon: MessageCircle,  featureKey: 'mensajes' },
+  { href: '/blox/admin/planes',    label: 'Planes de pago', icon: CreditCard,     featureKey: 'planesDePago' },
+  { href: '/blox/admin/dashboard', label: 'Mi negocio',     icon: LayoutGrid,     featureKey: 'miNegocio' },
+  { href: '/blox/admin/referidos', label: 'Referidos',      icon: Gift,           featureKey: 'referidos' },
 ]
 
 const LIBRARY_NAV_ITEMS: NavItem[] = [
-  { href: '/blox/admin/rutinas', label: 'Rutinas', icon: FileText },
-  { href: '/blox/admin/ejercicios', label: 'Ejercicios', icon: Dumbbell },
+  { href: '/blox/admin/rutinas',    label: 'Rutinas',    icon: FileText, featureKey: 'rutinas' },
+  { href: '/blox/admin/ejercicios', label: 'Ejercicios', icon: Dumbbell, featureKey: 'ejercicios' },
 ]
 
 export function BloxAdminSidebar({
@@ -29,10 +31,14 @@ export function BloxAdminSidebar({
   onLinkClick?: () => void
 } = {}) {
   const pathname = usePathname()
+  const features = useFeatures()
 
   function isActive(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`)
   }
+
+  const visibleMainItems = MAIN_NAV_ITEMS.filter((item) => features[item.featureKey])
+  const visibleLibraryItems = LIBRARY_NAV_ITEMS.filter((item) => features[item.featureKey])
 
   return (
     <aside
@@ -48,7 +54,7 @@ export function BloxAdminSidebar({
 
       <nav className="flex flex-1 flex-col gap-3">
         <div className="flex flex-col gap-0">
-          {MAIN_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          {visibleMainItems.map(({ href, label, icon: Icon }) => {
             const active = isActive(href)
             return (
               <Link
@@ -73,11 +79,13 @@ export function BloxAdminSidebar({
           })}
         </div>
 
-        <div className="px-4 pt-2">
-          <p className="text-xs font-medium text-[#c1c0bb]">Biblioteca</p>
-        </div>
+        {visibleLibraryItems.length > 0 && (
+          <div className="px-4 pt-2">
+            <p className="text-xs font-medium text-[#c1c0bb]">Biblioteca</p>
+          </div>
+        )}
         <div className="flex flex-col gap-0">
-          {LIBRARY_NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          {visibleLibraryItems.map(({ href, label, icon: Icon }) => {
             const active = isActive(href)
             return (
               <Link
