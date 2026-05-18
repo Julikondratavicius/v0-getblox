@@ -19,7 +19,8 @@ const PAGE_TITLES: Record<string, string> = {
   '/blox/admin/referidos':  'Referidos',
   '/blox/admin/rutinas':    'Rutinas',
   '/blox/admin/ejercicios': 'Ejercicios',
-  '/blox/admin/perfil':     'Mi perfil',
+  '/blox/admin/perfil':          'Mi perfil',
+  '/blox/admin/notificaciones':  'Notificaciones',
 }
 
 function getMobilePageTitle(pathname: string): string {

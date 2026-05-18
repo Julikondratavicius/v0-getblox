@@ -4,6 +4,9 @@ import Link from 'next/link'
 import { Bell, ChevronDown, ChevronLeft, ChevronRight, LogOut, UserRound, User } from 'lucide-react'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBloxAdminNav } from '@/components/blox-admin/blox-admin-nav-context'
+import { useFeatures } from '@/hooks/useFeatures'
+import { useNotifications } from '@/hooks/useNotifications'
+import { NotificationsDropdown } from '@/components/blox-admin/notifications-dropdown'
 import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
@@ -17,6 +20,8 @@ import {
 export function BloxAdminAppTopbar() {
   const { goBack, goForward, canGoBack, canGoForward } = useBloxAdminNav()
   const { email, name, signOut } = useCoach()
+  const features = useFeatures()
+  const { notifications, unreadCount, loading: notifsLoading, markRead, markAllRead } = useNotifications()
   // Mostrar nombre si está cargado, si no el parte local del email
   const displayName = name.trim() || email.split('@')[0]
 
@@ -64,13 +69,23 @@ export function BloxAdminAppTopbar() {
       </div>
 
       <div className="flex items-center gap-6">
-        <button
-          type="button"
-          className="flex size-6 items-center justify-center text-[#8f8e8b] transition-colors hover:text-[#5e5d5c]"
-          aria-label="Notificaciones"
-        >
-          <Bell className="size-6" strokeWidth={2} />
-        </button>
+        {features.notificaciones ? (
+          <NotificationsDropdown
+            notifications={notifications}
+            unreadCount={unreadCount}
+            loading={notifsLoading}
+            onMarkRead={markRead}
+            onMarkAllRead={markAllRead}
+          />
+        ) : (
+          <button
+            type="button"
+            className="flex size-6 items-center justify-center text-[#8f8e8b] transition-colors hover:text-[#5e5d5c]"
+            aria-label="Notificaciones"
+          >
+            <Bell className="size-6" strokeWidth={2} />
+          </button>
+        )}
         <div className="flex items-center gap-4">
           <div className="h-8 w-px bg-[#edece7]" aria-hidden />
           <DropdownMenu>

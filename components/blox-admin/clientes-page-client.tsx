@@ -118,11 +118,16 @@ export function ClientesPageClient() {
   const [search, setSearch] = React.useState('')
   const [activeFilter, setActiveFilter] = React.useState<'todos' | 'riesgo' | 'sin_rutina'>('todos')
 
+  // ── Estado asignaciones activas (para columna "Asignada el") ─────────────
+  type AssignmentInfo = { assigned_at: string; end_date: string | null; duration_weeks: number | null }
+  const [assignmentMap, setAssignmentMap] = React.useState<Map<string, AssignmentInfo>>(new Map())
+
   // ── Estado "Asignar rutina" ──────────────────────────────────────────────
   const [assignClient, setAssignClient] = React.useState<BloxClient | null>(null)
   const [routines, setRoutines] = React.useState<RoutineRow[] | null>(null)
   const [routinesLoading, setRoutinesLoading] = React.useState(false)
   const [selectedRoutineId, setSelectedRoutineId] = React.useState<string>('')
+  const [durationWeeks, setDurationWeeks] = React.useState<number>(4)
   const [assigning, setAssigning] = React.useState(false)
 
   // Carga inicial + suscripción Realtime
@@ -139,14 +144,27 @@ export function ClientesPageClient() {
         }
         const clients = rows.map(rowToBloxClient)
         setUiState({ kind: 'loaded', clients })
-        // Cargar última sesión de cada cliente en paralelo
+        const clientIds = clients.map((c) => c.id)
+        // Cargar sesiones y asignaciones en paralelo
         try {
-          const sessions = await listLastSessionPerClient(supabase, clients.map((c) => c.id))
+          const [sessions, assignments] = await Promise.all([
+            listLastSessionPerClient(supabase, clientIds),
+            supabase
+              .from('routine_assignments')
+              .select('client_id, assigned_at, end_date, duration_weeks')
+              .in('client_id', clientIds)
+              .is('unassigned_at', null)
+              .then(({ data }) => data ?? []),
+          ])
           if (!cancelled) {
             setSessionMap(new Map(sessions.map((s) => [s.client_id, s])))
+            setAssignmentMap(new Map(
+              (assignments as Array<{ client_id: string; assigned_at: string; end_date: string | null; duration_weeks: number | null }>)
+                .map((a) => [a.client_id, { assigned_at: a.assigned_at, end_date: a.end_date, duration_weeks: a.duration_weeks }]),
+            ))
           }
         } catch {
-          // No crítico — la tabla puede no tener datos aún
+          // No crítico — las tablas pueden no tener datos aún
         }
       })
       .catch((err: unknown) => {
@@ -267,23 +285,29 @@ export function ClientesPageClient() {
   function openAssignModal(client: BloxClient) {
     setAssignClient(client)
     setSelectedRoutineId('')
+    setDurationWeeks(4)
     if (routines === null) {
       setRoutinesLoading(true)
       listRoutinesByTrainer(supabase, trainerId)
         .then((rows) => {
           setRoutines(rows)
-          if (rows.length > 0) setSelectedRoutineId(rows[0].id)
+          if (rows.length > 0) {
+            setSelectedRoutineId(rows[0].id)
+            setDurationWeeks(rows[0].duration_weeks ?? 4)
+          }
         })
         .catch(() => setRoutines([]))
         .finally(() => setRoutinesLoading(false))
     } else if (routines.length > 0 && !selectedRoutineId) {
       setSelectedRoutineId(routines[0].id)
+      setDurationWeeks(routines[0].duration_weeks ?? 4)
     }
   }
 
   function closeAssignModal() {
     setAssignClient(null)
     setSelectedRoutineId('')
+    setDurationWeeks(4)
   }
 
   async function handleAssignRoutine() {
@@ -298,6 +322,7 @@ export function ClientesPageClient() {
         p_routine_id: selectedRoutineId,
         p_client_id: assignClient.id,
         p_routine_name: routine.name,
+        p_duration_weeks: durationWeeks,
       })
 
       if (rpcError) throw new Error(rpcError.message)
@@ -522,10 +547,10 @@ export function ClientesPageClient() {
       {/* Tabla */}
       <div className="mt-5 overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left">
+          <table className="w-full min-w-[900px] text-left">
             <thead>
               <tr className="border-b border-[#e5e7eb]">
-                {['Cliente', 'Estado', 'Último entrenamiento', 'Sesiones', 'Acciones'].map((h) => (
+                {['Cliente', 'Estado', 'Último entrenamiento', 'Sesiones', 'Asignada el', 'Acciones'].map((h) => (
                   <th
                     key={h}
                     className="px-5 py-3 text-[13px] font-medium text-[#6b7280]"
@@ -538,7 +563,7 @@ export function ClientesPageClient() {
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-5 py-10 text-center text-[14px] text-[#9ca3af]">
+                  <td colSpan={6} className="px-5 py-10 text-center text-[14px] text-[#9ca3af]">
                     Ningún cliente coincide con la búsqueda.
                   </td>
                 </tr>
@@ -634,6 +659,31 @@ export function ClientesPageClient() {
                       })()}
                     </td>
 
+                    {/* Asignada el */}
+                    <td className="px-5 py-3.5 align-middle">
+                      {(() => {
+                        const a = assignmentMap.get(client.id)
+                        if (!a) return <span className="text-[14px] text-[#9ca3af]">—</span>
+                        const endDate = a.end_date ? new Date(a.end_date) : null
+                        const daysLeft = endDate ? Math.ceil((endDate.getTime() - Date.now()) / (24 * 60 * 60 * 1000)) : null
+                        const isExpiring = daysLeft !== null && daysLeft <= 3 && daysLeft > 0
+                        const isExpired = daysLeft !== null && daysLeft <= 0
+                        return (
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-[14px] font-medium text-[#302f2b]">
+                              {new Date(a.assigned_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                            {isExpired && (
+                              <span className="text-[11px] font-semibold text-[#ef4444]">Vencida</span>
+                            )}
+                            {isExpiring && (
+                              <span className="text-[11px] font-semibold text-[#f59e0b]">{daysLeft}d restantes</span>
+                            )}
+                          </div>
+                        )
+                      })()}
+                    </td>
+
                     {/* Acciones */}
                     <td className="px-5 py-3.5 align-middle">
                       <div className="flex flex-wrap items-center gap-2">
@@ -715,7 +765,13 @@ export function ClientesPageClient() {
           routines={routines}
           loading={routinesLoading}
           selectedId={selectedRoutineId}
-          onSelect={setSelectedRoutineId}
+          onSelect={(id) => {
+            setSelectedRoutineId(id)
+            const r = routines?.find((x) => x.id === id)
+            if (r) setDurationWeeks(r.duration_weeks ?? 4)
+          }}
+          durationWeeks={durationWeeks}
+          onDurationChange={setDurationWeeks}
           onConfirm={handleAssignRoutine}
           onClose={closeAssignModal}
           assigning={assigning}
@@ -733,6 +789,8 @@ type AssignRoutineModalProps = {
   loading: boolean
   selectedId: string
   onSelect: (id: string) => void
+  durationWeeks: number
+  onDurationChange: (weeks: number) => void
   onConfirm: () => void
   onClose: () => void
   assigning: boolean
@@ -744,6 +802,8 @@ function AssignRoutineModal({
   loading,
   selectedId,
   onSelect,
+  durationWeeks,
+  onDurationChange,
   onConfirm,
   onClose,
   assigning,
@@ -865,6 +925,25 @@ function AssignRoutineModal({
                   </li>
                 ))}
               </ul>
+
+              {/* Duración */}
+              <div className="mt-4 rounded-xl border border-[#e5e7eb] bg-[#fafaf8] px-4 py-3">
+                <label htmlFor="duration-weeks" className="block text-[13px] font-medium text-[#374151]">
+                  Duración (semanas)
+                </label>
+                <input
+                  id="duration-weeks"
+                  type="number"
+                  min={1}
+                  max={52}
+                  value={durationWeeks}
+                  onChange={(e) => onDurationChange(Math.max(1, Math.min(52, Number(e.target.value) || 1)))}
+                  className="mt-1.5 h-9 w-full rounded-lg border border-[#e5e7eb] bg-white px-3 text-[14px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
+                />
+                <p className="mt-1 text-[12px] text-[#9ca3af]">
+                  Recibirás una alerta 3 días antes del vencimiento.
+                </p>
+              </div>
 
               {/* Footer */}
               <div className="mt-5 flex justify-end gap-3">

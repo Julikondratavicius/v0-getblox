@@ -56,6 +56,8 @@ export type RoutineAssignmentRow = {
   client_id: string
   assigned_at: string
   unassigned_at: string | null
+  duration_weeks: number | null
+  end_date: string | null
 }
 
 // ──────────────────────────────────────────────────────────────
