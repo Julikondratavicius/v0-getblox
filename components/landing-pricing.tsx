@@ -10,36 +10,36 @@ const ANNUAL_DISCOUNT = 30 // %
 const PLANS = [
   {
     id: 'fundador',
-    name: 'Fundador',
+    name: 'Fundador Trainer',
     monthlyPrice: 12,
     badge: 'Precio de lanzamiento',
-    description: 'Para el PF que quiere dejar de improvisar y empezar a gestionar como un profesional.',
+    description: 'Para el PF que quiere dejar de improvisar, ordenar su comunidad y gestionar como un profesional.',
     features: [
-      'Hasta 15 clientes',
-      'Rutinas con %1RM y RPE',
-      'Vista de rutina para el alumno (sin app)',
-      'Seguimiento de sesiones y RPE',
-      'Alertas de clientes en riesgo',
-      'Biblioteca de ejercicios personalizada',
-      'Soporte por email',
+      'Gestionás hasta 15 alumnos en simultáneo',
+      'Diseñás rutinas avanzadas con %1RM y RPE',
+      'Ofrecés vista de rutina web para tu alumno',
+      'Supervisás sesiones y respuestas de RPE',
+      'Recibís alertas automáticas de alumnos en riesgo',
+      'Creás tu propia biblioteca de ejercicios',
+      'Accedés a soporte directo por email',
     ],
     cta: 'Sumate a la lista',
     highlight: false,
   },
   {
     id: 'pro',
-    name: 'Pro',
+    name: 'Blox Pro / Gym',
     monthlyPrice: 28,
-    badge: 'Más popular',
-    description: 'Para el PF que escala y necesita cobros automáticos, reportes y branding propio.',
+    badge: 'Escalable',
+    description: 'Para estudios y gimnasios que escalan, automatizan sus procesos y construyen marca propia.',
     features: [
-      'Clientes ilimitados',
-      'Todo lo del plan Fundador',
-      'Cobros automáticos (Mercado Pago · Stripe)',
-      'Recordatorios de pago automáticos',
-      'Reportes de adherencia y progreso',
-      'Branding propio en la app del alumno',
-      'Soporte prioritario',
+      'Recibís alumnos y miembros ilimitados',
+      'Desbloqueás todo el plan Fundador',
+      'Sincronizás tus cobros con Mercado Pago y Stripe',
+      'Automatizás el envío de recordatorios de pago',
+      'Coordinás turnos y reservas de clases en tiempo real',
+      'Mostrás tu propio branding en la app del alumno',
+      'Accedés a soporte técnico prioritario',
     ],
     cta: 'Sumate a la lista',
     highlight: true,
@@ -209,9 +209,16 @@ export function LandingPricing() {
           ))}
         </div>
 
-        <p className="text-center text-[13px] text-muted-foreground">
-          Precios en USD · Podés cambiar de plan o cancelar en cualquier momento
-        </p>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <p className="max-w-[560px] text-[14px] leading-[1.65] text-foreground">
+            Sumarte a la lista de espera es <strong>100% gratis</strong>. No requerimos
+            tarjeta de crédito. Asegurás tu lugar y congelás esta tarifa preferencial para
+            cuando liberemos tu lote de acceso.
+          </p>
+          <p className="text-[12px] text-muted-foreground">
+            Precios en USD · Podés cambiar de plan o cancelar en cualquier momento
+          </p>
+        </div>
       </div>
     </section>
   )
