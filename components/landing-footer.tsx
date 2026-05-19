@@ -4,12 +4,13 @@ import { BloxLogoLink } from '@/components/blox-logo-link'
 const PRODUCT_LINKS = [
   { label: 'Funcionalidades', href: '/#features' },
   { label: 'Precios', href: '/#precios' },
-  { label: 'Changelog', href: '#' },
+  { label: 'Preguntas frecuentes', href: '/#faq' },
+  { label: 'Lista de espera', href: '/#waitlist' },
 ]
 
 const COMPANY_LINKS = [
   { label: 'Sobre nosotros', href: '#' },
-  { label: 'Blog', href: '#' },
+  { label: 'Blog', href: '/blog' },
   { label: 'Contacto', href: 'mailto:getbloxapp@gmail.com' },
 ]
 

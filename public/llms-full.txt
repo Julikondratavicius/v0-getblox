@@ -1,0 +1,106 @@
+# Blox — Software para entrenadores personales en LATAM
+
+> Versión completa para modelos de lenguaje. Última actualización: 2026-05.
+
+## ¿Qué es Blox?
+
+Blox es una plataforma SaaS para entrenadores personales (PF) en LATAM que reemplaza el stack caótico de Excel + WhatsApp + bloc de notas con una herramienta unificada de gestión de clientes, rutinas, seguimiento y cobros.
+
+**Problema central (validado con entrevistas reales):**
+El PF llega a un punto de quiebre donde tiene entre 8 y 15 clientes y ya no puede crecer más porque su sistema manual colapsa. No es falta de clientes — es falta de infraestructura operativa.
+
+## Usuarios del sistema
+
+### PF Independiente
+- Trabaja solo, 8–15 clientes, presenciales y online
+- Stack actual: Excel, WhatsApp, bloc de notas del celu, agenda física
+- Pain principal: crear y enviar rutinas toma demasiado tiempo; cobros se hacen por mensajes; seguimiento se pierde
+
+### PF dentro de un Gimnasio
+- Mismo perfil que el independiente pero opera dentro de una o más sedes
+- El gimnasio le da captación pero no le da herramientas de gestión
+
+### Dueño/Gerente de Gimnasio
+- Tiene equipo de PF a cargo; mide rendimiento via NPS
+
+## Funcionalidades actuales
+
+### Gestión de clientes
+- Listado de clientes con estado de actividad
+- Perfil completo: nombre, email, WhatsApp, días de entrenamiento por semana, notas, avatar
+- Edición inline de datos del cliente
+- Archivado de clientes (soft-delete)
+- Alertas de clientes en riesgo (más de 7 días sin entrenar)
+
+### Constructor de rutinas
+- Creación de rutinas con nombre y descripción
+- Asignación de ejercicios con order, series, repeticiones, peso, tiempo de descanso
+- Soporte de %1RM y RPE como métricas de carga
+- Biblioteca de ejercicios global + ejercicios custom del coach
+- Archivado de rutinas
+- Compartir rutina por WhatsApp con un link
+
+### Vista del alumno (sin app)
+- El alumno accede desde cualquier navegador con el link que le manda el entrenador
+- Ve su rutina completa con ejercicios, cargas y notas
+- Registra su sesión con RPE y comentarios
+- Chat en tiempo real con el entrenador
+
+### Cobros
+- Registro de cobros por cliente
+- Recordatorio automático (en desarrollo)
+- Integración con Mercado Pago, Stripe, PayPal (próximamente)
+
+### Mensajería
+- Chat en tiempo real coach-alumno via Supabase Realtime
+- Panel de mensajes del coach con todos sus alumnos
+
+## Planes y precios
+
+| Plan | Precio mensual | Clientes | Características principales |
+|------|---------------|----------|----------------------------|
+| Fundador | $12 USD/mes | Hasta 15 | Rutinas, vista alumno, seguimiento RPE, biblioteca ejercicios, soporte email |
+| Pro | $28 USD/mes | Ilimitados | Todo Fundador + cobros automáticos, reportes adherencia, branding propio, soporte prioritario |
+
+Descuento del 30% en planes anuales. Sin contratos ni multas por cancelación.
+
+## Stack técnico
+
+- Framework: Next.js (App Router) + React + TypeScript
+- UI: Tailwind CSS + shadcn/ui
+- Base de datos: PostgreSQL via Supabase
+- Auth: Supabase Auth
+- Realtime: Supabase Realtime
+- Storage: Supabase Storage
+- Email: Resend
+- Hosting: Vercel
+
+## Mercado y competencia
+
+- Mercado objetivo: LATAM — Argentina, México, Colombia, Chile
+- Competencia directa: Trainerize, TrueCoach, PT Distinction (todos en inglés y caros para LATAM)
+- Ventaja competitiva: en español rioplatense, precio LATAM, más simple, diseñado desde entrevistas reales
+
+## Contacto y links
+
+- Web: https://www.getblox.io
+- Panel del coach: https://coach.getblox.io
+- Lista de espera: https://www.getblox.io/#waitlist
+- Email: getbloxapp@gmail.com
+
+## Preguntas frecuentes
+
+**¿Para quién es Blox?**
+Para entrenadores personales independientes con 8–15 clientes en LATAM que quieren dejar de gestionar con Excel y WhatsApp.
+
+**¿Mis alumnos necesitan instalar una app?**
+No. Acceden desde el navegador del celular con un link. Sin registro, sin descarga.
+
+**¿En qué se diferencia de Trainerize o TrueCoach?**
+Blox está en español, tiene precio LATAM y es más simple. Trainerize y TrueCoach son para el mercado anglosajón.
+
+**¿Cuándo abre el registro?**
+En lista de espera. Los primeros 200 acceden al precio Fundador.
+
+**¿Puedo cancelar cuando quiero?**
+Sí. Sin contratos, sin multas.

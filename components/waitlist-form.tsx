@@ -8,6 +8,7 @@ import {
   saveWaitlist,
   tryConsumeWaitlistRateSlot,
 } from '@/lib/waitlist'
+import { analytics } from '@/lib/analytics'
 
 type WaitlistFormProps = {
   variant?: 'hero' | 'cta'
@@ -70,6 +71,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
       setStatus('success')
       setEmail('')
       setHoneypot('')
+      analytics.formSubmit(variant)
     } catch (err) {
       setStatus('error')
       setErrorMsg(err instanceof Error ? err.message : 'Error al registrarse')
@@ -130,6 +132,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => analytics.whatsappClick('share_waitlist')}
             className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25d366] py-2.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
           >
             {/* WhatsApp icon */}

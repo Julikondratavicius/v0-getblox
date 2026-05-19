@@ -25,36 +25,40 @@ export function LandingHero() {
     >
       <div className="mx-auto flex max-w-[1280px] flex-col items-center">
         <motion.div
-          className="rounded-[20px] bg-[var(--color-avatar-bg)] px-4 py-1"
+          className="rounded-full border border-[var(--color-primary)]/20 bg-[var(--color-avatar-bg)] px-4 py-1.5"
           {...enter(16, 0.5, 0)}
         >
-          <p className="text-center text-sm text-[var(--color-primary)]">
-            Para entrenadores que no improvisan · Hecho en LATAM
+          <p className="text-center text-[13px] font-semibold text-[var(--color-primary)]">
+            🚀 INSCRIPCIONES ABIERTAS PARA LA LISTA DE ESPERA
           </p>
         </motion.div>
 
         <div className="mt-1 flex flex-col items-center gap-6 text-center">
           <motion.h1
-            className="w-full max-w-[884px] text-[40px] font-medium leading-[1.2] sm:text-[52px] md:text-[64px]"
+            className="w-full max-w-[884px] text-[40px] font-medium leading-[1.15] sm:text-[52px] md:text-[64px]"
             {...enter(20, 0.55, 0.1)}
           >
-            <span className="block text-foreground">El software que los mejores</span>
-            <span className="block text-[var(--color-primary)]">PF de LATAM usan para crecer.</span>
+            <span className="block text-foreground">Tu negocio fitness,</span>
+            <span className="block text-[var(--color-primary)]">organizado.</span>
           </motion.h1>
           <motion.p
-            className="w-full max-w-[592px] text-lg leading-[1.5] text-foreground"
+            className="w-full max-w-[560px] text-lg leading-[1.6] text-muted-foreground"
             {...enter(20, 0.55, 0.2)}
           >
-            Programá con %1RM y RPE, hacé seguimiento en tiempo real y cobrá sin perseguir
-            a nadie. Todo en español, al precio justo para la región.
+            Dejá atrás el Excel, los grupos de WhatsApp y el bloc de notas. Blox unifica
+            la gestión de clientes, rutinas y cobros en un solo lugar. En español, al
+            precio justo para LATAM.
           </motion.p>
         </div>
 
         <motion.div
-          className="mt-8 flex w-full justify-center"
+          className="mt-8 flex w-full flex-col items-center gap-3"
           {...enter(16, 0.5, 0.3)}
         >
           <WaitlistForm variant="hero" />
+          <p className="text-[13px] text-muted-foreground">
+            Cupos limitados · Precio Fundador bloqueado para los primeros 200
+          </p>
         </motion.div>
 
         <div className="mt-8 flex w-full shrink-0 flex-col items-center justify-center rounded-[20px] bg-[#edece7] px-[80px] pt-[80px]">

@@ -7,21 +7,21 @@ import { useSafeAnimation } from '@/utils/useReducedMotion'
 const CARDS = [
   {
     Icon: MessageSquare,
-    title: 'Tenés todo en mil lados y nada en su lugar',
+    title: 'Todo en un solo lugar, no en diez apps distintas',
     body:
-      'El plan de entrenamiento en un Excel, los pagos en otro chat, las notas del alumno en el celu. Llegás a una sesión y tardás 5 minutos en encontrar lo que necesitás. Eso se termina.',
+      'El plan de entrenamiento en un Excel, los pagos en otro chat, las notas del alumno en el celu. Llegás a una sesión y tardás 5 minutos en encontrar lo que necesitás. Con Blox, eso se termina hoy.',
   },
   {
     Icon: Wallet,
-    title: 'Cobrar a tus propios alumnos no debería ser incómodo',
+    title: 'Cobros automáticos, sin perseguir a nadie',
     body:
-      'La primera semana del mes la pasás mandando mensajes. Algunos pagan, otros te dejan en visto. Blox te saca de en medio: recordatorio automático, sin drama, sin vos de intermediario.',
+      'La primera semana del mes la pasás mandando mensajes. Algunos pagan, otros te dejan en visto. Blox envía el recordatorio por vos: sin drama, sin vos de intermediario, sin meses sin cobrar.',
   },
   {
     Icon: Sparkles,
-    title: 'Tu criterio profesional no cabe en una app genérica',
+    title: 'Diseñado para cómo trabajás vos, no para el alumno',
     body:
-      'No trabajás igual con todos. Tenés tu método, tus progresiones, tus porcentajes. Las apps que existen están hechas para el alumno, no para vos. Blox se adapta a cómo trabajás, no al revés.',
+      'No trabajás igual con todos. Tenés tu método, tus progresiones, tus porcentajes de 1RM. Las apps que existen están hechas para el usuario final. Blox es la herramienta del entrenador.',
   },
 ] as const
 
@@ -36,7 +36,7 @@ export function LandingWhy() {
           <div className="flex items-center gap-1">
             <Zap className="size-[18px] text-[var(--color-primary)]" strokeWidth={2} aria-hidden />
             <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
-              ¿Por qué Blox?
+              Soluciones a tu medida
             </p>
           </div>
           <div className="flex flex-col gap-3">
@@ -46,7 +46,7 @@ export function LandingWhy() {
             </h2>
             <p className="w-full max-w-[560px] text-lg leading-[1.6] text-muted-foreground">
               Hablamos con entrenadores reales de Argentina, México y Colombia. Estos son los
-              tres problemas que aparecen siempre.
+              tres problemas que aparecen siempre — y la razón por la que construimos Blox.
             </p>
           </div>
         </div>

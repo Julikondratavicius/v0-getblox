@@ -1,0 +1,23 @@
+# Blox — Software para entrenadores personales en LATAM
+
+> Plataforma SaaS que reemplaza Excel + WhatsApp con gestión unificada de clientes, rutinas y cobros. En español, al precio justo para LATAM.
+
+## Producto
+- Gestión de clientes con perfil, historial y alertas de riesgo
+- Constructor de rutinas con soporte de %1RM, RPE y series/reps
+- Vista de rutina para el alumno sin registro ni descarga (solo link)
+- Sistema de cobros con recordatorio automático
+- Chat entrenador-alumno en tiempo real
+- Seguimiento de sesiones con RPE y notas
+
+## Planes
+- Fundador: $12 USD/mes — hasta 15 clientes
+- Pro: $28 USD/mes — clientes ilimitados, cobros automáticos
+
+## Mercado objetivo
+Entrenadores personales independientes en LATAM (Argentina, México, Colombia, Chile) con 8–15 clientes.
+
+## Contacto
+- Web: https://www.getblox.io
+- Email: getbloxapp@gmail.com
+- Lista de espera: https://www.getblox.io/#waitlist

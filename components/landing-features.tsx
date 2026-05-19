@@ -81,7 +81,7 @@ export function LandingFeatures() {
         <div className="flex w-full flex-col gap-10">
           <FeatureRow
             reversed={false}
-            title="Programá con %1RM y RPE"
+            title="Programá con %1RM y RPE, no con celdas de colores"
             img="/feature-routines.svg"
             imgAlt="Constructor de rutinas con soporte de %1RM y RPE"
           >
@@ -90,7 +90,40 @@ export function LandingFeatures() {
               <span className="font-semibold text-[var(--color-primary)]">
                 Asignale cargas en kilogramos, porcentaje de 1RM o RPE
               </span>{' '}
-              sin trucos raros ni celdas de Excel. Solo programación real.
+              sin trucos raros ni fórmulas de Excel. Creás una rutina completa en menos de 5
+              minutos, directo desde el celu.
+            </p>
+          </FeatureRow>
+
+          <FeatureRow
+            reversed
+            title="La experiencia del atleta, sin fricción"
+            img="/feature-link.svg"
+            imgAlt="Vista de rutina del alumno desde el celular sin necesidad de app"
+          >
+            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
+              Tu alumno recibe el link, abre el navegador y ve su rutina completa. Registra
+              su sesión con RPE y te manda un mensaje.{' '}
+              <span className="font-semibold text-[var(--color-primary)]">
+                Sin crear cuenta, sin descargar nada, sin fricción.
+              </span>{' '}
+              La app nativa para iOS y Android ya está en camino.
+            </p>
+          </FeatureRow>
+
+          <FeatureRow
+            reversed={false}
+            title="Cobrá sin perseguir a nadie"
+            img="/feature-cobros.svg"
+            imgAlt="Panel de cobros con estado de pagos por cliente"
+          >
+            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
+              Terminá con los mensajes incómodos de inicio de mes. Configurás el monto y la
+              fecha, y Blox envía el recordatorio automático.{' '}
+              <span className="font-semibold text-[var(--color-primary)]">
+                El sistema gestiona el cobro mientras vos entrenás.
+              </span>{' '}
+              Integración con Mercado Pago, Stripe y PayPal. <em>Próximamente.</em>
             </p>
           </FeatureRow>
 
@@ -102,42 +135,11 @@ export function LandingFeatures() {
           >
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
               Detectamos automáticamente los alumnos que llevan más de 7 días sin entrenar y
-              te avisamos.{' '}
+              te avisamos antes de que se pierdan.{' '}
               <span className="font-semibold text-[var(--color-primary)]">
                 Actuá antes de perder un cliente, no después.
-              </span>
-            </p>
-          </FeatureRow>
-
-          <FeatureRow
-            reversed={false}
-            title="Tus alumnos acceden con un link, sin instalar nada"
-            img="/feature-link.svg"
-            imgAlt="Vista de rutina del alumno desde el celular sin necesidad de app"
-          >
-            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Compartís el link y listo. El alumno ve su rutina completa y registra su sesión
-              desde el navegador del celu —{' '}
-              <span className="font-semibold text-[var(--color-primary)]">
-                sin crear cuenta, sin descargar nada, sin fricción.
               </span>{' '}
-              La app nativa para iOS y Android ya está en camino.
-            </p>
-          </FeatureRow>
-
-          <FeatureRow
-            reversed
-            title="Cobrá sin perseguir a nadie"
-            img="/feature-cobros.svg"
-            imgAlt="Panel de cobros con estado de pagos por cliente"
-          >
-            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Terminá con los mensajes incómodos de fin de mes. Configurás el monto y la
-              fecha, y Blox se encarga del recordatorio automático.{' '}
-              <span className="font-semibold text-[var(--color-primary)]">
-                El sistema cobra por vos mientras entrenás.
-              </span>{' '}
-              Integración con Mercado Pago, Stripe y PayPal. <em>Próximamente.</em>
+              Retener un alumno cuesta 5 veces menos que conseguir uno nuevo.
             </p>
           </FeatureRow>
         </div>
