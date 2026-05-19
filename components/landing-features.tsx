@@ -129,17 +129,17 @@ export function LandingFeatures() {
 
           <FeatureRow
             reversed
-            title="Sabé quién está a punto de abandonar"
+            title="Anticipate al abandono"
             img="/feature-riesgo.svg"
             imgAlt="Panel de seguimiento de clientes con alertas de riesgo"
           >
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Detectamos automáticamente los alumnos que llevan más de 7 días sin entrenar y
-              te avisamos antes de que se pierdan.{' '}
+              Blox identifica a los alumnos que bajan su ritmo de entrenamiento y te alerta de
+              inmediato.{' '}
               <span className="font-semibold text-[var(--color-primary)]">
-                Actuá antes de perder un cliente, no después.
+                Actuás a tiempo para recuperarlos, reactivás su motivación
               </span>{' '}
-              Retener un alumno cuesta 5 veces menos que conseguir uno nuevo.
+              y asegurás la continuidad de tu negocio antes de perder un cliente.
             </p>
           </FeatureRow>
         </div>

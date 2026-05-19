@@ -9,8 +9,6 @@ const PRODUCT_LINKS = [
 ]
 
 const COMPANY_LINKS = [
-  { label: 'Sobre nosotros', href: '#' },
-  { label: 'Blog', href: '/blog' },
   { label: 'Contacto', href: 'mailto:getbloxapp@gmail.com' },
 ]
 
