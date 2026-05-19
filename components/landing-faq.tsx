@@ -10,7 +10,7 @@ type FaqItem = { q: string; a: string }
 const FAQS: FaqItem[] = [
   {
     q: '¿Para quién es Blox?',
-    a: 'Blox está diseñado para entrenadores personales independientes que tienen entre 8 y 15 clientes y quieren dejar de gestionar todo con Excel y WhatsApp. También es útil para PF que trabajan dentro de un gimnasio y necesitan sus propias herramientas de gestión.',
+    a: 'Diseñamos Blox para transformar la gestión de toda la industria del fitness en LATAM. Sumás tu lugar a la lista de espera si sos entrenador independiente o PF y querés dejar atrás el caos de las planillas de Excel y los mensajes desorganizados de WhatsApp para profesionalizar tu servicio — o si sos dueño de un gimnasio o estudio boutique y buscás coordinar clases en tiempo real, automatizar tus cobros y controlar las membresías de tus socios sin fricciones. No importa si gestionás tus primeros 10 alumnos o si administrás un centro con cientos de miembros: Blox se adapta al ritmo y la escala de tu negocio.',
   },
   {
     q: '¿Mis alumnos necesitan instalar una app?',
@@ -25,8 +25,8 @@ const FAQS: FaqItem[] = [
     a: 'Estamos en lista de espera. Los primeros 200 en anotarse acceden al precio Fundador ($12 USD/mes) cuando abramos. Anotate ahora y te avisamos antes que nadie.',
   },
   {
-    q: '¿Puedo cancelar cuando quiero?',
-    a: 'Sí. No hay contratos, no hay multas. Cancelás desde tu cuenta en cualquier momento. Si cancelás un plan anual, te devolvemos el proporcional de los meses que no usaste.',
+    q: '¿Puedo cancelar mi suscripción en cualquier momento?',
+    a: 'Sí, controlás tu permanencia al 100%. Cancelás el servicio desde tu panel de configuración con un solo clic, sin contratos, sin vueltas y sin multas de salida. Si elegís el plan mensual, mantenés el acceso activo hasta que termine tu mes pago. Si elegís el plan anual, disfrutás de la plataforma durante los 12 meses completos; si cancelás antes de que termine el año, el acceso sigue activo hasta el final del período, pero no realizamos reembolsos por los meses restantes.',
   },
   {
     q: '¿Cómo funciona el sistema de cobros?',
@@ -34,7 +34,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: '¿Mis datos y los de mis alumnos están seguros?',
-    a: 'Sí. Usamos Supabase (PostgreSQL) con Row Level Security: cada entrenador solo puede ver sus propios datos. La plataforma corre en Vercel con HTTPS en todas las conexiones. No vendemos ni compartimos datos con terceros.',
+    a: 'Totalmente. Protegemos tu información y la de tu comunidad con los estándares de seguridad más altos de la industria. Cuidamos tu privacidad al 100%: nunca vendemos, compartimos ni exponemos tu información con terceros bajo ninguna circunstancia. Entrenás y gestionás con total tranquilidad.',
   },
 ]
 

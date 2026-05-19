@@ -27,13 +27,13 @@ export function LandingCta() {
           </p>
         </div>
         <h2 className="text-center text-[36px] font-medium leading-[1.2] text-foreground sm:text-[42px] md:text-[48px]">
-          Tu negocio fitness,
-          <br />
-          <span className="text-[var(--color-primary)]">organizado de una vez.</span>
+          Dejá atrás el caos de gestión{' '}
+          <span className="text-[var(--color-primary)]">de una vez por todas.</span>
         </h2>
         <p className="w-full max-w-[644px] text-center text-lg leading-[1.5] text-muted-foreground">
-          Los primeros entrenadores de LATAM ya están en la lista. Sumate antes de que abramos
-          el registro y asegurate el precio Fundador — $12 USD/mes, bloqueado para siempre.
+          Los mejores profesionales, estudios y gimnasios de LATAM están reservando su lugar.
+          Sumate a la lista de espera antes de que cerremos el cupo de lanzamiento y asegurá
+          tu tarifa de Miembro Fundador para siempre.
         </p>
         <WaitlistForm variant="cta" />
       </motion.div>
