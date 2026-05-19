@@ -17,7 +17,7 @@ export function LandingNavbar() {
 
   return (
     <motion.nav
-      className="fixed top-6 left-1/2 z-50 flex w-[540px] max-w-[calc(100%-2rem)] -translate-x-1/2 items-center justify-between rounded-[40px] border border-black/[0.06] px-6 py-3 shadow-[0_1px_0_rgba(255,255,255,0.55)_inset]"
+      className="fixed top-6 left-1/2 z-50 flex w-[720px] max-w-[calc(100%-2rem)] -translate-x-1/2 items-center justify-between rounded-[40px] border border-black/[0.06] px-7 py-3 shadow-[0_1px_0_rgba(255,255,255,0.55)_inset]"
       initial={false}
       animate={{
         /* Mismo cristal de siempre: --color-bg (#fafaf8) con alpha + blur (no pasar a blanco sólido al scroll) */

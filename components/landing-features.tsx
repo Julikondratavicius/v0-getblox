@@ -81,7 +81,7 @@ export function LandingFeatures() {
         <div className="flex w-full flex-col gap-10">
           <FeatureRow
             reversed={false}
-            title="Programá con %1RM y RPE, no con celdas de colores"
+            title="Programá entrenamientos en menos de 5 minutos"
             img="/feature-routines.svg"
             imgAlt="Constructor de rutinas con soporte de %1RM y RPE"
           >
@@ -90,22 +90,23 @@ export function LandingFeatures() {
               <span className="font-semibold text-[var(--color-primary)]">
                 Asignale cargas en kilogramos, porcentaje de 1RM o RPE
               </span>{' '}
-              sin trucos raros ni fórmulas de Excel. Creás una rutina completa en menos de 5
-              minutos, directo desde el celu.
+              sin trucos raros ni fórmulas de Excel. Creás una rutina completa en minutos,
+              directo desde el celu.
             </p>
           </FeatureRow>
 
           <FeatureRow
             reversed
-            title="La experiencia del atleta, sin fricción"
+            title="La experiencia del atleta, simple y directa"
             img="/feature-link.svg"
-            imgAlt="Vista de rutina del alumno desde el celular sin necesidad de app"
+            imgAlt="Vista de rutina del alumno desde el celular"
           >
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Tu alumno recibe el link, abre el navegador y ve su rutina completa. Registra
-              su sesión con RPE y te manda un mensaje.{' '}
+              Tu alumno recibe el link, inicia sesión con su cuenta y accede a su rutina
+              completa desde el navegador del celu. Registra su sesión con RPE, te manda un
+              mensaje y vos lo ves en tiempo real.{' '}
               <span className="font-semibold text-[var(--color-primary)]">
-                Sin crear cuenta, sin descargar nada, sin fricción.
+                Sin descargar nada, sin pasos innecesarios.
               </span>{' '}
               La app nativa para iOS y Android ya está en camino.
             </p>

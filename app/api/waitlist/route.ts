@@ -12,16 +12,79 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#x27;')
 }
 
+// ── IP rate limiting en memoria ──────────────────────────────────────────────
+// En producción con múltiples instancias usar Redis/Upstash.
+// Esto cubre el caso más común: el mismo IP enviando ráfagas.
+const ipWindowMs = 60_000
+const ipMaxSubmits = 3
+const ipHits = new Map<string, number[]>()
+
+function checkIpRateLimit(ip: string): boolean {
+  const now = Date.now()
+  const hits = (ipHits.get(ip) ?? []).filter((t) => now - t < ipWindowMs)
+  if (hits.length >= ipMaxSubmits) return false
+  hits.push(now)
+  ipHits.set(ip, hits)
+  // Limpiar IPs viejas cada ~500 llamadas para evitar memory leak
+  if (ipHits.size > 500) {
+    for (const [k, v] of ipHits.entries()) {
+      if (v.every((t) => now - t > ipWindowMs)) ipHits.delete(k)
+    }
+  }
+  return true
+}
+
+/** Dominios de email desechables más comunes */
+const DISPOSABLE_DOMAINS = new Set([
+  'mailinator.com','guerrillamail.com','tempmail.com','throwam.com',
+  'sharklasers.com','guerrillamailblock.com','grr.la','spam4.me',
+  'trashmail.com','trashmail.me','yopmail.com','dispostable.com',
+  'maildrop.cc','mailnull.com','spamgourmet.com','10minutemail.com',
+])
+
+function isDisposableEmail(email: string): boolean {
+  const domain = email.split('@')[1]?.toLowerCase() ?? ''
+  return DISPOSABLE_DOMAINS.has(domain)
+}
+
 export async function POST(request: NextRequest) {
   try {
+    // ── Validación de origen ─────────────────────────────────────────────────
+    const origin = request.headers.get('origin') ?? ''
+    const allowedOrigins = ['https://www.getblox.io', 'https://getblox.io']
+    const isDev = process.env.NODE_ENV === 'development'
+    if (!isDev && origin && !allowedOrigins.some((o) => origin.startsWith(o))) {
+      return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
+    }
+
+    // ── IP rate limiting ─────────────────────────────────────────────────────
+    const ip =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+      request.headers.get('x-real-ip') ??
+      'unknown'
+    if (!checkIpRateLimit(ip)) {
+      return NextResponse.json(
+        { error: 'Demasiados intentos. Esperá un momento.' },
+        { status: 429 },
+      )
+    }
+
     const body = await request.json() as { email?: unknown; ref?: unknown }
-    const email = typeof body.email === 'string' ? body.email.trim() : ''
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
     const ref = typeof body.ref === 'string' && body.ref.trim().length > 0
       ? body.ref.trim().toUpperCase()
       : null
 
+    // ── Validación de email ──────────────────────────────────────────────────
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: 'Email inválido' }, { status: 400 })
+    }
+    if (email.length > 254) {
+      return NextResponse.json({ error: 'Email inválido' }, { status: 400 })
+    }
+    if (isDisposableEmail(email)) {
+      // Respuesta exitosa falsa para no revelar el filtro
+      return NextResponse.json({ success: true, position: null })
     }
 
     // ── Guardar en Supabase + calcular posición ───────────────────────────

@@ -28,6 +28,8 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
   const [errorMsg, setErrorMsg] = useState('')
   const [position, setPosition] = useState<number | null>(null)
   const [refCode, setRefCode] = useState<string | null>(null)
+  // Marca de tiempo en que se montó el formulario — bots suelen enviar en < 1.5s
+  const [mountedAt] = useState(() => Date.now())
   const reduce = useReducedMotion() ?? false
 
   // Capturar ?ref=CODE de la URL al montar (para tracking de referidos)
@@ -47,9 +49,11 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
       return
     }
 
-    if (isLandingHoneypotFilled(honeypot)) {
+    // Timing check: submit en < 1500ms desde montaje → bot
+    const elapsed = Date.now() - mountedAt
+    if (isLandingHoneypotFilled(honeypot) || elapsed < 1500) {
       setStatus('loading')
-      await new Promise((r) => setTimeout(r, 400))
+      await new Promise((r) => setTimeout(r, 600))
       setStatus('success')
       setPosition(127)
       setEmail('')

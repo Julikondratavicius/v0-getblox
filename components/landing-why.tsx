@@ -45,8 +45,8 @@ export function LandingWhy() {
               <span className="text-[var(--color-primary)]">qué te frena</span>
             </h2>
             <p className="w-full max-w-[560px] text-lg leading-[1.6] text-muted-foreground">
-              Hablamos con entrenadores reales de Argentina, México y Colombia. Estos son los
-              tres problemas que aparecen siempre — y la razón por la que construimos Blox.
+              Estos son los tres problemas que aparecen siempre — y la razón por la que
+              construimos Blox.
             </p>
           </div>
         </div>
