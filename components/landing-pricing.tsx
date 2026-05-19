@@ -72,11 +72,13 @@ export function LandingPricing() {
             </p>
           </div>
           <h2 className="w-full max-w-[640px] text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[52px]">
-            Invertí en tu negocio,{' '}
-            <span className="text-[var(--color-primary)]">no en el caos</span>
+            Dejá atrás el caos de gestión{' '}
+            <span className="text-[var(--color-primary)]">de una vez por todas</span>
           </h2>
-          <p className="max-w-[480px] text-lg text-muted-foreground">
-            Precios pensados para la realidad de LATAM. Cancelás cuando querés, sin explicaciones.
+          <p className="max-w-[560px] text-lg text-muted-foreground">
+            Los mejores profesionales, estudios y gimnasios de LATAM están reservando su lugar.
+            Sumate a la lista de espera antes de que cerremos el cupo de lanzamiento y asegurá
+            tu tarifa de Miembro Fundador para siempre.
           </p>
         </div>
 
