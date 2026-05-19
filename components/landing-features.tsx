@@ -73,8 +73,8 @@ export function LandingFeatures() {
             </p>
           </div>
           <h2 className="w-full max-w-[782px] text-center text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[56px]">
-            Herramientas de entrenador pro,{' '}
-            <span className="text-[var(--color-primary)]">sin la complejidad</span>
+            Tu negocio{' '}
+            <span className="text-[var(--color-primary)]">en control</span>
           </h2>
         </div>
 
