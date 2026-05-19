@@ -57,7 +57,7 @@ export function LandingHero() {
         >
           <WaitlistForm variant="hero" />
           <p className="text-[13px] text-muted-foreground">
-            Cupos limitados · Precio Fundador bloqueado para los primeros 200
+            Cupos limitados · Precio Fundador bloqueado para los primeros 50
           </p>
         </motion.div>
 
