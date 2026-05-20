@@ -59,7 +59,7 @@ function FeatureRow({ reversed, title, img, imgAlt, tag, children }: FeatureRowP
         }
         style={{ transformOrigin: 'center' }}
       >
-        <img src={img} alt={imgAlt} className="w-full object-contain mix-blend-lighten" />
+        <img src={img} alt={imgAlt} className="w-full object-contain" />
       </motion.div>
     </div>
   )
@@ -87,7 +87,7 @@ export function LandingFeatures() {
             reversed={false}
             tag="🎛️ OPERACIÓN FLUIDA"
             title="Organizá tus clases y entrenamientos en minutos"
-            img="/entrenamientos en menos de 5 minutos.png"
+            img="/feature-organizar-clases.png"
             imgAlt="Programación de clases y rutinas con cupos, RPE y porcentajes de 1RM"
           >
             <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
@@ -99,7 +99,7 @@ export function LandingFeatures() {
           <FeatureRow
             reversed
             title="Ofrecé una experiencia impecable a tus miembros"
-            img="/La experiencia del atleta.png"
+            img="/feature-experiencia-miembros.png"
             imgAlt="Experiencia del miembro desde el navegador del celular"
           >
             <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
