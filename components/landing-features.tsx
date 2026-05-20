@@ -91,10 +91,8 @@ export function LandingFeatures() {
             imgAlt="Programación de clases y rutinas con cupos, RPE y porcentajes de 1RM"
           >
             <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
-              Hablamos el idioma del fitness real. Si gestionás turnos de Pilates, clases de CrossFit
-              por créditos o rutinas personalizadas premium, Blox te permite configurar cupos, asignar
-              cargas, RPE o porcentajes de 1RM directo desde el celular o computadora. Rápido, intuitivo
-              y sin fórmulas raras de Excel.
+              Si gestionás turnos, clases o rutinas personalizadas, Blox te permite configurar cupos,
+              asignar cargas, RPE o porcentajes de 1RM directo desde el celular o computadora.
             </p>
           </FeatureRow>
 
@@ -105,10 +103,8 @@ export function LandingFeatures() {
             imgAlt="Experiencia del miembro desde el navegador del celular"
           >
             <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
-              Tus alumnos entran a su perfil con un solo clic desde el navegador de su celular. Pueden
-              reservar su clase, marcar su asistencia o completar su sesión del día sin descargar nada ni
-              registrar pasos innecesarios. Mayor adherencia para ellos significa mayor retención e
-              ingresos para tu negocio.{' '}
+              Tus alumnos pueden reservar su clase, marcar su asistencia o completar su sesión del día.
+              Mayor adherencia para ellos significa más ingresos para tu negocio.{' '}
               <span className="font-semibold text-[var(--color-primary)]">
                 (Nuestras apps nativas para iOS y Android ya se están cocinando).
               </span>
@@ -122,9 +118,8 @@ export function LandingFeatures() {
             imgAlt="Automatización de cobros y membresías"
           >
             <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
-              Olvidate de los mensajes manuales de inicio de mes. Definís las tarifas de tus membresías o
-              pases y el sistema se encarga de recordar los vencimientos por vos. Integración nativa con
-              Mercado Pago, Pix, Stripe y PayPal para que cobres localmente o en el exterior mientras estás
+              Definís las tarifas de tus membresías o pases y Blox se encarga de recordar los vencimientos
+              por vos. Integración nativa para que cobres localmente o en el exterior mientras estás
               entrenando.
             </p>
           </FeatureRow>
@@ -136,9 +131,9 @@ export function LandingFeatures() {
             imgAlt="Alertas de retención por asistencia y ritmo de entrenamiento"
           >
             <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
-              Blox analiza de forma silenciosa la asistencia y el ritmo de entrenamiento de tus miembros.
-              Si el sistema detecta que alguien está bajando su frecuencia, te avisa de inmediato. Actuás a
-              tiempo, reactivás su motivación y asegurás la continuidad de tu facturación.
+              Blox analiza la asistencia y el ritmo de entrenamiento de tus miembros. Si el sistema detecta
+              que alguien está bajando su frecuencia, te avisa de inmediato. Actuás a tiempo, reactivás su
+              motivación y asegurás la continuidad de tu facturación.
             </p>
           </FeatureRow>
         </div>
