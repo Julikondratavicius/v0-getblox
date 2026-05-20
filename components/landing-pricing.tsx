@@ -78,9 +78,8 @@ export function LandingPricing() {
             <span className="text-[var(--color-primary)]">Congelá tu tarifa para siempre.</span>
           </h2>
           <p className="max-w-[640px] text-lg leading-[1.6] text-muted-foreground">
-            Sin contratos largos ni comisiones ocultas. Asegurá tu precio de lanzamiento hoy, accedé a
-            todas las futuras actualizaciones de IA sin pagar de más, y dejá que nosotros mudemos tus
-            datos gratis en 24 horas.
+            Sin comisiones ocultas. Asegurá tu precio de lanzamiento hoy, accedé a todas las futuras
+            actualizaciones sin pagar de más, y dejá que nosotros mudemos tus datos gratis en 24 horas.
           </p>
         </div>
 
