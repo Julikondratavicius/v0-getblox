@@ -17,7 +17,7 @@ type WaitlistFormProps = {
 }
 
 const DEFAULT_EMAIL_PLACEHOLDER = 'Escribí tu email para aplicar como fundador'
-const DEFAULT_SUBMIT_LABEL = 'Reclamar mi lugar como Fundador'
+const DEFAULT_SUBMIT_LABEL = 'Unirme como fundador'
 
 const APP_URL = 'https://www.getblox.io'
 
