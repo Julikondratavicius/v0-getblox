@@ -29,7 +29,7 @@ export function LandingHero() {
           {...enter(16, 0.5, 0)}
         >
           <p className="text-center text-[13px] font-semibold text-[var(--color-primary)]">
-            🚀 INSCRIPCIONES ABIERTAS PARA LA LISTA DE ESPERA
+            🚀 PROGRAMA DE MIEMBROS FUNDADORES ABIERTO
           </p>
         </motion.div>
 
@@ -42,12 +42,13 @@ export function LandingHero() {
             <span className="block text-[var(--color-primary)]">organizado.</span>
           </motion.h1>
           <motion.p
-            className="w-full max-w-[560px] text-lg leading-[1.6] text-muted-foreground"
+            className="w-full max-w-[640px] text-lg leading-[1.6] text-muted-foreground"
             {...enter(20, 0.55, 0.2)}
           >
-            Dejá atrás el Excel, los grupos de WhatsApp y el bloc de notas. Blox unifica
-            la gestión de clientes, rutinas y cobros en un solo lugar. En español, al
-            precio justo para LATAM.
+            Eliminá el caos de WhatsApp, las planillas y los cobros cruzados. Blox te da una
+            plataforma limpia para gestionar tus alumnos, clases y finanzas en un solo lugar.
+            Diseñado en LATAM para los gimnasios, boxes y entrenadores exigentes que liderarán la
+            próxima era de la IA.
           </motion.p>
         </div>
 
