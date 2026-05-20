@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Check, Zap } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
 
 const ANNUAL_DISCOUNT = 30 // %
@@ -66,19 +66,21 @@ export function LandingPricing() {
         {/* Encabezado */}
         <div className="flex flex-col items-center gap-4 text-center">
           <div className="flex items-center gap-1">
-            <Zap className="size-[18px] text-[var(--color-primary)]" strokeWidth={2} aria-hidden />
+            <span className="text-[13px] font-semibold text-[var(--color-primary)]" aria-hidden>
+              ⚡
+            </span>
             <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
-              Precios
+              PROGRAMA FUNDADOR
             </p>
           </div>
-          <h2 className="w-full max-w-[640px] text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[52px]">
-            Dejá atrás el caos de gestión{' '}
-            <span className="text-[var(--color-primary)]">de una vez por todas</span>
+          <h2 className="w-full max-w-[720px] text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[52px]">
+            Elegí tu plan.{' '}
+            <span className="text-[var(--color-primary)]">Congelá tu tarifa para siempre.</span>
           </h2>
-          <p className="max-w-[560px] text-lg text-muted-foreground">
-            Los mejores profesionales, estudios y gimnasios de LATAM están reservando su lugar.
-            Sumate a la lista de espera antes de que cerremos el cupo de lanzamiento y asegurá
-            tu tarifa de Miembro Fundador para siempre.
+          <p className="max-w-[640px] text-lg leading-[1.6] text-muted-foreground">
+            Sin contratos largos ni comisiones ocultas. Asegurá tu precio de lanzamiento hoy, accedé a
+            todas las futuras actualizaciones de IA sin pagar de más, y dejá que nosotros mudemos tus
+            datos gratis en 24 horas.
           </p>
         </div>
 
