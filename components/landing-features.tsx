@@ -82,7 +82,7 @@ export function LandingFeatures() {
           <FeatureRow
             reversed={false}
             title="Programá entrenamientos en menos de 5 minutos"
-            img="/feature-routines.svg"
+            img="/entrenamientos en menos de 5 minutos.png"
             imgAlt="Constructor de rutinas con soporte de %1RM y RPE"
           >
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
@@ -98,7 +98,7 @@ export function LandingFeatures() {
           <FeatureRow
             reversed
             title="La experiencia del atleta, simple y directa"
-            img="/feature-link.svg"
+            img="/La experiencia del atleta.png"
             imgAlt="Vista de rutina del alumno desde el celular"
           >
             <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
