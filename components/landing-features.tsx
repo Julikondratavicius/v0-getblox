@@ -40,7 +40,7 @@ function FeatureRow({ reversed, title, img, imgAlt, children }: FeatureRowProps)
         {children}
       </motion.div>
       <motion.div
-        className="aspect-[600/640] w-full max-w-[600px] flex-1 overflow-hidden rounded-[20px] lg:max-w-none"
+        className="w-full max-w-[600px] flex-1 lg:max-w-none"
         initial={shouldReduce ? { opacity: 1, x: 0 } : { opacity: 0, x: imgX }}
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true, margin: '-80px' }}
@@ -55,7 +55,7 @@ function FeatureRow({ reversed, title, img, imgAlt, children }: FeatureRowProps)
         }
         style={{ transformOrigin: 'center' }}
       >
-        <img src={img} alt={imgAlt} className="size-full object-cover" />
+        <img src={img} alt={imgAlt} className="w-full object-contain mix-blend-lighten" />
       </motion.div>
     </div>
   )
