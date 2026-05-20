@@ -10,10 +10,11 @@ type FeatureRowProps = {
   title: string
   img: string
   imgAlt: string
+  tag?: string
   children: ReactNode
 }
 
-function FeatureRow({ reversed, title, img, imgAlt, children }: FeatureRowProps) {
+function FeatureRow({ reversed, title, img, imgAlt, tag, children }: FeatureRowProps) {
   const { shouldReduce, duration } = useSafeAnimation()
   const reduce = useReducedMotion() ?? false
   const textX = shouldReduce ? 0 : reversed ? 24 : -24
@@ -34,6 +35,9 @@ function FeatureRow({ reversed, title, img, imgAlt, children }: FeatureRowProps)
         viewport={{ once: true, margin: '-80px' }}
         transition={{ duration: duration(0.6), ease: 'easeOut' }}
       >
+        {tag ? (
+          <p className="text-[13px] font-semibold text-[var(--color-primary)]">{tag}</p>
+        ) : null}
         <h3 className="w-full text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[40px]">
           {title}
         </h3>
@@ -81,66 +85,60 @@ export function LandingFeatures() {
         <div className="flex w-full flex-col gap-10">
           <FeatureRow
             reversed={false}
-            title="Programá entrenamientos en menos de 5 minutos"
+            tag="🎛️ OPERACIÓN FLUIDA"
+            title="Organizá tus clases y entrenamientos en minutos"
             img="/entrenamientos en menos de 5 minutos.png"
-            imgAlt="Constructor de rutinas con soporte de %1RM y RPE"
+            imgAlt="Programación de clases y rutinas con cupos, RPE y porcentajes de 1RM"
           >
-            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Blox habla el idioma del entrenamiento serio.{' '}
-              <span className="font-semibold text-[var(--color-primary)]">
-                Asignale cargas en kilogramos, porcentaje de 1RM o RPE
-              </span>{' '}
-              sin trucos raros ni fórmulas de Excel. Creás una rutina completa en minutos,
-              directo desde el celu.
+            <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
+              Hablamos el idioma del fitness real. Si gestionás turnos de Pilates, clases de CrossFit
+              por créditos o rutinas personalizadas premium, Blox te permite configurar cupos, asignar
+              cargas, RPE o porcentajes de 1RM directo desde el celular o computadora. Rápido, intuitivo
+              y sin fórmulas raras de Excel.
             </p>
           </FeatureRow>
 
           <FeatureRow
             reversed
-            title="La experiencia del atleta, simple y directa"
+            title="Ofrecé una experiencia impecable a tus miembros"
             img="/La experiencia del atleta.png"
-            imgAlt="Vista de rutina del alumno desde el celular"
+            imgAlt="Experiencia del miembro desde el navegador del celular"
           >
-            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Tu alumno recibe el link, inicia sesión con su cuenta y accede a su rutina
-              completa desde el navegador del celu. Registra su sesión con RPE, te manda un
-              mensaje y vos lo ves en tiempo real.{' '}
+            <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
+              Tus alumnos entran a su perfil con un solo clic desde el navegador de su celular. Pueden
+              reservar su clase, marcar su asistencia o completar su sesión del día sin descargar nada ni
+              registrar pasos innecesarios. Mayor adherencia para ellos significa mayor retención e
+              ingresos para tu negocio.{' '}
               <span className="font-semibold text-[var(--color-primary)]">
-                Sin descargar nada, sin pasos innecesarios.
-              </span>{' '}
-              La app nativa para iOS y Android ya está en camino.
+                (Nuestras apps nativas para iOS y Android ya se están cocinando).
+              </span>
             </p>
           </FeatureRow>
 
           <FeatureRow
             reversed={false}
-            title="Cobrá sin perseguir a nadie"
+            title="Automatizá tus ingresos y poné tus cobros en piloto automático"
             img="/feature-cobros.svg"
-            imgAlt="Panel de cobros con estado de pagos por cliente"
+            imgAlt="Automatización de cobros y membresías"
           >
-            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Terminá con los mensajes incómodos de inicio de mes. Configurás el monto y la
-              fecha, y Blox envía el recordatorio automático.{' '}
-              <span className="font-semibold text-[var(--color-primary)]">
-                El sistema gestiona el cobro mientras vos entrenás.
-              </span>{' '}
-              Integración con Mercado Pago, Stripe y PayPal. <em>Próximamente.</em>
+            <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
+              Olvidate de los mensajes manuales de inicio de mes. Definís las tarifas de tus membresías o
+              pases y el sistema se encarga de recordar los vencimientos por vos. Integración nativa con
+              Mercado Pago, Pix, Stripe y PayPal para que cobres localmente o en el exterior mientras estás
+              entrenando.
             </p>
           </FeatureRow>
 
           <FeatureRow
             reversed
-            title="Anticipate al abandono"
+            title="Anticipate a las bajas antes de que ocurran"
             img="/feature-riesgo.svg"
-            imgAlt="Panel de seguimiento de clientes con alertas de riesgo"
+            imgAlt="Alertas de retención por asistencia y ritmo de entrenamiento"
           >
-            <p className="w-full text-lg font-normal leading-[1.5] text-muted-foreground">
-              Blox identifica a los alumnos que bajan su ritmo de entrenamiento y te alerta de
-              inmediato.{' '}
-              <span className="font-semibold text-[var(--color-primary)]">
-                Actuás a tiempo para recuperarlos, reactivás su motivación
-              </span>{' '}
-              y asegurás la continuidad de tu negocio antes de perder un cliente.
+            <p className="w-full text-lg font-normal leading-[1.6] text-muted-foreground">
+              Blox analiza de forma silenciosa la asistencia y el ritmo de entrenamiento de tus miembros.
+              Si el sistema detecta que alguien está bajando su frecuencia, te avisa de inmediato. Actuás a
+              tiempo, reactivás su motivación y asegurás la continuidad de tu facturación.
             </p>
           </FeatureRow>
         </div>

@@ -1,27 +1,27 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { MessageSquare, Wallet, Sparkles, Zap } from 'lucide-react'
+import { MessageSquare, Wallet, Sparkles } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
 
 const CARDS = [
   {
     Icon: MessageSquare,
-    title: 'Todo en un solo lugar, no en diez apps distintas',
+    title: 'Centralizá tu operación, no saltes de app en app',
     body:
-      'El plan de entrenamiento en un Excel, los pagos en otro chat, las notas del alumno en el celu. Llegás a una sesión y tardás 5 minutos en encontrar lo que necesitás. Con Blox, eso se termina hoy.',
+      'Las reservas en una planilla, los pagos en el banco y el contacto por WhatsApp. Terminá con el desorden. Blox unifica tu base de datos y tus flujos en un solo lugar.',
   },
   {
     Icon: Wallet,
-    title: 'Cobros automáticos, sin perseguir a nadie',
+    title: 'Cobros automáticos y transparentes',
     body:
-      'La primera semana del mes la pasás mandando mensajes. Algunos pagan, otros te dejan en visto. Blox envía el recordatorio por vos: sin drama, sin vos de intermediario, sin meses sin cobrar.',
+      'Dejá que el sistema trabaje por vos. Configurás los vencimientos una vez y Blox avisa y recuerda los pagos. Sin drama, sin discusiones incómodas, sin meses sin cobrar.',
   },
   {
     Icon: Sparkles,
-    title: 'Diseñado para cómo trabajás vos, no para el alumno',
+    title: 'Diseñado para profesionales de verdad',
     body:
-      'No trabajás igual con todos. Tenés tu método, tus progresiones, tus porcentajes de 1RM. Las apps que existen están hechas para el usuario final. Blox es la herramienta del entrenador.',
+      'No te obligamos a usar métodos genéricos. Ya seas un box de CrossFit con entrenamientos basados en %RM/RPE o un estudio con control estricto de cupos, Blox se adapta a tu criterio, no al revés.',
   },
 ] as const
 
@@ -34,19 +34,21 @@ export function LandingWhy() {
       <div className="flex flex-col gap-16">
         <div className="flex flex-col gap-6">
           <div className="flex items-center gap-1">
-            <Zap className="size-[18px] text-[var(--color-primary)]" strokeWidth={2} aria-hidden />
+            <span className="text-[13px] font-semibold text-[var(--color-primary)]" aria-hidden>
+              ⚡
+            </span>
             <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
-              Soluciones a tu medida
+              SOLUCIONES REALES
             </p>
           </div>
           <div className="flex flex-col gap-3">
             <h2 className="text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[52px]">
               Sabemos exactamente{' '}
-              <span className="text-[var(--color-primary)]">qué te frena</span>
+              <span className="text-[var(--color-primary)]">qué te quita energía</span>
             </h2>
-            <p className="w-full max-w-[560px] text-lg leading-[1.6] text-muted-foreground">
-              Estos son los tres problemas que aparecen siempre — y la razón por la que
-              construimos Blox.
+            <p className="w-full max-w-[640px] text-lg leading-[1.6] text-muted-foreground">
+              Construimos Blox porque nos cansamos de ver a los mejores profesionales del fitness
+              atrapados en tareas administrativas.
             </p>
           </div>
         </div>
@@ -58,9 +60,7 @@ export function LandingWhy() {
               <motion.div
                 key={card.title}
                 className="flex flex-col gap-6 rounded-[16px] border border-border bg-card p-8"
-                initial={
-                  shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: yIn(28) }
-                }
+                initial={shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: yIn(28) }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-60px' }}
                 transition={{
