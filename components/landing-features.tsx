@@ -82,7 +82,7 @@ export function LandingFeatures() {
           </h2>
         </div>
 
-        <div className="flex w-full flex-col gap-10">
+        <div className="flex w-full flex-col gap-20 md:gap-28 lg:gap-36">
           <FeatureRow
             reversed={false}
             tag="🎛️ OPERACIÓN FLUIDA"
