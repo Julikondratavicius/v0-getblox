@@ -30,7 +30,7 @@ export function LandingWhy() {
   const reduce = useReducedMotion() ?? false
 
   return (
-    <section id="why" className="mx-auto max-w-[1280px] px-4 py-20 sm:px-16 scroll-mt-28">
+    <section id="why" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-16 sm:py-20 scroll-mt-28">
       <div className="flex flex-col gap-16">
         <div className="flex flex-col gap-6">
           <div className="flex items-center gap-1">
@@ -42,7 +42,7 @@ export function LandingWhy() {
             </p>
           </div>
           <div className="flex flex-col gap-3">
-            <h2 className="text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[52px]">
+            <h2 className="text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[48px] lg:text-[52px]">
               Sabemos exactamente{' '}
               <span className="text-[var(--color-primary)]">qué te quita energía</span>
             </h2>

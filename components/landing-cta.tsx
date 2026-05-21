@@ -10,7 +10,7 @@ export function LandingCta() {
   return (
     <section
       id="lista"
-      className="bg-[var(--color-section-alt)] px-4 py-28 sm:px-16 scroll-mt-28"
+      className="bg-[var(--color-section-alt)] px-4 py-16 sm:px-16 sm:py-28 scroll-mt-28"
     >
       <motion.div
         className="mx-auto flex max-w-[768px] flex-col items-center gap-8"
@@ -27,7 +27,7 @@ export function LandingCta() {
             EL FUTURO EMPIEZA HOY
           </p>
         </div>
-        <h2 className="text-center text-[36px] font-medium leading-[1.2] text-foreground sm:text-[42px] md:text-[48px]">
+        <h2 className="text-center text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[42px] lg:text-[48px]">
           Terminá con el caos de gestión{' '}
           <span className="text-[var(--color-primary)]">de una vez por todas</span>
         </h2>

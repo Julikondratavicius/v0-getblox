@@ -86,7 +86,7 @@ export function LandingFaq() {
   }
 
   return (
-    <section id="faq" className="mx-auto max-w-[1280px] px-4 py-20 sm:px-16 scroll-mt-28">
+    <section id="faq" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-16 sm:py-20 scroll-mt-28">
       <div className="flex flex-col gap-12 lg:flex-row lg:gap-20">
         {/* Encabezado lateral */}
         <motion.div
@@ -102,7 +102,7 @@ export function LandingFaq() {
               Preguntas frecuentes
             </p>
           </div>
-          <h2 className="text-[32px] font-medium leading-[1.2] text-foreground sm:text-[40px]">
+          <h2 className="text-[26px] font-medium leading-[1.2] text-foreground sm:text-[32px] md:text-[40px]">
             Todo lo que querés saber{' '}
             <span className="text-[var(--color-primary)]">antes de sumarte</span>
           </h2>

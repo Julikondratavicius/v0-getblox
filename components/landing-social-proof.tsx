@@ -47,7 +47,7 @@ export function LandingSocialProof() {
   const { shouldReduce, yIn, duration } = useSafeAnimation()
 
   return (
-    <section className="bg-[var(--color-section-alt)] px-4 py-20 sm:px-16">
+    <section className="bg-[var(--color-section-alt)] px-4 py-14 sm:px-16 sm:py-20">
       <div className="mx-auto max-w-[1280px]">
         <motion.div
           className="mb-14 grid grid-cols-1 gap-10 sm:grid-cols-3 sm:gap-8"

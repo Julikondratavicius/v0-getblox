@@ -60,7 +60,7 @@ export function LandingPricing() {
   }
 
   return (
-    <section id="precios" className="mx-auto max-w-[1280px] px-4 py-20 sm:px-16 scroll-mt-28">
+    <section id="precios" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-16 sm:py-20 scroll-mt-28">
       <div className="flex flex-col items-center gap-10">
 
         {/* Encabezado */}
@@ -73,7 +73,7 @@ export function LandingPricing() {
               PROGRAMA FUNDADOR
             </p>
           </div>
-          <h2 className="w-full max-w-[720px] text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[52px]">
+          <h2 className="w-full max-w-[720px] text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[48px] lg:text-[52px]">
             Elegí tu plan.{' '}
             <span className="text-[var(--color-primary)]">Congelá tu tarifa para siempre.</span>
           </h2>

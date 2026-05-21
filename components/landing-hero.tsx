@@ -21,28 +21,28 @@ export function LandingHero() {
   return (
     <header
       id="waitlist"
-      className="scroll-mt-28 bg-background px-[64px] pb-[120px] pt-[80px]"
+      className="scroll-mt-28 bg-background px-4 pb-16 pt-24 sm:px-8 sm:pb-20 md:px-16 md:pb-[120px] md:pt-[80px]"
     >
       <div className="mx-auto flex max-w-[1280px] flex-col items-center">
         <motion.div
-          className="rounded-full border border-[var(--color-primary)]/20 bg-[var(--color-avatar-bg)] px-4 py-1.5"
+          className="rounded-full border border-[var(--color-primary)]/20 bg-[var(--color-avatar-bg)] px-3 py-1.5 sm:px-4"
           {...enter(16, 0.5, 0)}
         >
-          <p className="text-center text-[13px] font-semibold text-[var(--color-primary)]">
+          <p className="text-center text-[11px] font-semibold text-[var(--color-primary)] sm:text-[13px]">
             🚀 PROGRAMA DE MIEMBROS FUNDADORES ABIERTO
           </p>
         </motion.div>
 
-        <div className="mt-1 flex flex-col items-center gap-6 text-center">
+        <div className="mt-1 flex flex-col items-center gap-4 text-center sm:gap-6">
           <motion.h1
-            className="w-full max-w-[884px] text-[40px] font-medium leading-[1.15] sm:text-[52px] md:text-[64px]"
+            className="w-full max-w-[884px] text-[32px] font-medium leading-[1.15] sm:text-[44px] md:text-[52px] lg:text-[64px]"
             {...enter(20, 0.55, 0.1)}
           >
             <span className="block text-foreground">Tu negocio fitness,</span>
             <span className="block text-[var(--color-primary)]">organizado.</span>
           </motion.h1>
           <motion.p
-            className="w-full max-w-[640px] text-lg leading-[1.6] text-muted-foreground"
+            className="w-full max-w-[640px] text-base leading-[1.6] text-muted-foreground sm:text-lg"
             {...enter(20, 0.55, 0.2)}
           >
             Eliminá el caos de WhatsApp, las planillas y los cobros cruzados. Blox te da una
@@ -53,23 +53,23 @@ export function LandingHero() {
         </div>
 
         <motion.div
-          className="mt-8 flex w-full flex-col items-center gap-3"
+          className="mt-6 flex w-full flex-col items-center gap-3 sm:mt-8"
           {...enter(16, 0.5, 0.3)}
         >
           <WaitlistForm variant="hero" />
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[12px] text-muted-foreground sm:text-[13px]">
             Cupos limitados • Congelá tu tarifa para siempre.
           </p>
         </motion.div>
 
-        <div className="mt-8 flex w-full shrink-0 flex-col items-center justify-center rounded-[20px] bg-[#edece7] px-[80px] pt-[80px]">
-          <div className="relative h-[512px] w-full max-w-[1066px] overflow-hidden rounded-tl-lg rounded-tr-lg">
+        <div className="mt-6 flex w-full shrink-0 flex-col items-center justify-center rounded-[16px] bg-[#edece7] px-3 pt-6 sm:mt-8 sm:rounded-[20px] sm:px-10 sm:pt-10 md:px-[80px] md:pt-[80px]">
+          <div className="relative aspect-[1066/512] w-full max-w-[1066px] overflow-hidden rounded-tl-lg rounded-tr-lg">
             <Image
               src="/adminblox-misclientes.svg"
               alt="Panel del entrenador"
               fill
               className="object-cover object-top"
-              sizes="(max-width: 1066px) 100vw, 1066px"
+              sizes="(max-width: 640px) 100vw, (max-width: 1066px) 90vw, 1066px"
               priority
             />
           </div>
