@@ -123,14 +123,9 @@ export function LandingPricing() {
 
         {/* Encabezado */}
         <div className="flex flex-col items-center gap-4 text-center">
-          <div className="flex items-center gap-1">
-            <span className="text-[13px] font-semibold text-[var(--color-primary)]" aria-hidden>
-              ⚡
-            </span>
-            <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
-              PRECIOS
-            </p>
-          </div>
+          <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
+            PRECIOS
+          </p>
           <h2 className="w-full max-w-[720px] text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[48px] lg:text-[52px]">
             Empezá donde estás.{' '}
             <span className="text-[var(--color-primary)]">Escalá cuando crezcas.</span>

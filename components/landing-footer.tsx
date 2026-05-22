@@ -71,7 +71,7 @@ export function LandingFooter() {
             </Link>
             <span className="text-muted-foreground/40">·</span>
             <p className="text-[11.5px] text-muted-foreground">
-              🌎 Hecho en LATAM
+              Hecho en LATAM
             </p>
           </div>
         </div>

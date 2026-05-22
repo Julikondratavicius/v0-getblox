@@ -19,14 +19,9 @@ export function LandingCta() {
         viewport={{ once: true, margin: '-60px' }}
         transition={{ duration: duration(0.65), ease: 'easeOut' }}
       >
-        <div className="flex items-center justify-center gap-1">
-          <span className="text-[13px] font-semibold text-[var(--color-primary)]" aria-hidden>
-            ⭐️
-          </span>
-          <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
-            EL FUTURO EMPIEZA HOY
-          </p>
-        </div>
+        <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
+          EL FUTURO EMPIEZA HOY
+        </p>
         <h2 className="text-center text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[42px] lg:text-[48px]">
           Terminá con el caos de gestión{' '}
           <span className="text-[var(--color-primary)]">de una vez por todas</span>

@@ -39,14 +39,9 @@ export function LandingWhy() {
     <section id="why" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-16 sm:py-20 scroll-mt-28">
       <div className="flex flex-col gap-16">
         <div className="flex flex-col gap-6">
-          <div className="flex items-center gap-1">
-            <span className="text-[13px] font-semibold text-[var(--color-primary)]" aria-hidden>
-              ⚡
-            </span>
-            <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
-              TODO EN UN SOLO LUGAR
-            </p>
-          </div>
+          <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
+            TODO EN UN SOLO LUGAR
+          </p>
           <div className="flex flex-col gap-3">
             <h2 className="text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[48px] lg:text-[52px]">
               Tu negocio,{' '}
