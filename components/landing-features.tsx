@@ -59,7 +59,7 @@ function FeatureRow({ reversed, title, img, imgAlt, tag, children }: FeatureRowP
         }
         style={{ transformOrigin: 'center' }}
       >
-        <img src={img} alt={imgAlt} className="w-full rounded-2xl object-contain mix-blend-lighten" />
+        <img src={img} alt={imgAlt} className="w-full rounded-2xl object-contain" />
       </motion.div>
     </div>
   )
