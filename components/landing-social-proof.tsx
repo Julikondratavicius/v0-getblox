@@ -6,16 +6,16 @@ import { useSafeAnimation } from '@/utils/useReducedMotion'
 
 const METRICS = [
   {
-    num: '5 veces',
-    label: 'más caro captar a un nuevo alumno o socio que retener a uno.',
+    num: '10 min',
+    label: 'de setup promedio.',
   },
   {
-    num: '50 %',
-    label: 'de los nuevos socios de un gimnasio lo dejan en los primeros seis meses.',
+    num: '$0',
+    label: 'comisión extra de Blox sobre tus cobros.',
   },
   {
-    num: '< 5 min',
-    label: 'Para crear una rutina completa.',
+    num: 'LATAM',
+    label: 'Disponible en toda la región.',
   },
 ] as const
 
@@ -24,21 +24,18 @@ const TESTIMONIALS = [
     quote:
       'Antes perdía horas armando progresiones de fuerza en Excel. Con Blox programo el WOD de la semana en minutos.',
     name: 'Martín R.',
-    role: 'Head Coach · Box CrossFit',
     initials: 'MR',
   },
   {
     quote:
       'Perseguir los pagos de las membresías a principio de mes me quitaba la vida. Con los recordatorios de Blox mis ingresos mejoraron, sin mensajes incómodos.',
     name: 'Camila V.',
-    role: 'Gestión de membresías · Guadalajara',
     initials: 'CV',
   },
   {
     quote:
       'Mis clientes ven su planificación al instante. Registran sus marcas y yo veo todo en tiempo real. Es otro nivel.',
     name: 'Diego F.',
-    role: 'Entrenador Personal Premium — Bogotá',
     initials: 'DF',
   },
 ] as const
@@ -96,7 +93,6 @@ export function LandingSocialProof() {
                 </span>
                 <div>
                   <p className="text-[14px] font-semibold text-foreground">{t.name}</p>
-                  <p className="text-[12px] text-muted-foreground">{t.role}</p>
                 </div>
               </div>
             </motion.div>

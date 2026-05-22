@@ -29,7 +29,7 @@ export function LandingHero() {
           {...enter(16, 0.5, 0)}
         >
           <p className="text-center text-[11px] font-semibold text-[var(--color-primary)] sm:text-[13px]">
-            🚀 PROGRAMA DE MIEMBROS FUNDADORES ABIERTO
+            Precio especial de lanzamiento mientras estemos en beta.
           </p>
         </motion.div>
 
@@ -45,10 +45,8 @@ export function LandingHero() {
             className="w-full max-w-[640px] text-base leading-[1.6] text-muted-foreground sm:text-lg"
             {...enter(20, 0.55, 0.2)}
           >
-            Eliminá el caos de WhatsApp, las planillas y los cobros cruzados. Blox te da una
-            plataforma limpia para gestionar tus alumnos, clases y finanzas en un solo lugar.
-            Diseñado en LATAM para los gimnasios, boxes y entrenadores exigentes que liderarán la
-            próxima era de la IA.
+            Centralizá todo lo que hoy hacés en 5 apps distintas. Con Blox, tu negocio se
+            gestiona en un solo lugar.
           </motion.p>
         </div>
 

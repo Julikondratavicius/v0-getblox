@@ -1,27 +1,33 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { MessageSquare, Wallet, Sparkles } from 'lucide-react'
+import { Users, Dumbbell, Wallet, ShieldAlert } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
 
 const CARDS = [
   {
-    Icon: MessageSquare,
-    title: 'Centralizá tu operación, no saltes de app en app',
+    Icon: Users,
+    title: 'Todos tus alumnos. Todo su historial.',
     body:
-      'Las reservas en una planilla, los pagos en el banco y el contacto por WhatsApp. Terminá con el desorden. Blox unifica tu base de datos y tus flujos en un solo lugar.',
+      'Nombre, rutina asignada, asistencia, pagos y progresión en un perfil. Sin buscar en conversaciones de WhatsApp. Sin abrir planillas.',
+  },
+  {
+    Icon: Dumbbell,
+    title: 'Rutinas que se diseñan en minutos.',
+    body:
+      'Armás la semana de entrenamiento con ejercicios, series, %1RM y RPE. Tu alumno lo ve en su celular. Vos ves cómo lo ejecutó.',
   },
   {
     Icon: Wallet,
-    title: 'Cobros automáticos y transparentes',
+    title: 'Cobros que se cobran solos.',
     body:
-      'Dejá que el sistema trabaje por vos. Configurás los vencimientos una vez y Blox avisa y recuerda los pagos. Sin drama, sin discusiones incómodas, sin meses sin cobrar.',
+      'Configurás el valor y el vencimiento una sola vez. Blox avisa, cobra (mediante Mercado Pago, Stripe o PayPal) y te notifica. Sin mensajes incómodos. Sin meses sin cobrar.',
   },
   {
-    Icon: Sparkles,
-    title: 'Diseñado para profesionales de verdad',
+    Icon: ShieldAlert,
+    title: 'Enterate quién está a punto de abandonar.',
     body:
-      'No te obligamos a usar métodos genéricos. Ya seas un box de CrossFit con entrenamientos basados en %RM/RPE o un estudio con control estricto de cupos, Blox se adapta a tu criterio, no al revés.',
+      'Blox detecta cuando un alumno baja su frecuencia y te avisa. Actuás antes de que se vayan. Eso es ingreso que conservás.',
   },
 ] as const
 
@@ -38,22 +44,22 @@ export function LandingWhy() {
               ⚡
             </span>
             <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
-              SOLUCIONES REALES
+              TODO EN UN SOLO LUGAR
             </p>
           </div>
           <div className="flex flex-col gap-3">
             <h2 className="text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[48px] lg:text-[52px]">
-              Sabemos exactamente{' '}
-              <span className="text-[var(--color-primary)]">qué te quita energía</span>
+              Tu negocio,{' '}
+              <span className="text-[var(--color-primary)]">en una sola pantalla.</span>
             </h2>
-            <p className="w-full max-w-[640px] text-lg leading-[1.6] text-muted-foreground">
-              Construimos Blox porque nos cansamos de ver a los mejores profesionales del fitness
-              atrapados en tareas administrativas.
+            <p className="w-full max-w-[640px] text-base leading-[1.6] text-muted-foreground sm:text-lg">
+              Todo lo que hoy hacés en WhatsApp, Excel, transferencias y notas sueltas.
+              Centralizado. Automatizado. Sin drama.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {CARDS.map((card, index) => {
             const CardIcon = card.Icon
             return (
@@ -65,7 +71,7 @@ export function LandingWhy() {
                 viewport={{ once: true, margin: '-60px' }}
                 transition={{
                   duration: duration(0.55),
-                  delay: shouldReduce ? 0 : index * 0.1,
+                  delay: shouldReduce ? 0 : index * 0.08,
                   ease: 'easeOut',
                 }}
                 whileHover={

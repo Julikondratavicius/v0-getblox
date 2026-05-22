@@ -13,6 +13,14 @@ const FAQS: FaqItem[] = [
     a: 'Blox es para tres perfiles principales: Entrenadores personales independientes (PF) que gestionan entre 10-50 alumnos — si hoy usás WhatsApp + Excel + planilla de pagos, Blox centraliza todo eso. Dueños de boxes CrossFit, estudios de fitness o centros híbridos que tienen un equipo y necesitan coordinar clases, rutinas y cobros en tiempo real — si hoy perdés tiempo sincronizando información entre vos, tus entrenadores y tus alumnos, este es el problema que resolvemos. Y entrenadores de fuerza o acondicionamiento que prescriben rutinas complejas con %1RM, RPE o progresiones periodizadas — necesitás que tus alumnos vean exactamente qué hacer y vos veas cómo lo ejecutaron.',
   },
   {
+    q: '¿Hay un plan gratis?',
+    a: 'Sí. El plan Starter es gratis para siempre, hasta 5 alumnos. No necesitás tarjeta de crédito para empezar.',
+  },
+  {
+    q: '¿Qué pasa cuando llego al límite de alumnos de mi plan?',
+    a: 'Te avisamos cuando llegás al 80% del límite. Podés hacer upgrade en cualquier momento desde tu dashboard. No cortamos el acceso de golpe.',
+  },
+  {
     q: '¿Mis alumnos necesitan instalar una app?',
     a: 'No. Tus alumnos acceden desde el navegador del celular. Es responsive, rápido, y funciona offline si es necesario. Ahora, estamos cocinando apps nativas para iOS y Android. Cuando salgan (próximas semanas) serán gratis para todos tus alumnos.',
   },
@@ -103,13 +111,15 @@ export function LandingFaq() {
             <span className="text-[var(--color-primary)]">antes de sumarte</span>
           </h2>
           <p className="text-[15px] leading-[1.65] text-muted-foreground">
-            ¿Tenés otra pregunta? Escribinos a{' '}
+            ¿Tenés dudas? Escribinos a{' '}
             <a
               href="mailto:getbloxapp@gmail.com"
               className="font-medium text-[var(--color-primary)] underline underline-offset-2 hover:opacity-80"
             >
               getbloxapp@gmail.com
             </a>
+            <br />
+            Respondemos en menos de 24 horas hábiles.
           </p>
         </motion.div>
 

@@ -5,58 +5,116 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
 
-const ANNUAL_DISCOUNT = 30 // %
+const ANNUAL_DISCOUNT = 20 // %
 
-const PLANS = [
+type Plan = {
+  id: string
+  name: string
+  monthlyPrice: number
+  annualMonthlyPrice: number
+  badge: string
+  description: string
+  features: string[]
+  cta: string
+  ctaHref: string
+  highlight: boolean
+  isFree: boolean
+}
+
+const PLANS: Plan[] = [
   {
-    id: 'fundador',
-    name: 'Fundador Trainer',
-    monthlyPrice: 12,
-    badge: 'Precio de lanzamiento',
-    description: 'Para el PF que quiere dejar de improvisar, ordenar su comunidad y gestionar como un profesional.',
+    id: 'starter',
+    name: 'Starter',
+    monthlyPrice: 0,
+    annualMonthlyPrice: 0,
+    badge: 'Gratis para siempre',
+    description: 'Para el PF que recién arranca y quiere probar el producto.',
     features: [
-      'Gestionás hasta 15 alumnos en simultáneo',
-      'Diseñás rutinas avanzadas con %1RM y RPE',
-      'Ofrecés vista de rutina web para tu alumno',
-      'Supervisás sesiones y respuestas de RPE',
-      'Recibís alertas automáticas de alumnos en riesgo',
-      'Creás tu propia biblioteca de ejercicios',
-      'Accedés a soporte directo por email',
+      'Hasta 5 alumnos',
+      'Gestión básica de alumnos',
+      'Creación de rutinas simples',
+      'Vista web para el alumno',
+      'Soporte por email',
     ],
-    cta: 'Sumate a la lista',
+    cta: 'Empezar gratis',
+    ctaHref: '#waitlist',
     highlight: false,
+    isFree: true,
   },
   {
     id: 'pro',
-    name: 'Blox Pro / Gym',
-    monthlyPrice: 28,
-    badge: 'Escalable',
-    description: 'Para estudios y gimnasios que escalan, automatizan sus procesos y construyen marca propia.',
+    name: 'Pro',
+    monthlyPrice: 15,
+    annualMonthlyPrice: 12,
+    badge: 'Recomendado',
+    description: 'Para el PF profesional con 6–30 alumnos.',
     features: [
-      'Recibís alumnos y miembros ilimitados',
-      'Desbloqueás todo el plan Fundador',
-      'Sincronizás tus cobros con Mercado Pago y Stripe',
-      'Automatizás el envío de recordatorios de pago',
-      'Coordinás turnos y reservas de clases en tiempo real',
-      'Mostrás tu propio branding en la app del alumno',
-      'Accedés a soporte técnico prioritario',
+      'Hasta 30 alumnos',
+      'Rutinas avanzadas con %1RM y RPE',
+      'Cobros automáticos (Mercado Pago / Stripe / PayPal)',
+      'Alertas de alumnos en riesgo de abandono',
+      'Biblioteca de ejercicios personalizada',
+      'Branding propio en la app del alumno',
+      'Soporte prioritario',
     ],
     cta: 'Sumate a la lista',
+    ctaHref: '#waitlist',
     highlight: true,
+    isFree: false,
   },
-] as const
+  {
+    id: 'studio',
+    name: 'Studio',
+    monthlyPrice: 30,
+    annualMonthlyPrice: 25,
+    badge: 'Para equipos',
+    description: 'Para boxes, estudios boutique o PF con equipo.',
+    features: [
+      'Hasta 60 miembros',
+      'Múltiples entrenadores (hasta 3 cuentas)',
+      'Reservas y turnos en tiempo real',
+      'Coordinación de clases con cupos',
+      'Branding propio en la app del alumno',
+      'Soporte prioritario + chat',
+    ],
+    cta: 'Sumate a la lista',
+    ctaHref: '#waitlist',
+    highlight: false,
+    isFree: false,
+  },
+  {
+    id: 'gym',
+    name: 'Gym',
+    monthlyPrice: 59,
+    annualMonthlyPrice: 49,
+    badge: 'Escalable',
+    description: 'Para gimnasios medianos, múltiples sedes o +60 miembros.',
+    features: [
+      'Miembros ilimitados',
+      'Entrenadores ilimitados',
+      'Múltiples sedes',
+      'Reportes avanzados y analíticas',
+      'API para integraciones custom',
+      'Soporte 24/7 + onboarding dedicado',
+    ],
+    cta: 'Hablar con el equipo',
+    ctaHref: 'mailto:getbloxapp@gmail.com',
+    highlight: false,
+    isFree: false,
+  },
+]
 
 export function LandingPricing() {
   const { shouldReduce, yIn, duration } = useSafeAnimation()
   const [annual, setAnnual] = useState(false)
 
-  function displayPrice(monthly: number) {
-    if (!annual) return `$${monthly}`
-    return `$${Math.round(monthly * (1 - ANNUAL_DISCOUNT / 100))}`
+  function displayPrice(plan: Plan) {
+    if (plan.isFree) return '$0'
+    return annual ? `$${plan.annualMonthlyPrice}` : `$${plan.monthlyPrice}`
   }
 
-  function annualTotal(monthly: number) {
-    return Math.round(monthly * (1 - ANNUAL_DISCOUNT / 100)) * 12
+  function annualTotal(plan: Plan) {
+    return plan.annualMonthlyPrice * 12
   }
 
   return (
@@ -70,16 +128,15 @@ export function LandingPricing() {
               ⚡
             </span>
             <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
-              PROGRAMA FUNDADOR
+              PRECIOS
             </p>
           </div>
           <h2 className="w-full max-w-[720px] text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[48px] lg:text-[52px]">
-            Elegí tu plan.{' '}
-            <span className="text-[var(--color-primary)]">Congelá tu tarifa para siempre.</span>
+            Empezá donde estás.{' '}
+            <span className="text-[var(--color-primary)]">Escalá cuando crezcas.</span>
           </h2>
           <p className="max-w-[640px] text-lg leading-[1.6] text-muted-foreground">
-            Sin comisiones ocultas. Asegurá tu precio de lanzamiento hoy, accedé a todas las futuras
-            actualizaciones sin pagar de más, y dejá que nosotros mudemos tus datos gratis en 24 horas.
+            Sin sorpresas. Cambiás de plan cuando querés, sin penalidades.
           </p>
         </div>
 
@@ -112,11 +169,11 @@ export function LandingPricing() {
         </div>
 
         {/* Cards */}
-        <div className="grid w-full max-w-[860px] grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {PLANS.map((plan, i) => (
             <motion.div
               key={plan.id}
-              className={`flex flex-col gap-6 rounded-[20px] border p-8 ${
+              className={`flex flex-col gap-5 rounded-[20px] border p-6 sm:p-7 ${
                 plan.highlight
                   ? 'border-[var(--color-primary)] bg-[var(--color-primary)]'
                   : 'border-border bg-card'
@@ -124,11 +181,11 @@ export function LandingPricing() {
               initial={shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: yIn(24) }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: duration(0.55), delay: shouldReduce ? 0 : i * 0.1, ease: 'easeOut' }}
+              transition={{ duration: duration(0.55), delay: shouldReduce ? 0 : i * 0.08, ease: 'easeOut' }}
             >
               {/* Badge */}
               <span
-                className={`self-start rounded-full px-3 py-1 text-[12px] font-semibold ${
+                className={`self-start rounded-full px-3 py-1 text-[11px] font-semibold ${
                   plan.highlight
                     ? 'bg-white/20 text-white'
                     : 'bg-[var(--color-avatar-bg)] text-[var(--color-primary)]'
@@ -142,7 +199,7 @@ export function LandingPricing() {
                 <p className={`text-[14px] font-semibold ${plan.highlight ? 'text-white/70' : 'text-muted-foreground'}`}>
                   {plan.name}
                 </p>
-                <div className="mt-1 flex items-end gap-2">
+                <div className="mt-1 flex items-end gap-1.5">
                   <AnimatePresence mode="wait">
                     <motion.span
                       key={`${plan.id}-${annual ? 'annual' : 'monthly'}`}
@@ -150,45 +207,45 @@ export function LandingPricing() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 6 }}
                       transition={{ duration: 0.18 }}
-                      className={`text-[48px] font-bold leading-none ${plan.highlight ? 'text-white' : 'text-foreground'}`}
+                      className={`text-[40px] font-bold leading-none ${plan.highlight ? 'text-white' : 'text-foreground'}`}
                     >
-                      {displayPrice(plan.monthlyPrice)}
+                      {displayPrice(plan)}
                     </motion.span>
                   </AnimatePresence>
-                  <span className={`mb-1.5 text-[15px] ${plan.highlight ? 'text-white/70' : 'text-muted-foreground'}`}>
-                    USD / mes
+                  <span className={`mb-1 text-[13px] ${plan.highlight ? 'text-white/70' : 'text-muted-foreground'}`}>
+                    {plan.isFree ? '' : 'USD / mes'}
                   </span>
                 </div>
 
                 {/* Nota anual */}
                 <AnimatePresence>
-                  {annual && (
+                  {annual && !plan.isFree && (
                     <motion.p
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.2 }}
-                      className={`mt-1 text-[12px] font-medium ${plan.highlight ? 'text-white/60' : 'text-muted-foreground'}`}
+                      className={`mt-1 text-[11px] font-medium ${plan.highlight ? 'text-white/60' : 'text-muted-foreground'}`}
                     >
-                      ${annualTotal(plan.monthlyPrice)} USD facturado una vez al año
+                      ${annualTotal(plan)} USD facturado al año
                     </motion.p>
                   )}
                 </AnimatePresence>
 
-                <p className={`mt-2 text-[14px] leading-relaxed ${plan.highlight ? 'text-white/80' : 'text-muted-foreground'}`}>
+                <p className={`mt-2 text-[13px] leading-relaxed ${plan.highlight ? 'text-white/80' : 'text-muted-foreground'}`}>
                   {plan.description}
                 </p>
               </div>
 
               {/* Features */}
-              <ul className="flex flex-col gap-2.5">
+              <ul className="flex flex-col gap-2">
                 {plan.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5">
+                  <li key={f} className="flex items-start gap-2">
                     <Check
-                      className={`mt-0.5 size-4 shrink-0 ${plan.highlight ? 'text-white' : 'text-[var(--color-primary)]'}`}
+                      className={`mt-0.5 size-3.5 shrink-0 ${plan.highlight ? 'text-white' : 'text-[var(--color-primary)]'}`}
                       strokeWidth={2.5}
                     />
-                    <span className={`text-[14px] ${plan.highlight ? 'text-white' : 'text-foreground'}`}>
+                    <span className={`text-[13px] ${plan.highlight ? 'text-white' : 'text-foreground'}`}>
                       {f}
                     </span>
                   </li>
@@ -198,8 +255,8 @@ export function LandingPricing() {
               {/* CTA */}
               <div className="mt-auto">
                 <a
-                  href="#waitlist"
-                  className={`flex h-12 w-full items-center justify-center rounded-xl text-[15px] font-bold transition-colors ${
+                  href={plan.ctaHref}
+                  className={`flex h-11 w-full items-center justify-center rounded-xl text-[14px] font-bold transition-colors ${
                     plan.highlight
                       ? 'bg-white text-[var(--color-primary)] hover:bg-white/90'
                       : 'bg-[var(--color-primary)] text-white hover:bg-[#235a3e]'
@@ -214,9 +271,8 @@ export function LandingPricing() {
 
         <div className="flex flex-col items-center gap-2 text-center">
           <p className="max-w-[560px] text-[14px] leading-[1.65] text-foreground">
-            Sumarte a la lista de espera es <strong>100% gratis</strong>. No requerimos
-            tarjeta de crédito. Asegurás tu lugar y congelás esta tarifa preferencial para
-            cuando liberemos tu lote de acceso.
+            Empezá con el plan Starter <strong>100% gratis</strong>. No requerimos
+            tarjeta de crédito. Escalá cuando tu negocio lo necesite.
           </p>
           <p className="text-[12px] text-muted-foreground">
             Precios en USD · Podés cambiar de plan o cancelar en cualquier momento
