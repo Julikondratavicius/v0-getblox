@@ -85,9 +85,8 @@ export function LandingFeatures() {
         <div className="flex w-full flex-col gap-16 sm:gap-20 md:gap-28 lg:gap-36">
           <FeatureRow
             reversed={false}
-            tag="🎛️ OPERACIÓN FLUIDA"
             title="Organizá tus clases y entrenamientos en minutos"
-            img="/feature-organizar-clases.png"
+            img="/Organizá tus clases y entrenamientos en minutos.png"
             imgAlt="Programación de clases y rutinas con cupos, RPE y porcentajes de 1RM"
           >
             <p className="w-full text-base font-normal leading-[1.6] text-muted-foreground sm:text-lg">
@@ -99,8 +98,8 @@ export function LandingFeatures() {
           <FeatureRow
             reversed
             title="Ofrecé una experiencia impecable a tus miembros"
-            img="/feature-experiencia-miembros.png"
-            imgAlt="Experiencia del miembro desde el navegador del celular"
+            img="/app blox.png"
+            imgAlt="Experiencia del miembro: reserva de clases, entrenamiento y apps nativas"
           >
             <p className="w-full text-base font-normal leading-[1.6] text-muted-foreground sm:text-lg">
               Tus alumnos pueden reservar su clase, marcar su asistencia o completar su sesión del día.
@@ -114,8 +113,8 @@ export function LandingFeatures() {
           <FeatureRow
             reversed={false}
             title="Automatizá tus ingresos y poné tus cobros en piloto automático"
-            img="/feature-cobros.svg"
-            imgAlt="Automatización de cobros y membresías"
+            img="/pagos blox.png"
+            imgAlt="Automatización de cobros con MercadoPago, PayPal y Stripe"
           >
             <p className="w-full text-base font-normal leading-[1.6] text-muted-foreground sm:text-lg">
               Definís las tarifas de tus membresías o pases y Blox se encarga de recordar los vencimientos
@@ -127,7 +126,7 @@ export function LandingFeatures() {
           <FeatureRow
             reversed
             title="Anticipate a las bajas antes de que ocurran"
-            img="/feature-riesgo.svg"
+            img="/churn blox.png"
             imgAlt="Alertas de retención por asistencia y ritmo de entrenamiento"
           >
             <p className="w-full text-base font-normal leading-[1.6] text-muted-foreground sm:text-lg">

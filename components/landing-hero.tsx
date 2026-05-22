@@ -65,7 +65,7 @@ export function LandingHero() {
         <div className="mt-6 flex w-full shrink-0 flex-col items-center justify-center rounded-[16px] bg-[#edece7] px-3 pt-6 sm:mt-8 sm:rounded-[20px] sm:px-10 sm:pt-10 md:px-[80px] md:pt-[80px]">
           <div className="relative aspect-[1066/512] w-full max-w-[1066px] overflow-hidden rounded-tl-lg rounded-tr-lg">
             <Image
-              src="/adminblox-misclientes.svg"
+              src="/getblox-heroimage.png"
               alt="Panel del entrenador"
               fill
               className="object-cover object-top"
