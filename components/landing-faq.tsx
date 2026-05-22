@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { HelpCircle, Plus, Minus } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
+import { analytics } from '@/lib/analytics'
 
 type FaqItem = { q: string; a: string }
 
@@ -86,7 +87,12 @@ export function LandingFaq() {
   const { shouldReduce, yIn, duration } = useSafeAnimation()
 
   function toggle(i: number) {
-    setOpenIndex((prev) => (prev === i ? null : i))
+    setOpenIndex((prev) => {
+      if (prev !== i) {
+        analytics.faqOpen(FAQS[i].q)
+      }
+      return prev === i ? null : i
+    })
   }
 
   return (

@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/blox/admin/', '/api/', '/entrenar/'],
+        disallow: ['/blox/admin/', '/api/', '/entrenar/', '/trainer/', '/admin/', '/login/'],
       },
     ],
     sitemap: 'https://www.getblox.io/sitemap.xml',

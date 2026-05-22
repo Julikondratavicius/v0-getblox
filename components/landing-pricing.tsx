@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
+import { analytics } from '@/lib/analytics'
 
 const ANNUAL_DISCOUNT = 20 // %
 
@@ -144,7 +145,12 @@ export function LandingPricing() {
             type="button"
             role="switch"
             aria-checked={annual}
-            onClick={() => setAnnual((v) => !v)}
+            onClick={() => {
+              setAnnual((v) => {
+                analytics.pricingToggle(!v)
+                return !v
+              })
+            }}
             className={`relative h-7 w-12 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
               annual ? 'bg-[var(--color-primary)]' : 'bg-[#d1d5db]'
             }`}
@@ -251,6 +257,10 @@ export function LandingPricing() {
               <div className="mt-auto">
                 <a
                   href={plan.ctaHref}
+                  onClick={() => {
+                    const price = annual ? plan.annualMonthlyPrice : plan.monthlyPrice
+                    analytics.pricingPlanClick(plan.name, price, annual)
+                  }}
                   className={`flex h-11 w-full items-center justify-center rounded-xl text-[14px] font-bold transition-colors ${
                     plan.highlight
                       ? 'bg-white text-[var(--color-primary)] hover:bg-white/90'

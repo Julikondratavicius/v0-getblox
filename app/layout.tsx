@@ -20,15 +20,51 @@ const dmSans = DM_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'Blox — Gestioná más clientes. Trabajá menos horas.',
+  metadataBase: new URL('https://www.getblox.io'),
+  title: {
+    default: 'Blox — Tu negocio fitness, organizado | Software para entrenadores personales',
+    template: '%s | Blox',
+  },
   description:
     'El sistema operativo del entrenador independiente. Gestioná tus alumnos, automatizá tus cobros y mantené tu criterio profesional. Hecho en LATAM.',
-  generator: 'v0.app',
-  keywords: ['entrenador personal', 'personal trainer', 'gestión de clientes', 'LATAM', 'fitness', 'cobros automatizados'],
+  keywords: [
+    'software entrenador personal',
+    'app personal trainer',
+    'gestión clientes fitness',
+    'cobros automáticos gym',
+    'rutinas de entrenamiento',
+    'software gimnasio LATAM',
+    'entrenador personal app',
+    'gestión box crossfit',
+    'plataforma fitness',
+  ],
+  authors: [{ name: 'Blox', url: 'https://www.getblox.io' }],
+  creator: 'Blox',
+  publisher: 'Blox',
+  formatDetection: { telephone: false },
   icons: {
     icon: '/favicon.svg',
     shortcut: '/favicon.svg',
     apple: '/favicon.svg',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'es_AR',
+    siteName: 'Blox',
+  },
+  twitter: {
+    card: 'summary_large_image',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
   },
 }
 

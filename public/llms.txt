@@ -3,21 +3,34 @@
 > Plataforma SaaS que reemplaza Excel + WhatsApp con gestión unificada de clientes, rutinas y cobros. En español, al precio justo para LATAM.
 
 ## Producto
-- Gestión de clientes con perfil, historial y alertas de riesgo
-- Constructor de rutinas con soporte de %1RM, RPE y series/reps
-- Vista de rutina para el alumno sin registro ni descarga (solo link)
-- Sistema de cobros con recordatorio automático
-- Chat entrenador-alumno en tiempo real
-- Seguimiento de sesiones con RPE y notas
+- Gestión de clientes con perfil, historial y alertas de riesgo de abandono
+- Constructor de rutinas con soporte de %1RM, RPE, series/reps y progresiones
+- Programación de clases y turnos con cupos en tiempo real
+- Vista de rutina para el alumno sin registro ni descarga (solo link web)
+- Sistema de cobros automáticos con Mercado Pago, Stripe y PayPal
+- Alertas proactivas cuando un alumno baja su frecuencia de entrenamiento
+- Branding propio en la experiencia del alumno
+- Soporte para múltiples entrenadores y sedes
 
-## Planes
-- Fundador: $12 USD/mes — hasta 15 clientes
-- Pro: $28 USD/mes — clientes ilimitados, cobros automáticos
+## Planes (precios en USD/mes)
+- Starter: $0 (gratis para siempre) — hasta 5 alumnos, rutinas simples, soporte por email
+- Pro: $15/mes ($12/mes anual) — hasta 30 alumnos, rutinas avanzadas, cobros automáticos, alertas de churn
+- Studio: $30/mes ($25/mes anual) — hasta 60 miembros, 3 entrenadores, reservas y turnos
+- Gym: $59/mes ($49/mes anual) — miembros y entrenadores ilimitados, múltiples sedes, API
 
 ## Mercado objetivo
-Entrenadores personales independientes en LATAM (Argentina, México, Colombia, Chile) con 8–15 clientes.
+Entrenadores personales independientes, dueños de boxes CrossFit, estudios boutique y gimnasios en LATAM (Argentina, México, Colombia, Chile).
+
+## Tecnología
+- Web app responsive (Next.js + React)
+- Apps nativas iOS y Android en desarrollo
+- Base de datos en Supabase (PostgreSQL)
+- Hosting en Vercel
 
 ## Contacto
 - Web: https://www.getblox.io
 - Email: getbloxapp@gmail.com
 - Lista de espera: https://www.getblox.io/#waitlist
+
+## Más información
+- Detalles completos: https://www.getblox.io/llms-full.txt

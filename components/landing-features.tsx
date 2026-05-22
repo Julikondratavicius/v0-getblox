@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import Image from 'next/image'
 import { motion, useReducedMotion } from 'framer-motion'
 import { LayoutGrid } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
@@ -59,7 +60,15 @@ function FeatureRow({ reversed, title, img, imgAlt, tag, children }: FeatureRowP
         }
         style={{ transformOrigin: 'center' }}
       >
-        <img src={img} alt={imgAlt} className="w-full rounded-2xl object-contain" />
+        <Image
+          src={img}
+          alt={imgAlt}
+          width={640}
+          height={400}
+          className="w-full rounded-2xl object-contain"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 500px, 50vw"
+          loading="lazy"
+        />
       </motion.div>
     </div>
   )

@@ -46,31 +46,13 @@ const schemaOrg = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': ['Organization', 'SoftwareApplication'],
+      '@type': 'Organization',
       '@id': 'https://www.getblox.io/#organization',
       name: 'Blox',
       url: 'https://www.getblox.io',
       logo: 'https://www.getblox.io/blox-logo.svg',
       description:
         'Plataforma SaaS para entrenadores personales en LATAM. Gestión de clientes, rutinas, seguimiento y cobros en español.',
-      applicationCategory: 'BusinessApplication',
-      operatingSystem: 'Web, iOS, Android',
-      offers: [
-        {
-          '@type': 'Offer',
-          name: 'Plan Fundador',
-          price: '12',
-          priceCurrency: 'USD',
-          description: 'Para el PF que quiere dejar de improvisar. Hasta 15 clientes.',
-        },
-        {
-          '@type': 'Offer',
-          name: 'Plan Pro',
-          price: '28',
-          priceCurrency: 'USD',
-          description: 'Para el PF que escala. Clientes ilimitados, cobros automáticos.',
-        },
-      ],
       contactPoint: {
         '@type': 'ContactPoint',
         email: 'getbloxapp@gmail.com',
@@ -78,6 +60,44 @@ const schemaOrg = {
         availableLanguage: 'Spanish',
       },
       areaServed: ['AR', 'MX', 'CO', 'CL'],
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': 'https://www.getblox.io/#app',
+      name: 'Blox',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      offers: [
+        {
+          '@type': 'Offer',
+          name: 'Starter',
+          price: '0',
+          priceCurrency: 'USD',
+          description: 'Gratis para siempre. Para el PF que recién arranca. Hasta 5 alumnos.',
+        },
+        {
+          '@type': 'Offer',
+          name: 'Pro',
+          price: '15',
+          priceCurrency: 'USD',
+          description: 'Para el PF profesional con 6-30 alumnos. Rutinas avanzadas, cobros automáticos.',
+        },
+        {
+          '@type': 'Offer',
+          name: 'Studio',
+          price: '30',
+          priceCurrency: 'USD',
+          description: 'Para boxes, estudios boutique o PF con equipo. Hasta 60 miembros, 3 entrenadores.',
+        },
+        {
+          '@type': 'Offer',
+          name: 'Gym',
+          price: '59',
+          priceCurrency: 'USD',
+          description: 'Para gimnasios medianos, múltiples sedes o +60 miembros. Miembros y entrenadores ilimitados.',
+        },
+      ],
+      provider: { '@id': 'https://www.getblox.io/#organization' },
     },
     {
       '@type': 'FAQPage',
@@ -88,7 +108,23 @@ const schemaOrg = {
           name: '¿Para quién es Blox?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Blox está diseñado para entrenadores personales independientes que tienen entre 8 y 15 clientes y quieren dejar de gestionar todo con Excel y WhatsApp.',
+            text: 'Blox es para entrenadores personales independientes, dueños de boxes CrossFit, estudios de fitness o centros híbridos, y entrenadores de fuerza que prescriben rutinas complejas con %1RM, RPE o progresiones periodizadas.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: '¿Hay un plan gratis?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Sí. El plan Starter es gratis para siempre, hasta 5 alumnos. No necesitás tarjeta de crédito para empezar.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: '¿Qué pasa cuando llego al límite de alumnos de mi plan?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Te avisamos cuando llegás al 80% del límite. Podés hacer upgrade en cualquier momento desde tu dashboard. No cortamos el acceso de golpe.',
           },
         },
         {
@@ -96,15 +132,7 @@ const schemaOrg = {
           name: '¿Mis alumnos necesitan instalar una app?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'No. Tus alumnos acceden a su rutina desde cualquier navegador del celular con el link que les mandás. Sin registro, sin descarga, sin fricción.',
-          },
-        },
-        {
-          '@type': 'Question',
-          name: '¿En qué se diferencia Blox de Trainerize o TrueCoach?',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: 'Blox es más simple, está en español rioplatense, y tiene un precio pensado para la realidad de LATAM. Trainerize y TrueCoach están pensados para el mercado anglosajón.',
+            text: 'No. Tus alumnos acceden desde el navegador del celular. Es responsive, rápido, y funciona offline. Apps nativas para iOS y Android están en desarrollo.',
           },
         },
         {
@@ -112,15 +140,31 @@ const schemaOrg = {
           name: '¿Cuándo abre el registro?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Estamos en lista de espera. Los primeros 200 en anotarse acceden al precio Fundador cuando abramos.',
+            text: 'Estamos en lista de espera. Los primeros 200 en anotarse acceden al precio del plan que elijan cuando abramos.',
           },
         },
         {
           '@type': 'Question',
-          name: '¿Puedo cancelar cuando quiero?',
+          name: '¿Puedo cancelar mi suscripción en cualquier momento?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'Sí. No hay contratos, no hay multas. Cancelás desde tu cuenta en cualquier momento.',
+            text: 'Sí. Cancelás desde tu panel de configuración con un solo clic, sin contratos, sin vueltas y sin multas de salida.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: '¿Cómo funciona el sistema de cobros?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Configurás el monto y la fecha de vencimiento para cada cliente. Blox envía el recordatorio automático y registra el estado del pago. La integración con Mercado Pago, Stripe y PayPal llega con el plan Pro.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: '¿Mis datos y los de mis alumnos están seguros?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Totalmente. Protegemos tu información con los estándares de seguridad más altos. Nunca vendemos, compartimos ni exponemos tu información con terceros.',
           },
         },
       ],
