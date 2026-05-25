@@ -62,7 +62,15 @@ export function LandingFooter() {
             © 2026 Blox. Todos los derechos reservados.
           </p>
           <p className="text-[11.5px] text-muted-foreground">
-            Hecho en LATAM
+            Hecho en LATAM por{' '}
+            <a
+              href="https://bunny-labs-web.vercel.app/studio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground hover:text-[var(--color-primary)] transition-colors"
+            >
+              BunnyStudio
+            </a>
           </p>
         </div>
       </div>
