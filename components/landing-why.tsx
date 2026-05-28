@@ -1,27 +1,33 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { MessageSquare, Wallet, Sparkles, Zap } from 'lucide-react'
+import { Users, Dumbbell, Wallet, ShieldAlert } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
 
 const CARDS = [
   {
-    Icon: MessageSquare,
-    title: 'Todo en un solo lugar, no en diez apps distintas',
+    Icon: Users,
+    title: 'Todos tus alumnos. Todo su historial.',
     body:
-      'El plan de entrenamiento en un Excel, los pagos en otro chat, las notas del alumno en el celu. Llegás a una sesión y tardás 5 minutos en encontrar lo que necesitás. Con Blox, eso se termina hoy.',
+      'Nombre, rutina asignada, asistencia, pagos y progresión en un perfil. Sin buscar en conversaciones de WhatsApp. Sin abrir planillas.',
+  },
+  {
+    Icon: Dumbbell,
+    title: 'Rutinas que se diseñan en minutos.',
+    body:
+      'Armás la semana de entrenamiento con ejercicios, series, %1RM y RPE. Tu alumno lo ve en su celular. Vos ves cómo lo ejecutó.',
   },
   {
     Icon: Wallet,
-    title: 'Cobros automáticos, sin perseguir a nadie',
+    title: 'Cobros que se cobran solos.',
     body:
-      'La primera semana del mes la pasás mandando mensajes. Algunos pagan, otros te dejan en visto. Blox envía el recordatorio por vos: sin drama, sin vos de intermediario, sin meses sin cobrar.',
+      'Configurás el valor y el vencimiento una sola vez. Blox avisa, cobra (mediante Mercado Pago, Stripe o PayPal) y te notifica. Sin mensajes incómodos. Sin meses sin cobrar.',
   },
   {
-    Icon: Sparkles,
-    title: 'Diseñado para cómo trabajás vos, no para el alumno',
+    Icon: ShieldAlert,
+    title: 'Enterate quién está a punto de abandonar.',
     body:
-      'No trabajás igual con todos. Tenés tu método, tus progresiones, tus porcentajes de 1RM. Las apps que existen están hechas para el usuario final. Blox es la herramienta del entrenador.',
+      'Blox detecta cuando un alumno baja su frecuencia y te avisa. Actuás antes de que se vayan. Eso es ingreso que conservás.',
   },
 ] as const
 
@@ -30,42 +36,37 @@ export function LandingWhy() {
   const reduce = useReducedMotion() ?? false
 
   return (
-    <section id="why" className="mx-auto max-w-[1280px] px-4 py-20 sm:px-16 scroll-mt-28">
+    <section id="why" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-16 sm:py-20 scroll-mt-28">
       <div className="flex flex-col gap-16">
         <div className="flex flex-col gap-6">
-          <div className="flex items-center gap-1">
-            <Zap className="size-[18px] text-[var(--color-primary)]" strokeWidth={2} aria-hidden />
-            <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
-              Soluciones a tu medida
-            </p>
-          </div>
+          <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-primary)]">
+            TODO EN UN SOLO LUGAR
+          </p>
           <div className="flex flex-col gap-3">
-            <h2 className="text-[36px] font-medium leading-[1.2] text-foreground sm:text-[48px] md:text-[52px]">
-              Sabemos exactamente{' '}
-              <span className="text-[var(--color-primary)]">qué te frena</span>
+            <h2 className="text-[28px] font-medium leading-[1.2] text-foreground sm:text-[36px] md:text-[48px] lg:text-[52px]">
+              Tu negocio,{' '}
+              <span className="text-[var(--color-primary)]">en una sola pantalla.</span>
             </h2>
-            <p className="w-full max-w-[560px] text-lg leading-[1.6] text-muted-foreground">
-              Estos son los tres problemas que aparecen siempre — y la razón por la que
-              construimos Blox.
+            <p className="w-full max-w-[640px] text-base leading-[1.6] text-muted-foreground sm:text-lg">
+              Todo lo que hoy hacés en WhatsApp, Excel, transferencias y notas sueltas.
+              Centralizado. Automatizado. Sin drama.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {CARDS.map((card, index) => {
             const CardIcon = card.Icon
             return (
               <motion.div
                 key={card.title}
                 className="flex flex-col gap-6 rounded-[16px] border border-border bg-card p-8"
-                initial={
-                  shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: yIn(28) }
-                }
+                initial={shouldReduce ? { opacity: 1, y: 0 } : { opacity: 0, y: yIn(28) }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-60px' }}
                 transition={{
                   duration: duration(0.55),
-                  delay: shouldReduce ? 0 : index * 0.1,
+                  delay: shouldReduce ? 0 : index * 0.08,
                   ease: 'easeOut',
                 }}
                 whileHover={

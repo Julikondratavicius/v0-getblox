@@ -12,7 +12,12 @@ import { analytics } from '@/lib/analytics'
 
 type WaitlistFormProps = {
   variant?: 'hero' | 'cta'
+  emailPlaceholder?: string
+  submitLabel?: string
 }
+
+const DEFAULT_EMAIL_PLACEHOLDER = 'Tu email'
+const DEFAULT_SUBMIT_LABEL = 'Unirme como fundador'
 
 const APP_URL = 'https://www.getblox.io'
 
@@ -21,7 +26,11 @@ function buildShareText(position: number | null): string {
   return `Me acabo de anotar en la waitlist de Blox — el software de gestión para entrenadores personales de LATAM.${pos} Sumate antes de que abran el registro: ${APP_URL}`
 }
 
-export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
+export function WaitlistForm({
+  variant = 'hero',
+  emailPlaceholder = DEFAULT_EMAIL_PLACEHOLDER,
+  submitLabel = DEFAULT_SUBMIT_LABEL,
+}: WaitlistFormProps) {
   const [email, setEmail] = useState('')
   const [honeypot, setHoneypot] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -185,7 +194,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
               setStatus('idle')
               setErrorMsg('')
             }}
-            placeholder="Tu email para reservar el lugar"
+            placeholder={emailPlaceholder}
             className={[
               'waitlist-email-input h-12 w-full sm:w-[375px] rounded-xl px-4 py-2',
               'text-base text-foreground placeholder:text-muted-foreground',
@@ -202,7 +211,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
         <motion.button
           type="submit"
           disabled={status === 'loading'}
-          className="flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-3 font-medium text-lg text-white whitespace-nowrap transition-colors hover:bg-[#235a3e] disabled:opacity-70 w-full sm:w-auto justify-center"
+          className="flex h-12 shrink-0 items-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 font-medium text-base text-white transition-colors hover:bg-[#235a3e] disabled:opacity-70 w-full sm:w-auto sm:whitespace-nowrap justify-center text-center"
           whileHover={reduce || status === 'loading' ? undefined : hoverPrimary}
           whileTap={reduce || status === 'loading' ? undefined : { scale: variant === 'cta' ? 0.97 : 0.96 }}
           transition={{ duration: 0.15, ease: 'easeInOut' }}
@@ -217,7 +226,7 @@ export function WaitlistForm({ variant = 'hero' }: WaitlistFormProps) {
             </>
           ) : (
             <>
-              Unirme a la waitlist
+              {submitLabel}
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
                 <path
                   d="M3 8H13M13 8L9 4M13 8L9 12"

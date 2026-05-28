@@ -68,6 +68,15 @@ export const metadata: Metadata = {
   },
   manifest: '/manifest.webmanifest',
   category: 'technology',
+  formatDetection: { telephone: false },
+  openGraph: {
+    type: 'website',
+    locale: 'es_AR',
+    siteName: 'Blox',
+  },
+  twitter: {
+    card: 'summary_large_image',
+  },
 }
 
 export const viewport: Viewport = {

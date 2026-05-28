@@ -19,9 +19,11 @@ function track(event: string, params?: Record<string, unknown>) {
 export const analytics = {
   /** Formulario de waitlist enviado exitosamente */
   formSubmit(location: 'hero' | 'cta') {
-    track('form_submit', {
+    track('generate_lead', {
       form_name: 'waitlist',
       form_location: location,
+      currency: 'USD',
+      value: 1,
     })
   },
 
@@ -33,5 +35,46 @@ export const analytics = {
   /** Click en un CTA principal */
   ctaClick(label: string, destination?: string) {
     track('cta_click', { cta_label: label, destination })
+  },
+
+  /** Toggle del switch de pricing (mensual/anual) */
+  pricingToggle(annual: boolean) {
+    track('pricing_toggle', { billing_period: annual ? 'annual' : 'monthly' })
+  },
+
+  /** Click en un plan de pricing */
+  pricingPlanClick(planName: string, price: number, annual: boolean) {
+    track('select_item', {
+      item_list_name: 'pricing',
+      items: [{
+        item_name: planName,
+        price,
+        currency: 'USD',
+        item_category: annual ? 'annual' : 'monthly',
+      }],
+    })
+  },
+
+  /** Apertura de una pregunta del FAQ */
+  faqOpen(question: string) {
+    track('faq_interaction', {
+      question,
+      action: 'open',
+    })
+  },
+
+  /** Scroll a una sección específica de la landing */
+  sectionView(sectionId: string) {
+    track('section_view', { section: sectionId })
+  },
+
+  /** Click en link del footer o navbar */
+  navigationClick(label: string, location: 'navbar' | 'footer' | 'mobile_menu') {
+    track('navigation_click', { link_label: label, nav_location: location })
+  },
+
+  /** Click en email de contacto */
+  contactClick(source: string) {
+    track('contact_click', { contact_source: source })
   },
 }

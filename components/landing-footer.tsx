@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 
 const PRODUCT_LINKS = [
@@ -62,18 +61,17 @@ export function LandingFooter() {
           <p className="font-mono text-[11.5px] text-muted-foreground">
             © 2026 Blox. Todos los derechos reservados.
           </p>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/terminos"
-              className="text-[11.5px] text-muted-foreground hover:text-foreground transition-colors"
+          <p className="text-[11.5px] text-muted-foreground">
+            Hecho en LATAM por{' '}
+            <a
+              href="https://bunny-labs-web.vercel.app/studio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground hover:text-[var(--color-primary)] transition-colors"
             >
-              Términos y condiciones
-            </Link>
-            <span className="text-muted-foreground/40">·</span>
-            <p className="text-[11.5px] text-muted-foreground">
-              🌎 Hecho en LATAM
-            </p>
-          </div>
+              BunnyStudio
+            </a>
+          </p>
         </div>
       </div>
     </footer>

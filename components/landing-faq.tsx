@@ -4,29 +4,34 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { HelpCircle, Plus, Minus } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
+import { analytics } from '@/lib/analytics'
 
 type FaqItem = { q: string; a: string }
 
 const FAQS: FaqItem[] = [
   {
     q: '¿Para quién es Blox?',
-    a: 'Diseñamos Blox para transformar la gestión de toda la industria del fitness en LATAM. Sumás tu lugar a la lista de espera si sos entrenador independiente o PF y querés dejar atrás el caos de las planillas de Excel y los mensajes desorganizados de WhatsApp para profesionalizar tu servicio — o si sos dueño de un gimnasio o estudio boutique y buscás coordinar clases en tiempo real, automatizar tus cobros y controlar las membresías de tus socios sin fricciones. No importa si gestionás tus primeros 10 alumnos o si administrás un centro con cientos de miembros: Blox se adapta al ritmo y la escala de tu negocio.',
+    a: 'Blox es para tres perfiles principales: Entrenadores personales independientes (PF) que gestionan entre 10-50 alumnos — si hoy usás WhatsApp + Excel + planilla de pagos, Blox centraliza todo eso. Dueños de boxes CrossFit, estudios de fitness o centros híbridos que tienen un equipo y necesitan coordinar clases, rutinas y cobros en tiempo real — si hoy perdés tiempo sincronizando información entre vos, tus entrenadores y tus alumnos, este es el problema que resolvemos. Y entrenadores de fuerza o acondicionamiento que prescriben rutinas complejas con %1RM, RPE o progresiones periodizadas — necesitás que tus alumnos vean exactamente qué hacer y vos veas cómo lo ejecutaron.',
+  },
+  {
+    q: '¿Hay un plan gratis?',
+    a: 'Sí. El plan Starter es gratis para siempre, hasta 5 alumnos. No necesitás tarjeta de crédito para empezar.',
+  },
+  {
+    q: '¿Qué pasa cuando llego al límite de alumnos de mi plan?',
+    a: 'Te avisamos cuando llegás al 80% del límite. Podés hacer upgrade en cualquier momento desde tu dashboard. No cortamos el acceso de golpe.',
   },
   {
     q: '¿Mis alumnos necesitan instalar una app?',
-    a: 'No. Tus alumnos acceden a su rutina, su historial de sesiones y el chat con vos desde cualquier navegador del celular — solo con el link que les mandás. Sin registro, sin descarga, sin fricción. La app nativa para iOS y Android está en camino.',
-  },
-  {
-    q: '¿En qué se diferencia Blox de Trainerize o TrueCoach?',
-    a: 'Trainerize y TrueCoach están pensados para el mercado anglosajón, cuestan en dólares para un salario en dólares, y tienen una complejidad que la mayoría de los PF no necesita. Blox es más simple, está en español rioplatense, y tiene un precio pensado para la realidad de LATAM.',
+    a: 'No. Tus alumnos acceden desde el navegador del celular. Es responsive, rápido, y funciona offline si es necesario. Ahora, estamos cocinando apps nativas para iOS y Android. Cuando salgan (próximas semanas) serán gratis para todos tus alumnos.',
   },
   {
     q: '¿Cuándo abre el registro?',
-    a: 'Estamos en lista de espera. Los primeros 200 en anotarse acceden al precio Fundador ($12 USD/mes) cuando abramos. Anotate ahora y te avisamos antes que nadie.',
+    a: 'Estamos en lista de espera. Los primeros 200 en anotarse acceden al precio del plan que elijan cuando abramos. Anotate ahora y te avisamos antes que nadie.',
   },
   {
     q: '¿Puedo cancelar mi suscripción en cualquier momento?',
-    a: 'Sí, controlás tu permanencia al 100%. Cancelás el servicio desde tu panel de configuración con un solo clic, sin contratos, sin vueltas y sin multas de salida. Si elegís el plan mensual, mantenés el acceso activo hasta que termine tu mes pago. Si elegís el plan anual, disfrutás de la plataforma durante los 12 meses completos; si cancelás antes de que termine el año, el acceso sigue activo hasta el final del período, pero no realizamos reembolsos por los meses restantes.',
+    a: 'Sí, controlás tu permanencia al 100%. Cancelás el servicio desde tu panel de configuración con un solo clic, sin contratos, sin vueltas y sin multas de salida. Si cancelás antes de que termine el período, el acceso sigue activo hasta el final del período. No realizamos reembolsos por el tiempo restante.',
   },
   {
     q: '¿Cómo funciona el sistema de cobros?',
@@ -82,11 +87,16 @@ export function LandingFaq() {
   const { shouldReduce, yIn, duration } = useSafeAnimation()
 
   function toggle(i: number) {
-    setOpenIndex((prev) => (prev === i ? null : i))
+    setOpenIndex((prev) => {
+      if (prev !== i) {
+        analytics.faqOpen(FAQS[i].q)
+      }
+      return prev === i ? null : i
+    })
   }
 
   return (
-    <section id="faq" className="mx-auto max-w-[1280px] px-4 py-20 sm:px-16 scroll-mt-28">
+    <section id="faq" className="mx-auto max-w-[1280px] px-4 py-14 sm:px-16 sm:py-20 scroll-mt-28">
       <div className="flex flex-col gap-12 lg:flex-row lg:gap-20">
         {/* Encabezado lateral */}
         <motion.div
@@ -102,18 +112,20 @@ export function LandingFaq() {
               Preguntas frecuentes
             </p>
           </div>
-          <h2 className="text-[32px] font-medium leading-[1.2] text-foreground sm:text-[40px]">
+          <h2 className="text-[26px] font-medium leading-[1.2] text-foreground sm:text-[32px] md:text-[40px]">
             Todo lo que querés saber{' '}
             <span className="text-[var(--color-primary)]">antes de sumarte</span>
           </h2>
           <p className="text-[15px] leading-[1.65] text-muted-foreground">
-            ¿Tenés otra pregunta? Escribinos a{' '}
+            ¿Tenés dudas? Escribinos a{' '}
             <a
               href="mailto:getbloxapp@gmail.com"
               className="font-medium text-[var(--color-primary)] underline underline-offset-2 hover:opacity-80"
             >
               getbloxapp@gmail.com
             </a>
+            <br />
+            Respondemos en menos de 24 horas hábiles.
           </p>
         </motion.div>
 

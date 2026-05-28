@@ -211,6 +211,44 @@ const schemaOrg = {
 
     // ── 5. FAQPage — sincronizado con el acordeón real ─────────────────────────
     {
+      '@type': 'SoftwareApplication',
+      '@id': 'https://www.getblox.io/#app',
+      name: 'Blox',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      offers: [
+        {
+          '@type': 'Offer',
+          name: 'Starter',
+          price: '0',
+          priceCurrency: 'USD',
+          description: 'Gratis para siempre. Para el PF que recién arranca. Hasta 5 alumnos.',
+        },
+        {
+          '@type': 'Offer',
+          name: 'Pro',
+          price: '15',
+          priceCurrency: 'USD',
+          description: 'Para el PF profesional con 6-30 alumnos. Rutinas avanzadas, cobros automáticos.',
+        },
+        {
+          '@type': 'Offer',
+          name: 'Studio',
+          price: '30',
+          priceCurrency: 'USD',
+          description: 'Para boxes, estudios boutique o PF con equipo. Hasta 60 miembros, 3 entrenadores.',
+        },
+        {
+          '@type': 'Offer',
+          name: 'Gym',
+          price: '59',
+          priceCurrency: 'USD',
+          description: 'Para gimnasios medianos, múltiples sedes o +60 miembros. Miembros y entrenadores ilimitados.',
+        },
+      ],
+      provider: { '@id': 'https://www.getblox.io/#organization' },
+    },
+    {
       '@type': 'FAQPage',
       '@id': `${BASE}/#faq`,
       mainEntity: [
