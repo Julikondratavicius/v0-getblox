@@ -35,7 +35,7 @@ const C = {
 function AthletesNav() {
   return (
     <nav
-      className="fixed left-1/2 top-5 z-50 flex w-[720px] max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center justify-between rounded-[40px] border px-5 py-2.5 sm:px-7"
+      className="fixed left-1/2 top-4 z-50 flex w-[720px] max-w-[calc(100%-1rem)] -translate-x-1/2 items-center justify-between rounded-[40px] border px-4 py-2.5 sm:top-5 sm:px-7"
       style={{
         background: 'rgba(255,255,255,0.88)',
         backdropFilter: 'blur(16px) saturate(1.1)',
@@ -86,10 +86,11 @@ function AthletesNav() {
         </a>
         <a
           href="#reclamar"
-          className="rounded-2xl px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:opacity-90"
+          className="rounded-2xl px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:opacity-90 sm:px-4 sm:text-[13px]"
           style={{ background: C.primary }}
         >
-          Reclamar mi URL
+          <span className="sm:hidden">Mi URL</span>
+          <span className="hidden sm:inline">Reclamar mi URL</span>
         </a>
       </div>
     </nav>
@@ -103,7 +104,7 @@ function HeroSection() {
   return (
     <section
       id="reclamar"
-      className="scroll-mt-24 px-4 pb-0 pt-32 sm:px-8 sm:pt-36"
+      className="scroll-mt-20 px-4 pb-0 pt-24 sm:px-8 sm:pt-36"
       style={{ background: C.bg }}
     >
       <div className="mx-auto flex max-w-[800px] flex-col items-center gap-6 text-center">
@@ -151,17 +152,17 @@ function HeroSection() {
         </motion.p>
 
         {/* CTAs */}
-        <motion.div {...fadeUp(0.2)} className="flex flex-wrap items-center justify-center gap-3">
+        <motion.div {...fadeUp(0.2)} className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center sm:w-auto">
           <a
             href="#reclamar"
-            className="flex items-center gap-2 rounded-2xl px-6 py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
+            className="flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 sm:py-3"
             style={{ background: C.primary }}
           >
-            Reclamar mi URL de Atleta <ArrowRight className="size-4" />
+            Reclamar mi URL de Atleta <ArrowRight className="size-4 shrink-0" />
           </a>
           <a
             href="#beneficios"
-            className="flex items-center gap-2 rounded-2xl border px-6 py-3 text-[14px] font-semibold transition-colors hover:bg-[#f4f3ef]"
+            className="flex items-center justify-center gap-2 rounded-2xl border px-6 py-3.5 text-[14px] font-semibold transition-colors hover:bg-[#f4f3ef] sm:py-3"
             style={{ borderColor: C.border, color: C.textPrimary }}
           >
             Ver beneficios
@@ -171,12 +172,12 @@ function HeroSection() {
         {/* URL preview */}
         <motion.div
           {...fadeUp(0.26)}
-          className="flex items-center gap-2 text-[13px]"
+          className="flex flex-wrap items-center justify-center gap-2 text-[13px]"
           style={{ color: C.muted }}
         >
           <span>Tu perfil:</span>
           <code
-            className="rounded-lg px-3 py-1 font-mono text-[12px] font-medium"
+            className="max-w-full break-all rounded-lg px-3 py-1 font-mono text-[12px] font-medium"
             style={{ background: C.sectionAlt, color: C.primary }}
           >
             blox.io/atleta/tu-nombre
@@ -204,10 +205,10 @@ function HeroPreview() {
   return (
     <motion.div
       {...fadeUp(0.32)}
-      className="mx-auto mt-14 max-w-[900px] overflow-hidden rounded-t-[20px] px-4 pb-0 sm:px-8"
+      className="mx-auto mt-10 max-w-[900px] overflow-hidden rounded-t-[16px] px-4 pb-0 sm:mt-14 sm:rounded-t-[20px] sm:px-8"
       style={{ background: C.sectionAlt }}
     >
-      <div className="grid gap-5 py-10 sm:grid-cols-2 sm:gap-8">
+      <div className="grid gap-5 py-7 sm:grid-cols-2 sm:gap-8 sm:py-10">
 
         {/* Columna izquierda — Mini Athlete Card */}
         <div className="overflow-hidden rounded-2xl border bg-white" style={{ borderColor: C.border }}>
@@ -283,7 +284,7 @@ function HeroPreview() {
               >
                 A
               </div>
-              <p className="flex-1 text-[13px]" style={{ color: C.textPrimary }}>
+              <p className="min-w-0 flex-1 text-[13px] leading-[1.4]" style={{ color: C.textPrimary }}>
                 <span className="font-semibold">Atleta</span> {item.text}
               </p>
               <span
@@ -310,7 +311,7 @@ const SPORTS = [
 
 function ManifiestoSection() {
   return (
-    <section className="px-4 py-20 sm:px-8" style={{ background: C.bg }}>
+    <section className="px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.bg }}>
       <div className="mx-auto max-w-[680px]">
 
         {/* Section label */}
@@ -413,7 +414,7 @@ const PILLARS = [
 
 function PillarsSection() {
   return (
-    <section id="beneficios" className="scroll-mt-24 px-4 py-20 sm:px-8" style={{ background: C.sectionAlt }}>
+    <section id="beneficios" className="scroll-mt-20 px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.sectionAlt }}>
       <div className="mx-auto max-w-[1100px]">
 
         {/* Header */}
@@ -476,7 +477,7 @@ function ProfileDemoSection() {
   ]
 
   return (
-    <section className="px-4 py-20 sm:px-8" style={{ background: C.bg }}>
+    <section className="px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.bg }}>
       <div className="mx-auto grid max-w-[1100px] items-center gap-12 lg:grid-cols-2 lg:gap-20">
 
         {/* Texto izquierda */}
@@ -509,7 +510,7 @@ function ProfileDemoSection() {
         </motion.div>
 
         {/* Athlete card derecha */}
-        <motion.div {...fadeUp(0.12)} className="mx-auto w-full max-w-[360px]">
+        <motion.div {...fadeUp(0.12)} className="w-full sm:mx-auto sm:max-w-[360px]">
           <div className="overflow-hidden rounded-2xl border bg-white shadow-sm" style={{ borderColor: C.border }}>
             {/* Header */}
             <div className="px-6 py-5" style={{ background: C.primary }}>
@@ -600,7 +601,7 @@ const BRANDS = [
 
 function BrandsSection() {
   return (
-    <section className="px-4 py-20 sm:px-8" style={{ background: C.sectionAlt }}>
+    <section className="px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.sectionAlt }}>
       <div className="mx-auto max-w-[1100px]">
         <motion.div {...fadeUp(0)} className="mb-12 flex flex-col gap-4">
           <div className="flex items-center gap-3">
@@ -667,7 +668,7 @@ const VIRAL_CARDS = [
 
 function ViralSection() {
   return (
-    <section className="px-4 py-20 sm:px-8" style={{ background: C.bg }}>
+    <section className="px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.bg }}>
       <div className="mx-auto max-w-[1100px]">
         <motion.div {...fadeUp(0)} className="mb-12 flex flex-col gap-4">
           <div className="flex items-center gap-3">
@@ -735,7 +736,7 @@ const STEPS = [
 
 function StepsSection() {
   return (
-    <section id="como-funciona" className="scroll-mt-24 px-4 py-20 sm:px-8" style={{ background: C.sectionAlt }}>
+    <section id="como-funciona" className="scroll-mt-20 px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.sectionAlt }}>
       <div className="mx-auto max-w-[720px]">
 
         <motion.div {...fadeUp(0)} className="mb-12 flex flex-col gap-4">
@@ -791,7 +792,7 @@ function StepsSection() {
 // ─────────────────────────────────────────────────────────────────────────────
 function QuoteSection() {
   return (
-    <section className="px-4 py-24 sm:px-8" style={{ background: C.bg }}>
+    <section className="px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.bg }}>
       <motion.div {...fadeUp(0)} className="mx-auto max-w-[720px] text-center">
         <p className="mb-4 text-[26px] font-medium leading-[1.35] sm:text-[32px]" style={{ color: C.textPrimary }}>
           "Sos lo que hacés cuando nadie te está mirando."
@@ -809,7 +810,7 @@ function QuoteSection() {
 // ─────────────────────────────────────────────────────────────────────────────
 function CtaFinalSection() {
   return (
-    <section className="px-4 py-24 sm:px-8" style={{ background: C.primary }}>
+    <section className="px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.primary }}>
       <motion.div {...fadeUp(0)} className="mx-auto flex max-w-[640px] flex-col items-center gap-6 text-center">
         <h2 className="text-[32px] font-medium leading-[1.2] text-white sm:text-[44px] md:text-[52px]">
           El atleta latinoamericano se merece esto.
@@ -819,10 +820,10 @@ function CtaFinalSection() {
         </p>
         <a
           href="#reclamar"
-          className="flex items-center gap-2 rounded-2xl px-8 py-3.5 text-[15px] font-semibold transition-opacity hover:opacity-90"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-[15px] font-semibold transition-opacity hover:opacity-90 sm:w-auto"
           style={{ background: C.surface, color: C.primary }}
         >
-          Empezar mi Perfil Ahora <ArrowRight className="size-4" />
+          Empezar mi Perfil Ahora <ArrowRight className="size-4 shrink-0" />
         </a>
         <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.5)' }}>
           Sin tarjeta de crédito · Para siempre gratis · Tu URL en minutos
