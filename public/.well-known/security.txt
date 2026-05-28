@@ -1,0 +1,5 @@
+Contact: mailto:getbloxapp@gmail.com
+Preferred-Languages: es, en
+Canonical: https://www.getblox.io/.well-known/security.txt
+Policy: https://www.getblox.io/legal/privacidad
+Expires: 2027-01-01T00:00:00.000Z

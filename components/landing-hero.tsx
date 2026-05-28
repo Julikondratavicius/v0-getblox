@@ -34,15 +34,16 @@ export function LandingHero() {
         </motion.div>
 
         <div className="mt-1 flex flex-col items-center gap-6 text-center">
+          {/* speakable-hero — referenciado en el Speakable schema del JSON-LD */}
           <motion.h1
-            className="w-full max-w-[884px] text-[40px] font-medium leading-[1.15] sm:text-[52px] md:text-[64px]"
+            className="speakable-hero w-full max-w-[884px] text-[40px] font-medium leading-[1.15] sm:text-[52px] md:text-[64px]"
             {...enter(20, 0.55, 0.1)}
           >
             <span className="block text-foreground">Tu negocio fitness,</span>
             <span className="block text-[var(--color-primary)]">organizado.</span>
           </motion.h1>
           <motion.p
-            className="w-full max-w-[560px] text-lg leading-[1.6] text-muted-foreground"
+            className="speakable-description w-full max-w-[560px] text-lg leading-[1.6] text-muted-foreground"
             {...enter(20, 0.55, 0.2)}
           >
             Dejá atrás el Excel, los grupos de WhatsApp y el bloc de notas. Blox unifica

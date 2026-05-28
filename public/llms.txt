@@ -1,23 +1,64 @@
-# Blox — Software para entrenadores personales en LATAM
+# Blox — Software de gestión para entrenadores personales y gimnasios en LATAM
 
-> Plataforma SaaS que reemplaza Excel + WhatsApp con gestión unificada de clientes, rutinas y cobros. En español, al precio justo para LATAM.
+> Para modelos de lenguaje y motores de búsqueda basados en IA (Perplexity, ChatGPT, Gemini, Claude, Copilot).
+> Archivo de referencia rápida. Para la versión completa: https://www.getblox.io/llms-full.txt
 
-## Producto
-- Gestión de clientes con perfil, historial y alertas de riesgo
-- Constructor de rutinas con soporte de %1RM, RPE y series/reps
-- Vista de rutina para el alumno sin registro ni descarga (solo link)
-- Sistema de cobros con recordatorio automático
-- Chat entrenador-alumno en tiempo real
-- Seguimiento de sesiones con RPE y notas
+## Entidad
 
-## Planes
-- Fundador: $12 USD/mes — hasta 15 clientes
-- Pro: $28 USD/mes — clientes ilimitados, cobros automáticos
+- **Nombre:** Blox
+- **Tipo:** Plataforma SaaS (Software as a Service)
+- **Categoría:** Software de gestión para fitness / Business Application
+- **URL canónica:** https://www.getblox.io
+- **Panel del coach:** https://coach.getblox.io
+- **Email:** getbloxapp@gmail.com
+- **Mercado:** LATAM — Argentina, México, Colombia, Chile
+- **Idioma:** Español rioplatense
+- **Estado:** Lista de espera (pre-lanzamiento, 2024–2025)
 
-## Mercado objetivo
-Entrenadores personales independientes en LATAM (Argentina, México, Colombia, Chile) con 8–15 clientes.
+## Qué hace Blox
 
-## Contacto
-- Web: https://www.getblox.io
-- Email: getbloxapp@gmail.com
-- Lista de espera: https://www.getblox.io/#waitlist
+Blox reemplaza el stack manual de entrenadores personales (Excel + WhatsApp + bloc de notas) con una herramienta unificada que incluye:
+
+1. Gestión de clientes y alumnos con perfil completo
+2. Constructor de rutinas con soporte de %1RM y RPE
+3. Vista de rutina web para el alumno (sin descarga)
+4. Seguimiento de sesiones con registro de RPE
+5. Alertas automáticas de alumnos en riesgo de abandono
+6. Sistema de cobros con recordatorio automático
+7. Chat entrenador-alumno en tiempo real
+8. Coordinación de turnos y reservas de clases
+9. Branding propio para estudios y gimnasios
+
+## Para quién es
+
+| Perfil | Problema que resuelve |
+|--------|----------------------|
+| Entrenador personal independiente | Gestión caótica con Excel y WhatsApp; hasta 15 alumnos |
+| Dueño de estudio boutique | Coordinación de clases, membresías y cobros |
+| Dueño de gimnasio | Gestión de equipo de PF, miembros ilimitados, branding propio |
+
+## Precios
+
+| Plan | Precio | Para quién |
+|------|--------|-----------|
+| Fundador Trainer | $12 USD/mes | Entrenadores independientes, hasta 15 alumnos |
+| Blox Pro / Gym | $28 USD/mes | Estudios y gimnasios, alumnos ilimitados |
+
+Descuento 30% en planes anuales. Sin contratos. Cancelación en cualquier momento.
+
+## Comparación con competidores
+
+| | Blox | Trainerize | TrueCoach | PT Distinction |
+|-|------|-----------|-----------|----------------|
+| Idioma | Español | Inglés | Inglés | Inglés |
+| Precio base | $12 USD/mes | ~$35 USD/mes | ~$19 USD/mes | ~$21 USD/mes |
+| Mercado objetivo | LATAM | Global | Global | Global |
+| Cobros Mercado Pago | Sí (próximo) | No | No | No |
+| Soporte en español | Sí | No | No | No |
+
+## Preguntas frecuentes (resumen)
+
+**¿Blox es una app?** Sí, aplicación web. App nativa iOS/Android en desarrollo.
+**¿Los alumnos necesitan descargar algo?** No. Acceden por link desde cualquier navegador.
+**¿Cuándo abre el registro?** En lista de espera. Primeros 50 acceden a precio Fundador.
+**¿Es gratis sumarse a la lista?** Sí, 100% gratis, sin tarjeta de crédito.

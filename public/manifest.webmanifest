@@ -1,0 +1,27 @@
+{
+  "name": "Blox — Software para entrenadores personales",
+  "short_name": "Blox",
+  "description": "Gestión de clientes, rutinas y cobros para entrenadores personales y gimnasios en LATAM.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafaf8",
+  "theme_color": "#2a6b4a",
+  "lang": "es-419",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "fitness", "productivity"],
+  "screenshots": [
+    {
+      "src": "/og/og-home.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "label": "Panel de gestión de clientes de Blox"
+    }
+  ]
+}

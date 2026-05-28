@@ -20,16 +20,54 @@ const dmSans = DM_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'Blox — Gestioná más clientes. Trabajá menos horas.',
+  // metadataBase es crítico para Next.js: resuelve URLs relativas en OG images, canonical, etc.
+  metadataBase: new URL('https://www.getblox.io'),
+  title: {
+    default: 'Blox — Tu negocio fitness, organizado | Software para entrenadores personales en LATAM',
+    template: '%s | Blox',
+  },
   description:
-    'El sistema operativo del entrenador independiente. Gestioná tus alumnos, automatizá tus cobros y mantené tu criterio profesional. Hecho en LATAM.',
-  generator: 'v0.app',
-  keywords: ['entrenador personal', 'personal trainer', 'gestión de clientes', 'LATAM', 'fitness', 'cobros automatizados'],
+    'Blox reemplaza el Excel, el WhatsApp y el bloc de notas con una herramienta unificada para gestionar clientes, rutinas y cobros. En español, al precio justo para LATAM.',
+  keywords: [
+    // Términos de alta intención
+    'software para entrenadores personales',
+    'app para personal trainers LATAM',
+    'gestión de clientes fitness',
+    'sistema de cobros para gimnasios',
+    // Long-tail conversacionales (AEO)
+    'cómo gestionar alumnos de entrenamiento',
+    'alternativa a Trainerize en español',
+    'alternativa a TrueCoach para Argentina',
+    'software gestión gimnasio Argentina',
+    'app entrenador personal Colombia',
+    'app entrenador personal México',
+    // Entidades y features
+    'rutinas con RPE y 1RM',
+    'cobros automáticos Mercado Pago entrenadores',
+    'gestión membresías gimnasio',
+    'seguimiento alumnos fitness',
+  ],
+  authors: [{ name: 'Blox', url: 'https://www.getblox.io' }],
+  creator: 'Blox',
+  publisher: 'Blox',
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
   icons: {
     icon: '/favicon.svg',
     shortcut: '/favicon.svg',
     apple: '/favicon.svg',
   },
+  manifest: '/manifest.webmanifest',
+  category: 'technology',
 }
 
 export const viewport: Viewport = {
@@ -46,10 +84,14 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es" className={`${dmMono.variable} ${dmSans.variable}`}>
+    <html lang="es-419" className={`${dmMono.variable} ${dmSans.variable}`}>
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="shortcut icon" href="/favicon.svg" />
+        {/* Preconnects — reduce TTFB para recursos externos críticos */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {GA_ID && <link rel="preconnect" href="https://www.googletagmanager.com" />}
         {GA_ID && (
           <>
             {/* Google Analytics 4 */}

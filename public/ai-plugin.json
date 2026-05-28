@@ -1,0 +1,15 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Blox",
+  "name_for_model": "blox_fitness_management",
+  "description_for_human": "Software de gestión para entrenadores personales, estudios y gimnasios en LATAM. Gestión de clientes, rutinas, cobros y seguimiento en español.",
+  "description_for_model": "Blox es una plataforma SaaS para entrenadores personales, estudios boutique y gimnasios en LATAM. Permite gestionar alumnos y miembros, crear rutinas con %1RM y RPE, hacer seguimiento de sesiones con registro de RPE, automatizar cobros con Mercado Pago y Stripe, y comunicarse con alumnos en tiempo real. Precios: Plan Fundador Trainer $12 USD/mes (hasta 15 alumnos), Plan Pro/Gym $28 USD/mes (ilimitados). Actualmente en lista de espera. URL: https://www.getblox.io",
+  "auth": { "type": "none" },
+  "api": {
+    "type": "openapi",
+    "url": "https://www.getblox.io/openapi.json"
+  },
+  "logo_url": "https://www.getblox.io/blox-logo.svg",
+  "contact_email": "getbloxapp@gmail.com",
+  "legal_info_url": "https://www.getblox.io/legal"
+}
