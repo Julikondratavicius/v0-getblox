@@ -288,9 +288,9 @@ function StatsSection() {
           style={{ borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, borderColor: C.border }}
         >
           {[
-            { num: '550K+', label: 'Atletas HYROX en 2025' },
-            { num: '0',     label: 'Plataformas para ellos en LATAM' },
-            { num: '100%',  label: 'Gratis para atletas' },
+            { num: '1 link',       label: 'Para mostrar todo tu rendimiento' },
+            { num: 'Todos tus PRs', label: 'En un solo lugar' },
+            { num: '0 excusas',    label: 'Para no tener tu perfil' },
           ].map((s) => (
             <motion.div key={s.label} {...fadeUp(0)} className="flex flex-col items-center py-8 text-center" style={{ borderColor: C.border }}>
               <p className="text-[26px] font-medium leading-none sm:text-[34px]" style={{ color: C.primary }}>{s.num}</p>
