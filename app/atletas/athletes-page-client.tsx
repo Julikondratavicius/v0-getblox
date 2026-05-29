@@ -236,11 +236,11 @@ function HeroSection() {
             <Eyebrow>Blox Athletes · Ya disponible en LATAM</Eyebrow>
 
             <h1
-              className="mb-5 text-[36px] font-medium leading-[1.1] sm:text-[48px] lg:text-[64px]"
+              className="mb-5 text-[32px] font-medium leading-[1.1] sm:text-[44px] lg:text-[56px]"
               style={{ color: C.text, letterSpacing: '-0.02em' }}
             >
-              Todo lo que entrenaste merece un lugar{' '}
-              <span style={{ color: C.primary }}>propio.</span>
+              Todo lo que construís como atleta,{' '}
+              <span style={{ color: C.primary }}>en un solo lugar.</span>
             </h1>
 
             {/* URL preview */}
@@ -307,12 +307,12 @@ function StatsSection() {
 // FEATURES — 6 cards
 // ─────────────────────────────────────────────────────────────────────────────
 const FEATURES = [
-  { icon: Medal,      title: 'Tu ficha de competidor',     desc: 'PRs y marcas verificadas, historial de competencias completo, disciplinas activas. Un solo link para todo tu rendimiento.' },
-  { icon: Link2,      title: 'URL propia permanente',      desc: 'blox.io/atleta/tu-nombre. Sin algoritmos. Sin que desaparezca a las 24 horas. Es tuya desde el momento en que la reclamás.' },
-  { icon: LayoutGrid, title: 'Pasaporte de rendimiento',   desc: 'Cada PR genera una imagen compartible de alto impacto — premium, limpia, hecha para mostrar sin vergüenza lo que lograste.' },
-  { icon: Users,      title: 'Tu coach, verificado',       desc: 'Encontrá coaches certificados filtrados por disciplina, especialidad y precio transparente desde el primer click.' },
-  { icon: Signal,     title: 'Sincronización de datos',    desc: 'Tus dispositivos y apps de entrenamiento conectados a tu perfil. Los datos llegan solos — sin copiar y pegar desde otras plataformas.' },
-  { icon: Handshake,  title: 'Acceso a marcas',            desc: 'Beneficios, descuentos y oportunidades de sponsors que te encuentran por tu rendimiento — no por cuántos seguidores tenés.' },
+  { icon: Medal,      title: 'Todo tu historial deportivo, en un solo lugar.',  desc: 'Resultados, competencias, categorías, marcas y evolución real. Sin perder publicaciones ni depender de algoritmos.' },
+  { icon: Link2,      title: 'URL propia permanente',                           desc: 'Tu nombre. Tu perfil. Tu espacio. Una URL propia para mostrar quién sos como atleta, hoy y dentro de años.' },
+  { icon: LayoutGrid, title: 'Tus resultados merecen verse bien.',              desc: 'Cada PR se transforma en una tarjeta limpia, compartible y hecha para mostrar progreso real.' },
+  { icon: Users,      title: 'Encontrá coaches que ya demostraron resultados.', desc: 'Especialidades, atletas entrenados y experiencia visible desde el primer vistazo.' },
+  { icon: Signal,     title: 'Tu progreso se actualiza solo.',                  desc: 'Conectá tus apps y dispositivos para que Blox registre automáticamente tu evolución.' },
+  { icon: Handshake,  title: 'Acceso a marcas',                                 desc: 'Beneficios, descuentos y oportunidades de sponsors que te encuentran por tu rendimiento — no por cuántos seguidores tenés.' },
 ]
 
 function FeaturesSection() {
@@ -353,42 +353,45 @@ function FeaturesSection() {
 const SIDES = [
   {
     who: 'Para atletas',
-    title: 'Tu identidad.\nTu historial.\nTu lugar.',
+    title: 'Tu carrera deportiva,\nen un solo lugar.',
+    subtitle: 'Todo lo que construiste como atleta, organizado para siempre.',
     highlight: true,
     items: [
-      'Perfil público permanente con URL propia',
-      'PRs y marcas verificadas en tiempo real',
-      'Historial de competencias completo',
+      'Perfil deportivo con URL propia',
+      'Historial competitivo completo',
+      'Resultados y PRs verificados',
       'Pasaporte de rendimiento compartible',
       'Acceso a coaches certificados',
-      'Beneficios de marcas por rendimiento real',
-      'Siempre gratis',
+      'Beneficios por rendimiento real',
+      'Gratis para atletas',
     ],
     cta: null,
   },
   {
     who: 'Para marcas',
-    title: 'Para atletas reales.\nCon compromiso.',
+    title: 'Atletas reales.\nImpacto real.',
+    subtitle: null,
     highlight: false,
     items: [
-      'Acceso a perfiles verificados por disciplina y región',
-      'Búsqueda por rendimiento, no por seguidores',
-      'Atletas con engagement auténtico y alto poder de compra',
-      'Distribución de beneficios segmentada',
-      'Visibilidad en la comunidad más seria de LATAM',
+      'Encontrá atletas por disciplina y rendimiento',
+      'Acceso a perfiles verificados',
+      'Audiencias auténticas y comprometidas',
+      'Activaciones segmentadas por deporte y región',
+      'Presencia dentro de la comunidad deportiva más seria de LATAM',
     ],
     cta: { label: 'Ser marca partner →', href: '#marcas' },
   },
   {
     who: 'Para coaches',
-    title: 'Tus atletas,\nen un solo\nlugar.',
+    title: 'Tus atletas.\nTu reputación.\nTodo conectado.',
+    subtitle: null,
     highlight: false,
     items: [
-      'Perfil verificado con certificaciones y logros',
-      'Disciplinas y especialidades visibles para atletas',
-      'Precio transparente desde el primer contacto',
-      'Historial de atletas entrenados visible',
-      'Métricas de progreso centralizadas',
+      'Perfil profesional verificable',
+      'Especialidades visibles para atletas',
+      'Historial deportivo de tus atletas',
+      'Seguimiento centralizado del progreso',
+      'Transparencia desde el primer contacto',
     ],
     cta: null,
   },
@@ -401,9 +404,9 @@ function ThreeSidesSection() {
         <motion.div {...fadeUp(0)} className="mb-12">
           <Eyebrow>El ecosistema</Eyebrow>
           <h2 className="mb-3 text-[28px] font-medium leading-[1.15] sm:text-[40px] lg:text-[52px]" style={{ color: C.text, letterSpacing: '-0.02em' }}>
-            Para todos los que hacen el <span style={{ color: C.primary }}>deporte real.</span>
+            El ecosistema del <span style={{ color: C.primary }}>atleta moderno.</span>
           </h2>
-          <p className="text-[16px]" style={{ color: C.secondary }}>Blox conecta atletas, marcas y coaches en un solo lugar.</p>
+          <p className="text-[16px]" style={{ color: C.secondary }}>Atletas, coaches y marcas conectados por rendimiento real.</p>
         </motion.div>
 
         <div className="grid gap-4 lg:grid-cols-3">
@@ -411,9 +414,12 @@ function ThreeSidesSection() {
             <motion.div key={s.who} {...fadeUp(i * 0.08)}>
               <Card className="flex h-full flex-col p-8" highlight={s.highlight}>
                 <p className="mb-1.5 text-[13px] font-semibold" style={{ color: C.primary }}>{s.who}</p>
-                <h3 className="mb-5 text-[22px] font-semibold leading-[1.3]" style={{ color: C.text }}>
+                <h3 className="mb-2 text-[22px] font-semibold leading-[1.25]" style={{ color: C.text }}>
                   {s.title.split('\n').map((line, j) => <span key={j}>{line}{j < s.title.split('\n').length - 1 && <br />}</span>)}
                 </h3>
+                {s.subtitle && (
+                  <p className="mb-4 text-[13px] leading-[1.6]" style={{ color: C.secondary }}>{s.subtitle}</p>
+                )}
                 <ul className="flex flex-1 flex-col">
                   {s.items.map((item) => (
                     <li key={item} className="flex gap-2.5 border-b py-2 text-[14px] last:border-0" style={{ borderColor: C.border, color: C.secondary }}>
@@ -449,16 +455,21 @@ function PassportSection() {
           <motion.div {...fadeUp(0)} className="flex flex-col gap-4">
             <Eyebrow>Pasaporte de rendimiento</Eyebrow>
             <h2 className="text-[28px] font-medium leading-[1.15] sm:text-[40px] lg:text-[52px]" style={{ color: C.text, letterSpacing: '-0.02em' }}>
-              Un resultado que vale la pena <span style={{ color: C.primary }}>mostrar.</span>
+              Tus resultados merecen verse{' '}
+              <span style={{ color: C.primary }}>como lo que son.</span>
             </h2>
             <p className="text-[16px] leading-[1.7]" style={{ color: C.secondary }}>
-              Cada vez que superás una marca, Blox genera una tarjeta compartible con todo lo que importa — tiempo, posición, evento, delta respecto a tu anterior.
+              Cada PR genera una tarjeta premium lista para compartir. Clara, limpia y hecha para representar el trabajo que hubo detrás.
             </p>
-            <p className="text-[16px] leading-[1.7]" style={{ color: C.secondary }}>
-              Limpia, precisa, hecha para compartir en dos segundos. Sin capturas feas, sin explicar qué app usaste.
-            </p>
+            <ul className="flex flex-col gap-2">
+              {['Sin editar screenshots', 'Sin explicar qué app usaste', 'Sin perder contexto'].map((item) => (
+                <li key={item} className="flex items-center gap-2 text-[15px]" style={{ color: C.secondary }}>
+                  <span className="font-semibold" style={{ color: C.primary }}>→</span> {item}
+                </li>
+              ))}
+            </ul>
             <div className="mt-2">
-              <BtnPrimary href="#reclamar">Crear mi perfil ahora</BtnPrimary>
+              <BtnPrimary href="#reclamar">Obtener mi URL</BtnPrimary>
             </div>
           </motion.div>
 
@@ -507,13 +518,14 @@ function SponsorsSection() {
           <motion.div {...fadeUp(0)}>
             <Eyebrow>Marcas partner</Eyebrow>
             <h2 className="mb-4 text-[28px] font-medium leading-[1.15] sm:text-[40px] lg:text-[52px]" style={{ color: C.text, letterSpacing: '-0.02em' }}>
-              Las marcas te ven por lo que <span style={{ color: C.primary }}>hacés.</span>
+              El sponsorship deportivo{' '}
+              <span style={{ color: C.primary }}>está roto.</span>
             </h2>
             <p className="mb-4 text-[16px] leading-[1.7]" style={{ color: C.secondary }}>
-              El modelo de sponsoreo deportivo está roto. Las marcas buscan influencers con seguidores. Los atletas serios — que realmente usan el producto, que lo recomiendan con autoridad — quedan afuera.
+              Hoy las marcas miran seguidores. Blox las ayuda a descubrir atletas por rendimiento, disciplina y credibilidad real.
             </p>
             <p className="text-[16px] leading-[1.7]" style={{ color: C.secondary }}>
-              <strong style={{ color: C.text }}>Blox invierte esa lógica.</strong> Las marcas acceden a atletas verificados y los atletas reciben beneficios reales por su rendimiento. Sin intermediarios. Sin follower count mínimo.
+              Queremos que las oportunidades vuelvan a llegar a quienes realmente entrenan, compiten y representan el deporte todos los días.
             </p>
           </motion.div>
 
@@ -566,9 +578,9 @@ function SponsorsSection() {
 // HOW IT WORKS
 // ─────────────────────────────────────────────────────────────────────────────
 const STEPS = [
-  { num: '01', badge: 'Gratis',                            title: 'Creás tu perfil',   desc: 'Nombre, disciplinas, marcas y foto. Tu URL queda reservada desde el momento uno. No hace falta tarjeta de crédito.' },
-  { num: '02', badge: 'Manual primero, automático después', title: 'Cargás tus datos',  desc: 'Tus PRs, historial de eventos y competencias. Carga manual para empezar — sincronización con tus dispositivos y apps, muy pronto.' },
-  { num: '03', badge: 'Tu URL propia',                     title: 'Compartís tu link', desc: 'blox.io/atleta/tu-nombre. En tu bio, en tu firma, en el próximo evento. Tu rendimiento, siempre disponible.' },
+  { num: '01', title: 'Creás tu perfil',   desc: 'Nombre, disciplinas, marcas y foto. Tu URL queda reservada desde el momento uno. No hace falta tarjeta de crédito.' },
+  { num: '02', title: 'Cargás tus datos',  desc: 'Tus PRs, historial de eventos y competencias. Carga manual para empezar — sincronización con tus dispositivos y apps, muy pronto.' },
+  { num: '03', title: 'Compartís tu link', desc: 'blox.io/atleta/tu-nombre. En tu bio, en tu firma, en el próximo evento. Tu rendimiento, siempre disponible.' },
 ]
 
 function HowSection() {
@@ -588,9 +600,6 @@ function HowSection() {
             <motion.div key={s.num} {...fadeUp(i * 0.08)}>
               <Card className="relative p-7">
                 <p className="mb-4 text-[40px] font-medium leading-none" style={{ color: 'rgba(255,255,255,0.07)' }}>{s.num}</p>
-                <span className="mb-3 inline-block rounded-lg px-2.5 py-1 text-[12px] font-semibold" style={{ color: C.primary, background: C.greenGlow, border: `1px solid ${C.borderGreen}` }}>
-                  {s.badge}
-                </span>
                 <h3 className="mb-2 text-[17px] font-semibold" style={{ color: C.text }}>{s.title}</h3>
                 <p className="text-[14px] leading-[1.65]" style={{ color: C.secondary }}>{s.desc}</p>
               </Card>
@@ -612,15 +621,6 @@ function CtaSection() {
       className="relative overflow-hidden px-4 py-20 sm:px-8 sm:py-28"
       style={{ background: C.primaryBtn }}
     >
-      {/* Texto fantasma decorativo */}
-      <span
-        className="pointer-events-none absolute right-[-1rem] top-1/2 -translate-y-1/2 select-none text-[clamp(8rem,20vw,18rem)] font-bold leading-none opacity-[0.07]"
-        style={{ color: '#ffffff', fontWeight: 800 }}
-        aria-hidden
-      >
-        BLOX
-      </span>
-
       <motion.div {...fadeUp(0)} className="relative mx-auto flex max-w-[640px] flex-col items-center gap-6 text-center">
         <Eyebrow>El atleta latinoamericano se merece esto</Eyebrow>
 
@@ -628,13 +628,12 @@ function CtaSection() {
           className="text-[32px] font-medium leading-[1.1] text-white sm:text-[44px] md:text-[52px]"
           style={{ letterSpacing: '-0.02em' }}
         >
-          Reclamá tu URL.<br />
-          Tu historial,{' '}
-          <span style={{ color: 'rgba(255,255,255,0.6)' }}>para siempre.</span>
+          Todo lo que construiste como atleta,{' '}
+          <span style={{ color: 'rgba(255,255,255,0.6)' }}>en un solo lugar.</span>
         </h2>
 
         <p className="max-w-[480px] text-[16px] leading-[1.7]" style={{ color: 'rgba(255,255,255,0.65)' }}>
-          Gratis para atletas — porque el precio ya lo pagás cada día en el entrenamiento. El único costo es no tenerlo cuando alguien te busca.
+          Gratis para atletas. Porque creemos que cada deportista merece un lugar donde su historia pueda quedarse.
         </p>
 
         {/* URL preview */}
