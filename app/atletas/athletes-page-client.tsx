@@ -34,7 +34,7 @@ const C = {
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
     <span
-      className="mb-5 inline-block rounded-[8px] px-[10px] py-[4px] text-[13px] font-semibold"
+      className="mb-5 inline-block w-fit rounded-[8px] px-[10px] py-[4px] text-[13px] font-semibold"
       style={{ color: C.primary, background: 'rgba(42,107,74,0.08)', border: '1px solid rgba(42,107,74,0.15)' }}
     >
       {children}
@@ -42,11 +42,11 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   )
 }
 
-function BtnPrimary({ href, children, fullMobile }: { href: string; children: React.ReactNode; fullMobile?: boolean }) {
+function BtnPrimary({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a
       href={href}
-      className={`inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-[14px] font-semibold text-white transition-colors hover:opacity-90 ${fullMobile ? 'w-full justify-center sm:w-auto' : ''}`}
+      className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:opacity-90"
       style={{ background: C.primary }}
     >
       {children}
@@ -58,7 +58,7 @@ function BtnGhost({ href, children, fullWidth }: { href: string; children: React
   return (
     <a
       href={href}
-      className={`inline-flex items-center gap-2 rounded-2xl border px-6 py-3.5 text-[14px] font-semibold transition-colors hover:bg-[#f4f3ef] ${fullWidth ? 'w-full justify-center' : ''}`}
+      className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border px-6 py-3 text-[14px] font-semibold transition-colors hover:bg-[#f4f3ef] ${fullWidth ? 'w-full justify-center' : ''}`}
       style={{ borderColor: C.border, color: C.text }}
     >
       {children}
@@ -161,8 +161,8 @@ function HeroProfileCard() {
         {['CrossFit', 'HYROX', 'Trail Running'].map((t) => (
           <span
             key={t}
-            className="rounded-[8px] px-2.5 py-1 text-[12px] font-semibold"
-            style={{ color: C.secondary, background: C.sectionAlt, border: `1px solid ${C.border}` }}
+            className="rounded-full px-3 py-1 text-[12px] font-semibold"
+            style={{ color: C.primary, background: 'rgba(42,107,74,0.08)', border: '1px solid rgba(42,107,74,0.2)' }}
           >
             {t}
           </span>
@@ -245,31 +245,14 @@ function HeroSection() {
               historia que desaparece en 24 horas.
             </p>
 
-            <div className="mb-4 flex w-full flex-col gap-3 sm:flex-row sm:items-center">
-              <BtnPrimary href="#reclamar" fullMobile>Reclamar mi URL — Gratis</BtnPrimary>
-              <BtnGhost href="#beneficios" fullWidth>Ver beneficios</BtnGhost>
+            <div className="mb-4 flex flex-row flex-wrap items-center gap-3">
+              <BtnPrimary href="#reclamar">Reclamar mi URL — Gratis</BtnPrimary>
+              <BtnGhost href="#beneficios">Ver beneficios</BtnGhost>
             </div>
 
-            <p className="mb-8 text-[13px]" style={{ color: C.muted }}>
+            <p className="text-[13px]" style={{ color: C.muted }}>
               Sin tarjeta de crédito · Tu URL lista en minutos
             </p>
-
-            {/* Stats */}
-            <div
-              className="flex flex-wrap gap-6 border-t pt-6 sm:gap-8"
-              style={{ borderColor: C.border }}
-            >
-              {[
-                { num: '550K+',  label: 'Atletas HYROX en 2025' },
-                { num: '0',      label: 'Plataformas para ellos en LATAM' },
-                { num: '100%',   label: 'Gratis para atletas' },
-              ].map((s) => (
-                <div key={s.label}>
-                  <p className="text-[26px] font-medium leading-none" style={{ color: C.primary }}>{s.num}</p>
-                  <p className="mt-1 text-[13px]" style={{ color: C.muted }}>{s.label}</p>
-                </div>
-              ))}
-            </div>
           </motion.div>
 
           {/* Derecha — Profile Card */}
@@ -283,71 +266,28 @@ function HeroSection() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SHIFT — El cambio de paradigma
+// STATS BAR — entre hero y features
 // ─────────────────────────────────────────────────────────────────────────────
-function ShiftSection() {
+function StatsSection() {
   return (
-    <section id="beneficios" className="scroll-mt-20 px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.sectionAlt }}>
-      <div className="mx-auto max-w-[1200px]">
-        <div className="grid gap-10 lg:grid-cols-2 lg:gap-20">
-
-          {/* Izquierda */}
-          <motion.div {...fadeUp(0)}>
-            <Eyebrow>El cambio de paradigma</Eyebrow>
-            <h2
-              className="mb-5 text-[28px] font-medium leading-[1.15] tracking-tight sm:text-[40px] lg:text-[52px]"
-              style={{ color: C.text, letterSpacing: '-0.02em' }}
+    <section style={{ background: C.sectionAlt }}>
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-8">
+        <div className="grid grid-cols-3 divide-x" style={{ borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}` }}>
+          {[
+            { num: '550K+', label: 'Atletas HYROX en 2025' },
+            { num: '0',     label: 'Plataformas para ellos en LATAM' },
+            { num: '100%',  label: 'Gratis para atletas' },
+          ].map((s) => (
+            <motion.div
+              key={s.label}
+              {...fadeUp(0)}
+              className="flex flex-col items-center py-8 text-center"
+              style={{ borderColor: C.border }}
             >
-              Competís en serio.<br />Tu historial tiene que{' '}
-              <span style={{ color: C.primary }}>estar a la altura.</span>
-            </h2>
-            <p className="mb-4 text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
-              CrossFit, HYROX, Trail Running, OCR, Halterofilia. Existe una generación de atletas que no son
-              profesionales ni casuales. Entrenás con la disciplina de un élite, pero sin contrato, sin manager,
-              sin ninguna infraestructura que te represente.
-            </p>
-            <p className="mb-4 text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
-              Cuando terminás una carrera con tu mejor tiempo, ¿qué queda? Una captura de la app oficial,
-              una story que dura 24 horas. El momento pasa y no hay rastro.
-            </p>
-            <p className="mb-8 text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
-              Tu disciplina es demasiado real para vivir en formatos temporales.
-            </p>
-
-            {/* Stat block */}
-            <Card className="p-6">
-              <p className="text-[48px] font-medium leading-none" style={{ color: C.primary }}>550K+</p>
-              <p className="mt-2 text-[14px] leading-[1.6]" style={{ color: C.secondary }}>
-                atletas compitieron en HYROX solo en 2025. CrossFit, Trail y OCR multiplican eso.{' '}
-                <strong style={{ color: C.text }}>Esta no es una tendencia — es una categoría nueva de atleta.</strong>
-              </p>
-            </Card>
-          </motion.div>
-
-          {/* Derecha — Before/After */}
-          <motion.div {...fadeUp(0.1)} className="flex flex-col gap-3">
-            <div
-              className="rounded-2xl border p-5 sm:p-6"
-              style={{ background: C.surface, borderColor: C.border }}
-            >
-              <p className="mb-2.5 text-[13px] font-semibold" style={{ color: C.muted }}>Hoy — sin Blox</p>
-              <p className="text-[14px] leading-[1.65]" style={{ color: C.secondary }}>
-                Terminás HYROX con tu mejor tiempo. Querés mostrarlo. Mandás una captura de la app oficial.
-                Subís una story que desaparece. Intentás explicar qué es HYROX. El momento pasa y no queda rastro.
-              </p>
-            </div>
-            <div
-              className="rounded-2xl border p-5 sm:p-6"
-              style={{ background: 'rgba(42,107,74,0.05)', borderColor: 'rgba(42,107,74,0.2)' }}
-            >
-              <p className="mb-2.5 text-[13px] font-semibold" style={{ color: C.primary }}>Con Blox →</p>
-              <p className="text-[14px] leading-[1.65]" style={{ color: C.secondary }}>
-                Tu PR queda verificado en tu perfil. Compartís un link:{' '}
-                <span className="font-semibold" style={{ color: C.primary }}>blox.io/atleta/tu-nombre</span>.
-                Cualquiera ve tu historial completo, tus marcas, tus eventos. Permanente. Tuyo.
-              </p>
-            </div>
-          </motion.div>
+              <p className="text-[28px] font-medium leading-none sm:text-[36px]" style={{ color: C.primary }}>{s.num}</p>
+              <p className="mt-2 max-w-[120px] text-[12px] leading-[1.4] sm:max-w-none sm:text-[13px]" style={{ color: C.muted }}>{s.label}</p>
+            </motion.div>
+          ))}
         </div>
       </div>
     </section>
@@ -368,7 +308,7 @@ const FEATURES = [
 
 function FeaturesSection() {
   return (
-    <section id="que-incluye" className="scroll-mt-20 px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.bg }}>
+    <section id="beneficios" className="scroll-mt-20 px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.bg }}>
       <div className="mx-auto max-w-[1200px]">
         <motion.div {...fadeUp(0)} className="mb-14 max-w-[560px]">
           <Eyebrow>Todo lo que incluye</Eyebrow>
@@ -827,7 +767,7 @@ export function AthletesPageClient() {
       <AthletesNav />
       <main>
         <HeroSection />
-        <ShiftSection />
+        <StatsSection />
         <FeaturesSection />
         <ThreeSidesSection />
         <PassportSection />
