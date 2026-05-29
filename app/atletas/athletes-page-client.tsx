@@ -431,7 +431,7 @@ function FeaturesSection() {
                   <Icon className="size-5" style={{ color: C.primary }} />
                 </div>
                 <h3 className="mb-2 text-[17px] font-semibold" style={{ color: C.text }}>{title}</h3>
-                <p className="mt-auto text-[14px] leading-[1.65]" style={{ color: C.secondary }}>{desc}</p>
+                <p className="text-[14px] leading-[1.65]" style={{ color: C.secondary }}>{desc}</p>
               </Card>
             </motion.div>
           ))}
