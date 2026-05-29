@@ -3,30 +3,78 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
-  MapPin, Trophy, Zap, Star, Link2, Users, TrendingUp, Award,
-  ShoppingBag, Dumbbell, Ticket, Package, ArrowRight, Activity,
-  Target, CheckCircle2, Sparkles,
+  MapPin, Trophy, Zap, Award, ArrowRight,
+  Medal, Link2, LayoutGrid, Users, Dumbbell,
+  Handshake, Signal,
 } from 'lucide-react'
 
-// ── Animación utilitaria ──────────────────────────────────────────────────────
+// ── Animación ────────────────────────────────────────────────────────────────
 const fadeUp = (delay = 0) => ({
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 18 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-60px' },
-  transition: { duration: 0.55, delay, ease: 'easeOut' as const },
+  viewport: { once: true, margin: '-50px' },
+  transition: { duration: 0.5, delay, ease: 'easeOut' as const },
 })
 
-// ── Colores del design system ─────────────────────────────────────────────────
+// ── Design system ────────────────────────────────────────────────────────────
 const C = {
-  primary:     '#2a6b4a',
-  primaryDark: '#1e5238',
-  bg:          '#fafaf8',
-  surface:     '#ffffff',
-  sectionAlt:  '#f4f3ef',
-  avatarBg:    '#f4f9f4',
-  muted:       '#8f8e8b',
-  border:      '#edece7',
-  textPrimary: '#302f2b',
+  primary:    '#2a6b4a',
+  primaryDk:  '#1e5238',
+  bg:         '#fafaf8',
+  surface:    '#ffffff',
+  sectionAlt: '#f4f3ef',
+  avatarBg:   '#f4f9f4',
+  text:       '#302f2b',
+  secondary:  '#8f8e8b',
+  muted:      '#b7b9b9',
+  border:     '#edece7',
+}
+
+// ── Componentes reutilizables ────────────────────────────────────────────────
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      className="mb-5 inline-block rounded-[8px] px-[10px] py-[4px] text-[13px] font-semibold"
+      style={{ color: C.primary, background: 'rgba(42,107,74,0.08)', border: '1px solid rgba(42,107,74,0.15)' }}
+    >
+      {children}
+    </span>
+  )
+}
+
+function BtnPrimary({ href, children, fullMobile }: { href: string; children: React.ReactNode; fullMobile?: boolean }) {
+  return (
+    <a
+      href={href}
+      className={`inline-flex items-center gap-2 rounded-2xl px-6 py-3.5 text-[14px] font-semibold text-white transition-colors hover:opacity-90 ${fullMobile ? 'w-full justify-center sm:w-auto' : ''}`}
+      style={{ background: C.primary }}
+    >
+      {children}
+    </a>
+  )
+}
+
+function BtnGhost({ href, children, fullWidth }: { href: string; children: React.ReactNode; fullWidth?: boolean }) {
+  return (
+    <a
+      href={href}
+      className={`inline-flex items-center gap-2 rounded-2xl border px-6 py-3.5 text-[14px] font-semibold transition-colors hover:bg-[#f4f3ef] ${fullWidth ? 'w-full justify-center' : ''}`}
+      style={{ borderColor: C.border, color: C.text }}
+    >
+      {children}
+    </a>
+  )
+}
+
+function Card({ children, className = '', highlight = false }: { children: React.ReactNode; className?: string; highlight?: boolean }) {
+  return (
+    <div
+      className={`rounded-2xl border bg-white shadow-[0_1px_4px_rgba(48,47,43,0.04)] ${className}`}
+      style={{ borderColor: highlight ? 'rgba(42,107,74,0.2)' : C.border, background: highlight ? 'rgba(42,107,74,0.05)' : C.surface }}
+    >
+      {children}
+    </div>
+  )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -34,751 +82,322 @@ const C = {
 // ─────────────────────────────────────────────────────────────────────────────
 function AthletesNav() {
   return (
-    <nav
-      className="fixed left-1/2 top-4 z-50 flex w-[720px] max-w-[calc(100%-1rem)] -translate-x-1/2 items-center justify-between rounded-[40px] border px-4 py-2.5 sm:top-5 sm:px-7"
-      style={{
-        background: 'rgba(255,255,255,0.88)',
-        backdropFilter: 'blur(16px) saturate(1.1)',
-        WebkitBackdropFilter: 'blur(16px) saturate(1.1)',
-        borderColor: C.border,
-        boxShadow: 'rgba(255,255,255,0.55) 0px 1px 0px 0px inset',
-      }}
-      aria-label="Blox Athletes"
-    >
-      {/* Logo + badge */}
-      <Link href="/" className="flex items-center gap-2">
-        {/* Logo SVG inline (mismo que public/logo-blox.svg, escala 72px ancho) */}
-        <svg width="72" height="34" viewBox="0 0 135 63" fill="none" aria-label="Blox" xmlns="http://www.w3.org/2000/svg">
-          <g clipPath="url(#a)">
-            <path d="M30.09 0h-5.677a1.136 1.136 0 0 0-1.136 1.135V16.407c0 1.031-1.264 1.528-1.967.772L13.028 8.263a1.136 1.136 0 0 0-1.654-.012L7.26 12.57a1.136 1.136 0 0 0-.013 1.55L17.555 25.34c.67.728.153 1.903-.836 1.903H1.135A1.136 1.136 0 0 0 0 28.378v6.243c0 .627.508 1.135 1.135 1.135H16.64c1.001 0 1.512 1.198.82 1.92L6.994 48.596a1.136 1.136 0 0 0-.006 1.568l4.117 4.321a1.136 1.136 0 0 0 1.641.005l8.584-8.796c.711-.728 1.948-.225 1.948.793v15.373c0 .627.508 1.135 1.136 1.135h5.677c.628 0 1.136-.508 1.136-1.135V38.497a1.136 1.136 0 0 0-.332-.803l-3.975-3.972a1.136 1.136 0 0 1 0-1.607l3.975-3.972c.208-.209.332-.49.332-.8V1.135A1.136 1.136 0 0 0 30.09 0Z" fill={C.primary}/>
-          </g>
-          <g clipPath="url(#b)">
-            <path d="M65.2 35.72c0 7.687-4.571 13.649-11.65 13.649-3.392 0-6.243-1.527-8.258-4.287v3.795H39V13.5h6.833v12.466c1.917-2.562 4.571-3.892 7.717-3.892 7.079 0 11.65 5.863 11.65 13.648Zm-7.029 0c0-5.026-2.802-7.588-6.144-7.588-3.294 0-6.145 2.513-6.145 7.49 0 4.975 2.752 7.636 6.145 7.636 3.342 0 6.144-2.612 6.144-7.538Zm18.29 13.157H69.58V13.5h6.882v35.377Zm17.728.491c-7.619 0-13.321-6.011-13.321-13.648 0-7.687 5.702-13.648 13.32-13.648 7.62 0 13.322 5.96 13.322 13.648 0 7.637-5.703 13.648-13.321 13.648Zm0-6.06c3.392 0 6.292-2.71 6.292-7.588 0-4.878-2.9-7.539-6.292-7.539-3.391 0-6.291 2.661-6.291 7.539 0 4.877 2.9 7.588 6.29 7.588Zm21.548 5.57h-7.619l8.848-13.402-8.258-12.91h7.865l5.358 9.066 5.407-9.067h7.177l-8.16 13.247 8.799 13.066h-7.767l-5.898-9.46-5.752 9.46Z" fill={C.primary}/>
-          </g>
-          <defs>
-            <clipPath id="a"><rect width="31" height="63" fill="white"/></clipPath>
-            <clipPath id="b"><rect width="96" height="36" fill="white" transform="translate(39 13.5)"/></clipPath>
-          </defs>
-        </svg>
-        <span
-          className="rounded-md px-2 py-0.5 text-[11px] font-semibold"
-          style={{ background: C.avatarBg, color: C.muted, border: `1px solid ${C.border}` }}
-        >
-          Athletes
-        </span>
-      </Link>
+    <div className="fixed left-0 right-0 top-4 z-50 flex justify-center px-4 sm:top-4">
+      <nav
+        className="flex w-full max-w-[700px] items-center justify-between rounded-[40px] border px-4 py-3 sm:px-5"
+        style={{
+          background: 'rgba(255,255,255,0.82)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          borderColor: C.border,
+          boxShadow: 'rgba(255,255,255,0.55) 0px 1px 0px 0px inset',
+        }}
+        aria-label="Blox Athletes"
+      >
+        <Link href="/" className="flex items-center gap-2 text-[15px] font-semibold" style={{ color: C.primary }}>
+          {/* Logo SVG */}
+          <svg width="58" height="27" viewBox="0 0 135 63" fill="none" aria-hidden xmlns="http://www.w3.org/2000/svg">
+            <g clipPath="url(#na)">
+              <path d="M30.09 0h-5.677a1.136 1.136 0 0 0-1.136 1.135V16.407c0 1.031-1.264 1.528-1.967.772L13.028 8.263a1.136 1.136 0 0 0-1.654-.012L7.26 12.57a1.136 1.136 0 0 0-.013 1.55L17.555 25.34c.67.728.153 1.903-.836 1.903H1.135A1.136 1.136 0 0 0 0 28.378v6.243c0 .627.508 1.135 1.135 1.135H16.64c1.001 0 1.512 1.198.82 1.92L6.994 48.596a1.136 1.136 0 0 0-.006 1.568l4.117 4.321a1.136 1.136 0 0 0 1.641.005l8.584-8.796c.711-.728 1.948-.225 1.948.793v15.373c0 .627.508 1.135 1.136 1.135h5.677c.628 0 1.136-.508 1.136-1.135V38.497a1.136 1.136 0 0 0-.332-.803l-3.975-3.972a1.136 1.136 0 0 1 0-1.607l3.975-3.972c.208-.209.332-.49.332-.8V1.135A1.136 1.136 0 0 0 30.09 0Z" fill={C.primary}/>
+            </g>
+            <g clipPath="url(#nb)">
+              <path d="M65.2 35.72c0 7.687-4.571 13.649-11.65 13.649-3.392 0-6.243-1.527-8.258-4.287v3.795H39V13.5h6.833v12.466c1.917-2.562 4.571-3.892 7.717-3.892 7.079 0 11.65 5.863 11.65 13.648Zm-7.029 0c0-5.026-2.802-7.588-6.144-7.588-3.294 0-6.145 2.513-6.145 7.49 0 4.975 2.752 7.636 6.145 7.636 3.342 0 6.144-2.612 6.144-7.538Zm18.29 13.157H69.58V13.5h6.882v35.377Zm17.728.491c-7.619 0-13.321-6.011-13.321-13.648 0-7.687 5.702-13.648 13.32-13.648 7.62 0 13.322 5.96 13.322 13.648 0 7.637-5.703 13.648-13.321 13.648Zm0-6.06c3.392 0 6.292-2.71 6.292-7.588 0-4.878-2.9-7.539-6.292-7.539-3.391 0-6.291 2.661-6.291 7.539 0 4.877 2.9 7.588 6.29 7.588Zm21.548 5.57h-7.619l8.848-13.402-8.258-12.91h7.865l5.358 9.066 5.407-9.067h7.177l-8.16 13.247 8.799 13.066h-7.767l-5.898-9.46-5.752 9.46Z" fill={C.primary}/>
+            </g>
+            <defs>
+              <clipPath id="na"><rect width="31" height="63" fill="white"/></clipPath>
+              <clipPath id="nb"><rect width="96" height="36" fill="white" transform="translate(39 13.5)"/></clipPath>
+            </defs>
+          </svg>
+        </Link>
 
-      {/* Links */}
-      <div className="flex items-center gap-2 sm:gap-4">
-        <a
-          href="#beneficios"
-          className="hidden text-[13px] font-medium sm:block"
-          style={{ color: C.textPrimary }}
-        >
-          Beneficios
-        </a>
-        <a
-          href="#como-funciona"
-          className="hidden text-[13px] font-medium sm:block"
-          style={{ color: C.textPrimary }}
-        >
-          Cómo funciona
-        </a>
-        <a
-          href="#reclamar"
-          className="rounded-2xl px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:opacity-90 sm:px-4 sm:text-[13px]"
-          style={{ background: C.primary }}
-        >
-          <span className="sm:hidden">Mi URL</span>
-          <span className="hidden sm:inline">Reclamar mi URL</span>
-        </a>
-      </div>
-    </nav>
+        <div className="flex items-center gap-3 sm:gap-6">
+          <a href="#beneficios" className="hidden text-[14px] sm:block" style={{ color: C.secondary }}>Beneficios</a>
+          <a href="#marcas" className="hidden text-[14px] sm:block" style={{ color: C.secondary }}>Marcas</a>
+          <a href="#como-funciona" className="hidden text-[14px] sm:block" style={{ color: C.secondary }}>Cómo funciona</a>
+          <a
+            href="#reclamar"
+            className="rounded-2xl px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:opacity-90 sm:px-4"
+            style={{ background: C.primary }}
+          >
+            <span className="sm:hidden">Mi URL</span>
+            <span className="hidden sm:inline">Reclamar mi URL</span>
+          </a>
+        </div>
+      </nav>
+    </div>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// HERO
+// HERO — 2 cols: texto + profile card
 // ─────────────────────────────────────────────────────────────────────────────
+function HeroProfileCard() {
+  return (
+    <Card className="p-6 sm:p-7">
+      {/* Header row */}
+      <div className="mb-6 flex items-center gap-4">
+        <div
+          className="flex size-14 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold"
+          style={{ background: C.avatarBg, color: C.primary }}
+        >
+          TN
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold" style={{ color: C.text }}>Tu nombre</p>
+          <p className="mt-0.5 flex items-center gap-1 text-[13px]" style={{ color: C.muted }}>
+            <MapPin className="size-3 shrink-0" /> Tu ubicación
+          </p>
+        </div>
+        <span
+          className="shrink-0 rounded-[8px] px-2.5 py-1 text-[12px] font-semibold"
+          style={{ color: C.primary, background: 'rgba(42,107,74,0.08)', border: '1px solid rgba(42,107,74,0.15)' }}
+        >
+          blox.io/atleta/tu-nombre
+        </span>
+      </div>
+
+      {/* Sport tags */}
+      <div className="mb-6 flex flex-wrap gap-1.5">
+        {['CrossFit', 'HYROX', 'Trail Running'].map((t) => (
+          <span
+            key={t}
+            className="rounded-[8px] px-2.5 py-1 text-[12px] font-semibold"
+            style={{ color: C.secondary, background: C.sectionAlt, border: `1px solid ${C.border}` }}
+          >
+            {t}
+          </span>
+        ))}
+      </div>
+
+      {/* PRs */}
+      <div className="mb-5 grid grid-cols-3 gap-2">
+        {[
+          { val: '140 kg', label: 'Back Squat' },
+          { val: '1h 12m', label: 'HYROX' },
+          { val: '1h 58m', label: 'Trail 21K' },
+        ].map((pr) => (
+          <div
+            key={pr.label}
+            className="rounded-xl p-3 text-center"
+            style={{ background: C.sectionAlt, border: `1px solid ${C.border}` }}
+          >
+            <p className="text-[17px] font-medium leading-none" style={{ color: C.primary }}>{pr.val}</p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.muted }}>{pr.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Divider */}
+      <div className="mb-4 h-px" style={{ background: C.border }} />
+
+      {/* Events */}
+      {[
+        { name: 'HYROX Buenos Aires 2025', result: '1h 12m ↑ PR' },
+        { name: 'CrossFit Open 25.3',      result: 'Top 15% AR' },
+        { name: 'Trail 21K Córdoba',       result: '1h 58m' },
+      ].map((ev, i) => (
+        <div
+          key={ev.name}
+          className={`flex items-center justify-between py-2 text-[14px] ${i > 0 ? 'border-t' : ''}`}
+          style={{ borderColor: C.border }}
+        >
+          <span style={{ color: C.secondary }}>{ev.name}</span>
+          <span className="font-semibold" style={{ color: C.primary }}>{ev.result}</span>
+        </div>
+      ))}
+    </Card>
+  )
+}
+
 function HeroSection() {
   return (
     <section
       id="reclamar"
-      className="scroll-mt-20 px-4 pb-0 pt-24 sm:px-8 sm:pt-36"
+      className="scroll-mt-20 px-4 pb-16 pt-28 sm:px-8 sm:pt-36 sm:pb-20"
       style={{ background: C.bg }}
     >
-      <div className="mx-auto flex max-w-[800px] flex-col items-center gap-6 text-center">
+      <div className="mx-auto max-w-[1200px]">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
 
-        {/* Eyebrow pill */}
-        <motion.div
-          {...fadeUp(0)}
-          className="flex items-center gap-2 rounded-full px-4 py-1.5"
-          style={{
-            background: C.avatarBg,
-            border: `1px solid rgba(42,107,74,0.15)`,
-          }}
-        >
-          {/* Animated dot */}
-          <span className="relative flex size-2">
-            <span
-              className="absolute inline-flex size-full animate-ping rounded-full opacity-75"
-              style={{ background: C.primary }}
-            />
-            <span className="relative inline-flex size-2 rounded-full" style={{ background: C.primary }} />
-          </span>
-          <span className="text-[13px] font-semibold" style={{ color: C.primary }}>
-            Blox for Athletes — Ya disponible
-          </span>
-        </motion.div>
+          {/* Izquierda */}
+          <motion.div {...fadeUp(0)} className="flex flex-col">
+            <Eyebrow>Blox Athletes · Ya disponible en LATAM</Eyebrow>
 
-        {/* H1 */}
-        <motion.h1
-          {...fadeUp(0.08)}
-          className="text-[36px] font-medium leading-[1.12] sm:text-[52px] md:text-[64px]"
-          style={{ color: C.textPrimary }}
-        >
-          Dejá de esconder tus logros en historias de{' '}
-          <span style={{ color: C.primary }}>24 horas.</span>
-        </motion.h1>
+            <h1
+              className="mb-5 text-[36px] font-medium leading-[1.12] tracking-tight sm:text-[48px] lg:text-[64px]"
+              style={{ color: C.text, letterSpacing: '-0.02em' }}
+            >
+              Todo lo que entrenaste merece un lugar{' '}
+              <span style={{ color: C.primary }}>propio.</span>
+            </h1>
 
-        {/* Subheadline */}
-        <motion.p
-          {...fadeUp(0.14)}
-          className="max-w-[560px] text-[16px] leading-[1.65] sm:text-[18px]"
-          style={{ color: C.muted }}
-        >
-          Creá tu perfil de atleta en Blox. El espacio donde vive tu rendimiento,
-          tus marcas verificadas y tu identidad deportiva.
-        </motion.p>
-
-        {/* CTAs */}
-        <motion.div {...fadeUp(0.2)} className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center sm:w-auto">
-          <a
-            href="#reclamar"
-            className="flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 sm:py-3"
-            style={{ background: C.primary }}
-          >
-            Reclamar mi URL de Atleta <ArrowRight className="size-4 shrink-0" />
-          </a>
-          <a
-            href="#beneficios"
-            className="flex items-center justify-center gap-2 rounded-2xl border px-6 py-3.5 text-[14px] font-semibold transition-colors hover:bg-[#f4f3ef] sm:py-3"
-            style={{ borderColor: C.border, color: C.textPrimary }}
-          >
-            Ver beneficios
-          </a>
-        </motion.div>
-
-        {/* URL preview */}
-        <motion.div
-          {...fadeUp(0.26)}
-          className="flex flex-wrap items-center justify-center gap-2 text-[13px]"
-          style={{ color: C.muted }}
-        >
-          <span>Tu perfil:</span>
-          <code
-            className="max-w-full break-all rounded-lg px-3 py-1 font-mono text-[12px] font-medium"
-            style={{ background: C.sectionAlt, color: C.primary }}
-          >
-            blox.io/atleta/tu-nombre
-          </code>
-        </motion.div>
-      </div>
-
-      {/* Hero Preview */}
-      <HeroPreview />
-    </section>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// HERO PREVIEW — mini athlete card + activity feed
-// ─────────────────────────────────────────────────────────────────────────────
-function HeroPreview() {
-  const feed = [
-    { text: 'terminó HYROX Buenos Aires', badge: 'PR ↑', badgeColor: C.primary },
-    { text: 'asignó nuevo coach', badge: 'Nuevo', badgeColor: '#6366f1' },
-    { text: 'actualizó sus PRs de temporada', badge: 'Actualizado', badgeColor: '#0ea5e9' },
-    { text: 'desbloqueó sponsorship de indumentaria', badge: '✓ Sponsor', badgeColor: '#16a34a' },
-  ]
-
-  return (
-    <motion.div
-      {...fadeUp(0.32)}
-      className="mx-auto mt-10 max-w-[900px] overflow-hidden rounded-t-[16px] px-4 pb-0 sm:mt-14 sm:rounded-t-[20px] sm:px-8"
-      style={{ background: C.sectionAlt }}
-    >
-      <div className="grid gap-5 py-7 sm:grid-cols-2 sm:gap-8 sm:py-10">
-
-        {/* Columna izquierda — Mini Athlete Card */}
-        <div className="overflow-hidden rounded-2xl border bg-white" style={{ borderColor: C.border }}>
-          {/* Header verde */}
-          <div className="px-5 py-4" style={{ background: C.primary }}>
-            <div className="mb-3 flex flex-wrap gap-1.5">
-              {['CrossFit', 'HYROX', 'Trail'].map((s) => (
-                <span
-                  key={s}
-                  className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                  style={{ background: 'rgba(255,255,255,0.18)', color: '#fff' }}
-                >
-                  {s}
-                </span>
-              ))}
-            </div>
-            <p className="text-[18px] font-semibold text-white">Tu nombre</p>
-            <p className="flex items-center gap-1 text-[12px]" style={{ color: 'rgba(255,255,255,0.75)' }}>
-              <MapPin className="size-3" /> Tu ubicación
-            </p>
-          </div>
-
-          {/* Stats */}
-          <div className="grid grid-cols-3 divide-x border-b" style={{ borderColor: C.border }}>
-            {[
-              { label: 'Deportes', val: '3' },
-              { label: 'Eventos', val: '12' },
-              { label: 'Rating', val: '94' },
-            ].map((s) => (
-              <div key={s.label} className="flex flex-col items-center py-3">
-                <span className="text-[20px] font-semibold" style={{ color: C.textPrimary }}>{s.val}</span>
-                <span className="text-[11px]" style={{ color: C.muted }}>{s.label}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* PRs */}
-          <div className="flex flex-col gap-2 px-5 py-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: C.muted }}>Marcas personales</p>
-            {[
-              { name: 'Back Squat', val: '140 kg' },
-              { name: 'HYROX', val: '1h 12m' },
-              { name: 'Trail 21K', val: '1h 58m' },
-            ].map((pr) => (
-              <div key={pr.name} className="flex items-center justify-between">
-                <span className="text-[13px]" style={{ color: C.textPrimary }}>{pr.name}</span>
-                <span className="text-[13px] font-semibold" style={{ color: C.primary }}>{pr.val}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Footer URL */}
-          <div className="border-t px-5 py-3" style={{ background: C.avatarBg, borderColor: C.border }}>
-            <span className="font-mono text-[11px] font-medium" style={{ color: C.primary }}>
-              blox.io/atleta/tu-nombre
-            </span>
-          </div>
-        </div>
-
-        {/* Columna derecha — Activity Feed */}
-        <div className="flex flex-col gap-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: C.muted }}>Actividad reciente</p>
-          {feed.map((item, i) => (
+            {/* URL preview */}
             <div
-              key={i}
-              className="flex items-center gap-3 rounded-xl border bg-white px-4 py-3"
-              style={{ borderColor: C.border }}
+              className="mb-8 inline-flex w-fit items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px]"
+              style={{ background: C.sectionAlt, border: `1px solid ${C.border}`, color: C.secondary }}
             >
-              {/* Avatar placeholder */}
-              <div
-                className="flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
-                style={{ background: C.avatarBg, color: C.primary }}
-              >
-                A
-              </div>
-              <p className="min-w-0 flex-1 text-[13px] leading-[1.4]" style={{ color: C.textPrimary }}>
-                <span className="font-semibold">Atleta</span> {item.text}
-              </p>
-              <span
-                className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold text-white"
-                style={{ background: item.badgeColor }}
-              >
-                {item.badge}
-              </span>
+              blox.io/atleta/<span className="font-semibold" style={{ color: C.primary }}>tu-nombre</span>
             </div>
-          ))}
-        </div>
-      </div>
-    </motion.div>
-  )
-}
 
-// ─────────────────────────────────────────────────────────────────────────────
-// MANIFIESTO
-// ─────────────────────────────────────────────────────────────────────────────
-const SPORTS = [
-  'CrossFit','HYROX','Trail Running','Triatlón','Maratón','OCR',
-  'Natación','Ciclismo','Halterofilia','Rugby','Funcional','Remo ergómetro',
-]
+            <p className="mb-8 max-w-[480px] text-[16px] leading-[1.6]" style={{ color: C.secondary }}>
+              Entrenás en serio. Pagás coach, viajás a competir, superás tus marcas.
+              Pero cuando alguien te busca — no tenés nada que mostrar más que una
+              historia que desaparece en 24 horas.
+            </p>
 
-function ManifiestoSection() {
-  return (
-    <section className="px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.bg }}>
-      <div className="mx-auto max-w-[680px]">
-
-        {/* Section label */}
-        <motion.div {...fadeUp(0)} className="mb-8 flex items-center gap-4">
-          <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.primary }}>
-            El cambio de paradigma
-          </span>
-          <div className="h-px flex-1" style={{ background: C.border }} />
-        </motion.div>
-
-        {/* Párrafo 1 */}
-        <motion.p {...fadeUp(0.05)} className="mb-6 text-[17px] leading-[1.7]" style={{ color: C.muted }}>
-          Corrés, levantás, competís. Pero cuando alguien te pregunta por tu vida deportiva —
-          o te quiere buscar — tenés que mandarle una captura de pantalla de Strava,
-          un PDF viejo o decirle{' '}
-          <em>"mirá mis destacadas de Instagram".</em>
-        </motion.p>
-
-        {/* Pull quote */}
-        <motion.blockquote
-          {...fadeUp(0.1)}
-          className="mb-6 rounded-r-xl py-4 pl-5 pr-4 text-[20px] font-medium leading-[1.45] sm:text-[22px]"
-          style={{
-            borderLeft: `3px solid ${C.primary}`,
-            background: C.avatarBg,
-            color: C.textPrimary,
-          }}
-        >
-          "Tu disciplina es demasiado real para vivir en formatos temporales."
-        </motion.blockquote>
-
-        {/* Párrafo 2 */}
-        <motion.p {...fadeUp(0.15)} className="mb-10 text-[17px] leading-[1.7]" style={{ color: C.muted }}>
-          Nació una nueva generación de atletas que no buscan likes.{' '}
-          <strong style={{ color: C.textPrimary }}>Buscan rendimiento.</strong>
-        </motion.p>
-
-        {/* Chips deportes */}
-        <motion.div {...fadeUp(0.2)} className="mb-10 flex flex-wrap gap-2">
-          {SPORTS.map((s) => (
-            <span
-              key={s}
-              className="rounded-[8px] px-3 py-1 text-[13px] font-semibold"
-              style={{
-                background: 'rgba(42,107,74,0.08)',
-                border: '1px solid rgba(42,107,74,0.15)',
-                color: C.primary,
-              }}
-            >
-              {s}
-            </span>
-          ))}
-        </motion.div>
-
-        {/* Headline grande */}
-        <motion.h2
-          {...fadeUp(0.25)}
-          className="text-[28px] font-medium leading-[1.25] sm:text-[36px]"
-          style={{ color: C.textPrimary }}
-        >
-          Blox Athletes es su nuevo hogar digital.
-        </motion.h2>
-      </div>
-    </section>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// PILLARS — 3 cards
-// ─────────────────────────────────────────────────────────────────────────────
-const PILLARS = [
-  {
-    num: '01',
-    title: 'Tu ficha de competidor',
-    items: [
-      'PRs y marcas sincronizados en tiempo real',
-      'Historial de competencias verificado',
-      'Un solo link para todo tu rendimiento',
-    ],
-  },
-  {
-    num: '02',
-    title: 'Tu coach, con criterio',
-    items: [
-      'Filtros por disciplina y especialidad',
-      'Precio transparente desde el primer click',
-      'Certificaciones y logros verificados',
-    ],
-  },
-  {
-    num: '03',
-    title: 'Las marcas te ven por lo que hacés',
-    items: [
-      'Descuentos en indumentaria técnica',
-      'Inscripciones anticipadas a eventos',
-      'Sponsors por disciplina, no por seguidores',
-    ],
-  },
-]
-
-function PillarsSection() {
-  return (
-    <section id="beneficios" className="scroll-mt-20 px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.sectionAlt }}>
-      <div className="mx-auto max-w-[1100px]">
-
-        {/* Header */}
-        <motion.div {...fadeUp(0)} className="mb-12 flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <Target className="size-4" style={{ color: C.primary }} />
-            <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.primary }}>
-              Para competir en serio
-            </span>
-          </div>
-          <h2 className="text-[28px] font-medium leading-[1.2] sm:text-[40px] md:text-[52px]" style={{ color: C.textPrimary }}>
-            Todo lo que necesitás para{' '}
-            <span style={{ color: C.primary }}>competir en serio.</span>
-          </h2>
-        </motion.div>
-
-        {/* Cards grid */}
-        <div className="grid gap-5 sm:grid-cols-3">
-          {PILLARS.map((p, i) => (
-            <motion.div
-              key={p.num}
-              {...fadeUp(i * 0.08)}
-              className="flex flex-col gap-5 rounded-2xl border bg-white p-6"
-              style={{ borderColor: C.border }}
-            >
-              {/* Número + línea */}
-              <div className="flex items-center gap-3">
-                <span className="text-[13px] font-semibold" style={{ color: C.primary }}>{p.num}</span>
-                <div className="h-px flex-1" style={{ background: C.border }} />
-              </div>
-
-              <h3 className="text-[18px] font-semibold leading-[1.3]" style={{ color: C.textPrimary }}>
-                {p.title}
-              </h3>
-
-              <ul className="flex flex-col gap-2">
-                {p.items.map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-[13px]" style={{ color: C.muted }}>
-                    <span className="mt-0.5 shrink-0 font-semibold" style={{ color: C.primary }}>→</span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// PROFILE DEMO
-// ─────────────────────────────────────────────────────────────────────────────
-function ProfileDemoSection() {
-  const achievements = [
-    { icon: Trophy, text: 'Top 3 — HYROX Buenos Aires 2024' },
-    { icon: Award,  text: 'Campeón Regional CrossFit Open 2023' },
-    { icon: Zap,    text: 'Record Personal Trail 50K — 4h 22m' },
-  ]
-
-  return (
-    <section className="px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.bg }}>
-      <div className="mx-auto grid max-w-[1100px] items-center gap-12 lg:grid-cols-2 lg:gap-20">
-
-        {/* Texto izquierda */}
-        <motion.div {...fadeUp(0)} className="flex flex-col gap-6">
-          <div className="flex items-center gap-3">
-            <Link2 className="size-4" style={{ color: C.primary }} />
-            <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.primary }}>
-              Tu perfil de atleta
-            </span>
-          </div>
-          <h2 className="text-[28px] font-medium leading-[1.2] sm:text-[40px] md:text-[48px]" style={{ color: C.textPrimary }}>
-            Un link que vale más que{' '}
-            <span style={{ color: C.primary }}>mil stories.</span>
-          </h2>
-          <p className="text-[16px] leading-[1.65]" style={{ color: C.muted }}>
-            Tu perfil de Blox Athletes reúne en un solo lugar todo lo que sos como competidor.
-            PRs verificados, historial de eventos, disciplinas y el link directo para compartirlo
-            en dos segundos.
-          </p>
-          <p className="text-[16px] leading-[1.65]" style={{ color: C.muted }}>
-            No más capturas de pantalla. No más "buscame en Instagram". Un link, toda tu carrera.
-          </p>
-          <a
-            href="#reclamar"
-            className="inline-flex w-fit items-center gap-2 rounded-2xl px-6 py-3 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
-            style={{ background: C.primary }}
-          >
-            Crear mi perfil ahora <ArrowRight className="size-4" />
-          </a>
-        </motion.div>
-
-        {/* Athlete card derecha */}
-        <motion.div {...fadeUp(0.12)} className="w-full sm:mx-auto sm:max-w-[360px]">
-          <div className="overflow-hidden rounded-2xl border bg-white shadow-sm" style={{ borderColor: C.border }}>
-            {/* Header */}
-            <div className="px-6 py-5" style={{ background: C.primary }}>
-              <div className="mb-3 flex flex-wrap gap-1.5">
-                {['CrossFit','Trail Running','Halterofilia'].map((s) => (
-                  <span
-                    key={s}
-                    className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                    style={{ background: 'rgba(255,255,255,0.18)', color: '#fff' }}
-                  >
-                    {s}
-                  </span>
-                ))}
-              </div>
-              <p className="text-[20px] font-semibold text-white">Tu nombre</p>
-              <p className="flex items-center gap-1 text-[12px]" style={{ color: 'rgba(255,255,255,0.75)' }}>
-                <MapPin className="size-3" /> Tu ubicación
-              </p>
+            <div className="mb-4 flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+              <BtnPrimary href="#reclamar" fullMobile>Reclamar mi URL — Gratis</BtnPrimary>
+              <BtnGhost href="#beneficios" fullWidth>Ver beneficios</BtnGhost>
             </div>
+
+            <p className="mb-8 text-[13px]" style={{ color: C.muted }}>
+              Sin tarjeta de crédito · Tu URL lista en minutos
+            </p>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 divide-x border-b" style={{ borderColor: C.border }}>
+            <div
+              className="flex flex-wrap gap-6 border-t pt-6 sm:gap-8"
+              style={{ borderColor: C.border }}
+            >
               {[
-                { label: 'Deportes', val: '6+' },
-                { label: 'Sudamericano', val: '1°' },
-                { label: 'Años activa', val: '30+' },
+                { num: '550K+',  label: 'Atletas HYROX en 2025' },
+                { num: '0',      label: 'Plataformas para ellos en LATAM' },
+                { num: '100%',   label: 'Gratis para atletas' },
               ].map((s) => (
-                <div key={s.label} className="flex flex-col items-center py-3">
-                  <span className="text-[18px] font-semibold" style={{ color: C.textPrimary }}>{s.val}</span>
-                  <span className="text-[11px]" style={{ color: C.muted }}>{s.label}</span>
+                <div key={s.label}>
+                  <p className="text-[26px] font-medium leading-none" style={{ color: C.primary }}>{s.num}</p>
+                  <p className="mt-1 text-[13px]" style={{ color: C.muted }}>{s.label}</p>
                 </div>
               ))}
             </div>
+          </motion.div>
 
-            {/* Logros */}
-            <div className="flex flex-col gap-3 px-6 py-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: C.muted }}>
-                Logros destacados
-              </p>
-              {achievements.map(({ icon: Icon, text }) => (
-                <div key={text} className="flex items-center gap-3">
-                  <div className="flex size-7 shrink-0 items-center justify-center rounded-lg" style={{ background: C.avatarBg }}>
-                    <Icon className="size-3.5" style={{ color: C.primary }} />
-                  </div>
-                  <span className="text-[13px]" style={{ color: C.textPrimary }}>{text}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Footer URL */}
-            <div className="border-t px-6 py-3" style={{ background: C.avatarBg, borderColor: C.border }}>
-              <span className="font-mono text-[11px] font-medium" style={{ color: C.primary }}>
-                blox.io/atleta/tu-nombre
-              </span>
-            </div>
-          </div>
-        </motion.div>
+          {/* Derecha — Profile Card */}
+          <motion.div {...fadeUp(0.1)} className="w-full">
+            <HeroProfileCard />
+          </motion.div>
+        </div>
       </div>
     </section>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// BRANDS — 4 cards 2x2
+// SHIFT — El cambio de paradigma
 // ─────────────────────────────────────────────────────────────────────────────
-const BRANDS = [
-  {
-    icon: ShoppingBag,
-    title: 'Indumentaria y calzado',
-    desc: 'Descuentos exclusivos en marcas técnicas para tu disciplina. Equipate mejor, entrená mejor.',
-  },
-  {
-    icon: Package,
-    title: 'Suplementación deportiva',
-    desc: 'Acceso a productos de rendimiento con precios de atleta. Directo de las marcas, sin intermediarios.',
-  },
-  {
-    icon: Dumbbell,
-    title: 'Equipamiento técnico',
-    desc: 'Cinturones, barras, calzado especializado y más. Las marcas que saben lo que usás.',
-  },
-  {
-    icon: Ticket,
-    title: 'Entradas y experiencias',
-    desc: 'Inscripciones anticipadas a eventos, acceso early bird y experiencias exclusivas de competición.',
-  },
+function ShiftSection() {
+  return (
+    <section id="beneficios" className="scroll-mt-20 px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.sectionAlt }}>
+      <div className="mx-auto max-w-[1200px]">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-20">
+
+          {/* Izquierda */}
+          <motion.div {...fadeUp(0)}>
+            <Eyebrow>El cambio de paradigma</Eyebrow>
+            <h2
+              className="mb-5 text-[28px] font-medium leading-[1.15] tracking-tight sm:text-[40px] lg:text-[52px]"
+              style={{ color: C.text, letterSpacing: '-0.02em' }}
+            >
+              Competís en serio.<br />Tu historial tiene que{' '}
+              <span style={{ color: C.primary }}>estar a la altura.</span>
+            </h2>
+            <p className="mb-4 text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
+              CrossFit, HYROX, Trail Running, OCR, Halterofilia. Existe una generación de atletas que no son
+              profesionales ni casuales. Entrenás con la disciplina de un élite, pero sin contrato, sin manager,
+              sin ninguna infraestructura que te represente.
+            </p>
+            <p className="mb-4 text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
+              Cuando terminás una carrera con tu mejor tiempo, ¿qué queda? Una captura de la app oficial,
+              una story que dura 24 horas. El momento pasa y no hay rastro.
+            </p>
+            <p className="mb-8 text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
+              Tu disciplina es demasiado real para vivir en formatos temporales.
+            </p>
+
+            {/* Stat block */}
+            <Card className="p-6">
+              <p className="text-[48px] font-medium leading-none" style={{ color: C.primary }}>550K+</p>
+              <p className="mt-2 text-[14px] leading-[1.6]" style={{ color: C.secondary }}>
+                atletas compitieron en HYROX solo en 2025. CrossFit, Trail y OCR multiplican eso.{' '}
+                <strong style={{ color: C.text }}>Esta no es una tendencia — es una categoría nueva de atleta.</strong>
+              </p>
+            </Card>
+          </motion.div>
+
+          {/* Derecha — Before/After */}
+          <motion.div {...fadeUp(0.1)} className="flex flex-col gap-3">
+            <div
+              className="rounded-2xl border p-5 sm:p-6"
+              style={{ background: C.surface, borderColor: C.border }}
+            >
+              <p className="mb-2.5 text-[13px] font-semibold" style={{ color: C.muted }}>Hoy — sin Blox</p>
+              <p className="text-[14px] leading-[1.65]" style={{ color: C.secondary }}>
+                Terminás HYROX con tu mejor tiempo. Querés mostrarlo. Mandás una captura de la app oficial.
+                Subís una story que desaparece. Intentás explicar qué es HYROX. El momento pasa y no queda rastro.
+              </p>
+            </div>
+            <div
+              className="rounded-2xl border p-5 sm:p-6"
+              style={{ background: 'rgba(42,107,74,0.05)', borderColor: 'rgba(42,107,74,0.2)' }}
+            >
+              <p className="mb-2.5 text-[13px] font-semibold" style={{ color: C.primary }}>Con Blox →</p>
+              <p className="text-[14px] leading-[1.65]" style={{ color: C.secondary }}>
+                Tu PR queda verificado en tu perfil. Compartís un link:{' '}
+                <span className="font-semibold" style={{ color: C.primary }}>blox.io/atleta/tu-nombre</span>.
+                Cualquiera ve tu historial completo, tus marcas, tus eventos. Permanente. Tuyo.
+              </p>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FEATURES — 6 cards 3-col
+// ─────────────────────────────────────────────────────────────────────────────
+const FEATURES = [
+  { icon: Medal,    title: 'Tu ficha de competidor',  desc: 'PRs y marcas verificadas, historial de competencias completo, disciplinas activas. Un solo link para todo tu rendimiento.' },
+  { icon: Link2,    title: 'URL propia permanente',    desc: 'blox.io/atleta/tu-nombre. Sin algoritmos. Sin que desaparezca a las 24 horas. Es tuya desde el momento en que la reclamás.' },
+  { icon: LayoutGrid, title: 'Pasaporte de rendimiento', desc: 'Cada PR genera una imagen compartible de alto impacto — premium, limpia, hecha para mostrar sin vergüenza lo que lograste.' },
+  { icon: Users,    title: 'Tu coach, verificado',     desc: 'Encontrá coaches certificados filtrados por disciplina, especialidad y precio transparente desde el primer click.' },
+  { icon: Signal,   title: 'Sincronización de datos',  desc: 'Tus dispositivos y apps de entrenamiento conectados a tu perfil. Los datos llegan solos — sin copiar y pegar desde otras plataformas.' },
+  { icon: Handshake, title: 'Acceso a marcas',         desc: 'Beneficios, descuentos y oportunidades de sponsors que te encuentran por tu rendimiento — no por cuántos seguidores tenés.' },
 ]
 
-function BrandsSection() {
+function FeaturesSection() {
   return (
-    <section className="px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.sectionAlt }}>
-      <div className="mx-auto max-w-[1100px]">
-        <motion.div {...fadeUp(0)} className="mb-12 flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <Sparkles className="size-4" style={{ color: C.primary }} />
-            <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.primary }}>
-              Beneficios para atletas
-            </span>
-          </div>
-          <h2 className="text-[28px] font-medium leading-[1.2] sm:text-[40px]" style={{ color: C.textPrimary }}>
-            Las marcas te ven por{' '}
-            <span style={{ color: C.primary }}>lo que hacés.</span>
+    <section id="que-incluye" className="scroll-mt-20 px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.bg }}>
+      <div className="mx-auto max-w-[1200px]">
+        <motion.div {...fadeUp(0)} className="mb-14 max-w-[560px]">
+          <Eyebrow>Todo lo que incluye</Eyebrow>
+          <h2
+            className="mb-4 text-[28px] font-medium leading-[1.15] tracking-tight sm:text-[40px] lg:text-[52px]"
+            style={{ color: C.text, letterSpacing: '-0.02em' }}
+          >
+            Para competir{' '}
+            <span style={{ color: C.primary }}>en serio.</span>
           </h2>
-          <p className="max-w-[480px] text-[16px] leading-[1.65]" style={{ color: C.muted }}>
-            No por tus seguidores. Tu rendimiento es tu mejor carta de presentación.
+          <p className="text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
+            Cada feature pensada para el atleta que entrena más horas de las que cualquiera imagina —
+            y que se merece una plataforma que lo represente a su altura.
           </p>
         </motion.div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          {BRANDS.map(({ icon: Icon, title, desc }, i) => (
-            <motion.div
-              key={title}
-              {...fadeUp(i * 0.07)}
-              className="flex gap-4 rounded-2xl border bg-white p-5"
-              style={{ borderColor: C.border }}
-            >
-              <div
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl"
-                style={{ background: C.avatarBg }}
-              >
-                <Icon className="size-5" style={{ color: C.primary }} />
-              </div>
-              <div className="flex flex-col gap-1">
-                <h3 className="text-[15px] font-semibold" style={{ color: C.textPrimary }}>{title}</h3>
-                <p className="text-[13px] leading-[1.6]" style={{ color: C.muted }}>{desc}</p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// VIRAL — 3 cards
-// ─────────────────────────────────────────────────────────────────────────────
-const VIRAL_CARDS = [
-  {
-    icon: Activity,
-    title: 'El Pasaporte Deportivo',
-    desc: 'Cuando lográs un PR, Blox genera una imagen compartible como el Wrapped de Spotify pero de rendimiento. Cuando los demás la ven, quieren su propia tarjeta.',
-  },
-  {
-    icon: Users,
-    title: 'El badge en eventos',
-    desc: 'Al competir en un evento, ves quiénes de tu comunidad también compiten. "Todos del box ya están anotados — ¿por qué yo no estoy ahí?"',
-  },
-  {
-    icon: Star,
-    title: 'El aval del coach',
-    desc: 'Los mejores coaches piden a sus atletas tener perfil en Blox para ver métricas en un solo lugar. Pertenecer al equipo de ese coach significa estar en Blox.',
-  },
-]
-
-function ViralSection() {
-  return (
-    <section className="px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.bg }}>
-      <div className="mx-auto max-w-[1100px]">
-        <motion.div {...fadeUp(0)} className="mb-12 flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <TrendingUp className="size-4" style={{ color: C.primary }} />
-            <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.primary }}>
-              Cómo crece la comunidad
-            </span>
-          </div>
-          <h2 className="text-[28px] font-medium leading-[1.2] sm:text-[40px]" style={{ color: C.textPrimary }}>
-            Los atletas son el motor{' '}
-            <span style={{ color: C.primary }}>de distribución.</span>
-          </h2>
-        </motion.div>
-
-        <div className="grid gap-5 sm:grid-cols-3">
-          {VIRAL_CARDS.map(({ icon: Icon, title, desc }, i) => (
-            <motion.div
-              key={title}
-              {...fadeUp(i * 0.08)}
-              className="flex flex-col gap-4 rounded-2xl border bg-white p-6"
-              style={{ borderColor: C.border }}
-            >
-              <div
-                className="flex size-10 items-center justify-center rounded-xl"
-                style={{ background: C.avatarBg }}
-              >
-                <Icon className="size-5" style={{ color: C.primary }} />
-              </div>
-              <h3 className="text-[17px] font-semibold" style={{ color: C.textPrimary }}>{title}</h3>
-              <p className="text-[14px] leading-[1.65]" style={{ color: C.muted }}>{desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// STEPS — 3 pasos
-// ─────────────────────────────────────────────────────────────────────────────
-const STEPS = [
-  {
-    num: '01',
-    badge: 'Gratis',
-    badgeColor: C.primary,
-    title: 'Creás tu perfil',
-    desc: 'En menos de 5 minutos. Nombre, disciplinas, marcas y foto. Tu URL queda reservada desde el momento uno.',
-  },
-  {
-    num: '02',
-    badge: 'Automático',
-    badgeColor: '#6366f1',
-    title: 'Conectás tus dispositivos',
-    desc: 'Garmin, Polar, Strava, Concept2 — tus datos llegan solos. Sin copiar y pegar tiempos desde otras apps.',
-  },
-  {
-    num: '03',
-    badge: 'Tu URL propia',
-    badgeColor: '#0ea5e9',
-    title: 'Compartís tu link',
-    desc: 'blox.io/atleta/tu-nombre. Un link en tu bio, en tu firma de email, en el próximo evento. Tu rendimiento, siempre disponible.',
-  },
-]
-
-function StepsSection() {
-  return (
-    <section id="como-funciona" className="scroll-mt-20 px-4 py-14 sm:px-8 sm:py-20" style={{ background: C.sectionAlt }}>
-      <div className="mx-auto max-w-[720px]">
-
-        <motion.div {...fadeUp(0)} className="mb-12 flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="size-4" style={{ color: C.primary }} />
-            <span className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: C.primary }}>
-              Cómo funciona
-            </span>
-          </div>
-          <h2 className="text-[28px] font-medium leading-[1.2] sm:text-[40px]" style={{ color: C.textPrimary }}>
-            Tres pasos para tener{' '}
-            <span style={{ color: C.primary }}>tu identidad deportiva.</span>
-          </h2>
-        </motion.div>
-
-        <div className="flex flex-col">
-          {STEPS.map((step, i) => (
-            <motion.div
-              key={step.num}
-              {...fadeUp(i * 0.09)}
-              className={`flex gap-5 py-7 ${i < STEPS.length - 1 ? 'border-b' : ''}`}
-              style={{ borderColor: C.border }}
-            >
-              {/* Círculo número */}
-              <div
-                className="flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold"
-                style={{ background: C.avatarBg, color: C.primary }}
-              >
-                {step.num}
-              </div>
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="rounded-md px-2 py-0.5 text-[11px] font-semibold text-white"
-                    style={{ background: step.badgeColor }}
-                  >
-                    {step.badge}
-                  </span>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map(({ icon: Icon, title, desc }, i) => (
+            <motion.div key={title} {...fadeUp(i * 0.06)}>
+              <Card className="p-7">
+                <div
+                  className="mb-4 flex size-10 items-center justify-center rounded-[10px]"
+                  style={{ background: C.avatarBg }}
+                >
+                  <Icon className="size-5" style={{ color: C.primary }} />
                 </div>
-                <h3 className="text-[17px] font-semibold" style={{ color: C.textPrimary }}>{step.title}</h3>
-                <p className="text-[14px] leading-[1.65]" style={{ color: C.muted }}>{step.desc}</p>
-              </div>
+                <h3 className="mb-2 text-[18px] font-semibold" style={{ color: C.text }}>{title}</h3>
+                <p className="text-[14px] leading-[1.6]" style={{ color: C.secondary }}>{desc}</p>
+              </Card>
             </motion.div>
           ))}
         </div>
@@ -788,19 +407,334 @@ function StepsSection() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// QUOTE
+// THREE SIDES — ecosistema atletas / marcas / coaches
 // ─────────────────────────────────────────────────────────────────────────────
-function QuoteSection() {
+const SIDES = [
+  {
+    who: 'Para atletas',
+    title: 'Tu identidad.\nTu historial.\nTu lugar.',
+    highlight: true,
+    items: [
+      'Perfil público permanente con URL propia',
+      'PRs y marcas verificadas en tiempo real',
+      'Historial de competencias completo',
+      'Pasaporte de rendimiento compartible',
+      'Acceso a coaches certificados',
+      'Beneficios de marcas por rendimiento real',
+      'Siempre gratis',
+    ],
+    cta: null,
+  },
+  {
+    who: 'Para marcas',
+    title: 'Atletas reales.\nNo\ninfluencers.',
+    highlight: false,
+    items: [
+      'Acceso a perfiles verificados por disciplina y región',
+      'Búsqueda por rendimiento, no por seguidores',
+      'Atletas con engagement auténtico y alto poder de compra',
+      'Distribución de beneficios segmentada',
+      'Visibilidad en la comunidad más seria de LATAM',
+    ],
+    cta: { label: 'Ser marca partner →', href: '#marcas' },
+  },
+  {
+    who: 'Para coaches',
+    title: 'Tus atletas,\nen un solo\nlugar.',
+    highlight: false,
+    items: [
+      'Perfil verificado con certificaciones y logros',
+      'Disciplinas y especialidades visibles para atletas',
+      'Precio transparente desde el primer contacto',
+      'Historial de atletas entrenados visible',
+      'Métricas de progreso centralizadas',
+    ],
+    cta: null,
+  },
+]
+
+function ThreeSidesSection() {
+  return (
+    <section className="px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.sectionAlt }}>
+      <div className="mx-auto max-w-[1200px]">
+        <motion.div {...fadeUp(0)} className="mb-12">
+          <Eyebrow>El ecosistema</Eyebrow>
+          <h2
+            className="mb-3 text-[28px] font-medium leading-[1.15] tracking-tight sm:text-[40px] lg:text-[52px]"
+            style={{ color: C.text, letterSpacing: '-0.02em' }}
+          >
+            Para todos los que hacen el{' '}
+            <span style={{ color: C.primary }}>deporte real.</span>
+          </h2>
+          <p className="text-[16px]" style={{ color: C.secondary }}>Blox conecta atletas, marcas y coaches en un solo lugar.</p>
+        </motion.div>
+
+        <div className="grid gap-4 lg:grid-cols-3">
+          {SIDES.map((s, i) => (
+            <motion.div key={s.who} {...fadeUp(i * 0.08)}>
+              <Card className="flex h-full flex-col p-8" highlight={s.highlight}>
+                <p className="mb-1.5 text-[13px] font-semibold" style={{ color: C.primary }}>{s.who}</p>
+                <h3
+                  className="mb-5 text-[22px] font-semibold leading-[1.3]"
+                  style={{ color: C.text }}
+                >
+                  {s.title.split('\n').map((line, j) => <span key={j}>{line}<br /></span>)}
+                </h3>
+                <ul className="flex flex-1 flex-col">
+                  {s.items.map((item) => (
+                    <li
+                      key={item}
+                      className="flex gap-2.5 border-b py-2 text-[14px] last:border-0"
+                      style={{ borderColor: C.border, color: C.secondary }}
+                    >
+                      <span className="mt-0.5 shrink-0 font-semibold" style={{ color: C.primary }}>→</span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                {s.cta && (
+                  <div className="mt-5">
+                    <BtnGhost href={s.cta.href}>{s.cta.label}</BtnGhost>
+                  </div>
+                )}
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PASSPORT — tarjeta de rendimiento compartible
+// ─────────────────────────────────────────────────────────────────────────────
+function PassportCard() {
+  return (
+    <Card className="w-full max-w-[400px] p-7">
+      {/* Top row */}
+      <div className="mb-5 flex items-center justify-between">
+        <span
+          className="rounded-[8px] px-2.5 py-1 text-[13px] font-semibold"
+          style={{ color: C.primary, background: 'rgba(42,107,74,0.08)', border: '1px solid rgba(42,107,74,0.15)' }}
+        >
+          HYROX
+        </span>
+        <span className="text-[13px]" style={{ color: C.muted }}>Buenos Aires · 2025</span>
+      </div>
+
+      {/* Main time */}
+      <p className="mb-1 text-[52px] font-medium leading-none tracking-tight" style={{ color: C.text, letterSpacing: '-0.02em' }}>
+        1:12:34
+      </p>
+      <p className="mb-5 text-[13px] font-semibold" style={{ color: C.primary }}>
+        ↑ Nuevo PR — mejoraste 4 minutos 12 segundos
+      </p>
+
+      {/* Stats */}
+      <div className="mb-5 grid grid-cols-2 gap-3">
+        {[
+          { val: 'Top 8%',      key: 'División' },
+          { val: '247 / 3.084', key: 'Posición general' },
+          { val: '−4:12',       key: 'vs PR anterior' },
+          { val: '38 años',     key: 'Categoría' },
+        ].map((s) => (
+          <div
+            key={s.key}
+            className="rounded-xl p-3.5"
+            style={{ background: C.sectionAlt, border: `1px solid ${C.border}` }}
+          >
+            <p className="text-[17px] font-medium leading-none" style={{ color: C.text }}>{s.val}</p>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide" style={{ color: C.muted }}>{s.key}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Footer */}
+      <div className="flex items-center justify-between border-t pt-4" style={{ borderColor: C.border }}>
+        <span className="text-[13px]" style={{ color: C.muted }}>blox.io/atleta/tu-nombre</span>
+        <span className="text-[13px] font-semibold" style={{ color: C.primary }}>Blox</span>
+      </div>
+    </Card>
+  )
+}
+
+function PassportSection() {
   return (
     <section className="px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.bg }}>
-      <motion.div {...fadeUp(0)} className="mx-auto max-w-[720px] text-center">
-        <p className="mb-4 text-[26px] font-medium leading-[1.35] sm:text-[32px]" style={{ color: C.textPrimary }}>
-          "Sos lo que hacés cuando nadie te está mirando."
-        </p>
-        <p className="text-[15px] font-semibold" style={{ color: C.muted }}>
-          Blox Athletes — Para el atleta que va en serio.
-        </p>
-      </motion.div>
+      <div className="mx-auto max-w-[1200px]">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-20">
+
+          {/* Texto */}
+          <motion.div {...fadeUp(0)} className="flex flex-col gap-4">
+            <Eyebrow>Pasaporte de rendimiento</Eyebrow>
+            <h2
+              className="text-[28px] font-medium leading-[1.15] tracking-tight sm:text-[40px] lg:text-[52px]"
+              style={{ color: C.text, letterSpacing: '-0.02em' }}
+            >
+              Un resultado que vale la pena{' '}
+              <span style={{ color: C.primary }}>mostrar.</span>
+            </h2>
+            <p className="text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
+              Cada vez que superás una marca, Blox genera una tarjeta compartible con todo lo que importa —
+              tiempo, posición, evento, delta respecto a tu anterior.
+            </p>
+            <p className="text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
+              Limpia, precisa, hecha para compartir en dos segundos. Sin capturas feas, sin explicar qué app usaste.
+            </p>
+            <div className="mt-2">
+              <BtnPrimary href="#reclamar">Crear mi perfil ahora</BtnPrimary>
+            </div>
+          </motion.div>
+
+          {/* Passport card + share button */}
+          <motion.div {...fadeUp(0.1)} className="flex flex-col items-center gap-4">
+            <PassportCard />
+            <BtnGhost href="#reclamar" fullWidth>
+              Compartir resultado →
+            </BtnGhost>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SPONSORS
+// ─────────────────────────────────────────────────────────────────────────────
+function SponsorsSection() {
+  return (
+    <section id="marcas" className="scroll-mt-20 px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.sectionAlt }}>
+      <div className="mx-auto max-w-[1200px]">
+
+        {/* Intro 2-col */}
+        <div className="mb-14 grid gap-10 lg:grid-cols-2 lg:gap-20">
+          <motion.div {...fadeUp(0)}>
+            <Eyebrow>Marcas partner</Eyebrow>
+            <h2
+              className="mb-4 text-[28px] font-medium leading-[1.15] tracking-tight sm:text-[40px] lg:text-[52px]"
+              style={{ color: C.text, letterSpacing: '-0.02em' }}
+            >
+              Las marcas te ven por lo que{' '}
+              <span style={{ color: C.primary }}>hacés.</span>
+            </h2>
+            <p className="mb-4 text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
+              El modelo de sponsoreo deportivo está roto. Las marcas buscan influencers con seguidores.
+              Los atletas serios — que realmente usan el producto, que lo recomiendan con autoridad — quedan afuera.
+            </p>
+            <p className="text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
+              <strong style={{ color: C.text }}>Blox invierte esa lógica.</strong> Las marcas acceden a atletas
+              verificados y los atletas reciben beneficios reales por su rendimiento. Sin intermediarios.
+              Sin follower count mínimo.
+            </p>
+          </motion.div>
+
+          <motion.div {...fadeUp(0.1)}>
+            <Card className="p-7">
+              <p className="mb-3 text-[13px] font-semibold" style={{ color: C.primary }}>
+                ¿Tu marca quiere llegar a estos atletas?
+              </p>
+              <h3 className="mb-3 text-[18px] font-semibold" style={{ color: C.text }}>
+                Acceso anticipado disponible.
+              </h3>
+              <p className="mb-3 text-[14px] leading-[1.6]" style={{ color: C.secondary }}>
+                Accedé al directorio de atletas de Blox — filtrado por disciplina, nivel y región. Llegá a la
+                comunidad más comprometida del deporte funcional en LATAM.
+              </p>
+              <p className="mb-5 text-[13px]" style={{ color: C.muted }}>
+                Marcas partner actuales en indumentaria, suplementación y equipamiento técnico.
+              </p>
+              <BtnPrimary href="mailto:getbloxapp@gmail.com?subject=Quiero ser marca partner de Blox Athletes">
+                Quiero ser marca partner
+              </BtnPrimary>
+            </Card>
+          </motion.div>
+        </div>
+
+        {/* Sponsor slots */}
+        <motion.div {...fadeUp(0.1)}>
+          <p className="mb-4 text-[13px] font-semibold" style={{ color: C.muted }}>
+            Marcas que creen en el atleta real
+          </p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { name: 'Indumentaria', cat: 'Coming soon', filled: true },
+              { name: 'Nutrición',    cat: 'Coming soon', filled: true },
+              { name: null, cat: null, filled: false },
+              { name: null, cat: null, filled: false },
+            ].map((slot, i) => (
+              <div
+                key={i}
+                className="flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-5 text-center"
+                style={{
+                  background: slot.filled ? 'rgba(42,107,74,0.03)' : C.surface,
+                  borderColor: slot.filled ? 'rgba(42,107,74,0.2)' : C.border,
+                }}
+              >
+                {slot.filled ? (
+                  <>
+                    <p className="text-[13px] font-semibold" style={{ color: C.text }}>{slot.name}</p>
+                    <p className="text-[11px] uppercase tracking-wide" style={{ color: C.muted }}>{slot.cat}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[20px] leading-none" style={{ color: C.muted }}>+</p>
+                    <p className="text-[11px] uppercase tracking-wide" style={{ color: C.muted }}>Tu marca acá</p>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HOW IT WORKS — 3 pasos
+// ─────────────────────────────────────────────────────────────────────────────
+const STEPS = [
+  { num: '01', badge: 'Gratis',                         title: 'Creás tu perfil',       desc: 'Nombre, disciplinas, marcas y foto. Tu URL queda reservada desde el momento uno. No hace falta tarjeta de crédito.' },
+  { num: '02', badge: 'Manual primero, automático después', title: 'Cargás tus datos',  desc: 'Tus PRs, historial de eventos y competencias. Carga manual para empezar — sincronización con tus dispositivos y apps, muy pronto.' },
+  { num: '03', badge: 'Tu URL propia',                  title: 'Compartís tu link',     desc: 'blox.io/atleta/tu-nombre. En tu bio, en tu firma, en el próximo evento. Tu rendimiento, siempre disponible.' },
+]
+
+function HowSection() {
+  return (
+    <section id="como-funciona" className="scroll-mt-20 px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.bg }}>
+      <div className="mx-auto max-w-[1200px]">
+        <motion.div {...fadeUp(0)} className="mb-12">
+          <Eyebrow>Cómo funciona</Eyebrow>
+          <h2
+            className="mb-3 text-[28px] font-medium leading-[1.15] tracking-tight sm:text-[40px] lg:text-[52px]"
+            style={{ color: C.text, letterSpacing: '-0.02em' }}
+          >
+            Tres pasos para tener tu identidad{' '}
+            <span style={{ color: C.primary }}>deportiva.</span>
+          </h2>
+          <p className="text-[16px]" style={{ color: C.secondary }}>En menos de 5 minutos. Sin complicaciones.</p>
+        </motion.div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <motion.div key={s.num} {...fadeUp(i * 0.08)}>
+              <Card className="relative p-7">
+                <p className="mb-4 text-[40px] font-medium leading-none" style={{ color: C.border }}>{s.num}</p>
+                <span
+                  className="mb-3 inline-block rounded-[8px] px-2.5 py-1 text-[13px] font-semibold"
+                  style={{ color: C.primary, background: 'rgba(42,107,74,0.08)', border: '1px solid rgba(42,107,74,0.15)' }}
+                >
+                  {s.badge}
+                </span>
+                <h3 className="mb-2 text-[18px] font-semibold" style={{ color: C.text }}>{s.title}</h3>
+                <p className="text-[14px] leading-[1.6]" style={{ color: C.secondary }}>{s.desc}</p>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+      </div>
     </section>
   )
 }
@@ -808,113 +742,77 @@ function QuoteSection() {
 // ─────────────────────────────────────────────────────────────────────────────
 // CTA FINAL
 // ─────────────────────────────────────────────────────────────────────────────
-function CtaFinalSection() {
+function CtaSection() {
   return (
-    <section className="px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.primary }}>
-      <motion.div {...fadeUp(0)} className="mx-auto flex max-w-[640px] flex-col items-center gap-6 text-center">
-        <h2 className="text-[32px] font-medium leading-[1.2] text-white sm:text-[44px] md:text-[52px]">
-          El atleta latinoamericano se merece esto.
-        </h2>
-        <p className="max-w-[480px] text-[16px] leading-[1.65]" style={{ color: 'rgba(255,255,255,0.65)' }}>
-          Blox es gratis para los atletas, porque el precio ya lo pagás cada día en el entrenamiento.
-        </p>
-        <a
-          href="#reclamar"
-          className="flex w-full items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-[15px] font-semibold transition-opacity hover:opacity-90 sm:w-auto"
-          style={{ background: C.surface, color: C.primary }}
-        >
-          Empezar mi Perfil Ahora <ArrowRight className="size-4 shrink-0" />
-        </a>
-        <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.5)' }}>
-          Sin tarjeta de crédito · Para siempre gratis · Tu URL en minutos
-        </p>
-      </motion.div>
+    <section id="reclamar-final" className="px-4 py-16 sm:px-8 sm:py-24" style={{ background: C.sectionAlt }}>
+      <div className="mx-auto max-w-[1200px]">
+        <motion.div {...fadeUp(0)} className="max-w-[640px]">
+          <Eyebrow>Empezá hoy</Eyebrow>
+          <h2
+            className="mb-4 text-[28px] font-medium leading-[1.15] tracking-tight sm:text-[40px] lg:text-[52px]"
+            style={{ color: C.text, letterSpacing: '-0.02em' }}
+          >
+            Reclamá tu URL.<br />
+            Tu historial,{' '}
+            <span style={{ color: C.primary }}>para siempre.</span>
+          </h2>
+          <p className="mb-8 text-[16px] leading-[1.65]" style={{ color: C.secondary }}>
+            Gratis para atletas — porque el precio ya lo pagás cada día en el entrenamiento.
+            El único costo es no tenerlo cuando alguien te busca.
+          </p>
+
+          {/* URL preview */}
+          <div
+            className="mb-7 inline-flex items-center gap-1.5 rounded-[8px] px-3 py-2 text-[14px]"
+            style={{ background: C.surface, border: `1px solid ${C.border}`, color: C.secondary }}
+          >
+            blox.io/atleta/<span className="font-semibold" style={{ color: C.primary }}>tu-nombre</span>
+          </div>
+
+          <div className="mb-6">
+            <BtnPrimary href="#reclamar" fullMobile>Crear mi perfil ahora <ArrowRight className="size-4 shrink-0" /></BtnPrimary>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            {['Sin tarjeta de crédito', 'Gratis para atletas, siempre', 'Tu URL reservada en minutos'].map((item) => (
+              <p key={item} className="flex items-center gap-2 text-[14px]" style={{ color: C.muted }}>
+                <span className="font-semibold" style={{ color: C.primary }}>✓</span> {item}
+              </p>
+            ))}
+          </div>
+        </motion.div>
+      </div>
     </section>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// FOOTER — custom para /atletas (sin "Directorio de eventos")
+// FOOTER
 // ─────────────────────────────────────────────────────────────────────────────
 function AthletesFooter() {
   return (
-    <footer className="px-4 pb-8 pt-16 sm:px-8" style={{ background: C.sectionAlt, borderTop: `1px solid ${C.border}` }}>
-      <div className="mx-auto flex max-w-[1100px] flex-col gap-10">
-        <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
-          {/* Marca */}
-          <div className="flex flex-col gap-2">
-            <Link href="/" className="inline-flex">
-              <svg width="72" height="34" viewBox="0 0 135 63" fill="none" aria-label="Blox" xmlns="http://www.w3.org/2000/svg">
-                <g clipPath="url(#fa)">
-                  <path d="M30.09 0h-5.677a1.136 1.136 0 0 0-1.136 1.135V16.407c0 1.031-1.264 1.528-1.967.772L13.028 8.263a1.136 1.136 0 0 0-1.654-.012L7.26 12.57a1.136 1.136 0 0 0-.013 1.55L17.555 25.34c.67.728.153 1.903-.836 1.903H1.135A1.136 1.136 0 0 0 0 28.378v6.243c0 .627.508 1.135 1.135 1.135H16.64c1.001 0 1.512 1.198.82 1.92L6.994 48.596a1.136 1.136 0 0 0-.006 1.568l4.117 4.321a1.136 1.136 0 0 0 1.641.005l8.584-8.796c.711-.728 1.948-.225 1.948.793v15.373c0 .627.508 1.135 1.136 1.135h5.677c.628 0 1.136-.508 1.136-1.135V38.497a1.136 1.136 0 0 0-.332-.803l-3.975-3.972a1.136 1.136 0 0 1 0-1.607l3.975-3.972c.208-.209.332-.49.332-.8V1.135A1.136 1.136 0 0 0 30.09 0Z" fill={C.primary}/>
-                </g>
-                <g clipPath="url(#fb)">
-                  <path d="M65.2 35.72c0 7.687-4.571 13.649-11.65 13.649-3.392 0-6.243-1.527-8.258-4.287v3.795H39V13.5h6.833v12.466c1.917-2.562 4.571-3.892 7.717-3.892 7.079 0 11.65 5.863 11.65 13.648Zm-7.029 0c0-5.026-2.802-7.588-6.144-7.588-3.294 0-6.145 2.513-6.145 7.49 0 4.975 2.752 7.636 6.145 7.636 3.342 0 6.144-2.612 6.144-7.538Zm18.29 13.157H69.58V13.5h6.882v35.377Zm17.728.491c-7.619 0-13.321-6.011-13.321-13.648 0-7.687 5.702-13.648 13.32-13.648 7.62 0 13.322 5.96 13.322 13.648 0 7.637-5.703 13.648-13.321 13.648Zm0-6.06c3.392 0 6.292-2.71 6.292-7.588 0-4.878-2.9-7.539-6.292-7.539-3.391 0-6.291 2.661-6.291 7.539 0 4.877 2.9 7.588 6.29 7.588Zm21.548 5.57h-7.619l8.848-13.402-8.258-12.91h7.865l5.358 9.066 5.407-9.067h7.177l-8.16 13.247 8.799 13.066h-7.767l-5.898-9.46-5.752 9.46Z" fill={C.primary}/>
-                </g>
-                <defs>
-                  <clipPath id="fa"><rect width="31" height="63" fill="white"/></clipPath>
-                  <clipPath id="fb"><rect width="96" height="36" fill="white" transform="translate(39 13.5)"/></clipPath>
-                </defs>
-              </svg>
-            </Link>
-            <p className="max-w-[180px] text-[12px] leading-[1.65]" style={{ color: C.muted }}>
-              El hogar digital del atleta latinoamericano.
-            </p>
-          </div>
-
-          {/* Links */}
-          <div className="flex flex-wrap gap-10">
-            <div className="flex flex-col gap-3">
-              <p className="font-mono text-[10px] uppercase tracking-widest" style={{ color: C.muted }}>Athletes</p>
-              <ul className="flex flex-col gap-2">
-                {[
-                  { label: 'Beneficios', href: '#beneficios' },
-                  { label: 'Cómo funciona', href: '#como-funciona' },
-                  { label: 'Reclamar mi URL', href: '#reclamar' },
-                ].map((l) => (
-                  <li key={l.label}>
-                    <a href={l.href} className="text-[13px] font-medium hover:opacity-80" style={{ color: C.muted }}>{l.label}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="flex flex-col gap-3">
-              <p className="font-mono text-[10px] uppercase tracking-widest" style={{ color: C.muted }}>Blox</p>
-              <ul className="flex flex-col gap-2">
-                {[
-                  { label: 'Blox para Coaches', href: '/' },
-                  { label: 'Contacto', href: 'mailto:getbloxapp@gmail.com' },
-                ].map((l) => (
-                  <li key={l.label}>
-                    <a href={l.href} className="text-[13px] font-medium hover:opacity-80" style={{ color: C.muted }}>{l.label}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom bar */}
-        <div
-          className="flex flex-col gap-2 border-t pt-6 sm:flex-row sm:items-center sm:justify-between"
-          style={{ borderColor: C.border }}
-        >
-          <p className="font-mono text-[11px]" style={{ color: C.muted }}>
-            © 2026 Blox. Todos los derechos reservados.
-          </p>
-          <p className="text-[11px]" style={{ color: C.muted }}>
-            Hecho en LATAM por{' '}
-            <a
-              href="https://bunny-labs-web.vercel.app/studio"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium transition-colors hover:opacity-80"
-              style={{ color: C.textPrimary }}
-            >
-              BunnyStudio
+    <footer
+      className="border-t px-4 py-8 sm:px-8"
+      style={{ background: C.sectionAlt, borderColor: C.border }}
+    >
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4">
+        <Link href="/" className="text-[15px] font-semibold" style={{ color: C.primary }}>
+          Blox
+        </Link>
+        <div className="flex flex-wrap gap-4 sm:gap-6">
+          {[
+            { label: 'Beneficios',         href: '#beneficios' },
+            { label: 'Marcas',             href: '#marcas' },
+            { label: 'Cómo funciona',      href: '#como-funciona' },
+            { label: 'Contacto',           href: 'mailto:getbloxapp@gmail.com' },
+            { label: 'Blox para Coaches',  href: '/' },
+          ].map((l) => (
+            <a key={l.label} href={l.href} className="text-[14px] transition-colors hover:opacity-80" style={{ color: C.muted }}>
+              {l.label}
             </a>
-          </p>
+          ))}
         </div>
+        <p className="text-[13px]" style={{ color: C.muted }}>© 2026 Blox. Hecho en LATAM.</p>
       </div>
     </footer>
   )
@@ -925,18 +823,17 @@ function AthletesFooter() {
 // ─────────────────────────────────────────────────────────────────────────────
 export function AthletesPageClient() {
   return (
-    <div className="min-h-screen" style={{ background: C.bg, fontFamily: '"DM Sans", ui-sans-serif, sans-serif' }}>
+    <div className="min-h-screen overflow-x-hidden" style={{ background: C.bg, fontFamily: '"DM Sans", ui-sans-serif, sans-serif' }}>
       <AthletesNav />
       <main>
         <HeroSection />
-        <ManifiestoSection />
-        <PillarsSection />
-        <ProfileDemoSection />
-        <BrandsSection />
-        <ViralSection />
-        <StepsSection />
-        <QuoteSection />
-        <CtaFinalSection />
+        <ShiftSection />
+        <FeaturesSection />
+        <ThreeSidesSection />
+        <PassportSection />
+        <SponsorsSection />
+        <HowSection />
+        <CtaSection />
       </main>
       <AthletesFooter />
     </div>
