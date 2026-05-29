@@ -423,15 +423,15 @@ function FeaturesSection() {
           </p>
         </motion.div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, desc }, i) => (
-            <motion.div key={title} {...fadeUp(i * 0.06)}>
-              <Card className="p-6 transition-all duration-200 hover:border-[rgba(61,143,99,0.2)]">
-                <div className="mb-4 flex size-10 items-center justify-center rounded-[10px]" style={{ background: C.avatarBg }}>
+            <motion.div key={title} {...fadeUp(i * 0.06)} className="h-full">
+              <Card className="flex h-full flex-col p-6 transition-all duration-200 hover:border-[rgba(61,143,99,0.2)]">
+                <div className="mb-4 flex size-10 shrink-0 items-center justify-center rounded-[10px]" style={{ background: C.avatarBg }}>
                   <Icon className="size-5" style={{ color: C.primary }} />
                 </div>
                 <h3 className="mb-2 text-[17px] font-semibold" style={{ color: C.text }}>{title}</h3>
-                <p className="text-[14px] leading-[1.65]" style={{ color: C.secondary }}>{desc}</p>
+                <p className="mt-auto text-[14px] leading-[1.65]" style={{ color: C.secondary }}>{desc}</p>
               </Card>
             </motion.div>
           ))}
