@@ -53,14 +53,18 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
+    nocache: false,
     googleBot: {
       index: true,
       follow: true,
+      noimageindex: false,
       'max-image-preview': 'large',
       'max-snippet': -1,
       'max-video-preview': -1,
     },
   },
+  // Verificación Google Search Console — reemplazar con el código real de GSC
+  // verification: { google: 'TU_CODIGO_DE_VERIFICACION_GSC' },
   icons: {
     icon: '/favicon.svg',
     shortcut: '/favicon.svg',
