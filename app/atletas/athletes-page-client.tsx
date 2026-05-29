@@ -1,9 +1,10 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
-  MapPin, ArrowRight,
+  MapPin, ArrowRight, Menu, X,
   Medal, Link2, LayoutGrid, Users,
   Handshake, Signal,
 } from 'lucide-react'
@@ -110,38 +111,131 @@ function BloxLogo({ width = 58 }: { width?: number }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // NAV
 // ─────────────────────────────────────────────────────────────────────────────
+const NAV_LINKS = [
+  { label: 'Beneficios',    href: '#beneficios' },
+  { label: 'Marcas',        href: '#marcas' },
+  { label: 'Cómo funciona', href: '#como-funciona' },
+]
+
 function AthletesNav() {
+  const [open, setOpen] = useState(false)
+
+  function close() { setOpen(false) }
+
   return (
-    <div className="fixed left-0 right-0 top-4 z-50 flex justify-center px-4">
-      <nav
-        className="flex w-full max-w-[700px] items-center justify-between rounded-[40px] border px-4 py-2.5 sm:px-5"
-        style={{
-          background: 'rgba(14,14,12,0.82)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          borderColor: C.border,
-          boxShadow: 'rgba(255,255,255,0.04) 0px 1px 0px 0px inset',
-        }}
-        aria-label="Blox Athletes"
-      >
-        <Link href="/" className="flex items-center gap-2">
-          <BloxLogo width={58} />
-        </Link>
-        <div className="flex items-center gap-3 sm:gap-5">
-          <a href="#beneficios" className="hidden text-[13px] font-medium transition-colors hover:text-white sm:block" style={{ color: C.secondary }}>Beneficios</a>
-          <a href="#marcas"     className="hidden text-[13px] font-medium transition-colors hover:text-white sm:block" style={{ color: C.secondary }}>Marcas</a>
-          <a href="#como-funciona" className="hidden text-[13px] font-medium transition-colors hover:text-white sm:block" style={{ color: C.secondary }}>Cómo funciona</a>
-          <a
-            href="#reclamar"
-            className="rounded-2xl px-3 py-2 text-[13px] font-semibold text-white transition-colors sm:px-4"
-            style={{ background: C.primaryBtn }}
+    <>
+      <div className="fixed left-0 right-0 top-4 z-50 flex justify-center px-4">
+        <nav
+          className="flex w-full max-w-[700px] items-center justify-between rounded-[40px] border px-4 py-2.5 sm:px-5"
+          style={{
+            background: 'rgba(14,14,12,0.88)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            borderColor: C.border,
+            boxShadow: 'rgba(255,255,255,0.04) 0px 1px 0px 0px inset',
+          }}
+          aria-label="Blox Athletes"
+        >
+          <Link href="/" className="flex items-center gap-2" onClick={close}>
+            <BloxLogo width={58} />
+          </Link>
+
+          {/* Desktop links */}
+          <div className="hidden items-center gap-5 sm:flex">
+            {NAV_LINKS.map((l) => (
+              <a key={l.label} href={l.href} className="text-[13px] font-medium transition-colors hover:text-white" style={{ color: C.secondary }}>
+                {l.label}
+              </a>
+            ))}
+            <a
+              href="#reclamar"
+              className="rounded-2xl px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:opacity-90"
+              style={{ background: C.primaryBtn }}
+            >
+              Reclamar mi URL
+            </a>
+          </div>
+
+          {/* Mobile: hamburger */}
+          <button
+            className="flex size-9 items-center justify-center rounded-full border sm:hidden"
+            style={{ borderColor: C.border, color: C.text, background: C.surface }}
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
           >
-            <span className="sm:hidden">Mi URL</span>
-            <span className="hidden sm:inline">Reclamar mi URL</span>
-          </a>
-        </div>
-      </nav>
-    </div>
+            {open ? <X className="size-4" /> : <Menu className="size-4" />}
+          </button>
+        </nav>
+      </div>
+
+      {/* Mobile menu overlay */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="mobile-menu"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="fixed inset-x-4 top-[72px] z-40 overflow-hidden rounded-2xl border sm:hidden"
+            style={{
+              background: 'rgba(14,14,12,0.97)',
+              backdropFilter: 'blur(24px)',
+              WebkitBackdropFilter: 'blur(24px)',
+              borderColor: C.border,
+            }}
+          >
+            <div className="flex flex-col px-6 py-6">
+              {/* Links */}
+              <nav className="mb-6 flex flex-col gap-1">
+                {NAV_LINKS.map((l) => (
+                  <a
+                    key={l.label}
+                    href={l.href}
+                    onClick={close}
+                    className="rounded-xl px-4 py-3 text-[16px] font-medium transition-colors hover:bg-white/5"
+                    style={{ color: C.text }}
+                  >
+                    {l.label}
+                  </a>
+                ))}
+              </nav>
+
+              {/* Divider */}
+              <div className="mb-6 h-px" style={{ background: C.border }} />
+
+              {/* CTA — mismo que el hero */}
+              <a
+                href="#reclamar"
+                onClick={close}
+                className="flex items-center justify-center gap-2 rounded-2xl py-3.5 text-[15px] font-semibold text-white transition-opacity hover:opacity-90"
+                style={{ background: C.primaryBtn }}
+              >
+                Reclamar mi URL — Gratis <ArrowRight className="size-4 shrink-0" />
+              </a>
+
+              <p className="mt-3 text-center text-[12px]" style={{ color: C.muted }}>
+                Sin tarjeta de crédito · Tu URL lista en minutos
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Backdrop para cerrar al tocar afuera */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-30 sm:hidden"
+            onClick={close}
+          />
+        )}
+      </AnimatePresence>
+    </>
   )
 }
 
