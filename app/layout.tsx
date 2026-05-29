@@ -63,8 +63,7 @@ export const metadata: Metadata = {
       'max-video-preview': -1,
     },
   },
-  // Verificación Google Search Console — reemplazar con el código real de GSC
-  // verification: { google: 'TU_CODIGO_DE_VERIFICACION_GSC' },
+  verification: { google: 'cuSYrt0L5Ug7uobFzhm7HTCaElNCUAumpx7aeEVwCtY' },
   icons: {
     icon: '/favicon.svg',
     shortcut: '/favicon.svg',
