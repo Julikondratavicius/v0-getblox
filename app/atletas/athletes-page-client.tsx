@@ -260,7 +260,7 @@ function HeroProfileCard() {
           </p>
         </div>
         <span
-          className="shrink-0 rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold"
+          className="hidden shrink-0 rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold sm:inline-block"
           style={{ color: C.primary, background: C.greenGlow, border: `1px solid ${C.borderGreen}` }}
         >
           blox.io/atleta/tu-nombre
@@ -316,7 +316,7 @@ function HeroProfileCard() {
 // ─────────────────────────────────────────────────────────────────────────────
 function HeroSection() {
   return (
-    <section id="reclamar" className="scroll-mt-20 px-4 pb-16 pt-28 sm:px-8 sm:pt-36 sm:pb-20" style={{ background: C.bg }}>
+    <section id="reclamar" className="relative scroll-mt-20 px-4 pb-16 pt-28 sm:px-8 sm:pt-36 sm:pb-20" style={{ background: C.bg }}>
       {/* Glow decorativo */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
         <div className="absolute right-[-10%] top-[-15%] h-[600px] w-[600px] rounded-full" style={{ background: 'radial-gradient(circle, rgba(42,107,74,0.18) 0%, transparent 65%)' }} />
@@ -378,17 +378,17 @@ function StatsSection() {
     <section style={{ background: C.sectionAlt }}>
       <div className="mx-auto max-w-[1200px] px-4 sm:px-8">
         <div
-          className="grid grid-cols-3 divide-x"
+          className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0"
           style={{ borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`, borderColor: C.border }}
         >
           {[
-            { num: '1 link',       label: 'Para mostrar todo tu rendimiento' },
+            { num: '1 link',        label: 'Para mostrar todo tu rendimiento' },
             { num: 'Todos tus PRs', label: 'En un solo lugar' },
-            { num: '0 excusas',    label: 'Para no tener tu perfil' },
+            { num: '0 excusas',     label: 'Para no tener tu perfil' },
           ].map((s) => (
-            <motion.div key={s.label} {...fadeUp(0)} className="flex flex-col items-center py-8 text-center" style={{ borderColor: C.border }}>
-              <p className="text-[26px] font-medium leading-none sm:text-[34px]" style={{ color: C.primary }}>{s.num}</p>
-              <p className="mt-2 max-w-[110px] text-[12px] leading-[1.45] sm:max-w-none sm:text-[13px]" style={{ color: C.muted }}>{s.label}</p>
+            <motion.div key={s.label} {...fadeUp(0)} className="flex items-center gap-4 px-4 py-5 sm:flex-col sm:items-center sm:gap-0 sm:px-0 sm:py-8 sm:text-center" style={{ borderColor: C.border }}>
+              <p className="text-[22px] font-medium leading-none sm:text-[34px]" style={{ color: C.primary }}>{s.num}</p>
+              <p className="text-[13px] leading-[1.45] sm:mt-2" style={{ color: C.muted }}>{s.label}</p>
             </motion.div>
           ))}
         </div>
@@ -553,7 +553,7 @@ function PassportSection() {
               <span style={{ color: C.primary }}>como lo que son.</span>
             </h2>
             <p className="text-[16px] leading-[1.7]" style={{ color: C.secondary }}>
-              Cada PR genera una tarjeta premium lista para compartir. Clara, limpia y hecha para representar el trabajo que hubo detrás.
+              Cada PR genera una tarjeta lista para compartir. Clara, limpia y hecha para representar el trabajo que hubo detrás.
             </p>
             <ul className="flex flex-col gap-2">
               {['Sin editar screenshots', 'Sin explicar qué app usaste', 'Sin perder contexto'].map((item) => (
@@ -740,7 +740,7 @@ function CtaSection() {
 
         <a
           href="#reclamar"
-          className="flex items-center gap-2 rounded-2xl px-8 py-3.5 text-[15px] font-semibold transition-all hover:opacity-90"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-[15px] font-semibold transition-all hover:opacity-90 sm:w-auto"
           style={{ background: '#ffffff', color: C.primaryBtn }}
         >
           Crear mi perfil ahora <ArrowRight className="size-4 shrink-0" />
