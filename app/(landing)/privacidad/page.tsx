@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     'Conocé cómo Blox recopila, usa y protege tus datos personales. Cumplimiento con Ley 25.326 (AR), LFPDPPP (MX), Ley 1581 (CO), Ley 19.628/21.719 (CL) y GDPR.',
   alternates: { canonical: 'https://www.getblox.io/privacidad' },
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: false },
 }
 
 const LAST_UPDATE = '31 de mayo de 2026'

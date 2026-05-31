@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     'Leé los Términos y Condiciones de uso de Blox y Blox Athletes — la plataforma para entrenadores personales y atletas en LATAM.',
   alternates: { canonical: 'https://www.getblox.io/terminos' },
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: false },
 }
 
 const LAST_UPDATE = '31 de mayo de 2026'
