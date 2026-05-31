@@ -100,11 +100,11 @@ export default function AthletesLoginPage() {
 
           <p className="mt-6 text-center text-[12px] leading-[1.5] text-[#5a5a56]">
             Al continuar, aceptás nuestros{' '}
-            <a href="/terminos" className="underline hover:text-white">
+            <a href="https://www.getblox.io/terminos" className="underline hover:text-white" target="_blank" rel="noopener noreferrer">
               Términos
             </a>{' '}
             y{' '}
-            <a href="/privacidad" className="underline hover:text-white">
+            <a href="https://www.getblox.io/privacidad" className="underline hover:text-white" target="_blank" rel="noopener noreferrer">
               Política de Privacidad
             </a>
             .
