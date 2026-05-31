@@ -9,14 +9,14 @@ const MAIN_HOST     = 'getblox.io'
 const ADMIN_BASE    = '/blox/admin'
 const ATHLETES_BASE = '/athletes'
 
-/** Rutas del subdominio que NO se reescriben (pasan directo al router de Next.js) */
+/** Rutas que NO se reescriben — pasan directo al router de Next.js */
 function isPassThrough(pathname: string): boolean {
   return (
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||
     pathname.startsWith('/favicon') ||
-    // Archivos estáticos con extensión
-    /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff2?)$/.test(pathname)
+    // Archivos estáticos con extensión (imágenes, fonts, manifests, robots, etc.)
+    /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff2?|webmanifest|json|txt|xml|map)$/.test(pathname)
   )
 }
 
