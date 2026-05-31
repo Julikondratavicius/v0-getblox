@@ -8,15 +8,22 @@ export default async function AthleteProfilePage({
   params: Promise<{ username: string }>
 }) {
   const { username } = await params
+
+  // Validar que el username sea alfanumérico + guiones — bloquea traversal y inyecciones
+  if (!/^[a-zA-Z0-9_-]{1,39}$/.test(username)) {
+    redirect('/login')
+  }
+
   const supabase = await createServerSupabase()
 
+  // Solo seleccionar campos públicos — nunca exponer email ni user_id
   const { data: athlete } = await supabase
     .from('athletes')
     .select('full_name, avatar_url, discipline, location, username')
     .eq('username', username)
     .single()
 
-  if (!athlete) redirect('/athletes/login')
+  if (!athlete) redirect('/login')
 
   const disciplineLabel =
     athlete.discipline === 'crossfit'
@@ -26,6 +33,13 @@ export default async function AthleteProfilePage({
         : athlete.discipline === 'both'
           ? 'CrossFit & Hyrox'
           : null
+
+  // Validar que avatar_url sea una URL HTTPS antes de renderizar
+  const safeAvatarUrl =
+    athlete.avatar_url &&
+    /^https:\/\/.+/.test(athlete.avatar_url)
+      ? athlete.avatar_url
+      : null
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0c0c0a] px-4 py-12">
@@ -42,13 +56,15 @@ export default async function AthleteProfilePage({
           <div className="h-24 bg-gradient-to-br from-[#2a6b4a] to-[#1a4030]" />
 
           <div className="-mt-10 px-6 pb-8">
-            {/* Avatar */}
-            {athlete.avatar_url ? (
+            {/* Avatar — solo HTTPS, referrerPolicy para no filtrar info del browser */}
+            {safeAvatarUrl ? (
               <img
-                src={athlete.avatar_url}
-                alt={athlete.full_name ?? athlete.username}
+                src={safeAvatarUrl}
+                alt=""
+                aria-hidden="false"
                 className="size-20 rounded-full border-4 border-[#141412] object-cover"
                 referrerPolicy="no-referrer"
+                crossOrigin="anonymous"
               />
             ) : (
               <div className="flex size-20 items-center justify-center rounded-full border-4 border-[#141412] bg-[#4db87a]/20">

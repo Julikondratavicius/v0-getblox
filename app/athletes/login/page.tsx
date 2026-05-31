@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 export default function AthletesLoginPage() {
   const [loading, setLoading] = useState(false)
   const [checkingSession, setCheckingSession] = useState(true)
+  const [authError, setAuthError] = useState<string | null>(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -22,12 +23,16 @@ export default function AthletesLoginPage() {
 
   async function handleGoogleLogin() {
     setLoading(true)
+    setAuthError(null)
     const supabase = createBrowserSupabase()
 
+    // La URL de callback apunta a /auth/callback (sin prefijo /athletes),
+    // que el middleware reescribe a /athletes/auth/callback internamente.
+    // Registrar https://athletes.getblox.io/auth/callback en Supabase Dashboard.
     const redirectTo =
       typeof window !== 'undefined'
-        ? `${window.location.origin}/athletes/auth/callback`
-        : `${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://athletes.getblox.io'}/athletes/auth/callback`
+        ? `${window.location.origin}/auth/callback`
+        : 'https://athletes.getblox.io/auth/callback'
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -35,7 +40,8 @@ export default function AthletesLoginPage() {
     })
 
     if (error) {
-      console.error('OAuth error:', error.message)
+      // No exponer el mensaje técnico de error al usuario ni a la consola
+      setAuthError('No pudimos iniciar sesión con Google. Intentá de nuevo.')
       setLoading(false)
     }
   }
@@ -84,6 +90,13 @@ export default function AthletesLoginPage() {
             <GoogleIcon />
             {loading ? 'Redirigiendo…' : 'Continuar con Google'}
           </button>
+
+          {/* Error visible para el usuario — nunca técnico ni de stack */}
+          {authError && (
+            <p className="mt-4 text-center text-[13px] text-red-400">
+              {authError}
+            </p>
+          )}
 
           <p className="mt-6 text-center text-[12px] leading-[1.5] text-[#5a5a56]">
             Al continuar, aceptás nuestros{' '}

@@ -2,10 +2,25 @@ import { NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
+/** Valida que el destino sea una ruta relativa del mismo sitio.
+ *  Previene open redirect: rechaza URLs absolutas, protocol-relative (//) y data: */
+function isSafeRedirectPath(next: string): boolean {
+  return (
+    typeof next === 'string' &&
+    next.startsWith('/') &&
+    !next.startsWith('//') &&
+    !next.startsWith('/\\') // backslash bypass
+  )
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/athletes/dashboard'
+
+  // next solo se acepta si es una ruta relativa segura; nunca confiar en user input sin validar
+  const rawNext = searchParams.get('next')
+  const next =
+    rawNext && isSafeRedirectPath(rawNext) ? rawNext : '/dashboard'
 
   if (code) {
     const cookieStore = await cookies()
@@ -23,7 +38,7 @@ export async function GET(request: Request) {
                 cookieStore.set(name, value, options),
               )
             } catch {
-              // Route handler — puede fallar si ya se envió la respuesta
+              // Route handler — ignorar si los headers ya se enviaron
             }
           },
         },
@@ -38,6 +53,7 @@ export async function GET(request: Request) {
       } = await supabase.auth.getUser()
 
       if (user) {
+        // Upsert seguro: RLS garantiza que solo el usuario puede insertar su propio registro
         const { data: existing } = await supabase
           .from('athletes')
           .select('id')
@@ -48,7 +64,10 @@ export async function GET(request: Request) {
           await supabase.from('athletes').insert({
             user_id: user.id,
             email: user.email!,
-            full_name: user.user_metadata?.full_name ?? user.user_metadata?.name ?? null,
+            full_name:
+              user.user_metadata?.full_name ??
+              user.user_metadata?.name ??
+              null,
             avatar_url: user.user_metadata?.avatar_url ?? null,
           })
         }
@@ -56,6 +75,7 @@ export async function GET(request: Request) {
 
       const forwardedHost = request.headers.get('x-forwarded-host')
       const isLocalEnv = process.env.NODE_ENV === 'development'
+
       if (isLocalEnv) {
         return NextResponse.redirect(`${origin}${next}`)
       } else if (forwardedHost) {
@@ -66,5 +86,6 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/athletes/login`)
+  // En caso de error, siempre a login — nunca exponer detalles al browser
+  return NextResponse.redirect(`${origin}/login`)
 }
