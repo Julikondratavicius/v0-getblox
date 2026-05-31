@@ -15,7 +15,8 @@ type ExerciseRow = {
 }
 
 async function requireAdminSession(): Promise<boolean> {
-  if (process.env.BLOX_AUTH_DISABLE === 'true') return true
+  // BLOX_AUTH_DISABLE solo funciona fuera de producción — nunca bypassear en prod
+  if (process.env.BLOX_AUTH_DISABLE === 'true' && process.env.NODE_ENV !== 'production') return true
   const cookieStore = await cookies()
   const token = cookieStore.get(BLOX_SESSION_COOKIE)?.value
   const secret = process.env.BLOX_AUTH_SECRET ?? ''
@@ -53,7 +54,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'invalid_measurement_type' }, { status: 422 })
   }
 
-  const video_url = body.video_url?.trim() || null
+  const rawVideoUrl = body.video_url?.trim() || null
+  // Solo aceptar URLs HTTPS — rechazar javascript:, data:, http:, etc.
+  if (rawVideoUrl && !/^https:\/\/.+/.test(rawVideoUrl)) {
+    return NextResponse.json({ ok: false, error: 'video_url debe ser una URL HTTPS válida' }, { status: 422 })
+  }
+  const video_url = rawVideoUrl
 
   const { data, error } = await supabase
     .from('exercises')
@@ -70,7 +76,7 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     console.error('[blox-admin/exercises POST]', error.message)
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: false, error: 'error_al_crear_ejercicio' }, { status: 500 })
   }
 
   const row = data as ExerciseRow
@@ -105,16 +111,11 @@ export async function GET() {
     .order('name', { ascending: true })
 
   if (error) {
-    console.error('[blox-admin/exercises]', error.message)
-    const low = error.message.toLowerCase()
+    // Log completo en servidor — nunca exponer detalles de schema/RLS al cliente
+    console.error('[blox-admin/exercises GET]', error.code, error.message)
     return NextResponse.json({
       ok: false,
-      error: error.code ?? 'query_failed',
-      detail: error.message,
-      hint:
-        low.includes('permission') || low.includes('rls') || low.includes('policy')
-          ? 'Revisá políticas RLS para el rol anon en exercises (migración 20260409120000_exercises_rls_anon.sql).'
-          : undefined,
+      error: 'error_al_obtener_ejercicios',
       data: [] as { id: string; name: string; muscleGroup: string }[],
     })
   }

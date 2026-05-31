@@ -17,10 +17,23 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
+/** Valida que el destino sea una ruta relativa interna. Previene open redirect. */
+function safeRedirectPath(raw: string | null): string {
+  if (!raw) return '/'
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/'
+  try {
+    const u = new URL(raw, 'https://placeholder.local')
+    if (u.hostname !== 'placeholder.local') return '/'
+  } catch {
+    return '/'
+  }
+  return raw
+}
+
 function SetPasswordInner() {
   const router = useRouter()
   const params = useSearchParams()
-  const next = params.get('next') ?? '/'
+  const next = safeRedirectPath(params.get('next'))
 
   const [ready, setReady]           = useState(false)
   const [password, setPassword]     = useState('')

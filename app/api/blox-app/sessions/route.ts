@@ -2,39 +2,51 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { logSession, type InsertSessionInput } from '@/lib/supabase/sessionLogsRepo'
 
-/**
- * Helper: cliente server-side con service_role para bypassear RLS.
- * Solo usar en server (API routes / Server Actions), nunca exponer al browser.
- */
 function getServerSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  // Siempre usar service_role — nunca anon — para writes server-side
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return null
-  return createClient(url, key)
+  return createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
 }
 
 /**
  * POST /api/blox-app/sessions
  * Guarda una sesión de entrenamiento del alumno.
- * Usa service_role key → bypasea RLS → el INSERT siempre llega.
+ *
+ * SEGURIDAD: requiere client_token en el body para verificar identidad.
+ * El token se valida contra la DB antes de escribir — nunca confiar en client_id solo.
  */
 export async function POST(request: Request) {
   const supabase = getServerSupabase()
   if (!supabase) {
-    return NextResponse.json({ ok: false, error: 'supabase_not_configured' }, { status: 503 })
+    return NextResponse.json({ ok: false, error: 'servicio_no_disponible' }, { status: 503 })
   }
 
-  let body: Partial<InsertSessionInput>
+  let body: Partial<InsertSessionInput> & { client_token?: string }
   try {
-    body = (await request.json()) as Partial<InsertSessionInput>
+    body = (await request.json()) as typeof body
   } catch {
-    return NextResponse.json({ ok: false, error: 'invalid_json' }, { status: 400 })
+    return NextResponse.json({ ok: false, error: 'json_invalido' }, { status: 400 })
   }
 
-  if (!body.client_id) {
-    return NextResponse.json({ ok: false, error: 'client_id requerido' }, { status: 422 })
+  if (!body.client_id || !body.client_token) {
+    return NextResponse.json({ ok: false, error: 'client_id y client_token requeridos' }, { status: 422 })
+  }
+
+  // Verificar que el client_token corresponde al client_id declarado
+  // Así evitamos que cualquier llamada anónima escriba logs para cualquier cliente
+  const { data: clientRow, error: clientErr } = await supabase
+    .from('clients')
+    .select('id')
+    .eq('id', body.client_id)
+    .eq('client_token', body.client_token)
+    .single()
+
+  if (clientErr || !clientRow) {
+    return NextResponse.json({ ok: false, error: 'no_autorizado' }, { status: 401 })
   }
 
   try {
@@ -49,8 +61,8 @@ export async function POST(request: Request) {
     })
     return NextResponse.json({ ok: true, data: session })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'error desconocido'
-    console.error('[/api/blox-app/sessions POST]', msg)
-    return NextResponse.json({ ok: false, error: msg }, { status: 500 })
+    // Log interno — nunca exponer detalles al cliente
+    console.error('[/api/blox-app/sessions POST]', err instanceof Error ? err.message : err)
+    return NextResponse.json({ ok: false, error: 'error_al_guardar_sesion' }, { status: 500 })
   }
 }

@@ -1,22 +1,25 @@
 'use client'
 
-/**
- * Página de callback para la confirmación de email de Supabase.
- *
- * Flujo:
- * 1. El usuario hace clic en el link del email de confirmación.
- * 2. Supabase redirige a esta URL con los tokens en el hash (#access_token=...).
- * 3. El cliente de Supabase detecta automáticamente los tokens del hash y crea la sesión.
- * 4. Esta página espera el evento SIGNED_IN y luego redirige al alumno a su app (/c/[token]).
- *
- * La URL que hay que agregar en Supabase Dashboard → Authentication → URL Configuration → Redirect URLs:
- *   https://www.getblox.io/auth/confirm
- */
-
 import { useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
+
+/** Valida que el destino sea una ruta relativa interna. Previene open redirect. */
+function safeRedirectPath(raw: string | null): string {
+  if (!raw) return '/'
+  // Rechazar URLs absolutas, protocol-relative (//) y backslash bypass (/\)
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) return '/'
+  // Solo permitir rutas internas razonables (sin saltos de protocolo)
+  try {
+    // Usar URL API para detectar si tiene host embebido
+    const u = new URL(raw, 'https://placeholder.local')
+    if (u.hostname !== 'placeholder.local') return '/'
+  } catch {
+    return '/'
+  }
+  return raw
+}
 
 function ConfirmInner() {
   const router = useRouter()
@@ -24,12 +27,10 @@ function ConfirmInner() {
 
   useEffect(() => {
     const supabase = createBrowserSupabase()
-    // Destino: query param ?next= o fallback a localStorage o raíz
-    const next = params.get('next') ?? localStorage.getItem(AUTH_NEXT_KEY) ?? '/'
+    // Validar SIEMPRE el next antes de usarlo — nunca confiar en query params sin validar
+    const rawNext = params.get('next') ?? localStorage.getItem(AUTH_NEXT_KEY) ?? '/'
+    const next = safeRedirectPath(rawNext)
 
-    // El cliente de Supabase con detectSessionInUrl: true (default) procesa
-    // automáticamente los tokens del hash al inicializarse.
-    // Escuchamos el evento para saber cuando la sesión está lista.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session) {
         localStorage.removeItem(AUTH_NEXT_KEY)
@@ -37,7 +38,6 @@ function ConfirmInner() {
       }
     })
 
-    // Si por alguna razón ya hay sesión (hash ya procesado), redirigir directo
     void supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         localStorage.removeItem(AUTH_NEXT_KEY)

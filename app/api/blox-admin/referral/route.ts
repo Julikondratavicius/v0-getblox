@@ -1,32 +1,49 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { DEMO_TRAINER_ID } from '@/lib/blox-admin/demo-trainer'
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
+import { randomBytes } from 'crypto'
 
-/** Genera un código de 8 caracteres a partir de un string (UUID del trainer). */
-function generateReferralCode(trainerId: string): string {
-  let h = 5381
-  for (let i = 0; i < trainerId.length; i++) {
-    h = ((h << 5) + h) ^ trainerId.charCodeAt(i)
-    h = h >>> 0
-  }
-  // Convertir a base36 y tomar 8 chars
-  return h.toString(36).padStart(8, '0').slice(0, 8).toUpperCase()
+/** Genera un código de referido criptográficamente aleatorio (8 chars base36). */
+function generateSecureReferralCode(): string {
+  return randomBytes(5).toString('hex').slice(0, 8).toUpperCase()
 }
 
-export async function GET() {
+/**
+ * GET /api/blox-admin/referral
+ * Devuelve el código de referido del coach autenticado y su conteo de referidos.
+ *
+ * SEGURIDAD: requiere sesión Supabase válida — nunca acceso anónimo.
+ */
+export async function GET(_req: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
-  if (!supabaseUrl || !serviceRoleKey) {
-    // Modo offline: devolver datos de ejemplo
-    const code = generateReferralCode(DEMO_TRAINER_ID)
-    return NextResponse.json({ code, referralCount: 0, rewards: [] })
+  if (!supabaseUrl || !supabaseAnon || !serviceRoleKey) {
+    return NextResponse.json({ error: 'servicio_no_disponible' }, { status: 503 })
   }
 
-  const supabase = createClient(supabaseUrl, serviceRoleKey)
-  const trainerId = DEMO_TRAINER_ID
+  // Verificar sesión del coach via Supabase SSR
+  const cookieStore = await cookies()
+  const supabaseUser = createServerClient(supabaseUrl, supabaseAnon, {
+    cookies: {
+      getAll: () => cookieStore.getAll(),
+      setAll: () => {},
+    },
+  })
 
-  // 1. Buscar/crear el referral_code del coach
+  const { data: { user }, error: authError } = await supabaseUser.auth.getUser()
+  if (authError || !user) {
+    return NextResponse.json({ error: 'no_autorizado' }, { status: 401 })
+  }
+
+  const trainerId = user.id
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+
+  // Buscar o crear el código de referido del coach
   let { data: trainer } = await supabase
     .from('trainers')
     .select('referral_code')
@@ -36,22 +53,21 @@ export async function GET() {
   let code = trainer?.referral_code as string | null
 
   if (!code) {
-    code = generateReferralCode(trainerId)
-    // Intentar guardarlo (si la fila del trainer existe)
+    // Código criptográficamente aleatorio — no derivado del ID del trainer
+    code = generateSecureReferralCode()
     await supabase
       .from('trainers')
       .update({ referral_code: code })
       .eq('id', trainerId)
   }
 
-  // 2. Contar referidos (personas que se anotaron con este código)
   const { count: referralCount } = await supabase
     .from('waitlist_signups')
     .select('*', { count: 'exact', head: true })
     .eq('referred_by', code ?? '')
 
   return NextResponse.json({
-    code: code ?? generateReferralCode(trainerId),
+    code: code ?? '',
     referralCount: referralCount ?? 0,
   })
 }

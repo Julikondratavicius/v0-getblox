@@ -88,7 +88,10 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID
+// Validar formato GA4 antes de inyectar en dangerouslySetInnerHTML
+// Previene que un valor comprometido en el entorno ejecute JS arbitrario
+const RAW_GA_ID = process.env.NEXT_PUBLIC_GA_ID
+const GA_ID = /^G-[A-Z0-9]{6,12}$/.test(RAW_GA_ID ?? '') ? RAW_GA_ID : null
 
 export default function RootLayout({
   children,

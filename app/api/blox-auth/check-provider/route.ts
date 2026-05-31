@@ -4,13 +4,22 @@ import { createClient } from '@supabase/supabase-js'
 /**
  * POST /api/blox-auth/check-provider
  *
- * Dado un email, devuelve los providers de autenticación asociados (google, email).
- * Usa service_role para consultar auth.users sin exponer datos sensibles.
+ * Dado un email, devuelve los providers de autenticación asociados.
+ *
+ * SEGURIDAD: usa getUserByEmail (1 query) en lugar de listUsers (hasta 1000 rows).
+ * listUsers cargaba la tabla entera de usuarios en cada llamada y permitía
+ * enumeración masiva de cuentas. getUserByEmail es O(1) y no escala el ataque.
  */
 export async function POST(request: Request) {
   try {
     const { email } = (await request.json()) as { email?: string }
     if (!email?.trim()) return NextResponse.json({ providers: [] })
+
+    // Validación básica de formato antes de consultar la DB
+    const normalized = email.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+      return NextResponse.json({ providers: [] })
+    }
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -20,16 +29,14 @@ export async function POST(request: Request) {
       auth: { autoRefreshToken: false, persistSession: false },
     })
 
-    const { data, error } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 })
-    if (error || !data?.users) return NextResponse.json({ providers: [] })
+    // getUserByEmail: una sola query, no expone otros usuarios
+    const { data, error } = await supabase.auth.admin.getUserByEmail(normalized)
+    if (error || !data?.user) return NextResponse.json({ providers: [] })
 
-    const normalized = email.trim().toLowerCase()
-    const user = data.users.find((u) => u.email?.toLowerCase() === normalized)
-    if (!user) return NextResponse.json({ providers: [] })
-
-    const providers = user.identities?.map((i) => i.provider).filter(Boolean) ?? []
+    const providers = data.user.identities?.map((i) => i.provider).filter(Boolean) ?? []
     return NextResponse.json({ providers })
   } catch {
+    // Nunca exponer detalles del error al cliente
     return NextResponse.json({ providers: [] })
   }
 }
