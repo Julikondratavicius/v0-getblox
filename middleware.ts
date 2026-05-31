@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
-import { updateSupabaseSession } from '@/lib/supabase/middleware'
 
 // ── Constantes de routing ────────────────────────────────────────────────────
 const COACH_HOST    = 'coach.getblox.io'
@@ -68,46 +67,12 @@ export async function middleware(request: NextRequest) {
   if (isAthletesSubdomain) {
     if (isPassThrough(pathname)) return NextResponse.next()
 
-    // Refresh Supabase session tokens en cada request
-    const { user, supabaseResponse } = await updateSupabaseSession(request)
-
-    // Si ya tiene el prefijo interno /athletes → limpiar URL
+    // Si llega con el prefijo interno /athletes/X → limpiar a /X
     if (pathname.startsWith(ATHLETES_BASE)) {
       const clean = pathname.slice(ATHLETES_BASE.length) || '/'
       const url = request.nextUrl.clone()
       url.pathname = clean
       return NextResponse.redirect(url)
-    }
-
-    // /login — si ya está autenticado, ir a dashboard
-    if (pathname === '/login') {
-      if (user) {
-        const url = request.nextUrl.clone()
-        url.pathname = `${ATHLETES_BASE}/dashboard`
-        return NextResponse.rewrite(url, { request, headers: supabaseResponse.headers })
-      }
-      const url = request.nextUrl.clone()
-      url.pathname = `${ATHLETES_BASE}/login`
-      return NextResponse.rewrite(url, { request, headers: supabaseResponse.headers })
-    }
-
-    // /dashboard — protegido
-    if (pathname === '/dashboard') {
-      if (!user) {
-        const url = request.nextUrl.clone()
-        url.pathname = '/login'
-        return NextResponse.redirect(url)
-      }
-      const url = request.nextUrl.clone()
-      url.pathname = `${ATHLETES_BASE}/dashboard`
-      return NextResponse.rewrite(url, { request, headers: supabaseResponse.headers })
-    }
-
-    // /auth/* — callback de OAuth, pasar directo
-    if (pathname.startsWith('/auth')) {
-      const url = request.nextUrl.clone()
-      url.pathname = `${ATHLETES_BASE}${pathname}`
-      return NextResponse.rewrite(url, { request, headers: supabaseResponse.headers })
     }
 
     // Raíz → login
@@ -117,15 +82,26 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
-    // /[username] — cualquier otra ruta de 1 segmento → perfil público
+    // Rutas estáticas conocidas: login, dashboard, auth callback
+    if (
+      pathname === '/login' ||
+      pathname === '/dashboard' ||
+      pathname.startsWith('/auth/')
+    ) {
+      const url = request.nextUrl.clone()
+      url.pathname = `${ATHLETES_BASE}${pathname}`
+      return NextResponse.rewrite(url)
+    }
+
+    // /[username] — 1 segmento → perfil público
     const segments = pathname.split('/').filter(Boolean)
     if (segments.length === 1) {
       const url = request.nextUrl.clone()
       url.pathname = `${ATHLETES_BASE}/${segments[0]}`
-      return NextResponse.rewrite(url, { request, headers: supabaseResponse.headers })
+      return NextResponse.rewrite(url)
     }
 
-    // Cualquier otra ruta desconocida → login
+    // Cualquier ruta desconocida → login
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
