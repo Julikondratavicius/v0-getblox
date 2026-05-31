@@ -11,14 +11,26 @@ export default function AthletesLoginPage() {
   const router = useRouter()
 
   useEffect(() => {
+    // Timeout de 4 segundos: si Supabase no responde (CORS, red, proyecto pausado),
+    // mostramos el formulario de login en lugar de quedarnos en el spinner para siempre
+    const timeout = setTimeout(() => setCheckingSession(false), 4000)
+
     const supabase = createBrowserSupabase()
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) {
-        router.replace('/athletes/dashboard')
-      } else {
+    supabase.auth.getUser()
+      .then(({ data: { user } }) => {
+        clearTimeout(timeout)
+        if (user) {
+          router.replace('/athletes/dashboard')
+        } else {
+          setCheckingSession(false)
+        }
+      })
+      .catch(() => {
+        clearTimeout(timeout)
         setCheckingSession(false)
-      }
-    })
+      })
+
+    return () => clearTimeout(timeout)
   }, [router])
 
   async function handleGoogleLogin() {
