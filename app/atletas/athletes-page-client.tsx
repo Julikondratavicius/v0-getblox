@@ -148,7 +148,7 @@ function AthletesNav() {
               </a>
             ))}
             <a
-              href="#reclamar"
+              href="https://athletes.getblox.io/login"
               className="rounded-2xl px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:opacity-90"
               style={{ background: C.primaryBtn }}
             >
@@ -206,7 +206,7 @@ function AthletesNav() {
 
               {/* CTA — mismo que el hero */}
               <a
-                href="#reclamar"
+                href="https://athletes.getblox.io/login"
                 onClick={close}
                 className="flex items-center justify-center gap-2 rounded-2xl py-3.5 text-[15px] font-semibold text-white transition-opacity hover:opacity-90"
                 style={{ background: C.primaryBtn }}
@@ -351,7 +351,7 @@ function HeroSection() {
             </p>
 
             <div className="mb-4 flex flex-row flex-wrap items-center gap-3">
-              <BtnPrimary href="#reclamar">Reclamar mi URL — Gratis</BtnPrimary>
+              <BtnPrimary href="https://athletes.getblox.io/login">Reclamar mi URL — Gratis</BtnPrimary>
               <BtnGhost href="#beneficios">Ver beneficios</BtnGhost>
             </div>
 
@@ -563,7 +563,7 @@ function PassportSection() {
               ))}
             </ul>
             <div className="mt-2">
-              <BtnPrimary href="#reclamar">Obtener mi URL</BtnPrimary>
+              <BtnPrimary href="https://athletes.getblox.io/login">Obtener mi URL</BtnPrimary>
             </div>
           </motion.div>
 
@@ -739,7 +739,7 @@ function CtaSection() {
         </div>
 
         <a
-          href="#reclamar"
+          href="https://athletes.getblox.io/login"
           className="flex w-full items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-[15px] font-semibold transition-all hover:opacity-90 sm:w-auto"
           style={{ background: '#ffffff', color: C.primaryBtn }}
         >
