@@ -18,27 +18,52 @@ create table athlete_movements (
   sort_order int not null default 0
 );
 
--- Seed movimientos más comunes
+-- Seed movimientos
 insert into athlete_movements (slug, name, category, measurement, sort_order) values
-  ('back-squat',    'Back Squat',    'strength',  'weight_kg',    1),
-  ('front-squat',   'Front Squat',   'strength',  'weight_kg',    2),
-  ('deadlift',      'Deadlift',      'strength',  'weight_kg',    3),
-  ('clean',         'Clean',         'strength',  'weight_kg',    4),
-  ('clean-and-jerk','Clean & Jerk',  'strength',  'weight_kg',    5),
-  ('snatch',        'Snatch',        'strength',  'weight_kg',    6),
-  ('bench-press',   'Bench Press',   'strength',  'weight_kg',    7),
-  ('overhead-press','Overhead Press', 'strength',  'weight_kg',    8),
-  ('thruster',      'Thruster',      'strength',  'weight_kg',    9),
-  ('fran',          'Fran',          'benchmark', 'time_seconds', 10),
-  ('grace',         'Grace',         'benchmark', 'time_seconds', 11),
-  ('murph',         'Murph',         'benchmark', 'time_seconds', 12),
-  ('diane',         'Diane',         'benchmark', 'time_seconds', 13),
-  ('isabel',        'Isabel',        'benchmark', 'time_seconds', 14),
-  ('hyrox-total',   'HYROX Total',   'hyrox',     'time_seconds', 15),
-  ('5k',            '5K',            'endurance', 'time_seconds', 16),
-  ('10k',           '10K',           'endurance', 'time_seconds', 17),
-  ('21k',           'Media Maratón', 'endurance', 'time_seconds', 18),
-  ('42k',           'Maratón',       'endurance', 'time_seconds', 19);
+  -- Fuerza olímpica y básica
+  ('back-squat',      'Back Squat',         'strength',  'weight_kg',    1),
+  ('front-squat',     'Front Squat',         'strength',  'weight_kg',    2),
+  ('overhead-squat',  'Overhead Squat',      'strength',  'weight_kg',    3),
+  ('deadlift',        'Deadlift',            'strength',  'weight_kg',    4),
+  ('clean',           'Clean',               'strength',  'weight_kg',    5),
+  ('clean-and-jerk',  'Clean & Jerk',        'strength',  'weight_kg',    6),
+  ('snatch',          'Snatch',              'strength',  'weight_kg',    7),
+  ('power-clean',     'Power Clean',         'strength',  'weight_kg',    8),
+  ('power-snatch',    'Power Snatch',        'strength',  'weight_kg',    9),
+  ('bench-press',     'Bench Press',         'strength',  'weight_kg',   10),
+  ('overhead-press',  'Overhead Press',      'strength',  'weight_kg',   11),
+  ('push-press',      'Push Press',          'strength',  'weight_kg',   12),
+  ('push-jerk',       'Push Jerk',           'strength',  'weight_kg',   13),
+  ('thruster',        'Thruster',            'strength',  'weight_kg',   14),
+  -- CrossFit benchmarks (Girls & Heroes)
+  ('fran',            'Fran',                'benchmark', 'time_seconds', 20),
+  ('grace',           'Grace',               'benchmark', 'time_seconds', 21),
+  ('helen',           'Helen',               'benchmark', 'time_seconds', 22),
+  ('diane',           'Diane',               'benchmark', 'time_seconds', 23),
+  ('elizabeth',       'Elizabeth',           'benchmark', 'time_seconds', 24),
+  ('isabel',          'Isabel',              'benchmark', 'time_seconds', 25),
+  ('jackie',          'Jackie',              'benchmark', 'time_seconds', 26),
+  ('karen',           'Karen',               'benchmark', 'time_seconds', 27),
+  ('annie',           'Annie',               'benchmark', 'time_seconds', 28),
+  ('barbara',         'Barbara',             'benchmark', 'time_seconds', 29),
+  ('cindy',           'Cindy',               'benchmark', 'reps',         30),
+  ('murph',           'Murph',               'benchmark', 'time_seconds', 31),
+  ('dt',              'DT',                  'benchmark', 'time_seconds', 32),
+  -- HYROX race & estaciones
+  ('hyrox-total',     'HYROX — Total',       'hyrox',     'time_seconds', 40),
+  ('hyrox-skiing',    'SkiErg (1 km)',        'hyrox',     'time_seconds', 41),
+  ('hyrox-sled-push', 'Sled Push (50 m)',     'hyrox',     'time_seconds', 42),
+  ('hyrox-sled-pull', 'Sled Pull (50 m)',     'hyrox',     'time_seconds', 43),
+  ('hyrox-burpee-bj', 'Burpee Broad Jump (80 m)', 'hyrox', 'time_seconds', 44),
+  ('hyrox-rowing',    'RowErg (1 km)',        'hyrox',     'time_seconds', 45),
+  ('hyrox-farmers',   'Farmer\'s Carry (200 m)', 'hyrox', 'time_seconds', 46),
+  ('hyrox-lunges',    'Sandbag Lunges (100 m)', 'hyrox',  'time_seconds', 47),
+  ('hyrox-wallballs', 'Wall Balls (100 reps)', 'hyrox',   'time_seconds', 48),
+  -- Resistencia
+  ('5k',              '5K',                  'endurance', 'time_seconds', 50),
+  ('10k',             '10K',                 'endurance', 'time_seconds', 51),
+  ('21k',             'Media Maratón',       'endurance', 'time_seconds', 52),
+  ('42k',             'Maratón',             'endurance', 'time_seconds', 53);
 
 -- Lectura pública del catálogo
 alter table athlete_movements enable row level security;

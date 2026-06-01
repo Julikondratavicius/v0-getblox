@@ -324,10 +324,10 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
               Paso 2 de {TOTAL_STEPS}
             </p>
             <h1 className="mb-2 text-[22px] font-semibold" style={{ letterSpacing: '-0.01em' }}>
-              Reclamá tu URL
+              Elegí tu username
             </h1>
             <p className="mb-6 text-[14px] leading-relaxed" style={{ color: 'var(--color-ath-text-2)' }}>
-              Esta va a ser tu dirección permanente. Elegila bien.
+              Esta va a ser tu dirección de atleta. La podés cambiar después desde tu perfil.
             </p>
 
             <div
