@@ -1,13 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Outfit } from 'next/font/google'
 import './athletes.css'
-
-const outfit = Outfit({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
-  variable: '--font-outfit',
-  display: 'swap',
-})
 
 export const metadata: Metadata = {
   title: {
@@ -29,7 +21,7 @@ export default function AthletesLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className={`ath ${outfit.variable}`} style={{ fontFamily: 'var(--font-outfit), ui-sans-serif, sans-serif', minHeight: '100vh' }}>
+    <div className="ath" style={{ minHeight: '100vh' }}>
       {children}
     </div>
   )
