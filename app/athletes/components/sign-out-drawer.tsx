@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
-import { Drawer } from 'vaul'
-import { LogOut, Loader2 } from 'lucide-react'
+import { Loader2, LogOut } from 'lucide-react'
 
 function createSupabase() {
   return createBrowserClient(
@@ -26,51 +25,55 @@ export function SignOutDrawer({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Drawer.Root open={open} onOpenChange={setOpen}>
-      <Drawer.Trigger asChild>
-        {children}
-      </Drawer.Trigger>
-      <Drawer.Portal>
-        <Drawer.Overlay
-          className="fixed inset-0 z-50"
-          style={{ background: 'rgba(0,0,0,0.6)' }}
-        />
-        <Drawer.Content
-          className="fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-[20px]"
-          style={{ background: 'var(--color-ath-surface)', maxHeight: '80vh' }}
-        >
-          {/* Handle */}
-          <div className="mx-auto mt-3 h-1.5 w-10 rounded-full" style={{ background: 'var(--color-ath-surface-3)' }} />
+    <>
+      <span onClick={() => setOpen(true)}>{children}</span>
 
-          <div className="px-6 pb-8 pt-6">
-            <Drawer.Title className="text-[18px] font-semibold" style={{ color: 'var(--color-ath-text)' }}>
+      {open && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 z-50"
+            style={{ background: 'rgba(0,0,0,0.7)' }}
+            onClick={() => !loading && setOpen(false)}
+          />
+
+          {/* Modal */}
+          <div
+            className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-[20px] border p-6"
+            style={{
+              background: 'var(--color-ath-surface)',
+              borderColor: 'var(--color-ath-border)',
+              boxShadow: '0 8px 40px rgba(0,0,0,0.6)',
+            }}
+          >
+            <h2
+              className="mb-2 text-[18px] font-semibold"
+              style={{ color: 'var(--color-ath-text)', letterSpacing: '-0.01em' }}
+            >
               ¿Cerrar sesión?
-            </Drawer.Title>
-            <Drawer.Description className="mt-2 text-[14px] leading-relaxed" style={{ color: 'var(--color-ath-text-2)' }}>
+            </h2>
+            <p className="mb-6 text-[14px] leading-relaxed" style={{ color: 'var(--color-ath-text-2)' }}>
               Vas a tener que volver a iniciar sesión con Google para acceder a tu perfil.
-            </Drawer.Description>
+            </p>
 
-            <div className="mt-6 flex gap-3">
-              <Drawer.Close asChild>
-                <button
-                  className="flex h-12 flex-1 items-center justify-center rounded-[10px] border text-[15px] font-medium transition-all active:scale-[0.98]"
-                  style={{
-                    borderColor: 'var(--color-ath-border)',
-                    color: 'var(--color-ath-text)',
-                    background: 'var(--color-ath-surface-2)',
-                  }}
-                >
-                  Cancelar
-                </button>
-              </Drawer.Close>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setOpen(false)}
+                disabled={loading}
+                className="h-12 flex-1 rounded-[10px] border text-[15px] font-medium transition-all active:scale-[0.98] disabled:opacity-40"
+                style={{
+                  borderColor: 'var(--color-ath-border)',
+                  color: 'var(--color-ath-text)',
+                  background: 'var(--color-ath-surface-2)',
+                }}
+              >
+                Cancelar
+              </button>
               <button
                 onClick={handleConfirm}
                 disabled={loading}
                 className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[10px] text-[15px] font-semibold transition-all active:scale-[0.98] disabled:opacity-60"
-                style={{
-                  background: 'var(--color-ath-danger)',
-                  color: '#F0F2EF',
-                }}
+                style={{ background: 'var(--color-ath-danger)', color: '#F0F2EF' }}
               >
                 {loading ? (
                   <Loader2 className="size-4 animate-spin" />
@@ -83,8 +86,8 @@ export function SignOutDrawer({ children }: { children: React.ReactNode }) {
               </button>
             </div>
           </div>
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
+        </>
+      )}
+    </>
   )
 }
