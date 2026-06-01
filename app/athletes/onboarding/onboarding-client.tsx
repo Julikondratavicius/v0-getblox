@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
 import { Check, X, Loader2, MapPin, User, LogOut, ChevronDown } from 'lucide-react'
+import { SignOutDrawer } from '../components/sign-out-drawer'
 
 const TOTAL_STEPS = 4
 
@@ -77,7 +78,6 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
   const [location, setLocation] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [signingOut, setSigningOut] = useState(false)
 
   // Step 3: PR
   const [movements, setMovements] = useState<Movement[]>([])
@@ -88,12 +88,6 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
   const [loadingMovements, setLoadingMovements] = useState(false)
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  async function handleSignOut() {
-    setSigningOut(true)
-    await supabase.auth.signOut()
-    router.replace('/login')
-  }
 
   const checkUsername = useCallback(async (value: string) => {
     if (!value || value.length < 3) {
@@ -217,16 +211,16 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-16">
       {/* Sign out */}
-      <div className="fixed right-4 top-4 z-10">
-        <button
-          onClick={handleSignOut}
-          disabled={signingOut}
-          className="flex items-center gap-1.5 rounded-[var(--radius-ath-sm)] px-3 py-1.5 text-[13px] transition-opacity hover:opacity-70 disabled:opacity-40"
-          style={{ color: 'var(--color-ath-text-3)' }}
-        >
-          <LogOut className="size-3.5" />
-          {signingOut ? 'Cerrando...' : 'Salir'}
-        </button>
+      <div className="fixed right-3 top-3 z-10">
+        <SignOutDrawer>
+          <button
+            className="flex h-11 items-center gap-1.5 rounded-[var(--radius-ath-sm)] px-3 text-[13px] transition-opacity hover:opacity-70"
+            style={{ color: 'var(--color-ath-text-3)' }}
+          >
+            <LogOut className="size-3.5" />
+            Salir
+          </button>
+        </SignOutDrawer>
       </div>
 
       {/* Progress */}
@@ -348,14 +342,15 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
               }}
             >
               <span
-                className="flex h-12 shrink-0 items-center px-3 text-[13px] font-medium"
+                className="flex h-12 shrink-0 items-center px-2 text-[12px] font-medium sm:px-3 sm:text-[13px]"
                 style={{
                   background: 'var(--color-ath-surface-3)',
                   color: 'var(--color-ath-text-3)',
                   borderRight: '1px solid var(--color-ath-border)',
                 }}
               >
-                athletes.getblox.io/
+                <span className="hidden sm:inline">athletes.getblox.io/</span>
+                <span className="sm:hidden">blox.io/</span>
               </span>
               <input
                 type="text"
@@ -417,7 +412,7 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
                 <button
                   key={d.value}
                   onClick={() => setDiscipline(discipline === d.value ? null : d.value)}
-                  className="rounded-full border px-4 py-2 text-[13px] font-medium transition-all"
+                  className="rounded-full border px-4 py-2.5 text-[13px] font-medium transition-all"
                   style={{
                     background: discipline === d.value ? 'var(--color-ath-brand-soft)' : 'transparent',
                     borderColor: discipline === d.value ? 'var(--color-ath-border-strong)' : 'var(--color-ath-border)',

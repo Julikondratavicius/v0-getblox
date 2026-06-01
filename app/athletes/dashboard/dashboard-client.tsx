@@ -1,10 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
-import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { LogOut, UserCircle, Link2, MapPin, Copy, Check, ExternalLink } from 'lucide-react'
+import { SignOutDrawer } from '../components/sign-out-drawer'
 
 interface Athlete {
   id: string
@@ -22,24 +21,12 @@ export function AthleteDashboardClient({
   user: User
   athlete: Athlete | null
 }) {
-  const router = useRouter()
-  const [signingOut, setSigningOut] = useState(false)
   const [copied, setCopied] = useState(false)
 
   const name = athlete?.full_name ?? user.user_metadata?.full_name ?? user.user_metadata?.name ?? 'Atleta'
   const avatarUrl = athlete?.avatar_url ?? user.user_metadata?.avatar_url ?? null
   const username = athlete?.username
   const profileUrl = username ? `athletes.getblox.io/${username}` : null
-
-  async function handleSignOut() {
-    setSigningOut(true)
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
-    await supabase.auth.signOut()
-    router.replace('/login')
-  }
 
   async function handleCopyUrl() {
     if (!profileUrl) return
@@ -61,14 +48,14 @@ export function AthleteDashboardClient({
         <span className="text-[14px] font-semibold" style={{ color: 'var(--color-ath-brand-light)' }}>
           Blox Athletes
         </span>
-        <button
-          onClick={handleSignOut}
-          disabled={signingOut}
-          className="flex items-center gap-1.5 text-[13px] transition-opacity hover:opacity-70 disabled:opacity-40"
-          style={{ color: 'var(--color-ath-text-3)' }}
-        >
-          <LogOut className="size-3.5" /> Salir
-        </button>
+        <SignOutDrawer>
+          <button
+            className="flex h-11 items-center gap-1.5 text-[13px] transition-opacity hover:opacity-70"
+            style={{ color: 'var(--color-ath-text-3)' }}
+          >
+            <LogOut className="size-3.5" /> Salir
+          </button>
+        </SignOutDrawer>
       </div>
 
       <div className="mt-8 w-full max-w-[440px]">
