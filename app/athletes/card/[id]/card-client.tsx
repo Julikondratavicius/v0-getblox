@@ -8,7 +8,8 @@ import { useRouter } from 'next/navigation'
 import confetti from 'canvas-confetti'
 import { StrengthPRCard } from '@/app/athletes/components/card/StrengthPRCard'
 import { captureCardAsPng, shareOrDownload } from '@/lib/athletes/export/generateCard'
-import { easing, dur } from '@/lib/athletes/motion/easing'
+import { easing } from '@/lib/athletes/motion/easing'
+import { dur } from '@/lib/athletes/motion/duration'
 
 interface Props {
   pr: { id: string; value: number; achievedAt: string }
