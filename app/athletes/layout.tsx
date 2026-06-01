@@ -29,14 +29,7 @@ export default function AthletesLayout({
   children: React.ReactNode
 }) {
   return (
-    <div
-      className={`${outfit.variable} min-h-screen`}
-      style={{
-        fontFamily: 'var(--font-outfit), ui-sans-serif, sans-serif',
-        background: 'var(--color-ath-bg)',
-        color: 'var(--color-ath-text)',
-      }}
-    >
+    <div className={`ath ${outfit.variable}`} style={{ fontFamily: 'var(--font-outfit), ui-sans-serif, sans-serif', minHeight: '100vh' }}>
       {children}
     </div>
   )

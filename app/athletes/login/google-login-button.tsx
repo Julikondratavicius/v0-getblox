@@ -3,13 +3,6 @@
 import { createBrowserClient } from '@supabase/ssr'
 import { useState } from 'react'
 
-/**
- * Client Component mínimo — solo maneja el click de OAuth.
- * No chequea sesión (eso lo hace el Server Component padre).
- * Usa createBrowserClient de @supabase/ssr para que la sesión
- * se guarde en cookies (no localStorage), siendo consistente con
- * el chequeo server-side de createServerSupabase.
- */
 export function GoogleLoginButton() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -34,7 +27,6 @@ export function GoogleLoginButton() {
       setError('No pudimos conectar con Google. Intentá de nuevo.')
       setLoading(false)
     }
-    // Si no hay error, Google redirige — no se llega a este punto
   }
 
   return (
@@ -42,14 +34,15 @@ export function GoogleLoginButton() {
       <button
         onClick={handleLogin}
         disabled={loading}
-        className="flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3 text-[14px] font-semibold text-[#1a1a18] transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-3 rounded-[var(--radius-ath-md)] px-4 py-3 text-[14px] font-semibold transition-opacity hover:opacity-90 disabled:opacity-50"
+        style={{ background: '#F0F2EF', color: '#0C0E0B' }}
       >
         <GoogleIcon />
         {loading ? 'Redirigiendo a Google…' : 'Continuar con Google'}
       </button>
 
       {error && (
-        <p className="text-center text-[13px] text-red-400">{error}</p>
+        <p className="text-center text-[13px]" style={{ color: 'var(--color-ath-danger)' }}>{error}</p>
       )}
     </div>
   )

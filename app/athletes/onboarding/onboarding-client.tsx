@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
-import { Check, X, Loader2, MapPin, User } from 'lucide-react'
+import { Check, X, Loader2, MapPin, User, LogOut } from 'lucide-react'
 
 const DISCIPLINES = [
   { value: 'crossfit', label: 'CrossFit' },
@@ -58,8 +58,15 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
   const [location, setLocation] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [signingOut, setSigningOut] = useState(false)
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  async function handleSignOut() {
+    setSigningOut(true)
+    await supabase.auth.signOut()
+    router.replace('/login')
+  }
 
   const checkUsername = useCallback(async (value: string) => {
     if (!value || value.length < 3) {
@@ -130,6 +137,19 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-16">
+      {/* Sign out */}
+      <div className="fixed right-4 top-4 z-10">
+        <button
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="flex items-center gap-1.5 rounded-[var(--radius-ath-sm)] px-3 py-1.5 text-[13px] transition-opacity hover:opacity-70 disabled:opacity-40"
+          style={{ color: 'var(--color-ath-text-3)' }}
+        >
+          <LogOut className="size-3.5" />
+          {signingOut ? 'Cerrando...' : 'Salir'}
+        </button>
+      </div>
+
       {/* Progress */}
       <div className="mb-10 flex gap-2">
         {[0, 1, 2].map((i) => (

@@ -9,14 +9,12 @@ export default async function AthleteProfilePage({
 }) {
   const { username } = await params
 
-  // Validar que el username sea alfanumérico + guiones — bloquea traversal y inyecciones
-  if (!/^[a-zA-Z0-9_-]{1,39}$/.test(username)) {
+  if (!/^[a-zA-Z0-9_.-]{1,39}$/.test(username)) {
     redirect('/login')
   }
 
   const supabase = await createServerSupabase()
 
-  // Solo seleccionar campos públicos — nunca exponer email ni user_id
   const { data: athlete } = await supabase
     .from('athletes')
     .select('full_name, avatar_url, discipline, location, username')
@@ -29,65 +27,77 @@ export default async function AthleteProfilePage({
     athlete.discipline === 'crossfit'
       ? 'CrossFit'
       : athlete.discipline === 'hyrox'
-        ? 'Hyrox'
-        : athlete.discipline === 'both'
-          ? 'CrossFit & Hyrox'
-          : null
+        ? 'HYROX'
+        : athlete.discipline === 'weightlifting'
+          ? 'Halterofilia'
+          : athlete.discipline === 'trail'
+            ? 'Trail Running'
+            : athlete.discipline === 'triathlon'
+              ? 'Triatlón'
+              : athlete.discipline === 'ocr'
+                ? 'OCR'
+                : athlete.discipline === 'other'
+                  ? 'Otra disciplina'
+                  : null
 
-  // Validar que avatar_url sea una URL HTTPS antes de renderizar
   const safeAvatarUrl =
-    athlete.avatar_url &&
-    /^https:\/\/.+/.test(athlete.avatar_url)
+    athlete.avatar_url && /^https:\/\/.+/.test(athlete.avatar_url)
       ? athlete.avatar_url
       : null
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0c0c0a] px-4 py-12">
+    <div className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-[420px]">
         {/* Profile card */}
         <div
-          className="overflow-hidden rounded-2xl border"
+          className="overflow-hidden rounded-[var(--radius-ath-xl)] border"
           style={{
-            background: '#141412',
-            borderColor: 'rgba(255,255,255,0.08)',
+            background: 'var(--color-ath-surface)',
+            borderColor: 'var(--color-ath-border)',
           }}
         >
           {/* Header gradient */}
-          <div className="h-24 bg-gradient-to-br from-[#2a6b4a] to-[#1a4030]" />
+          <div
+            className="h-24"
+            style={{ background: 'linear-gradient(135deg, var(--color-ath-brand), #1a4030)' }}
+          />
 
           <div className="-mt-10 px-6 pb-8">
-            {/* Avatar — solo HTTPS, referrerPolicy para no filtrar info del browser */}
             {safeAvatarUrl ? (
               <img
                 src={safeAvatarUrl}
                 alt=""
-                aria-hidden="false"
-                className="size-20 rounded-full border-4 border-[#141412] object-cover"
+                className="size-20 rounded-full object-cover"
+                style={{ border: '4px solid var(--color-ath-surface)' }}
                 referrerPolicy="no-referrer"
                 crossOrigin="anonymous"
               />
             ) : (
-              <div className="flex size-20 items-center justify-center rounded-full border-4 border-[#141412] bg-[#4db87a]/20">
-                <UserCircle className="size-10 text-[#4db87a]" />
+              <div
+                className="flex size-20 items-center justify-center rounded-full"
+                style={{
+                  border: '4px solid var(--color-ath-surface)',
+                  background: 'var(--color-ath-brand-soft)',
+                }}
+              >
+                <UserCircle className="size-10" style={{ color: 'var(--color-ath-brand-light)' }} />
               </div>
             )}
 
-            {/* Name */}
-            <h1 className="mt-4 text-[24px] font-semibold text-white">
+            <h1 className="mt-4 text-[24px] font-semibold" style={{ letterSpacing: '-0.01em' }}>
               {athlete.full_name ?? athlete.username}
             </h1>
 
-            {/* Meta */}
             <div className="mt-2 flex flex-wrap gap-3">
               {disciplineLabel && (
-                <span className="flex items-center gap-1.5 text-[13px] text-[#8f8e8b]">
-                  <Dumbbell className="size-3.5 text-[#4db87a]" />
+                <span className="flex items-center gap-1.5 text-[13px]" style={{ color: 'var(--color-ath-text-2)' }}>
+                  <Dumbbell className="size-3.5" style={{ color: 'var(--color-ath-brand-light)' }} />
                   {disciplineLabel}
                 </span>
               )}
               {athlete.location && (
-                <span className="flex items-center gap-1.5 text-[13px] text-[#8f8e8b]">
-                  <MapPin className="size-3.5 text-[#4db87a]" />
+                <span className="flex items-center gap-1.5 text-[13px]" style={{ color: 'var(--color-ath-text-2)' }}>
+                  <MapPin className="size-3.5" style={{ color: 'var(--color-ath-brand-light)' }} />
                   {athlete.location}
                 </span>
               )}
@@ -95,22 +105,22 @@ export default async function AthleteProfilePage({
 
             {/* PRs placeholder */}
             <div
-              className="mt-6 rounded-xl border px-4 py-5"
-              style={{ borderColor: 'rgba(255,255,255,0.06)' }}
+              className="mt-6 rounded-[var(--radius-ath-md)] border px-4 py-5"
+              style={{ borderColor: 'var(--color-ath-border-subtle)' }}
             >
-              <p className="text-center text-[13px] text-[#5a5a56]">
+              <p className="text-center text-[13px]" style={{ color: 'var(--color-ath-text-muted)' }}>
                 Marcas y resultados próximamente
               </p>
             </div>
           </div>
         </div>
 
-        {/* Powered by */}
-        <p className="mt-6 text-center text-[12px] text-[#5a5a56]">
+        <p className="mt-6 text-center text-[12px]" style={{ color: 'var(--color-ath-text-muted)' }}>
           Perfil en{' '}
           <a
             href="https://getblox.io/atletas"
-            className="text-[#4db87a] hover:underline"
+            className="hover:underline"
+            style={{ color: 'var(--color-ath-brand-light)' }}
           >
             Blox Athletes
           </a>

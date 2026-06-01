@@ -1,9 +1,9 @@
 /*
  * Blox Athletes — Design System tokens
- * Dark-first, verde bosque. Scoped al layout de Athletes.
+ * Dark-first, verde bosque. Scoped al wrapper .ath del layout.
  */
 
-@theme inline {
+.ath {
   /* === BACKGROUNDS === */
   --color-ath-bg:         #0C0E0B;
   --color-ath-surface:    #141814;
@@ -43,4 +43,14 @@
   /* === SHADOWS === */
   --shadow-ath-card: 0 2px 16px rgba(0,0,0,0.5);
   --glow-ath-brand:  0 0 28px var(--color-ath-brand-glow);
+
+  /* Override base styles from globals.css */
+  background: var(--color-ath-bg);
+  color: var(--color-ath-text);
+}
+
+/* Override body grain overlay opacity for athletes dark theme */
+.ath body::after,
+.ath::after {
+  opacity: 0.04;
 }
