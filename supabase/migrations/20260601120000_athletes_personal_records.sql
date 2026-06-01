@@ -56,7 +56,7 @@ insert into athlete_movements (slug, name, category, measurement, sort_order) va
   ('hyrox-sled-pull', 'Sled Pull (50 m)',     'hyrox',     'time_seconds', 43),
   ('hyrox-burpee-bj', 'Burpee Broad Jump (80 m)', 'hyrox', 'time_seconds', 44),
   ('hyrox-rowing',    'RowErg (1 km)',        'hyrox',     'time_seconds', 45),
-  ('hyrox-farmers',   'Farmer\'s Carry (200 m)', 'hyrox', 'time_seconds', 46),
+  ('hyrox-farmers',   'Farmer''s Carry (200 m)', 'hyrox', 'time_seconds', 46),
   ('hyrox-lunges',    'Sandbag Lunges (100 m)', 'hyrox',  'time_seconds', 47),
   ('hyrox-wallballs', 'Wall Balls (100 reps)', 'hyrox',   'time_seconds', 48),
   -- Resistencia
