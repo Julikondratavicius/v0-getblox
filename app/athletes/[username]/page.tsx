@@ -1,4 +1,4 @@
-import { redirect, notFound } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { MapPin } from 'lucide-react'
 
@@ -10,6 +10,7 @@ const DISCIPLINE_LABELS: Record<string, string> = {
   triathlon: 'Triatlón',
   ocr: 'OCR',
   other: 'Otra',
+  both: 'CrossFit & HYROX',
 }
 
 function getInitials(name: string): string {
@@ -22,6 +23,21 @@ function getInitials(name: string): string {
     .toUpperCase()
 }
 
+function formatValue(value: number, measurement: string): string {
+  if (measurement === 'weight_kg') return `${value} kg`
+  if (measurement === 'reps') return `${value} reps`
+  if (measurement === 'time_seconds') {
+    const h = Math.floor(value / 3600)
+    const m = Math.floor((value % 3600) / 60)
+    const s = Math.round(value % 60)
+    if (h > 0) return `${h}h ${m.toString().padStart(2, '0')}m`
+    if (m > 0 && s > 0) return `${m}m ${s.toString().padStart(2, '0')}s`
+    if (m > 0) return `${m}m`
+    return `${s}s`
+  }
+  return String(value)
+}
+
 export default async function AthleteProfilePage({
   params,
 }: {
@@ -29,19 +45,24 @@ export default async function AthleteProfilePage({
 }) {
   const { username } = await params
 
-  if (!/^[a-zA-Z0-9_.-]{1,39}$/.test(username)) {
-    redirect('/login')
-  }
+  if (!/^[a-zA-Z0-9_.-]{1,39}$/.test(username)) notFound()
 
   const supabase = await createServerSupabase()
 
   const { data: athlete } = await supabase
     .from('athletes')
-    .select('full_name, avatar_url, discipline, location, username')
+    .select('id, full_name, avatar_url, discipline, location, username')
     .eq('username', username)
     .single()
 
   if (!athlete) notFound()
+
+  const { data: prs } = await supabase
+    .from('personal_records')
+    .select('id, value, achieved_at, athlete_movements(name, category, measurement)')
+    .eq('athlete_id', athlete.id)
+    .order('created_at', { ascending: false })
+    .limit(20)
 
   const name = athlete.full_name ?? athlete.username ?? username
   const initials = getInitials(name)
@@ -52,18 +73,34 @@ export default async function AthleteProfilePage({
       ? athlete.avatar_url
       : null
 
-  // TODO: fetch real PRs and results when tables exist
-  const stats = [
-    { value: '—', label: 'MEJOR PR' },
-    { value: '—', label: 'HYROX' },
-    { value: '—', label: 'BENCHMARK' },
-  ]
-  const results: { event: string; result: string; badge?: string }[] = []
+  // Build top 3 stats from PRs (best per category)
+  type PRRow = { id: string; value: number; achieved_at: string; athlete_movements: { name: string; category: string; measurement: string } | null }
+  const typedPrs = (prs ?? []) as PRRow[]
+
+  const bestByCategory = new Map<string, PRRow>()
+  for (const pr of typedPrs) {
+    if (!pr.athlete_movements) continue
+    const cat = pr.athlete_movements.category
+    const existing = bestByCategory.get(cat)
+    if (!existing || pr.value > existing.value) {
+      bestByCategory.set(cat, pr)
+    }
+  }
+
+  const stats = Array.from(bestByCategory.values())
+    .slice(0, 3)
+    .map((pr) => ({
+      value: formatValue(pr.value, pr.athlete_movements!.measurement),
+      label: pr.athlete_movements!.name.toUpperCase(),
+    }))
+
+  while (stats.length < 3) {
+    stats.push({ value: '—', label: stats.length === 0 ? 'MEJOR PR' : stats.length === 1 ? 'BENCHMARK' : 'RESULTADO' })
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-[480px]">
-        {/* Profile card */}
         <div
           className="overflow-hidden rounded-[20px] border p-6"
           style={{
@@ -72,7 +109,7 @@ export default async function AthleteProfilePage({
             boxShadow: '0 0 40px rgba(42,107,74,0.08)',
           }}
         >
-          {/* Header: avatar + name + URL */}
+          {/* Header */}
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               {safeAvatarUrl ? (
@@ -87,10 +124,7 @@ export default async function AthleteProfilePage({
               ) : (
                 <div
                   className="flex size-14 shrink-0 items-center justify-center rounded-full text-[18px] font-semibold"
-                  style={{
-                    background: 'var(--color-ath-brand)',
-                    color: '#F0F2EF',
-                  }}
+                  style={{ background: 'var(--color-ath-brand)', color: '#F0F2EF' }}
                 >
                   {initials}
                 </div>
@@ -107,7 +141,6 @@ export default async function AthleteProfilePage({
                 )}
               </div>
             </div>
-            {/* URL badge */}
             <span
               className="mt-1 shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium"
               style={{
@@ -136,11 +169,11 @@ export default async function AthleteProfilePage({
             </div>
           )}
 
-          {/* Stats hero — 3 cards */}
+          {/* Stats hero */}
           <div className="mb-5 grid grid-cols-3 gap-3">
-            {stats.map((s) => (
+            {stats.map((s, i) => (
               <div
-                key={s.label}
+                key={i}
                 className="rounded-[14px] border px-3 py-4 text-center"
                 style={{
                   background: 'var(--color-ath-surface-2)',
@@ -164,40 +197,27 @@ export default async function AthleteProfilePage({
           </div>
 
           {/* Results list */}
-          {results.length > 0 ? (
-            <div
-              className="rounded-[14px] border"
-              style={{
-                borderColor: 'var(--color-ath-border-subtle)',
-              }}
-            >
-              {results.map((r, i) => (
+          {typedPrs.length > 0 ? (
+            <div className="rounded-[14px] border" style={{ borderColor: 'var(--color-ath-border-subtle)' }}>
+              {typedPrs.slice(0, 5).map((pr, i) => (
                 <div
-                  key={i}
+                  key={pr.id}
                   className="flex items-center justify-between px-4 py-3"
                   style={{
-                    borderBottom: i < results.length - 1 ? '1px solid var(--color-ath-border-subtle)' : 'none',
+                    borderBottom: i < Math.min(typedPrs.length, 5) - 1 ? '1px solid var(--color-ath-border-subtle)' : 'none',
                   }}
                 >
                   <span className="text-[14px]" style={{ color: 'var(--color-ath-text-2)' }}>
-                    {r.event}
+                    {pr.athlete_movements?.name ?? 'Ejercicio'}
                   </span>
                   <span className="text-[14px] font-semibold" style={{ color: 'var(--color-ath-text)' }}>
-                    {r.result}
-                    {r.badge && (
-                      <span className="ml-2 text-[12px] font-medium" style={{ color: 'var(--color-ath-positive)' }}>
-                        {r.badge}
-                      </span>
-                    )}
+                    {pr.athlete_movements ? formatValue(pr.value, pr.athlete_movements.measurement) : String(pr.value)}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <div
-              className="rounded-[14px] border px-4 py-5 text-center"
-              style={{ borderColor: 'var(--color-ath-border-subtle)' }}
-            >
+            <div className="rounded-[14px] border px-4 py-5 text-center" style={{ borderColor: 'var(--color-ath-border-subtle)' }}>
               <p className="text-[13px]" style={{ color: 'var(--color-ath-text-muted)' }}>
                 Todavía no hay marcas registradas
               </p>
@@ -205,17 +225,19 @@ export default async function AthleteProfilePage({
           )}
         </div>
 
-        {/* Footer */}
-        <p className="mt-6 text-center text-[12px]" style={{ color: 'var(--color-ath-text-muted)' }}>
-          Perfil en{' '}
+        {/* CTA for visitors */}
+        <div className="mt-6 text-center">
           <a
-            href="https://getblox.io/atletas"
-            className="hover:underline"
-            style={{ color: 'var(--color-ath-brand-light)' }}
+            href="/login"
+            className="inline-flex h-10 items-center rounded-[10px] px-5 text-[13px] font-semibold transition-all"
+            style={{ background: 'var(--color-ath-brand)', color: '#F0F2EF' }}
           >
-            Blox Athletes
+            Creá tu perfil gratis
           </a>
-        </p>
+          <p className="mt-3 text-[12px]" style={{ color: 'var(--color-ath-text-muted)' }}>
+            athletes.getblox.io
+          </p>
+        </div>
       </div>
     </div>
   )
