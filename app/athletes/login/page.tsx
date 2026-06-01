@@ -2,53 +2,58 @@ import { redirect } from 'next/navigation'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { GoogleLoginButton } from './google-login-button'
 
-/**
- * Server Component — chequea la sesión server-side.
- * Si el usuario ya tiene una sesión válida (cookie), lo manda directo al dashboard.
- * Nunca hay loop: el chequeo ocurre en el servidor antes de servir la página.
- */
 export default async function AthletesLoginPage() {
   const supabase = await createServerSupabase()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (user) redirect('/athletes/dashboard')
+  if (user) {
+    const { data: athlete } = await supabase
+      .from('athletes')
+      .select('username')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    redirect(athlete?.username ? '/dashboard' : '/onboarding')
+  }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#0c0c0a] px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center px-4">
       <div className="w-full max-w-[380px]">
         {/* Logo */}
         <div className="mb-10 text-center">
-          <h1 className="text-[28px] font-semibold tracking-tight text-white">
-            Blox <span className="text-[#4db87a]">Athletes</span>
+          <h1 className="text-[28px] font-semibold tracking-tight" style={{ color: 'var(--color-ath-text)' }}>
+            Blox <span style={{ color: 'var(--color-ath-brand-light)' }}>Athletes</span>
           </h1>
-          <p className="mt-2 text-[14px] text-[#8f8e8b]">
-            Tu identidad deportiva en un solo lugar
+          <p className="mt-2 text-[14px]" style={{ color: 'var(--color-ath-text-2)' }}>
+            Todo lo que construís como atleta, en un solo lugar.
           </p>
         </div>
 
         {/* Card */}
         <div
-          className="rounded-2xl border p-8"
+          className="rounded-[var(--radius-ath-xl)] border p-8"
           style={{
-            background: '#141412',
-            borderColor: 'rgba(255,255,255,0.08)',
+            background: 'var(--color-ath-surface)',
+            borderColor: 'var(--color-ath-border)',
           }}
         >
-          <h2 className="mb-2 text-[18px] font-medium text-white">
-            Creá tu perfil de atleta
+          <h2
+            className="mb-2 text-[18px] font-semibold"
+            style={{ color: 'var(--color-ath-text)', letterSpacing: '-0.01em' }}
+          >
+            Reclamá tu URL
           </h2>
-          <p className="mb-8 text-[14px] leading-[1.6] text-[#8f8e8b]">
-            Registrate con tu cuenta de Google para reclamar tu URL gratuita.
+          <p className="mb-8 text-[14px] leading-[1.6]" style={{ color: 'var(--color-ath-text-2)' }}>
+            Creá tu perfil de atleta con un click. Es gratis para siempre.
           </p>
 
-          {/* Client Component solo para el botón OAuth */}
           <GoogleLoginButton />
 
-          <p className="mt-6 text-center text-[12px] leading-[1.5] text-[#5a5a56]">
+          <p className="mt-6 text-center text-[12px] leading-[1.5]" style={{ color: 'var(--color-ath-text-muted)' }}>
             Al continuar, aceptás nuestros{' '}
             <a
               href="https://www.getblox.io/terminos"
-              className="underline hover:text-white"
+              className="underline hover:opacity-80"
+              style={{ color: 'var(--color-ath-brand-light)' }}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -57,7 +62,8 @@ export default async function AthletesLoginPage() {
             y{' '}
             <a
               href="https://www.getblox.io/privacidad"
-              className="underline hover:text-white"
+              className="underline hover:opacity-80"
+              style={{ color: 'var(--color-ath-brand-light)' }}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -70,17 +76,17 @@ export default async function AthletesLoginPage() {
         {/* URL preview */}
         <div className="mt-8 text-center">
           <div
-            className="mx-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-[13px]"
+            className="mx-auto inline-flex items-center gap-1.5 rounded-[var(--radius-ath-md)] px-3 py-1.5 font-mono text-[13px]"
             style={{
-              background: '#141412',
-              border: '1px solid rgba(255,255,255,0.08)',
-              color: '#8f8e8b',
+              background: 'var(--color-ath-surface)',
+              border: '1px solid var(--color-ath-border)',
+              color: 'var(--color-ath-text-3)',
             }}
           >
             athletes.getblox.io/
-            <span className="font-semibold text-[#4db87a]">tu-nombre</span>
+            <span className="font-semibold" style={{ color: 'var(--color-ath-brand-light)' }}>tu-nombre</span>
           </div>
-          <p className="mt-3 text-[12px] text-[#5a5a56]">
+          <p className="mt-3 text-[12px]" style={{ color: 'var(--color-ath-text-muted)' }}>
             Sin tarjeta de crédito · Gratis para siempre
           </p>
         </div>

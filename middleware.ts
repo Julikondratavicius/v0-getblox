@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
 import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
 
 // ── Constantes de routing ────────────────────────────────────────────────────
@@ -9,13 +10,21 @@ const MAIN_HOST     = 'getblox.io'
 const ADMIN_BASE    = '/blox/admin'
 const ATHLETES_BASE = '/athletes'
 
+/** Rutas de athletes que requieren sesión activa */
+function isAthletesProtected(pathname: string): boolean {
+  return (
+    pathname === '/dashboard' ||
+    pathname === '/onboarding' ||
+    pathname.startsWith('/settings')
+  )
+}
+
 /** Rutas que NO se reescriben — pasan directo al router de Next.js */
 function isPassThrough(pathname: string): boolean {
   return (
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||
     pathname.startsWith('/favicon') ||
-    // Archivos estáticos con extensión (imágenes, fonts, manifests, robots, etc.)
     /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff2?|webmanifest|json|txt|xml|map)$/.test(pathname)
   )
 }
@@ -35,11 +44,8 @@ export async function middleware(request: NextRequest) {
 
   // ── coach.getblox.io — todo el admin vive acá ────────────────────────────
   if (isCoachSubdomain) {
-    // Archivos estáticos, API y rutas de Next.js → sin tocar
     if (isPassThrough(pathname)) return NextResponse.next()
 
-    // Rutas del cliente (/c/*) no pertenecen al subdominio coach →
-    // redirigir al dominio principal para no romper la app del alumno
     if (isClientAppRoute(pathname)) {
       return NextResponse.redirect(
         `https://${MAIN_HOST}${pathname}${request.nextUrl.search}`,
@@ -47,8 +53,6 @@ export async function middleware(request: NextRequest) {
       )
     }
 
-    // Si alguien llega con el prefijo interno /blox/admin/X → limpiar URL a /X
-    // (sucede cuando un Link interno usa href="/blox/admin/clientes")
     if (pathname.startsWith(ADMIN_BASE)) {
       const clean = pathname.slice(ADMIN_BASE.length) || '/'
       const url = request.nextUrl.clone()
@@ -56,7 +60,6 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
-    // Raíz del subdominio → panel de clientes
     const target = pathname === '/' ? `${ADMIN_BASE}/clientes` : `${ADMIN_BASE}${pathname}`
     const url = request.nextUrl.clone()
     url.pathname = target
@@ -67,7 +70,6 @@ export async function middleware(request: NextRequest) {
   if (isAthletesSubdomain) {
     if (isPassThrough(pathname)) return NextResponse.next()
 
-    // Si llega con el prefijo interno /athletes/X → limpiar a /X
     if (pathname.startsWith(ATHLETES_BASE)) {
       const clean = pathname.slice(ATHLETES_BASE.length) || '/'
       const url = request.nextUrl.clone()
@@ -75,21 +77,52 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
-    // Raíz → login
     if (pathname === '/') {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
       return NextResponse.redirect(url)
     }
 
-    // Rutas estáticas conocidas: login, dashboard, auth callback
     if (
       pathname === '/login' ||
       pathname === '/dashboard' ||
-      pathname.startsWith('/auth/')
+      pathname === '/onboarding' ||
+      pathname.startsWith('/auth/') ||
+      pathname.startsWith('/settings')
     ) {
+      const internalPath = `${ATHLETES_BASE}${pathname}`
       const url = request.nextUrl.clone()
-      url.pathname = `${ATHLETES_BASE}${pathname}`
+      url.pathname = internalPath
+
+      if (isAthletesProtected(pathname)) {
+        const response = NextResponse.rewrite(url)
+
+        const supabase = createServerClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          {
+            cookies: {
+              getAll: () => request.cookies.getAll(),
+              setAll: (cookiesToSet) => {
+                cookiesToSet.forEach(({ name, value, options }) =>
+                  response.cookies.set(name, value, options),
+                )
+              },
+            },
+          },
+        )
+
+        const { data: { user } } = await supabase.auth.getUser()
+
+        if (!user) {
+          const loginUrl = request.nextUrl.clone()
+          loginUrl.pathname = '/login'
+          return NextResponse.redirect(loginUrl)
+        }
+
+        return response
+      }
+
       return NextResponse.rewrite(url)
     }
 
@@ -101,14 +134,12 @@ export async function middleware(request: NextRequest) {
       return NextResponse.rewrite(url)
     }
 
-    // Cualquier ruta desconocida → login
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)
   }
 
   // ── getblox.io — redirigir /blox/admin/* a coach.getblox.io ─────────────
-  // Solo en producción (en localhost, el subdominio no existe)
   if (isMainDomain && pathname.startsWith(ADMIN_BASE)) {
     const clean      = pathname.slice(ADMIN_BASE.length) || '/'
     const search     = request.nextUrl.search ?? ''
@@ -145,13 +176,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Correr en todas las rutas EXCEPTO:
-     * - Archivos estáticos de Next.js (_next/static, _next/image)
-     * - Imágenes optimizadas
-     * Nota: /api/* se excluye en el código (isPassThrough) para que el subdominio
-     * pueda llamar a las APIs sin reescritura.
-     */
     '/((?!_next/static|_next/image).*)',
   ],
 }

@@ -1,0 +1,46 @@
+/*
+ * Blox Athletes — Design System tokens
+ * Dark-first, verde bosque. Scoped al layout de Athletes.
+ */
+
+@theme inline {
+  /* === BACKGROUNDS === */
+  --color-ath-bg:         #0C0E0B;
+  --color-ath-surface:    #141814;
+  --color-ath-surface-2:  #1C211C;
+  --color-ath-surface-3:  #232A23;
+
+  /* === BORDERS === */
+  --color-ath-border:        rgba(42,107,74,0.18);
+  --color-ath-border-strong: rgba(42,107,74,0.35);
+  --color-ath-border-subtle: rgba(255,255,255,0.05);
+
+  /* === TEXT === */
+  --color-ath-text:       #F0F2EF;
+  --color-ath-text-2:     #A0A89E;
+  --color-ath-text-3:     #6B7368;
+  --color-ath-text-muted: #424840;
+
+  /* === BRAND === */
+  --color-ath-brand:       #2a6b4a;
+  --color-ath-brand-light: #3d8f63;
+  --color-ath-brand-soft:  rgba(42,107,74,0.15);
+  --color-ath-brand-glow:  rgba(42,107,74,0.40);
+
+  /* === STATUS === */
+  --color-ath-positive: #5DBA84;
+  --color-ath-warning:  #D79B41;
+  --color-ath-danger:   #DD5C4F;
+  --color-ath-info:     #618FBD;
+
+  /* === RADIUS === */
+  --radius-ath-sm:   8px;
+  --radius-ath-md:   12px;
+  --radius-ath-lg:   16px;
+  --radius-ath-xl:   24px;
+  --radius-ath-pill: 999px;
+
+  /* === SHADOWS === */
+  --shadow-ath-card: 0 2px 16px rgba(0,0,0,0.5);
+  --glow-ath-brand:  0 0 28px var(--color-ath-brand-glow);
+}

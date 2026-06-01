@@ -56,7 +56,7 @@ export async function GET(request: Request) {
         // Upsert seguro: RLS garantiza que solo el usuario puede insertar su propio registro
         const { data: existing } = await supabase
           .from('athletes')
-          .select('id')
+          .select('id, username')
           .eq('user_id', user.id)
           .single()
 
@@ -70,6 +70,18 @@ export async function GET(request: Request) {
               null,
             avatar_url: user.user_metadata?.avatar_url ?? null,
           })
+        }
+
+        const destination = (!existing || !existing.username) ? '/onboarding' : next
+        const forwardedHost = request.headers.get('x-forwarded-host')
+        const isLocalEnv = process.env.NODE_ENV === 'development'
+
+        if (isLocalEnv) {
+          return NextResponse.redirect(`${origin}${destination}`)
+        } else if (forwardedHost) {
+          return NextResponse.redirect(`https://${forwardedHost}${destination}`)
+        } else {
+          return NextResponse.redirect(`${origin}${destination}`)
         }
       }
 
