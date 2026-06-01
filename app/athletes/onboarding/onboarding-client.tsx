@@ -461,6 +461,13 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
         {/* Step 3: Primer PR */}
         {step === 3 && (
           <div>
+            <button
+              onClick={() => setStep(2)}
+              className="mb-4 text-[13px] transition-opacity hover:opacity-70"
+              style={{ color: 'var(--color-ath-text-3)' }}
+            >
+              ← Volver
+            </button>
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.10em]" style={{ color: 'var(--color-ath-text-3)' }}>
               Paso 4 de {TOTAL_STEPS} — último
             </p>
