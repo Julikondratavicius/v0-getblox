@@ -1,6 +1,20 @@
 import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { MapPin } from 'lucide-react'
+
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
+  const { username } = await params
+  return {
+    title: `${username} · Blox Athletes`,
+    openGraph: {
+      images: [`/og/${username}`],
+      title: `${username} en Blox Athletes`,
+      description: 'Mirá mis marcas y resultados en Blox Athletes.',
+    },
+    twitter: { card: 'summary_large_image' },
+  }
+}
 
 const DISCIPLINE_LABELS: Record<string, string> = {
   crossfit: 'CrossFit',
@@ -227,17 +241,24 @@ export default async function AthleteProfilePage({
 
         {/* CTA for visitors */}
         <div className="mt-6 text-center">
-          <a
-            href="/login"
-            className="inline-flex h-10 items-center rounded-[10px] px-5 text-[13px] font-semibold transition-all"
-            style={{ background: 'var(--color-ath-brand)', color: '#F0F2EF' }}
-          >
-            Creá tu perfil gratis
-          </a>
-          <p className="mt-3 text-[12px]" style={{ color: 'var(--color-ath-text-muted)' }}>
+          <p className="text-[12px]" style={{ color: 'var(--color-ath-text-muted)' }}>
             athletes.getblox.io
           </p>
         </div>
+      </div>
+
+      {/* Floating CTA — fijo al scroll */}
+      <div
+        className="fixed bottom-0 left-0 right-0 z-20 px-4 pb-6 pt-3"
+        style={{ background: 'linear-gradient(to top, var(--color-ath-bg) 70%, transparent)' }}
+      >
+        <a
+          href="/login"
+          className="flex h-14 w-full max-w-[480px] mx-auto items-center justify-center rounded-[12px] text-[15px] font-semibold transition-all active:scale-[0.98]"
+          style={{ background: 'var(--color-ath-brand)', color: '#F0F2EF', boxShadow: '0 0 28px rgba(42,107,74,0.4)' }}
+        >
+          Creá tu perfil gratis
+        </a>
       </div>
     </div>
   )

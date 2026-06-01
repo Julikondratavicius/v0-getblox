@@ -1,24 +1,29 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { AthleteDashboardClient } from './dashboard-client'
 
-export default async function AthleteDashboardPage() {
+export const metadata: Metadata = { title: 'Mi perfil' }
+
+export default async function AthletesDashboardPage() {
   const supabase = await createServerSupabase()
-
-  // getUser() valida el JWT contra Supabase Auth server-side.
-  // Nunca usar getSession() acá — no valida y puede ser spoofed.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
+  const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  // Solo traer los campos necesarios — nunca select('*') en datos sensibles
   const { data: athlete } = await supabase
     .from('athletes')
     .select('id, username, full_name, avatar_url, discipline, location')
     .eq('user_id', user.id)
     .single()
 
-  return <AthleteDashboardClient user={user} athlete={athlete} />
+  if (!athlete?.username) redirect('/onboarding')
+
+  const { data: prs } = await supabase
+    .from('personal_records')
+    .select('id, value, achieved_at, athlete_movements(name, measurement, category)')
+    .eq('athlete_id', athlete.id)
+    .order('created_at', { ascending: false })
+    .limit(10)
+
+  return <AthleteDashboardClient athlete={athlete} user={user} prs={prs ?? []} />
 }

@@ -186,13 +186,16 @@ export function OnboardingClient({ athleteId, defaultName, avatarUrl }: Props) {
       }
 
       if (numericValue && numericValue > 0) {
-        const { error: prError } = await supabase.from('personal_records').insert({
-          athlete_id: athleteId,
-          movement_id: movement.id,
-          value: numericValue,
-        })
+        const { data: inserted, error: prError } = await supabase
+          .from('personal_records')
+          .insert({ athlete_id: athleteId, movement_id: movement.id, value: numericValue })
+          .select('id')
+          .single()
         if (prError) {
           console.error('[onboarding] PR insert error:', prError)
+        } else if (inserted?.id) {
+          router.push(`/card/${inserted.id}`)
+          return
         }
       }
     }
