@@ -48,29 +48,6 @@ export default async function AthletesLoginPage() {
 
           <GoogleLoginButton />
 
-          <p className="mt-6 text-center text-[12px] leading-[1.5]" style={{ color: 'var(--color-ath-text-muted)' }}>
-            Al continuar, aceptás nuestros{' '}
-            <a
-              href="https://www.getblox.io/terminos"
-              className="underline hover:opacity-80"
-              style={{ color: 'var(--color-ath-brand-light)' }}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Términos
-            </a>{' '}
-            y{' '}
-            <a
-              href="https://www.getblox.io/privacidad"
-              className="underline hover:opacity-80"
-              style={{ color: 'var(--color-ath-brand-light)' }}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Política de Privacidad
-            </a>
-            .
-          </p>
         </div>
 
         {/* URL preview */}
