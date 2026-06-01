@@ -90,6 +90,7 @@ export async function middleware(request: NextRequest) {
       pathname.startsWith('/auth/') ||
       pathname.startsWith('/settings') ||
       pathname.startsWith('/card/') ||
+      pathname.startsWith('/pr/') ||
       pathname.startsWith('/og/')
     ) {
       const internalPath = `${ATHLETES_BASE}${pathname}`

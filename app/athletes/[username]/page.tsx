@@ -239,26 +239,32 @@ export default async function AthleteProfilePage({
           )}
         </div>
 
-        {/* CTA for visitors */}
-        <div className="mt-6 text-center">
-          <p className="text-[12px]" style={{ color: 'var(--color-ath-text-muted)' }}>
-            athletes.getblox.io
-          </p>
-        </div>
+        {/* Spacer para que el floating CTA no tape contenido */}
+        <div className="h-36" />
       </div>
 
       {/* Floating CTA — fijo al scroll */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-20 px-4 pb-6 pt-3"
-        style={{ background: 'linear-gradient(to top, var(--color-ath-bg) 70%, transparent)' }}
+        className="fixed bottom-0 left-0 right-0 z-20 flex flex-col items-center px-4 pb-8 pt-4"
+        style={{ background: 'linear-gradient(to top, var(--color-ath-bg) 60%, transparent)' }}
       >
+        <p className="mb-3 text-center text-[13px] leading-snug" style={{ color: 'var(--color-ath-text-2)' }}>
+          ¿Querés tener todo tu historial como atleta en un solo lugar?
+        </p>
         <a
           href="/login"
-          className="flex h-14 w-full max-w-[480px] mx-auto items-center justify-center rounded-[12px] text-[15px] font-semibold transition-all active:scale-[0.98]"
-          style={{ background: 'var(--color-ath-brand)', color: '#F0F2EF', boxShadow: '0 0 28px rgba(42,107,74,0.4)' }}
+          className="flex h-14 w-full max-w-[480px] items-center justify-center rounded-[12px] text-[15px] font-semibold transition-all active:scale-[0.98]"
+          style={{
+            background: 'var(--color-ath-brand)',
+            color: '#F0F2EF',
+            boxShadow: '0 0 32px rgba(42,107,74,0.45)',
+          }}
         >
-          Creá tu perfil gratis
+          Reclamá tu URL gratis — athletes.getblox.io
         </a>
+        <p className="mt-2 text-[11px]" style={{ color: 'var(--color-ath-text-muted)' }}>
+          Sin tarjeta de crédito · Es gratis para siempre
+        </p>
       </div>
     </div>
   )
