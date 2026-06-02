@@ -170,7 +170,7 @@ export default async function CiudadPage({
           </h2>
           <p className="mb-4 text-base leading-[1.75] text-foreground/80">{ciudad.descripcion}</p>
           {ciudad.dato_local && (
-            <div className="rounded-[10px] border border-[#c6e8d6] bg-[#f0faf5] px-5 py-4">
+            <div className="rounded-[10px] border border-[#c6e8d6] bg-[#f0faf5] px-5 py-4 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
               <p className="m-0 text-sm leading-relaxed text-foreground/80">
                 <strong className="text-primary">Dato local:</strong> {ciudad.dato_local}
               </p>
@@ -324,7 +324,7 @@ export default async function CiudadPage({
       </div>
 
       {/* CTA Blox */}
-      <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12">
+      <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
         <div className="mx-auto max-w-[540px] text-center">
           <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-primary">
             ¿Sos entrenador de Hyrox en {ciudad.pais}?
