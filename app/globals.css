@@ -43,6 +43,41 @@
   --radius: 0.75rem;
 }
 
+/* ─── Dark mode tokens ─── */
+.dark {
+  --color-bg: #0c1e14;
+  --color-surface: #0f2419;
+  --color-border: rgba(255, 255, 255, 0.09);
+  --color-primary: #3db870;
+  --color-text-primary: #eef0ec;
+  --color-text-secondary: #7a9e85;
+  --color-text-muted: #4a6a54;
+  --color-avatar-bg: #1a3322;
+  --color-section-alt: #112318;
+
+  --blox-primary: var(--color-primary);
+  --blox-primary-dark: #2a9458;
+  --background: var(--color-bg);
+  --background-alt: var(--color-section-alt);
+  --foreground: var(--color-text-primary);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text-primary);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text-primary);
+  --primary: var(--color-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--color-section-alt);
+  --secondary-foreground: var(--color-primary);
+  --muted: var(--color-section-alt);
+  --muted-foreground: var(--color-text-secondary);
+  --accent: var(--color-section-alt);
+  --accent-foreground: var(--color-text-primary);
+  --border: var(--color-border);
+  --border-dark: rgba(255, 255, 255, 0.12);
+  --input: var(--color-border);
+  --ring: var(--color-primary);
+}
+
 @theme inline {
   --font-sans: 'DM Sans', system-ui, sans-serif;
   --font-mono: 'DM Mono', monospace;
@@ -277,6 +312,10 @@ body::after {
   color: #374151;
   font-style: italic;
 }
+.dark .blog-content blockquote {
+  background: #112318;
+  color: var(--color-text-primary);
+}
 .blog-content .highlight-box {
   background: #f0faf5;
   border: 1px solid #c6e8d6;
@@ -284,22 +323,20 @@ body::after {
   padding: 20px 24px;
   margin: 28px 0;
 }
-.blog-content .highlight-box p:last-child { margin-bottom: 0; }
-.blog-content .table-wrapper {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  margin: 28px 0;
+.dark .blog-content .highlight-box {
+  background: #112318;
+  border-color: #1e4a30;
 }
+.blog-content .highlight-box p:last-child { margin-bottom: 0; }
 .blog-content table {
-  width: 100%;
   border-collapse: collapse;
   margin: 28px 0;
   font-size: 15px;
-  min-width: 480px;
+  /* ancho natural, el contenedor es quien scrollea */
 }
 @media (max-width: 640px) {
   .blog-content table { font-size: 13px; }
-  .blog-content th, .blog-content td { padding: 8px 10px; }
+  .blog-content th, .blog-content td { padding: 8px 10px; white-space: nowrap; }
 }
 .blog-content th {
   background: var(--color-section-alt);

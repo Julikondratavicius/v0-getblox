@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
+import { ThemeToggle } from '@/components/theme-toggle'
 
 const NAV_LINKS = [
   { label: '¿Por qué Blox?', href: '#why' },
@@ -76,6 +77,7 @@ export function LandingNavbar() {
               {link.label}
             </a>
           ))}
+          <ThemeToggle />
           <a
             href="#waitlist"
             className="rounded-xl bg-[#2a6b4a] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#235a3e]"
@@ -84,8 +86,9 @@ export function LandingNavbar() {
           </a>
         </div>
 
-        {/* Mobile: CTA + burger */}
-        <div className="flex items-center gap-2 sm:hidden">
+        {/* Mobile: toggle + CTA + burger */}
+        <div className="flex items-center gap-1 sm:hidden">
+          <ThemeToggle />
           <a
             href="#waitlist"
             className="rounded-xl bg-[#2a6b4a] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
@@ -139,7 +142,12 @@ export function LandingNavbar() {
                     {link.label}
                   </a>
                 ))}
-                <div className="my-2 h-px bg-black/[0.06]" />
+                <div className="my-2 h-px bg-black/[0.06] dark:bg-white/[0.06]" />
+                <div className="flex items-center justify-between px-4 py-1">
+                  <span className="text-[14px] font-medium text-[#0f3e17] dark:text-[#72e0a0]">Modo oscuro</span>
+                  <ThemeToggle />
+                </div>
+                <div className="my-2 h-px bg-black/[0.06] dark:bg-white/[0.06]" />
                 <a
                   href="#waitlist"
                   onClick={handleLinkClick}

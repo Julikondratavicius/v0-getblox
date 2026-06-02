@@ -77,7 +77,7 @@ export function BlogArticleLayout({
         </header>
 
         {/* Article body */}
-        <article className="blog-content pb-20 text-[17px] leading-[1.75] text-[#374151]">
+        <article className="blog-content overflow-x-auto pb-20 text-[17px] leading-[1.75] text-[#374151]">
           {children}
         </article>
       </div>
