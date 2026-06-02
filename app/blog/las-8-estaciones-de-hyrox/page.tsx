@@ -56,6 +56,7 @@ export default function Las8EstacionesPage() {
         </p>
       </div>
 
+      <div className="overflow-x-auto">
       <table>
         <thead>
           <tr>
@@ -125,6 +126,7 @@ export default function Las8EstacionesPage() {
           </tr>
         </tbody>
       </table>
+      </div>
 
       <h2>Estación 1 — SkiErg (1.000 m)</h2>
 

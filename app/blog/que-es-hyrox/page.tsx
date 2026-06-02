@@ -75,6 +75,7 @@ export default function QueEsHyroxPage() {
 
       <p>Cada vuelta de 1 km termina en una de estas estaciones, siempre en este orden:</p>
 
+      <div className="overflow-x-auto">
       <table>
         <thead>
           <tr>
@@ -131,6 +132,7 @@ export default function QueEsHyroxPage() {
           </tr>
         </tbody>
       </table>
+      </div>
 
       <h2>¿Quién puede competir en Hyrox?</h2>
 

@@ -43,7 +43,7 @@ export default async function StationPage({
         <div className="pt-4">
           <Link
             href="/hyrox/entrenamiento"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
               <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -54,20 +54,20 @@ export default async function StationPage({
 
         {/* Header */}
         <header className="pb-8 pt-8">
-          <div className="mb-4 flex items-center gap-4">
-            <span className="text-[64px] font-bold leading-none text-primary">
+          <div className="mb-4 flex items-center gap-3 sm:gap-4">
+            <span className="text-[48px] font-bold leading-none text-primary sm:text-[64px]">
               {station.numero}
             </span>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Estación {station.numero} de 8
               </p>
-              <h1 className="text-[clamp(28px,4vw,44px)] font-bold leading-tight text-foreground">
+              <h1 className="text-[clamp(22px,4vw,44px)] font-bold leading-tight text-foreground">
                 {station.nombre}
               </h1>
             </div>
           </div>
-          <p className="mb-8 max-w-[600px] text-lg leading-relaxed text-muted-foreground">
+          <p className="mb-8 max-w-[600px] text-base leading-relaxed text-muted-foreground sm:text-lg">
             {station.descripcion}
           </p>
 
@@ -92,7 +92,7 @@ export default async function StationPage({
         {/* Contenido */}
         <div className="grid grid-cols-1 gap-8 pb-20 lg:grid-cols-2">
           {/* Técnica */}
-          <section className="rounded-[20px] border border-border bg-card p-7">
+          <section className="rounded-[20px] border border-border bg-card p-5 sm:p-7">
             <div className="mb-5 flex items-center gap-3">
               <div className="flex size-9 items-center justify-center rounded-[10px] bg-[var(--color-avatar-bg)]">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
@@ -115,7 +115,7 @@ export default async function StationPage({
           </section>
 
           {/* Error más común */}
-          <section className="rounded-[20px] border border-border bg-card p-7">
+          <section className="rounded-[20px] border border-border bg-card p-5 sm:p-7">
             <div className="mb-5 flex items-center gap-3">
               <div className="flex size-9 items-center justify-center rounded-[10px] bg-[#fef2f2] dark:bg-[#2a1515]">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-[#dc2626]">
@@ -142,7 +142,7 @@ export default async function StationPage({
           </section>
 
           {/* Cómo entrenarlo */}
-          <section className="rounded-[20px] border border-border bg-card p-7">
+          <section className="rounded-[20px] border border-border bg-card p-5 sm:p-7">
             <div className="mb-5 flex items-center gap-3">
               <div className="flex size-9 items-center justify-center rounded-[10px] bg-[var(--color-avatar-bg)]">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
@@ -164,7 +164,7 @@ export default async function StationPage({
           </section>
 
           {/* Músculos */}
-          <section className="rounded-[20px] border border-border bg-card p-7">
+          <section className="rounded-[20px] border border-border bg-card p-5 sm:p-7">
             <div className="mb-5 flex items-center gap-3">
               <div className="flex size-9 items-center justify-center rounded-[10px] bg-[var(--color-avatar-bg)]">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
@@ -195,9 +195,9 @@ export default async function StationPage({
           {prev ? (
             <Link
               href={`/hyrox/entrenamiento/${prev.slug}`}
-              className="group flex items-center gap-2 text-[14px] font-medium text-muted-foreground hover:text-foreground"
+              className="group flex min-h-[44px] items-center gap-2 text-[14px] font-medium text-muted-foreground hover:text-foreground"
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="transition-transform group-hover:-translate-x-0.5">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0 transition-transform group-hover:-translate-x-0.5">
                 <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
               <span>
@@ -210,13 +210,13 @@ export default async function StationPage({
           {next ? (
             <Link
               href={`/hyrox/entrenamiento/${next.slug}`}
-              className="group flex items-center gap-2 text-right text-[14px] font-medium text-muted-foreground hover:text-foreground"
+              className="group flex min-h-[44px] items-center gap-2 text-right text-[14px] font-medium text-muted-foreground hover:text-foreground"
             >
               <span>
                 <span className="block text-[11px] uppercase tracking-wider text-muted-foreground/60">Siguiente</span>
                 {next.nombre}
               </span>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="transition-transform group-hover:translate-x-0.5">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0 transition-transform group-hover:translate-x-0.5">
                 <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
             </Link>

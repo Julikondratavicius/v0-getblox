@@ -85,11 +85,11 @@ export default async function CiudadPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Back + Breadcrumb */}
-      <div className="mx-auto max-w-[1280px] px-4 pt-4 sm:px-12">
+      {/* Back */}
+      <div className="mx-auto max-w-[760px] px-6 pt-4">
         <Link
           href="/ciudades"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0">
             <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>

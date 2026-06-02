@@ -74,6 +74,7 @@ export default function HyroxVsCrossfitPage() {
 
       <h2>Comparativa rápida</h2>
 
+      <div className="overflow-x-auto">
       <table>
         <thead>
           <tr>
@@ -125,6 +126,7 @@ export default function HyroxVsCrossfitPage() {
           </tr>
         </tbody>
       </table>
+      </div>
 
       <h2>Qué transfiere perfectamente de CrossFit a Hyrox</h2>
 

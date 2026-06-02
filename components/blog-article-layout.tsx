@@ -40,12 +40,12 @@ export function BlogArticleLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-12">
-        {/* Back + Breadcrumb */}
+      <div className="mx-auto max-w-[720px] px-6">
+        {/* Back */}
         <div className="pt-4">
           <Link
             href="/blog"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0">
               <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -77,7 +77,7 @@ export function BlogArticleLayout({
         </header>
 
         {/* Article body */}
-        <article className="blog-content overflow-x-auto pb-20 text-[17px] leading-[1.75] text-[#374151]">
+        <article className="blog-content pb-20 text-[17px] leading-[1.75] text-[#374151]">
           {children}
         </article>
       </div>

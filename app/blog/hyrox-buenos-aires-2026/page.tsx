@@ -99,6 +99,7 @@ export default function HyroxBuenosAiresPage() {
 
       <h2>Divisiones disponibles</h2>
 
+      <div className="overflow-x-auto">
       <table>
         <thead>
           <tr>
@@ -154,6 +155,7 @@ export default function HyroxBuenosAiresPage() {
           </tr>
         </tbody>
       </table>
+      </div>
 
       <h2>¿Cuánto tiempo falta para prepararte?</h2>
 
