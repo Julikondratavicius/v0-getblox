@@ -5,8 +5,6 @@ const PRODUCT_LINKS = [
   { label: 'Precios', href: '/#precios' },
   { label: 'Preguntas frecuentes', href: '/#faq' },
   { label: 'Lista de espera', href: '/#waitlist' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'Ciudades Hyrox', href: '/ciudades' },
 ]
 
 const HYROX_LINKS = [

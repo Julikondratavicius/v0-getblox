@@ -10,22 +10,6 @@ export const metadata: Metadata = {
 
 const secciones = [
   {
-    href: '/hyrox/entrenamiento',
-    label: 'Entrenamiento',
-    titulo: 'Las 8 estaciones',
-    descripcion:
-      'Guía técnica completa de cada estación: cómo ejecutarla bien, errores más comunes, pesos por división y cómo entrenarla antes de tu carrera.',
-    meta: '8 estaciones',
-    icon: (
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6.5 6.5h11M6.5 12h11M6.5 17.5h11" />
-        <circle cx="3" cy="6.5" r="1" fill="currentColor" stroke="none" />
-        <circle cx="3" cy="12" r="1" fill="currentColor" stroke="none" />
-        <circle cx="3" cy="17.5" r="1" fill="currentColor" stroke="none" />
-      </svg>
-    ),
-  },
-  {
     href: '/ciudades',
     label: 'Ciudades',
     titulo: 'Eventos en LATAM',
@@ -53,6 +37,22 @@ const secciones = [
         <line x1="16" y1="13" x2="8" y2="13" />
         <line x1="16" y1="17" x2="8" y2="17" />
         <line x1="10" y1="9" x2="8" y2="9" />
+      </svg>
+    ),
+  },
+  {
+    href: '/hyrox/entrenamiento',
+    label: 'Entrenamiento',
+    titulo: 'Las 8 estaciones',
+    descripcion:
+      'Guía técnica completa de cada estación: cómo ejecutarla bien, errores más comunes, pesos por división y cómo entrenarla antes de tu carrera.',
+    meta: '8 estaciones',
+    icon: (
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6.5 6.5h11M6.5 12h11M6.5 17.5h11" />
+        <circle cx="3" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        <circle cx="3" cy="12" r="1" fill="currentColor" stroke="none" />
+        <circle cx="3" cy="17.5" r="1" fill="currentColor" stroke="none" />
       </svg>
     ),
   },
