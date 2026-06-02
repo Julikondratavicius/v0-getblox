@@ -59,46 +59,61 @@ const posts = [
 
 export default function BlogIndex() {
   return (
-    <>
+    <div className="mx-auto max-w-[1280px] px-4 sm:px-12">
       {/* Header */}
-      <div className="mx-auto max-w-[720px] px-6 pb-10 pt-16">
-        <span className="mb-4 inline-block text-xs font-semibold uppercase tracking-[0.08em] text-primary">
+      <div className="pb-10 pt-4">
+        <Link
+          href="/"
+          className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0">
+            <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+          Volver al inicio
+        </Link>
+        <p className="mb-3 text-xs font-medium uppercase tracking-wider text-primary">
           Blog
-        </span>
-        <h1 className="mb-4 text-[clamp(28px,5vw,40px)] font-bold leading-tight text-foreground">
+        </p>
+        <h1 className="mb-4 max-w-[640px] text-[clamp(28px,5vw,48px)] font-medium leading-[1.15] text-foreground">
           Hyrox en español
         </h1>
-        <p className="text-lg leading-relaxed text-muted-foreground">
+        <p className="max-w-[560px] text-lg leading-relaxed text-muted-foreground">
           Guías, entrenamiento y todo lo que necesitás saber sobre Hyrox en LATAM. Sin barreras de idioma.
         </p>
       </div>
 
-      {/* Posts */}
-      <div className="mx-auto max-w-[960px] px-6 pb-20">
+      {/* Divider */}
+      <hr className="mb-10 border-border" />
+
+      {/* Posts grid */}
+      <div className="pb-20">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <Link key={post.slug} href={`/blog/${post.slug}`} className="group no-underline">
-              <article className="flex h-full flex-col rounded-[20px] border border-border bg-card p-6 transition-shadow hover:shadow-[0_4px_24px_rgba(0,0,0,0.06)] active:scale-[0.98]">
+              <article className="flex h-full flex-col rounded-[20px] border border-border bg-card p-6 transition-all duration-200 hover:shadow-[0_4px_24px_rgba(0,0,0,0.06)] hover:border-primary/20 active:scale-[0.98]">
                 <div className="mb-3 flex items-center gap-2.5">
                   <span className="rounded-full bg-[var(--color-avatar-bg)] px-3 py-1 text-[11px] font-semibold text-primary">
                     {post.tag}
                   </span>
                   <span className="text-[12px] text-muted-foreground">{post.readTime}</span>
                 </div>
-                <h2 className="mb-2 text-[17px] font-bold leading-snug text-foreground group-hover:text-primary">
+                <h2 className="mb-2.5 text-[17px] font-bold leading-snug text-foreground group-hover:text-primary transition-colors">
                   {post.title}
                 </h2>
-                <p className="mb-4 flex-1 text-[14px] leading-relaxed text-muted-foreground">
+                <p className="mb-5 flex-1 text-[14px] leading-relaxed text-muted-foreground">
                   {post.description}
                 </p>
-                <span className="mt-auto text-[13px] font-semibold text-primary">
-                  Leer artículo →
+                <span className="mt-auto inline-flex items-center gap-1 text-[13px] font-semibold text-primary">
+                  Leer artículo
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="transition-transform group-hover:translate-x-0.5">
+                    <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
                 </span>
               </article>
             </Link>
           ))}
         </div>
       </div>
-    </>
+    </div>
   )
 }

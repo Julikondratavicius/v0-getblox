@@ -40,44 +40,47 @@ export function BlogArticleLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Breadcrumb */}
-      <div className="mx-auto max-w-[720px] px-6 pt-6">
-        <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <Link href="/" className="hover:text-foreground">
-            Inicio
-          </Link>
-          <span>›</span>
-          <Link href="/blog" className="hover:text-foreground">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-12">
+        {/* Back + Breadcrumb */}
+        <div className="pt-4">
+          <Link
+            href="/blog"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0">
+              <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
             Blog
           </Link>
-          <span>›</span>
-          <span className="text-foreground">{meta.title}</span>
         </div>
       </div>
 
-      {/* Article header */}
-      <header className="mx-auto max-w-[720px] px-6 pb-8 pt-10">
-        {meta.tag && (
-          <span className="mb-4 inline-block rounded-md bg-[#e6f4ed] px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-primary">
-            {meta.tag}
-          </span>
-        )}
-        <h1 className="mb-4 text-[clamp(28px,5vw,40px)] font-bold leading-tight text-foreground">
-          {meta.title}
-        </h1>
-        <p className="mb-6 text-lg leading-relaxed text-muted-foreground">{meta.description}</p>
-        <div className="flex items-center gap-4 text-[13px] text-muted-foreground">
-          <span>Blox · {meta.readTime || '5 min de lectura'}</span>
-          <span>·</span>
-          <time dateTime={meta.date}>{meta.dateLabel}</time>
-        </div>
-        <hr className="mt-8 border-border" />
-      </header>
+      {/* Article content — narrower for readability */}
+      <div className="mx-auto max-w-[720px] px-6">
+        {/* Article header */}
+        <header className="pb-8 pt-8">
+          {meta.tag && (
+            <span className="mb-4 inline-block rounded-full bg-[var(--color-avatar-bg)] px-3 py-1 text-[11px] font-semibold text-primary">
+              {meta.tag}
+            </span>
+          )}
+          <h1 className="mb-4 text-[clamp(28px,5vw,40px)] font-bold leading-tight text-foreground">
+            {meta.title}
+          </h1>
+          <p className="mb-6 text-lg leading-relaxed text-muted-foreground">{meta.description}</p>
+          <div className="flex items-center gap-4 text-[13px] text-muted-foreground">
+            <span>Blox · {meta.readTime || '5 min de lectura'}</span>
+            <span>·</span>
+            <time dateTime={meta.date}>{meta.dateLabel}</time>
+          </div>
+          <hr className="mt-8 border-border" />
+        </header>
 
-      {/* Article body */}
-      <article className="blog-content mx-auto max-w-[720px] px-6 pb-20 text-[17px] leading-[1.75] text-[#374151]">
-        {children}
-      </article>
+        {/* Article body */}
+        <article className="blog-content pb-20 text-[17px] leading-[1.75] text-[#374151]">
+          {children}
+        </article>
+      </div>
 
       {/* CTA */}
       <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12">
