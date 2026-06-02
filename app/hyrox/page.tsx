@@ -80,7 +80,10 @@ export default function HyroxHub() {
           Todo lo que necesitás saber sobre Hyrox
         </h1>
         <p className="max-w-[520px] text-lg leading-relaxed text-muted-foreground">
-          Entrenamiento, eventos en LATAM y guías en español. Sin barreras de idioma.
+          Entrenamiento, eventos en LATAM y guías en español.
+        </p>
+        <p className="mt-3 text-[12px] text-muted-foreground/50">
+          Sitio no oficial. No está afiliado ni asociado con HYROX.
         </p>
       </div>
 
