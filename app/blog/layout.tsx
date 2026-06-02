@@ -34,7 +34,7 @@ export default function BlogLayout({ children }: { children: React.ReactNode }) 
           </Link>
         </p>
         <p className="mt-2 text-[11px] text-muted-foreground/70">
-          Sitio no oficial. No está afiliado ni asociado con HYROX GmbH.
+          Sitio no oficial. No está afiliado ni asociado con HYROX.
         </p>
       </footer>
     </div>

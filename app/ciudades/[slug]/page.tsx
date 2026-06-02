@@ -1,0 +1,347 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import {
+  ciudades,
+  getCiudadBySlug,
+  getStatusLabel,
+  getStatusColor,
+  pesos,
+} from '@/lib/ciudades-data'
+
+export function generateStaticParams() {
+  return ciudades.map((c) => ({ slug: c.slug }))
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const ciudad = getCiudadBySlug(slug)
+  if (!ciudad) return {}
+  return {
+    title: `Hyrox ${ciudad.nombre} 2026 — Fecha, Venue e Inscripción`,
+    description: `Hyrox ${ciudad.nombre} 2026: ${ciudad.fecha} en ${ciudad.venue}. Toda la info para atletas: venue, cómo llegar, divisiones y resultados previos.`,
+    alternates: { canonical: `https://www.getblox.io/ciudades/${ciudad.slug}` },
+    openGraph: {
+      title: `Hyrox ${ciudad.nombre} 2026 | Blox`,
+      description: ciudad.descripcion,
+      locale: 'es_AR',
+    },
+  }
+}
+
+const estaciones = [
+  { n: '1', est: 'SkiErg', dist: '1.000 m' },
+  { n: '2', est: 'Sled Push', dist: '50 m' },
+  { n: '3', est: 'Sled Pull', dist: '50 m' },
+  { n: '4', est: 'Burpee Jumps', dist: '80 m' },
+  { n: '5', est: 'Rowing', dist: '1.000 m' },
+  { n: '6', est: 'Farmers Carry', dist: '200 m' },
+  { n: '7', est: 'Lunges', dist: '100 m' },
+  { n: '8', est: 'Wall Balls', dist: '75–100 reps' },
+]
+
+const divisiones = [
+  { label: 'Open Hombres', data: pesos.openHombres },
+  { label: 'Open Mujeres', data: pesos.openMujeres },
+  { label: 'Pro Hombres', data: pesos.proHombres },
+  { label: 'Pro Mujeres', data: pesos.proMujeres },
+]
+
+export default async function CiudadPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}) {
+  const { slug } = await params
+  const ciudad = getCiudadBySlug(slug)
+  if (!ciudad) notFound()
+
+  const sc = getStatusColor(ciudad.status)
+  const sl = getStatusLabel(ciudad.status)
+  const isOnSale = ciudad.status === 'on-sale'
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SportsEvent',
+    name: `Hyrox ${ciudad.nombre} 2026`,
+    startDate: ciudad.fechaISO,
+    location: {
+      '@type': 'Place',
+      name: ciudad.venue,
+      address: ciudad.direccion,
+    },
+    organizer: { '@type': 'Organization', name: 'HYROX' },
+    url: `https://www.getblox.io/ciudades/${ciudad.slug}`,
+  }
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      {/* Breadcrumb */}
+      <div className="mx-auto max-w-[760px] px-6 pt-5">
+        <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
+          <Link href="/" className="hover:text-foreground">Inicio</Link>
+          <span>›</span>
+          <Link href="/ciudades" className="hover:text-foreground">Ciudades</Link>
+          <span>›</span>
+          <span className="text-foreground">{ciudad.nombre}</span>
+        </div>
+      </div>
+
+      {/* Header */}
+      <header className="mx-auto max-w-[760px] px-6 pb-7 pt-8">
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="text-[28px]">{ciudad.bandera}</span>
+          <span
+            className="rounded-md px-2.5 py-1 text-xs font-semibold"
+            style={{ backgroundColor: sc.bg, color: sc.text }}
+          >
+            {sl}
+          </span>
+        </div>
+
+        <h1 className="mb-2 text-[clamp(28px,5vw,40px)] font-bold leading-tight text-foreground">
+          Hyrox {ciudad.nombre} 2026
+        </h1>
+
+        <p className="mb-6 text-[17px] text-muted-foreground">
+          {ciudad.fecha} · {ciudad.venue} · {ciudad.pais}
+        </p>
+
+        {/* Stats grid */}
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: 'Fecha', valor: ciudad.fecha },
+            { label: 'Venue', valor: ciudad.venue },
+            { label: 'País', valor: ciudad.pais },
+            { label: 'Temperatura', valor: ciudad.temperatura },
+          ].map((s) => (
+            <div key={s.label} className="rounded-lg bg-[var(--color-section-alt)] px-3.5 py-3">
+              <div className="mb-1 text-[11px] uppercase tracking-[0.05em] text-muted-foreground">
+                {s.label}
+              </div>
+              <div className="text-sm font-semibold text-foreground">{s.valor}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* CTAs */}
+        <div className="flex flex-wrap gap-3">
+          {isOnSale && (
+            <a
+              href={ciudad.ticketsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block rounded-lg bg-primary px-[22px] py-3 text-sm font-semibold text-white hover:bg-[var(--blox-primary-dark)]"
+            >
+              Inscribirme →
+            </a>
+          )}
+          {ciudad.eventos_previos.length > 0 && (
+            <a
+              href="https://results.hyrox.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block rounded-lg border border-border px-[22px] py-3 text-sm font-medium text-foreground hover:bg-[var(--color-section-alt)]"
+            >
+              Ver resultados oficiales
+            </a>
+          )}
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-[760px] px-6 pb-20">
+        <hr className="mb-10 border-border/40" />
+
+        {/* Descripción */}
+        <section className="mb-12">
+          <h2 className="mb-4 text-[22px] font-bold text-foreground">
+            Sobre Hyrox en {ciudad.nombre}
+          </h2>
+          <p className="mb-4 text-base leading-[1.75] text-foreground/80">{ciudad.descripcion}</p>
+          {ciudad.dato_local && (
+            <div className="rounded-[10px] border border-[#c6e8d6] bg-[#f0faf5] px-5 py-4">
+              <p className="m-0 text-sm leading-relaxed text-foreground/80">
+                <strong className="text-primary">Dato local:</strong> {ciudad.dato_local}
+              </p>
+            </div>
+          )}
+        </section>
+
+        {/* Venue */}
+        <section className="mb-12">
+          <h2 className="mb-4 text-[22px] font-bold text-foreground">Venue y cómo llegar</h2>
+          <div className="rounded-[10px] border border-border px-6 py-5">
+            <p className="mb-1.5 text-[15px] font-semibold text-foreground">{ciudad.venue}</p>
+            <p className="mb-4 text-sm text-muted-foreground">{ciudad.direccion}</p>
+            <p className="text-sm leading-relaxed text-foreground/80">
+              <strong>Transporte:</strong> {ciudad.transporte}
+            </p>
+          </div>
+        </section>
+
+        {/* Formato */}
+        <section className="mb-12">
+          <h2 className="mb-2 text-[22px] font-bold text-foreground">Formato de la carrera</h2>
+          <p className="mb-5 text-[15px] leading-relaxed text-muted-foreground">
+            Hyrox sigue el mismo formato en todo el mundo: 8 rondas de 1 km de carrera, cada una
+            seguida de una estación funcional. Total: 8 km de carrera + 8 estaciones.
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {estaciones.map((e) => (
+              <div
+                key={e.n}
+                className="rounded-lg border border-border/40 bg-[var(--color-section-alt)] p-3 text-center"
+              >
+                <div className="mb-1 text-[11px] text-muted-foreground">Estación {e.n}</div>
+                <div className="mb-0.5 text-[13px] font-semibold text-foreground">{e.est}</div>
+                <div className="text-xs text-muted-foreground">{e.dist}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Divisiones */}
+        <section className="mb-12">
+          <h2 className="mb-4 text-[22px] font-bold text-foreground">Divisiones y pesos</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b-2 border-border">
+                  {['División', 'Sled Push', 'Sled Pull', 'Farmers Carry', 'Wall Balls'].map(
+                    (h) => (
+                      <th
+                        key={h}
+                        className="px-3 py-2.5 text-left font-semibold text-foreground"
+                      >
+                        {h}
+                      </th>
+                    )
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {divisiones.map(({ label, data }) => (
+                  <tr key={label} className="border-b border-border/30">
+                    <td className="px-3 py-2.5 font-medium text-foreground">{label}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground">{data.sledPush}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground">{data.sledPull}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground">{data.farmerCarry}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground">{data.wallBalls}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td className="px-3 py-2.5 font-medium text-foreground">Doubles / Relay</td>
+                  <td colSpan={4} className="px-3 py-2.5 text-muted-foreground">
+                    Mismos pesos que Open, divididos entre los atletas
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Resultados previos */}
+        {ciudad.eventos_previos.length > 0 && (
+          <section className="mb-12">
+            <h2 className="mb-4 text-[22px] font-bold text-foreground">Ediciones anteriores</h2>
+            <div className="flex flex-col gap-2.5">
+              {ciudad.eventos_previos.map((e) => (
+                <div
+                  key={e.año}
+                  className="flex items-center justify-between rounded-lg border border-border px-[18px] py-3.5"
+                >
+                  <div>
+                    <span className="text-[15px] font-semibold text-foreground">
+                      Hyrox {ciudad.nombre} {e.año}
+                    </span>
+                    <span className="ml-3 text-[13px] text-muted-foreground">
+                      {e.finishers.toLocaleString('es-AR')} finishers
+                    </span>
+                  </div>
+                  <a
+                    href="https://results.hyrox.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[13px] font-medium text-primary"
+                  >
+                    Ver resultados →
+                  </a>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Otros eventos */}
+        <section className="mb-12">
+          <h2 className="mb-4 text-[22px] font-bold text-foreground">Otros eventos en LATAM</h2>
+          <Link
+            href="/ciudades"
+            className="inline-block rounded-lg border border-border px-[18px] py-2.5 text-sm font-medium text-foreground hover:bg-[var(--color-section-alt)]"
+          >
+            Ver todas las ciudades →
+          </Link>
+        </section>
+
+        {/* FAQ */}
+        <section className="mb-12">
+          <h2 className="mb-5 text-[22px] font-bold text-foreground">Preguntas frecuentes</h2>
+          {[
+            {
+              q: `¿Dónde es Hyrox ${ciudad.nombre} 2026?`,
+              a: `Hyrox ${ciudad.nombre} 2026 se realiza en ${ciudad.venue}, ${ciudad.direccion}.`,
+            },
+            {
+              q: `¿Cuándo es Hyrox ${ciudad.nombre} 2026?`,
+              a: `La fecha es ${ciudad.fecha}.`,
+            },
+            {
+              q: `¿Cómo me inscribo en Hyrox ${ciudad.nombre}?`,
+              a: 'La inscripción es a través de la página oficial de Hyrox en hyrox.com/find-my-race. No se venden entradas a través de terceros.',
+            },
+            {
+              q: '¿Necesito clasificar para participar en Hyrox?',
+              a: 'No. Hyrox está abierto a cualquier atleta sin requisito de clasificación previa. Podés inscribirte en la división Open, Pro, Doubles o Relay según tu nivel.',
+            },
+          ].map((faq) => (
+            <div key={faq.q} className="border-b border-border/30 py-[18px]">
+              <p className="mb-2 text-[15px] font-semibold text-foreground">{faq.q}</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">{faq.a}</p>
+            </div>
+          ))}
+        </section>
+      </div>
+
+      {/* CTA Blox */}
+      <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12">
+        <div className="mx-auto max-w-[540px] text-center">
+          <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-primary">
+            ¿Sos entrenador de Hyrox en {ciudad.pais}?
+          </p>
+          <h2 className="mb-3 text-[26px] font-bold text-foreground">
+            Gestioná tus atletas con Blox
+          </h2>
+          <p className="mb-7 text-[15px] leading-relaxed text-muted-foreground">
+            Rutinas, seguimiento de progresión y cobros automáticos en un solo lugar. Hecho para
+            entrenadores de LATAM.
+          </p>
+          <Link
+            href="/#waitlist"
+            className="inline-block rounded-lg bg-primary px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[var(--blox-primary-dark)]"
+          >
+            Sumarme como fundador →
+          </Link>
+        </div>
+      </div>
+    </>
+  )
+}
