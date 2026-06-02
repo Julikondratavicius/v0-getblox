@@ -74,26 +74,26 @@ export default function BlogIndex() {
       </div>
 
       {/* Posts */}
-      <div className="mx-auto max-w-[720px] px-6 pb-20">
-        <div className="flex flex-col">
-          {posts.map((post, i) => (
+      <div className="mx-auto max-w-[960px] px-6 pb-20">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {posts.map((post) => (
             <Link key={post.slug} href={`/blog/${post.slug}`} className="group no-underline">
-              <article
-                className={`py-7 ${i < posts.length - 1 ? 'border-b border-border/40' : ''}`}
-              >
-                <div className="mb-2.5 flex items-center gap-3">
-                  <span className="rounded-[5px] bg-[#e6f4ed] px-2 py-[3px] text-[11px] font-semibold uppercase tracking-[0.06em] text-primary">
+              <article className="flex h-full flex-col rounded-[20px] border border-border bg-card p-6 transition-shadow hover:shadow-[0_4px_24px_rgba(0,0,0,0.06)] active:scale-[0.98]">
+                <div className="mb-3 flex items-center gap-2.5">
+                  <span className="rounded-full bg-[var(--color-avatar-bg)] px-3 py-1 text-[11px] font-semibold text-primary">
                     {post.tag}
                   </span>
-                  <span className="text-[13px] text-muted-foreground">{post.readTime}</span>
+                  <span className="text-[12px] text-muted-foreground">{post.readTime}</span>
                 </div>
-                <h2 className="mb-2 text-xl font-bold leading-snug text-foreground group-hover:text-primary">
+                <h2 className="mb-2 text-[17px] font-bold leading-snug text-foreground group-hover:text-primary">
                   {post.title}
                 </h2>
-                <p className="mb-3 text-[15px] leading-relaxed text-muted-foreground">
+                <p className="mb-4 flex-1 text-[14px] leading-relaxed text-muted-foreground">
                   {post.description}
                 </p>
-                <span className="text-[13px] font-medium text-primary">Leer artículo →</span>
+                <span className="mt-auto text-[13px] font-semibold text-primary">
+                  Leer artículo →
+                </span>
               </article>
             </Link>
           ))}
