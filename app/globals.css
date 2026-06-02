@@ -43,39 +43,49 @@
   --radius: 0.75rem;
 }
 
-/* ─── Dark mode tokens ─── */
+/* ─── Dark mode tokens — alineados con Athletes design system ─── */
 .dark {
-  --color-bg: #0c1e14;
-  --color-surface: #0f2419;
-  --color-border: rgba(255, 255, 255, 0.09);
-  --color-primary: #3db870;
-  --color-text-primary: #eef0ec;
-  --color-text-secondary: #7a9e85;
-  --color-text-muted: #4a6a54;
-  --color-avatar-bg: #1a3322;
-  --color-section-alt: #112318;
+  /* Backgrounds — de athletes.css */
+  --color-bg:          #0C0E0B;
+  --color-surface:     #141814;
+  --color-section-alt: #1C211C;
 
-  --blox-primary: var(--color-primary);
-  --blox-primary-dark: #2a9458;
-  --background: var(--color-bg);
-  --background-alt: var(--color-section-alt);
-  --foreground: var(--color-text-primary);
-  --card: var(--color-surface);
-  --card-foreground: var(--color-text-primary);
-  --popover: var(--color-surface);
+  /* Borders — brand green con opacidad, igual que Athletes */
+  --color-border:      rgba(42, 107, 74, 0.18);
+
+  /* Brand — brand-light de Athletes para mejor contraste sobre dark bg */
+  --color-primary:     #3d8f63;
+
+  /* Texto — de athletes.css */
+  --color-text-primary:   #F0F2EF;
+  --color-text-secondary: #A0A89E;
+  --color-text-muted:     #6B7368;
+
+  /* Superficies de componentes */
+  --color-avatar-bg: #232A23;
+
+  /* Derivados */
+  --blox-primary:      var(--color-primary);
+  --blox-primary-dark: #2a6b4a;
+  --background:        var(--color-bg);
+  --background-alt:    var(--color-section-alt);
+  --foreground:        var(--color-text-primary);
+  --card:              var(--color-surface);
+  --card-foreground:   var(--color-text-primary);
+  --popover:           var(--color-surface);
   --popover-foreground: var(--color-text-primary);
-  --primary: var(--color-primary);
+  --primary:           var(--color-primary);
   --primary-foreground: #ffffff;
-  --secondary: var(--color-section-alt);
+  --secondary:         var(--color-section-alt);
   --secondary-foreground: var(--color-primary);
-  --muted: var(--color-section-alt);
-  --muted-foreground: var(--color-text-secondary);
-  --accent: var(--color-section-alt);
+  --muted:             var(--color-section-alt);
+  --muted-foreground:  var(--color-text-secondary);
+  --accent:            var(--color-section-alt);
   --accent-foreground: var(--color-text-primary);
-  --border: var(--color-border);
-  --border-dark: rgba(255, 255, 255, 0.12);
-  --input: var(--color-border);
-  --ring: var(--color-primary);
+  --border:            var(--color-border);
+  --border-dark:       rgba(42, 107, 74, 0.35);
+  --input:             var(--color-border);
+  --ring:              var(--color-primary);
 }
 
 @theme inline {
@@ -313,7 +323,7 @@ body::after {
   font-style: italic;
 }
 .dark .blog-content blockquote {
-  background: #112318;
+  background: #1C211C;
   color: var(--color-text-primary);
 }
 .blog-content .highlight-box {
@@ -324,8 +334,8 @@ body::after {
   margin: 28px 0;
 }
 .dark .blog-content .highlight-box {
-  background: #112318;
-  border-color: #1e4a30;
+  background: #1C211C;
+  border-color: rgba(42, 107, 74, 0.35);
 }
 .blog-content .highlight-box p:last-child { margin-bottom: 0; }
 .blog-content table {
