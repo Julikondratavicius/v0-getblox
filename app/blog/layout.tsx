@@ -27,10 +27,15 @@ export default function BlogLayout({ children }: { children: React.ReactNode }) 
 
       {/* Footer */}
       <footer className="border-t border-border px-6 py-6 text-center text-[13px] text-muted-foreground">
-        © 2026 Blox. Todos los derechos reservados. ·{' '}
-        <Link href="/blog" className="text-muted-foreground hover:text-foreground">
-          Blog
-        </Link>
+        <p>
+          © 2026 Blox. Todos los derechos reservados. ·{' '}
+          <Link href="/blog" className="text-muted-foreground hover:text-foreground">
+            Blog
+          </Link>
+        </p>
+        <p className="mt-2 text-[11px] text-muted-foreground/70">
+          Sitio no oficial. No está afiliado ni asociado con HYROX GmbH.
+        </p>
       </footer>
     </div>
   )

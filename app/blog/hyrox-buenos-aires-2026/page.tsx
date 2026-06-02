@@ -239,8 +239,7 @@ export default function HyroxBuenosAiresPage() {
 
       <blockquote>
         Si tenés un entrenador que trabaja con atletas de Hyrox, esta es la guía para compartirle. Si
-        estás buscando un coach que entienda de preparación específica para estas competencias, en el
-        ecosistema de Blox hay entrenadores en toda LATAM.
+        estás buscando herramientas para organizar tu preparación, Blox está diseñado para eso.
       </blockquote>
     </BlogArticleLayout>
   )

@@ -212,9 +212,9 @@ export default function ComoPreparartePage() {
       </ul>
 
       <p>
-        Si tenés un entrenador personal que trabaja con atletas funcionales, compartile esta guía. Si
-        está en el ecosistema de Blox, ya tiene las herramientas para asignarte un plan específico,
-        seguir tu progresión y darte feedback en tiempo real.
+        Si tenés un entrenador personal que trabaja con atletas funcionales, compartile esta guía.
+        Blox es una plataforma pensada para que entrenadores puedan asignarte un plan específico,
+        seguir tu progresión y darte feedback — todo en un solo lugar.
       </p>
 
       <h2>Qué llevarte el día de la carrera</h2>
