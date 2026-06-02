@@ -9,7 +9,6 @@ const NAV_LINKS = [
   { label: '¿Por qué Blox?', href: '#why' },
   { label: 'Features', href: '#features' },
   { label: 'Precios', href: '#precios' },
-  { label: 'Ciudades', href: '/ciudades' },
   { label: 'Blog', href: '/blog' },
 ] as const
 
