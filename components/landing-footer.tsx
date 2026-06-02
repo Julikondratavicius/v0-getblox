@@ -9,6 +9,13 @@ const PRODUCT_LINKS = [
   { label: 'Ciudades Hyrox', href: '/ciudades' },
 ]
 
+const HYROX_LINKS = [
+  { label: 'Hub Hyrox', href: '/hyrox' },
+  { label: 'Entrenamiento', href: '/hyrox/entrenamiento' },
+  { label: 'Ciudades LATAM', href: '/ciudades' },
+  { label: 'Blog', href: '/blog' },
+]
+
 const COMPANY_LINKS = [
   { label: 'Contacto', href: 'mailto:getbloxapp@gmail.com' },
 ]
@@ -21,6 +28,7 @@ const SOCIAL_LINKS = [
 
 const LINK_COLS = [
   { title: 'Producto', links: PRODUCT_LINKS },
+  { title: 'Hyrox', links: HYROX_LINKS },
   { title: 'Empresa', links: COMPANY_LINKS },
   { title: 'Seguinos', links: SOCIAL_LINKS },
 ] as const

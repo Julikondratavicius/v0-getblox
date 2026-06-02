@@ -99,7 +99,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es-419" className={`${dmMono.variable} ${dmSans.variable}`}>
+    <html lang="es-419" className={`${dmMono.variable} ${dmSans.variable}`} suppressHydrationWarning>
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="shortcut icon" href="/favicon.svg" />
