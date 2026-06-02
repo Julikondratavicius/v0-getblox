@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { label: '¿Por qué Blox?', href: '#why' },
   { label: 'Features', href: '#features' },
   { label: 'Precios', href: '#precios' },
+  { label: 'Blog', href: '/blog' },
 ] as const
 
 export function LandingNavbar() {
