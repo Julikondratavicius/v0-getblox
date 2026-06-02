@@ -77,13 +77,13 @@ export function BlogArticleLayout({
         </header>
 
         {/* Article body */}
-        <article className="blog-content pb-20 text-[17px] leading-[1.75] text-[#374151]">
+        <article className="blog-content pb-20 text-[17px] leading-[1.75]">
           {children}
         </article>
       </div>
 
       {/* CTA */}
-      <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12">
+      <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
         <div className="mx-auto max-w-[560px] text-center">
           <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-primary">
             ¿Sos entrenador de Hyrox?
