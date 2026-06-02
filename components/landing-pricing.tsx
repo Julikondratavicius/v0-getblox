@@ -152,7 +152,7 @@ export function LandingPricing() {
               })
             }}
             className={`relative h-7 w-12 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
-              annual ? 'bg-[var(--color-primary)]' : 'bg-[#d1d5db]'
+              annual ? 'bg-[var(--color-primary)]' : 'bg-[#d1d5db] dark:bg-[#2a3a2a]'
             }`}
           >
             <span
@@ -163,7 +163,7 @@ export function LandingPricing() {
           </button>
           <span className={`flex items-center gap-1.5 text-[14px] font-medium ${annual ? 'text-foreground' : 'text-muted-foreground'}`}>
             Anual
-            <span className="rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-bold text-[#15803d]">
+            <span className="rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-bold text-[#15803d] dark:bg-[#1a3322] dark:text-[#3d8f63]">
               -{ANNUAL_DISCOUNT}%
             </span>
           </span>
