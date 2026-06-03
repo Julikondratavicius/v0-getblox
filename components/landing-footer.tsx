@@ -1,34 +1,37 @@
 import { BloxLogoLink } from '@/components/blox-logo-link'
 
-const PRODUCT_LINKS = [
-  { label: 'Funcionalidades', href: '/#features' },
-  { label: 'Precios', href: '/#precios' },
-  { label: 'Preguntas frecuentes', href: '/#faq' },
-  { label: 'Lista de espera', href: '/#waitlist' },
+const SOLUTIONS_LINKS = [
+  { label: 'Para entrenadores', href: '/coaches' },
+  { label: 'Para atletas',      href: '/atletas' },
+  { label: 'Hub HYROX',         href: '/hyrox' },
+  { label: 'Blog',              href: '/blog' },
+]
+
+const COACHES_LINKS = [
+  { label: 'Funcionalidades', href: '/coaches#features' },
+  { label: 'Precios',         href: '/coaches#precios' },
+  { label: 'FAQ',             href: '/coaches#faq' },
+  { label: 'Lista de espera', href: '/coaches#waitlist' },
 ]
 
 const HYROX_LINKS = [
-  { label: 'Hub Hyrox', href: '/hyrox' },
-  { label: 'Entrenamiento', href: '/hyrox/entrenamiento' },
+  { label: 'Hub HYROX',      href: '/hyrox' },
+  { label: 'Entrenamiento',  href: '/hyrox/entrenamiento' },
   { label: 'Ciudades LATAM', href: '/ciudades' },
-  { label: 'Blog', href: '/blog' },
 ]
 
 const COMPANY_LINKS = [
   { label: 'Contacto', href: 'mailto:getbloxapp@gmail.com' },
-]
-
-const SOCIAL_LINKS = [
   { label: 'Instagram', href: '#' },
-  { label: 'TikTok', href: '#' },
-  { label: 'LinkedIn', href: '#' },
+  { label: 'TikTok',    href: '#' },
+  { label: 'LinkedIn',  href: '#' },
 ]
 
 const LINK_COLS = [
-  { title: 'Producto', links: PRODUCT_LINKS },
-  { title: 'Hyrox', links: HYROX_LINKS },
-  { title: 'Empresa', links: COMPANY_LINKS },
-  { title: 'Seguinos', links: SOCIAL_LINKS },
+  { title: 'Soluciones', links: SOLUTIONS_LINKS },
+  { title: 'Coaches',    links: COACHES_LINKS },
+  { title: 'HYROX',      links: HYROX_LINKS },
+  { title: 'Empresa',    links: COMPANY_LINKS },
 ] as const
 
 export function LandingFooter() {
@@ -39,7 +42,7 @@ export function LandingFooter() {
           <div className="flex flex-col gap-3">
             <BloxLogoLink priority={false} />
             <p className="w-full max-w-[206px] text-[12.5px] leading-[1.65] text-muted-foreground">
-              El sistema operativo del entrenador independiente. Hecho en LATAM.
+              El ecosistema del fitness funcional en LATAM. Para coaches, atletas y marcas.
             </p>
           </div>
           <div className="flex flex-wrap gap-12">
