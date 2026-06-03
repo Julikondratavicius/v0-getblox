@@ -788,8 +788,7 @@ function AthletesFooter() {
 // ─────────────────────────────────────────────────────────────────────────────
 export function AthletesPageClient() {
   return (
-    <div className="min-h-screen overflow-x-hidden" style={{ background: C.bg, fontFamily: '"DM Sans", ui-sans-serif, sans-serif', colorScheme: 'dark' }}>
-      <AthletesNav />
+    <div className="overflow-x-hidden" style={{ background: C.bg, fontFamily: '"DM Sans", ui-sans-serif, sans-serif', colorScheme: 'dark' }}>
       <main>
         <HeroSection />
         <StatsSection />
@@ -800,7 +799,6 @@ export function AthletesPageClient() {
         <HowSection />
         <CtaSection />
       </main>
-      <AthletesFooter />
     </div>
   )
 }

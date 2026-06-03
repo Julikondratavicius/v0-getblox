@@ -7,7 +7,7 @@ import { ArrowRight, MapPin, BookOpen, Dumbbell } from 'lucide-react'
 const BG   = '#0a110d'
 const SURF = '#0f1a13'
 const TEXT = '#edeae2'
-const MUTED= '#5a5a56'
+const MUTED= '#a0a89e'
 const PRIM = '#4db87a'
 const BORD = 'rgba(42,107,74,0.20)'
 

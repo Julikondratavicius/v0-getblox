@@ -23,7 +23,7 @@ const SOLUTIONS = [
   },
 ] as const
 
-export function SiteNavbar() {
+export function SiteNavbar({ forceDark = false }: { forceDark?: boolean }) {
   const [scrolled, setScrolled]           = useState(false)
   const [menuOpen, setMenuOpen]           = useState(false)
   const [solutionsOpen, setSolutionsOpen] = useState(false)
@@ -69,7 +69,7 @@ export function SiteNavbar() {
     setSolutionsOpen(false)
   }, [])
 
-  const isDark = mounted && resolvedTheme === 'dark'
+  const isDark = forceDark || (mounted && resolvedTheme === 'dark')
 
   const bgActive    = isDark ? 'rgba(12,14,11,0.90)' : 'rgba(250,250,248,0.78)'
   const bgIdle      = isDark ? 'rgba(12,14,11,0.72)' : 'rgba(250,250,248,0.60)'

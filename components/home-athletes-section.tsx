@@ -8,7 +8,7 @@ import { ArrowRight, Link2, Medal, Share2 } from 'lucide-react'
 const BG   = '#0c0c0a'
 const SURF = '#161614'
 const TEXT = '#edeae2'
-const MUTED= '#5a5a56'
+const MUTED= '#a0a89e'
 const PRIM = '#4db87a'
 const BORD = 'rgba(255,255,255,0.07)'
 

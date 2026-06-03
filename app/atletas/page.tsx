@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { SiteNavbar }     from '@/components/site-navbar'
+import { LandingFooter }  from '@/components/landing-footer'
 import { AthletesPageClient } from './athletes-page-client'
 
 export const metadata: Metadata = {
@@ -26,5 +28,14 @@ export const metadata: Metadata = {
 }
 
 export default function AthletesPage() {
-  return <AthletesPageClient />
+  return (
+    <div className="min-h-screen" style={{ background: '#0c0c0a' }}>
+      {/* Navbar siempre dark — la página athletes es siempre oscura */}
+      <SiteNavbar forceDark />
+      <div className="mt-[82px]">
+        <AthletesPageClient />
+      </div>
+      <LandingFooter forceDark />
+    </div>
+  )
 }

@@ -1,14 +1,13 @@
 import type { Metadata } from 'next'
-import { SiteNavbar } from '@/components/site-navbar'
-import { LandingHero } from '@/components/landing-hero'
-import { LandingQuote } from '@/components/landing-quote'
-import { LandingWhy } from '@/components/landing-why'
-import { LandingFeatures } from '@/components/landing-features'
-import { LandingSocialProof } from '@/components/landing-social-proof'
-import { LandingPricing } from '@/components/landing-pricing'
-import { LandingFaq } from '@/components/landing-faq'
-import { LandingCta } from '@/components/landing-cta'
-import { LandingFooter } from '@/components/landing-footer'
+import { SiteNavbar }            from '@/components/site-navbar'
+import { CoachesHero }           from '@/components/coaches-hero'
+import { HomeCoachesSection }    from '@/components/home-coaches-section'
+import { CoachesFeaturesSection }from '@/components/coaches-features-section'
+import { LandingSocialProof }    from '@/components/landing-social-proof'
+import { LandingPricing }        from '@/components/landing-pricing'
+import { LandingFaq }            from '@/components/landing-faq'
+import { LandingCta }            from '@/components/landing-cta'
+import { LandingFooter }         from '@/components/landing-footer'
 
 export const metadata: Metadata = {
   title: 'Blox para Entrenadores — Tu negocio fitness, organizado | LATAM',
@@ -33,7 +32,7 @@ export const metadata: Metadata = {
     siteName: 'Blox',
     locale: 'es_AR',
     type: 'website',
-    images: [{ url: '/og/og-home.png', width: 1200, height: 630, alt: 'Blox para entrenadores — LATAM' }],
+    images: [{ url: '/og/og-home.png', width: 1200, height: 630, alt: 'Blox para entrenadores' }],
   },
   twitter: {
     card: 'summary_large_image',
@@ -49,13 +48,25 @@ export default function CoachesPage() {
     <div className="min-h-screen bg-background">
       <SiteNavbar />
       <main className="mt-[110px]">
-        <LandingHero />
+        {/* Hero con waitlist */}
+        <CoachesHero />
+
+        {/* Social proof sutil */}
         <LandingSocialProof />
-        <LandingQuote />
-        <LandingWhy />
-        <LandingFeatures />
+
+        {/* Overview de la propuesta (mismo componente que home) */}
+        <HomeCoachesSection />
+
+        {/* Features detalladas: rutinas + seguimiento */}
+        <CoachesFeaturesSection />
+
+        {/* Pricing */}
         <LandingPricing />
+
+        {/* FAQ */}
         <LandingFaq />
+
+        {/* CTA final */}
         <LandingCta />
       </main>
       <LandingFooter />
