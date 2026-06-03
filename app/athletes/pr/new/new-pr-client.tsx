@@ -66,9 +66,14 @@ export function NewPRClient({ athleteId }: { athleteId: string }) {
       numericValue = parseFloat(prValue)
     }
 
+    // Upsert: si ya existe un PR para el mismo movimiento en el mismo día, actualiza el valor.
+    // La constraint unique(athlete_id, movement_id, achieved_at) genera 409 con plain insert.
     const { data, error: err } = await supabase
       .from('personal_records')
-      .insert({ athlete_id: athleteId, movement_id: movement.id, value: numericValue })
+      .upsert(
+        { athlete_id: athleteId, movement_id: movement.id, value: numericValue },
+        { onConflict: 'athlete_id,movement_id,achieved_at', ignoreDuplicates: false }
+      )
       .select('id')
       .single()
 
