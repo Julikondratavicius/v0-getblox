@@ -1,7 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { SiteNavbar }    from '@/components/site-navbar'
-import { LandingFooter } from '@/components/landing-footer'
 
 export const metadata: Metadata = {
   title: 'Hub HYROX en español — Blog, Ciudades y Entrenamiento',
@@ -62,85 +60,78 @@ const secciones = [
 
 export default function HyroxHub() {
   return (
-    <div className="min-h-screen bg-background">
-      <SiteNavbar />
+    <div className="mx-auto max-w-[1200px] px-4 pb-24 sm:px-8">
+      {/* Hero */}
+      <div className="pb-12 pt-4 sm:pt-8">
+        <span
+          className="mb-4 inline-block rounded-lg px-3 py-1 text-[12px] font-semibold uppercase tracking-wide"
+          style={{
+            color:      'var(--color-primary)',
+            background: 'var(--color-avatar-bg)',
+            border:     '1px solid rgba(42,107,74,0.20)',
+          }}
+        >
+          HYROX en español
+        </span>
+        <h1 className="mb-4 max-w-[640px] text-[32px] font-medium leading-[1.1] tracking-[-0.02em] text-foreground sm:text-[48px]">
+          Todo lo que necesitás saber sobre HYROX
+        </h1>
+        <p className="max-w-[520px] text-[16px] leading-[1.65] text-muted-foreground sm:text-lg">
+          Entrenamiento, eventos en LATAM y guías en español.
+        </p>
+        <p className="mt-3 text-[11px] text-muted-foreground/50">
+          Sitio no oficial — no está afiliado ni asociado con HYROX.
+        </p>
+      </div>
 
-      <main className="mx-auto mt-[110px] max-w-[1200px] px-4 pb-24 sm:px-8">
-        {/* Hero */}
-        <div className="pb-12 pt-10 sm:pt-16">
-          <span
-            className="mb-4 inline-block rounded-lg px-3 py-1 text-[12px] font-semibold uppercase tracking-wide"
-            style={{
-              color:      'var(--color-primary)',
-              background: 'var(--color-avatar-bg)',
-              border:     '1px solid rgba(42,107,74,0.20)',
-            }}
-          >
-            HYROX en español
-          </span>
-          <h1 className="mb-4 max-w-[640px] text-[32px] font-medium leading-[1.1] tracking-[-0.02em] text-foreground sm:text-[48px]">
-            Todo lo que necesitás saber sobre HYROX
-          </h1>
-          <p className="max-w-[520px] text-[16px] leading-[1.65] text-muted-foreground sm:text-lg">
-            Entrenamiento, eventos en LATAM y guías en español.
-          </p>
-          <p className="mt-3 text-[11px] text-muted-foreground/50">
-            Sitio no oficial — no está afiliado ni asociado con HYROX.
-          </p>
-        </div>
+      <hr className="mb-12 border-border" />
 
-        <hr className="mb-12 border-border" />
-
-        {/* Cards del hub */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {secciones.map((s) => (
-            <Link key={s.href} href={s.href} className="group no-underline">
-              <div className="flex h-full flex-col rounded-[20px] border border-border bg-card p-7 transition-all duration-200 hover:border-[rgba(42,107,74,0.35)] hover:shadow-sm active:scale-[0.98]">
-                {/* Icon + meta */}
-                <div className="mb-5 flex items-center justify-between">
-                  <div
-                    className="flex size-11 items-center justify-center rounded-[14px]"
-                    style={{ background: 'var(--color-avatar-bg)', color: 'var(--color-primary)' }}
-                  >
-                    {s.icon}
-                  </div>
-                  <span
-                    className="rounded-full px-3 py-1 text-[11px] font-medium text-muted-foreground"
-                    style={{ background: 'var(--color-section-alt)' }}
-                  >
-                    {s.meta}
-                  </span>
+      {/* Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {secciones.map((s) => (
+          <Link key={s.href} href={s.href} className="group no-underline">
+            <div className="flex h-full flex-col rounded-[20px] border border-border bg-card p-7 transition-all duration-200 hover:border-[rgba(42,107,74,0.35)] hover:shadow-sm active:scale-[0.98]">
+              <div className="mb-5 flex items-center justify-between">
+                <div
+                  className="flex size-11 items-center justify-center rounded-[14px]"
+                  style={{ background: 'var(--color-avatar-bg)', color: 'var(--color-primary)' }}
+                >
+                  {s.icon}
                 </div>
-
-                <p
-                  className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em]"
-                  style={{ color: 'var(--color-primary)' }}
-                >
-                  {s.label}
-                </p>
-                <h2 className="mb-2.5 text-[20px] font-semibold leading-snug text-foreground transition-colors group-hover:text-[var(--color-primary)]">
-                  {s.titulo}
-                </h2>
-                <p className="mb-6 flex-1 text-[14px] leading-relaxed text-muted-foreground">
-                  {s.descripcion}
-                </p>
-
                 <span
-                  className="mt-auto inline-flex items-center gap-1.5 text-[13px] font-semibold"
-                  style={{ color: 'var(--color-primary)' }}
+                  className="rounded-full px-3 py-1 text-[11px] font-medium text-muted-foreground"
+                  style={{ background: 'var(--color-section-alt)' }}
                 >
-                  Ver más
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="transition-transform group-hover:translate-x-0.5">
-                    <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  {s.meta}
                 </span>
               </div>
-            </Link>
-          ))}
-        </div>
-      </main>
 
-      <LandingFooter />
+              <p
+                className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em]"
+                style={{ color: 'var(--color-primary)' }}
+              >
+                {s.label}
+              </p>
+              <h2 className="mb-2.5 text-[20px] font-semibold leading-snug text-foreground transition-colors group-hover:text-[var(--color-primary)]">
+                {s.titulo}
+              </h2>
+              <p className="mb-6 flex-1 text-[14px] leading-relaxed text-muted-foreground">
+                {s.descripcion}
+              </p>
+
+              <span
+                className="mt-auto inline-flex items-center gap-1.5 text-[13px] font-semibold"
+                style={{ color: 'var(--color-primary)' }}
+              >
+                Ver más
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="transition-transform group-hover:translate-x-0.5">
+                  <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   )
 }
