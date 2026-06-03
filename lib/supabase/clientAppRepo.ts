@@ -43,10 +43,10 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
   const supabase = getServerSupabase()
   if (!supabase) return null
 
-  // 1) Resolver cliente por token
+  // 1) Resolver cliente por token (incluye nombre del trainer via FK)
   const { data: client, error: eClient } = await supabase
     .from('clients')
-    .select('id, name, email, client_token, created_at')
+    .select('id, name, email, client_token, created_at, trainer_id, trainers(name)')
     .eq('client_token', token)
     .maybeSingle()
 
@@ -65,7 +65,7 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
       .select('*')
       .eq('client_id', client.id)
       .order('logged_at', { ascending: false })
-      .limit(5),
+      .limit(100),
   ])
 
   let routine: ClientAppRoutine | null = null
@@ -136,7 +136,14 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
   }
 
   return {
-    client: { ...client, trainer_name: null } as ClientAppProfile,
+    client: {
+      id: client.id,
+      name: client.name,
+      email: client.email,
+      client_token: client.client_token,
+      created_at: client.created_at,
+      trainer_name: (client.trainers as { name?: string } | null)?.name ?? null,
+    } as ClientAppProfile,
     routine,
     recentSessions: (sessionRows ?? []) as SessionLogRow[],
   }

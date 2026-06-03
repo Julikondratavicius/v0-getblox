@@ -355,47 +355,42 @@ export function ClientSessionView({
 
   async function saveSession() {
     setPhase('saving')
+
+    const payload = {
+      client_id: clientId,
+      client_token: clientToken,
+      routine_id: routineId,
+      routine_day_id: day?.id ?? null,
+      rpe,
+      duration_minutes: Math.round(elapsed / 60),
+      comments: comments.trim() || null,
+      exercises_completed: allExercises.map((ex) => ({
+        exercise_name: ex.name,
+        sets_done: ex.sets ?? 1,
+        reps_done: ex.reps ?? ex.sets_reps_text ?? null,
+        weight_used: ex.weight_kg ?? null,
+      })),
+    }
+
     try {
       const res = await fetch('/api/blox-app/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          client_id: clientId,
-          routine_id: routineId,
-          routine_day_id: day?.id ?? null,
-          rpe,
-          duration_minutes: Math.round(elapsed / 60),
-          comments: comments.trim() || null,
-          exercises_completed: allExercises.map((ex) => ({
-            exercise_name: ex.name,
-            sets_done: ex.sets ?? 1,
-            reps_done: ex.reps ?? ex.sets_reps_text ?? null,
-            weight_used: ex.weight_kg ?? null,
-          })),
-        }),
+        body: JSON.stringify(payload),
       })
       // Reintentar una vez si falló (ej. red inestable)
       if (!res.ok) {
+        console.error('[session] primer intento falló, reintentando…', await res.text().catch(() => ''))
         await fetch('/api/blox-app/sessions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            client_id: clientId,
-            routine_id: routineId,
-            routine_day_id: day?.id ?? null,
-            rpe,
-            duration_minutes: Math.round(elapsed / 60),
-            comments: comments.trim() || null,
-            exercises_completed: allExercises.map((ex) => ({
-              exercise_name: ex.name,
-              sets_done: ex.sets ?? 1,
-              reps_done: ex.reps ?? ex.sets_reps_text ?? null,
-              weight_used: ex.weight_kg ?? null,
-            })),
-          }),
+          body: JSON.stringify(payload),
         })
       }
-    } catch { /* red caída — igual marcamos done para no bloquear al alumno */ }
+    } catch (err) {
+      // Red caída — igual marcamos done para no bloquear al alumno
+      console.error('[session] error de red al guardar sesión:', err)
+    }
     setPhase('done')
   }
 
