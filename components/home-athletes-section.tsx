@@ -113,9 +113,9 @@ function AthleteProfileMockup() {
         </div>
       </motion.div>
 
-      {/* Share card flotante */}
+      {/* Share card flotante — sólo sm+ */}
       <motion.div
-        className="absolute -bottom-4 -right-4 rounded-2xl border px-4 py-3 shadow-xl sm:-right-8"
+        className="absolute -bottom-4 -right-4 hidden rounded-2xl border px-4 py-3 shadow-xl sm:-right-8 sm:block"
         style={{ background: '#1e1e1b', borderColor: BORD }}
         initial={{ opacity: 0, x: 16, y: 12 }}
         whileInView={{ opacity: 1, x: 0, y: 0 }}
@@ -134,7 +134,7 @@ export function HomeAthletesSection() {
   const fU = reduce ? () => ({}) : fadeUp
 
   return (
-    <section style={{ background: BG }} className="px-4 py-24 sm:px-8 sm:py-32">
+    <section style={{ background: BG }} className="overflow-x-hidden px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-[1200px]">
         <div className="grid items-center gap-16 lg:grid-cols-2 lg:gap-20">
 

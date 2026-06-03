@@ -116,9 +116,9 @@ function BrandsMockup() {
         </div>
       </motion.div>
 
-      {/* Stat card flotante */}
+      {/* Stat card flotante — sólo sm+ */}
       <motion.div
-        className="absolute -right-4 -top-5 rounded-2xl border px-4 py-3 shadow-xl sm:-right-8"
+        className="absolute -right-4 -top-5 hidden rounded-2xl border px-4 py-3 shadow-xl sm:-right-8 sm:block"
         style={{ background: SURF2, borderColor: BORD }}
         initial={{ opacity: 0, x: 16, y: 8 }}
         whileInView={{ opacity: 1, x: 0, y: 0 }}
@@ -130,9 +130,9 @@ function BrandsMockup() {
         <p className="text-[10px]" style={{ color: MUTED }}>en LATAM</p>
       </motion.div>
 
-      {/* CTA flotante */}
+      {/* CTA flotante — sólo sm+ */}
       <motion.div
-        className="absolute -bottom-4 -left-4 rounded-2xl border px-4 py-3 shadow-xl sm:-left-8"
+        className="absolute -bottom-4 -left-4 hidden rounded-2xl border px-4 py-3 shadow-xl sm:-left-8 sm:block"
         style={{ background: SURF2, borderColor: BORD }}
         initial={{ opacity: 0, x: -16, y: 8 }}
         whileInView={{ opacity: 1, x: 0, y: 0 }}
@@ -151,7 +151,7 @@ export function HomeBrandsSection() {
   const fU = reduce ? () => ({}) : fadeUp
 
   return (
-    <section id="marcas" style={{ background: BG }} className="scroll-mt-20 px-4 py-24 sm:px-8 sm:py-32">
+    <section id="marcas" style={{ background: BG }} className="scroll-mt-20 overflow-x-hidden px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-[1200px]">
         <div className="grid items-center gap-16 lg:grid-cols-2 lg:gap-20">
 

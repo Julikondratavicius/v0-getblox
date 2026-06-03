@@ -47,7 +47,7 @@ export function HomeHyroxSection() {
   const fU = reduce ? () => ({}) : fadeUp
 
   return (
-    <section style={{ background: BG }} className="px-4 py-24 sm:px-8 sm:py-32">
+    <section style={{ background: BG }} className="relative overflow-hidden px-4 py-24 sm:px-8 sm:py-32">
       {/* Glow ambiental */}
       <div
         className="pointer-events-none absolute left-1/2 -translate-x-1/2"
