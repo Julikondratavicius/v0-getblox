@@ -2,9 +2,10 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { AlertTriangle, BookOpen, Plus, TrendingUp, Users, Zap } from 'lucide-react'
+import { AlertTriangle, BookOpen, Plus, TrendingUp, Users, Zap, Clock, RefreshCw } from 'lucide-react'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
 import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
+import { listExpiringAssignments, type ExpiringAssignment } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 
 const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
@@ -58,15 +59,20 @@ export function BloxAdminDashboardClient() {
   const { trainerId, supabase, name: coachName } = useCoach()
   const [clients, setClients] = React.useState<SupabaseClientRow[]>([])
   const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
+  const [expiring, setExpiring] = React.useState<ExpiringAssignment[]>([])
   const [loading, setLoading] = React.useState(true)
 
   React.useEffect(() => {
     let cancelled = false
     setLoading(true)
-    listClientsByTrainer(supabase, trainerId)
-      .then(async (rows) => {
+    Promise.all([
+      listClientsByTrainer(supabase, trainerId),
+      listExpiringAssignments(supabase, trainerId, 7),
+    ])
+      .then(async ([rows, expiringRows]) => {
         if (cancelled) return
         setClients(rows)
+        setExpiring(expiringRows)
         if (rows.length === 0) { setLoading(false); return }
         try {
           const sessions = await listLastSessionPerClient(supabase, rows.map((r) => r.id))
@@ -204,6 +210,45 @@ export function BloxAdminDashboardClient() {
           )}
         </div>
       </div>
+
+      {/* Alertas: rutinas por vencer */}
+      {!loading && expiring.length > 0 && (
+        <div className="mt-8">
+          <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+            Rutinas por vencer
+          </h2>
+          <div className="overflow-hidden rounded-2xl border border-[#fde68a] bg-[#fffbeb]">
+            {expiring.map((e, i) => (
+              <div
+                key={`${e.clientId}-${e.routineName}`}
+                className={`flex items-center gap-3 px-5 py-3.5 ${i < expiring.length - 1 ? 'border-b border-[#fef3c7]' : ''}`}
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#fef3c7]">
+                  <Clock className="size-4 text-[#92400e]" strokeWidth={1.75} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[14px] font-semibold text-[#92400e]">{e.clientName}</p>
+                  <p className="text-[12px] text-[#a16207]">
+                    {e.routineName} ·{' '}
+                    {e.daysLeft <= 0
+                      ? 'Vencida'
+                      : e.daysLeft === 1
+                      ? 'Vence mañana'
+                      : `Vence en ${e.daysLeft} días`}
+                  </p>
+                </div>
+                <Link
+                  href={`/blox/admin/clientes/${e.clientId}`}
+                  className="shrink-0 flex items-center gap-1 text-[12px] font-semibold text-[#92400e] hover:underline"
+                >
+                  <RefreshCw className="size-3.5" />
+                  Renovar
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Actividad reciente */}
       {recentActivity.length > 0 && (

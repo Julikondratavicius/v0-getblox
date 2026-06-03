@@ -335,6 +335,41 @@ export async function updateRoutine(
   return routineRow
 }
 
+// ──────────────────────────────────────────────────────────────
+// DUPLICATE: copia completa de una rutina (sin asignaciones)
+// ──────────────────────────────────────────────────────────────
+
+export async function duplicateRoutine(
+  supabase: SupabaseClient,
+  routineId: string,
+  trainerId: string,
+): Promise<RoutineRow> {
+  const full = await getFullRoutine(supabase, routineId)
+  if (!full) throw new Error('Rutina no encontrada')
+
+  return saveRoutine(supabase, {
+    trainerId,
+    name: `Copia de ${full.routine.name}`,
+    description: full.routine.description,
+    durationWeeks: full.routine.duration_weeks,
+    startDateIso: null,
+    shareToken: null,
+    status: 'draft',
+    assignedClientIds: [],
+    days: full.days.map((d) => ({
+      id: crypto.randomUUID(),
+      name: d.name,
+      collapsed: false,
+      sections: d.sections.map((s) => ({
+        id: crypto.randomUUID(),
+        name: s.name,
+        collapsed: false,
+        exercises: s.exercises.map(deserializeExercise),
+      })),
+    })),
+  })
+}
+
 /** Borra una rutina por id (CASCADE limpia days/sections/exercises/assignments). */
 export async function rollbackRoutine(supabase: SupabaseClient, routineId: string): Promise<void> {
   await supabase.from('routines').delete().eq('id', routineId)
@@ -453,6 +488,63 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
 // ──────────────────────────────────────────────────────────────
 // READ: listar rutinas de un coach
 // ──────────────────────────────────────────────────────────────
+
+// ──────────────────────────────────────────────────────────────
+// READ: asignaciones que vencen en los próximos N días
+// ──────────────────────────────────────────────────────────────
+
+export type ExpiringAssignment = {
+  clientId: string
+  clientName: string
+  routineName: string
+  assignedAt: string
+  durationWeeks: number
+  daysLeft: number
+}
+
+export async function listExpiringAssignments(
+  supabase: SupabaseClient,
+  trainerId: string,
+  withinDays = 7,
+): Promise<ExpiringAssignment[]> {
+  // Trae assignments activos de los clientes del coach, con nombre del cliente y rutina
+  const { data, error } = await supabase
+    .from('routine_assignments')
+    .select('client_id, assigned_at, routines!inner(name, duration_weeks), clients!inner(name, trainer_id)')
+    .is('unassigned_at', null)
+    .eq('clients.trainer_id', trainerId)
+
+  if (error || !data) return []
+
+  const now = Date.now()
+  const results: ExpiringAssignment[] = []
+
+  type JoinRow = {
+    client_id: string
+    assigned_at: string
+    routines: { name: string; duration_weeks: number }
+    clients: { name: string; trainer_id: string }
+  }
+
+  for (const row of (data as unknown) as JoinRow[]) {
+    const { duration_weeks } = row.routines
+    if (!duration_weeks) continue
+    const endMs = new Date(row.assigned_at).getTime() + duration_weeks * 7 * 86_400_000
+    const daysLeft = Math.ceil((endMs - now) / 86_400_000)
+    if (daysLeft <= withinDays) {
+      results.push({
+        clientId: row.client_id,
+        clientName: row.clients.name,
+        routineName: row.routines.name,
+        assignedAt: row.assigned_at,
+        durationWeeks: duration_weeks,
+        daysLeft,
+      })
+    }
+  }
+
+  return results.sort((a, b) => a.daysLeft - b.daysLeft)
+}
 
 export async function listRoutinesByTrainer(
   supabase: SupabaseClient,
@@ -592,7 +684,7 @@ export async function listRoutinesForClient(
     .is('unassigned_at', null)
 
   if (error) throw supabaseErr('listRoutinesForClient', error)
-  const rows = (data ?? []) as Array<{ routines: RoutineRow | null }>
+  const rows = (data ?? []) as unknown as Array<{ routines: RoutineRow | null }>
   return rows.map((r) => r.routines).filter((r): r is RoutineRow => r !== null)
 }
 
