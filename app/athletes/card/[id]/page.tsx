@@ -15,8 +15,8 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
   const { data: pr } = await supabase
     .from('personal_records')
     .select(`
-      id, value, achieved_at,
-      athlete_movements ( name, measurement, category ),
+      id, value, achieved_at, movement_id,
+      athlete_movements ( name, measurement, category, slug ),
       athletes!inner ( id, full_name, username, avatar_url, location )
     `)
     .eq('id', id)
@@ -24,9 +24,21 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
 
   if (!pr) notFound()
 
-  // Solo el dueño puede ver su tarjeta (athletes.user_id = auth.uid via RLS)
-  const athlete = pr.athletes as { id: string; full_name: string | null; username: string | null; avatar_url: string | null; location: string | null }
-  const movement = pr.athlete_movements as { name: string; measurement: string; category: string }
+  const athlete = pr.athletes as unknown as { id: string; full_name: string | null; username: string | null; avatar_url: string | null; location: string | null }
+  const movement = pr.athlete_movements as unknown as { name: string; measurement: string; category: string; slug: string }
+
+  // Historial del mismo movimiento para sparkline y delta
+  const { data: allPRs } = await supabase
+    .from('personal_records')
+    .select('id, value, achieved_at')
+    .eq('athlete_id', athlete.id)
+    .eq('movement_id', pr.movement_id)
+    .order('achieved_at', { ascending: true })
+    .limit(10)
+
+  const historyValues = allPRs?.map(r => Number(r.value)) ?? []
+  const currentIndex = allPRs?.findIndex(r => r.id === id) ?? -1
+  const previousValue = currentIndex > 0 ? Number(allPRs![currentIndex - 1].value) : undefined
 
   return (
     <CardClient
@@ -37,6 +49,8 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
       }}
       movement={movement}
       athlete={athlete}
+      historyValues={historyValues}
+      previousValue={previousValue}
     />
   )
 }

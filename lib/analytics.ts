@@ -77,4 +77,14 @@ export const analytics = {
   contactClick(source: string) {
     track('contact_click', { contact_source: source })
   },
+
+  /** Vista de tarjeta de PR generada */
+  cardViewed(prId: string, template: 'strength' | 'hyrox') {
+    track('card_viewed', { pr_id: prId, template })
+  },
+
+  /** Acción de compartir sobre una tarjeta de PR */
+  cardShared(prId: string, template: 'strength' | 'hyrox', destination: 'instagram' | 'whatsapp' | 'download' | 'link') {
+    track('card_shared', { pr_id: prId, template, destination })
+  },
 }
