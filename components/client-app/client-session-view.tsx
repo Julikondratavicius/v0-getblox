@@ -10,7 +10,7 @@ type DayWithSections = RoutineDayRow & {
   sections: Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>
 }
 
-type Phase = 'day-select' | 'workout' | 'rpe' | 'saving' | 'done'
+type Phase = 'day-select' | 'workout' | 'rpe' | 'saving' | 'done' | 'error'
 
 type ExerciseCatalog = {
   id: string
@@ -316,6 +316,7 @@ export function ClientSessionView({
   const [sessionStart] = useState(() => Date.now())
   const [rpe, setRpe] = useState<number | null>(null)
   const [comments, setComments] = useState('')
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   // Exercise detail sheet
   const [selectedEx, setSelectedEx] = useState<RoutineExerciseRow | null>(null)
@@ -356,6 +357,7 @@ export function ClientSessionView({
   async function saveSession() {
     setPhase('saving')
 
+    setSaveError(null)
     const payload = {
       client_id: clientId,
       client_token: clientToken,
@@ -373,23 +375,33 @@ export function ClientSessionView({
     }
 
     try {
-      const res = await fetch('/api/blox-app/sessions', {
+      let res = await fetch('/api/blox-app/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
       // Reintentar una vez si falló (ej. red inestable)
       if (!res.ok) {
-        console.error('[session] primer intento falló, reintentando…', await res.text().catch(() => ''))
-        await fetch('/api/blox-app/sessions', {
+        console.warn('[session] primer intento falló, reintentando…')
+        res = await fetch('/api/blox-app/sessions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         })
       }
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({})) as { error?: string; detail?: string }
+        const msg = errBody.detail ?? errBody.error ?? `HTTP ${res.status}`
+        console.error('[session] error al guardar:', msg)
+        setSaveError(msg)
+        setPhase('error')
+        return
+      }
     } catch (err) {
-      // Red caída — igual marcamos done para no bloquear al alumno
       console.error('[session] error de red al guardar sesión:', err)
+      setSaveError('Sin conexión. Revisá tu internet e intentá de nuevo.')
+      setPhase('error')
+      return
     }
     setPhase('done')
   }
@@ -503,6 +515,36 @@ export function ClientSessionView({
             ← Volver a los ejercicios
           </button>
         </div>
+      </div>
+    )
+  }
+
+  // ─── Error ─────────────────────────────────────────────────────────────────
+  if (phase === 'error') {
+    return (
+      <div
+        className="flex min-h-screen flex-col items-center justify-center px-6 text-center"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      >
+        <div className="mb-4 flex size-20 items-center justify-center rounded-3xl bg-[#fef2f2] text-4xl">⚠️</div>
+        <p className="text-[22px] font-black text-[#1a1917]">No se pudo guardar</p>
+        <p className="mt-2 max-w-xs text-[14px] text-[#8f8e8b]">
+          {saveError ?? 'Error desconocido. Avisale a tu entrenador.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => { setSaveError(null); saveSession() }}
+          className="mt-8 flex h-[52px] w-full max-w-xs items-center justify-center rounded-2xl text-[15px] font-black text-white"
+          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+        >
+          Reintentar
+        </button>
+        <Link
+          href={`/c/${clientToken}`}
+          className="mt-3 text-[13px] font-semibold text-[#8f8e8b]"
+        >
+          Volver al inicio sin guardar
+        </Link>
       </div>
     )
   }

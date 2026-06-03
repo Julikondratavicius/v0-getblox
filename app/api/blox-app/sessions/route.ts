@@ -4,8 +4,10 @@ import { logSession, type InsertSessionInput } from '@/lib/supabase/sessionLogsR
 
 function getServerSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  // Siempre usar service_role — nunca anon — para writes server-side
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  // Preferir service_role para bypassear RLS; si no está, caer a anon
+  const key =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) return null
   return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -17,11 +19,12 @@ function getServerSupabase() {
  * Guarda una sesión de entrenamiento del alumno.
  *
  * SEGURIDAD: requiere client_token en el body para verificar identidad.
- * El token se valida contra la DB antes de escribir — nunca confiar en client_id solo.
+ * El token se valida contra la DB antes de escribir.
  */
 export async function POST(request: Request) {
   const supabase = getServerSupabase()
   if (!supabase) {
+    console.error('[sessions POST] Supabase no configurado: faltan NEXT_PUBLIC_SUPABASE_URL y/o keys')
     return NextResponse.json({ ok: false, error: 'servicio_no_disponible' }, { status: 503 })
   }
 
@@ -37,7 +40,6 @@ export async function POST(request: Request) {
   }
 
   // Verificar que el client_token corresponde al client_id declarado
-  // Así evitamos que cualquier llamada anónima escriba logs para cualquier cliente
   const { data: clientRow, error: clientErr } = await supabase
     .from('clients')
     .select('id')
@@ -46,6 +48,7 @@ export async function POST(request: Request) {
     .single()
 
   if (clientErr || !clientRow) {
+    console.error('[sessions POST] token inválido para client_id', body.client_id, clientErr?.message)
     return NextResponse.json({ ok: false, error: 'no_autorizado' }, { status: 401 })
   }
 
@@ -61,8 +64,8 @@ export async function POST(request: Request) {
     })
     return NextResponse.json({ ok: true, data: session })
   } catch (err) {
-    // Log interno — nunca exponer detalles al cliente
-    console.error('[/api/blox-app/sessions POST]', err instanceof Error ? err.message : err)
-    return NextResponse.json({ ok: false, error: 'error_al_guardar_sesion' }, { status: 500 })
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error('[sessions POST] error al guardar sesión:', msg)
+    return NextResponse.json({ ok: false, error: 'error_al_guardar_sesion', detail: msg }, { status: 500 })
   }
 }
