@@ -60,11 +60,12 @@ export function BloxAppSessionClient() {
   async function saveSession() {
     setPhase('saving')
     try {
-      await fetch('/api/blox-app/sessions', {
+      const res = await fetch('/api/blox-app/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           client_id: '00000000-0000-0000-0000-000000000001',
+          client_token: 'demotoken2026martinagarcia',
           rpe,
           duration_minutes: Math.round(elapsed / 60),
           comments: comments.trim() || null,
@@ -78,8 +79,12 @@ export function BloxAppSessionClient() {
             })),
         }),
       })
-    } catch {
-      // Mostrar resumen igual aunque falle el guardado
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        console.error('[blox-app] saveSession error:', err)
+      }
+    } catch (err) {
+      console.error('[blox-app] saveSession network error:', err)
     }
     setPhase('summary')
   }
