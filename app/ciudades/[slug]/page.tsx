@@ -7,6 +7,7 @@ import {
   getStatusLabel,
   getStatusColor,
   pesos,
+  blogArticulos,
 } from '@/lib/ciudades-data'
 
 export function generateStaticParams() {
@@ -283,6 +284,53 @@ export default async function CiudadPage({
           </section>
         )}
 
+        {/* Historia del evento */}
+        <section className="mb-12">
+          <h2 className="mb-4 text-[22px] font-bold text-foreground">Historia del evento en {ciudad.nombre}</h2>
+          {ciudad.historia.split('\n\n').map((p, i) => (
+            <p key={i} className="mb-4 text-base leading-[1.75] text-foreground/80">{p}</p>
+          ))}
+        </section>
+
+        {/* Logística detallada */}
+        {ciudad.logistica.length > 0 && (
+          <section className="mb-12">
+            <h2 className="mb-4 text-[22px] font-bold text-foreground">Guía logística completa</h2>
+            <div className="flex flex-col gap-3">
+              {ciudad.logistica.map((item, i) => (
+                <div key={i} className="flex items-start gap-3 rounded-[12px] border border-border/40 bg-[var(--color-section-alt)] px-4 py-3.5">
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-avatar-bg)] text-[11px] font-bold text-primary">{i + 1}</span>
+                  <p className="text-[14px] leading-relaxed text-foreground/80">{item}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Guías de preparación (linking al blog) */}
+        {ciudad.articulosBlog.length > 0 && (
+          <section className="mb-12">
+            <h2 className="mb-4 text-[22px] font-bold text-foreground">Preparate para la carrera</h2>
+            <p className="mb-4 text-[14px] text-muted-foreground">Guías escritas en español para que llegues listo al evento.</p>
+            <div className="flex flex-col gap-2.5">
+              {ciudad.articulosBlog.map((slug) => (
+                <Link
+                  key={slug}
+                  href={`/blog/${slug}`}
+                  className="group flex items-center justify-between rounded-[12px] border border-border px-4 py-3.5 hover:border-primary/30 hover:bg-[var(--color-section-alt)] transition-colors"
+                >
+                  <span className="text-[14px] font-medium text-foreground group-hover:text-primary transition-colors">
+                    {blogArticulos.find(a => a.slug === slug)?.titulo ?? slug}
+                  </span>
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0 text-primary">
+                    <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Otros eventos */}
         <section className="mb-12">
           <h2 className="mb-4 text-[22px] font-bold text-foreground">Otros eventos en LATAM</h2>
@@ -297,24 +345,7 @@ export default async function CiudadPage({
         {/* FAQ */}
         <section className="mb-12">
           <h2 className="mb-5 text-[22px] font-bold text-foreground">Preguntas frecuentes</h2>
-          {[
-            {
-              q: `¿Dónde es Hyrox ${ciudad.nombre} 2026?`,
-              a: `Hyrox ${ciudad.nombre} 2026 se realiza en ${ciudad.venue}, ${ciudad.direccion}.`,
-            },
-            {
-              q: `¿Cuándo es Hyrox ${ciudad.nombre} 2026?`,
-              a: `La fecha es ${ciudad.fecha}.`,
-            },
-            {
-              q: `¿Cómo me inscribo en Hyrox ${ciudad.nombre}?`,
-              a: 'La inscripción es a través de la página oficial de Hyrox en hyrox.com/find-my-race. No se venden entradas a través de terceros.',
-            },
-            {
-              q: '¿Necesito clasificar para participar en Hyrox?',
-              a: 'No. Hyrox está abierto a cualquier atleta sin requisito de clasificación previa. Podés inscribirte en la división Open, Pro, Doubles o Relay según tu nivel.',
-            },
-          ].map((faq) => (
+          {ciudad.faqs.map((faq) => (
             <div key={faq.q} className="border-b border-border/30 py-[18px]">
               <p className="mb-2 text-[15px] font-semibold text-foreground">{faq.q}</p>
               <p className="text-sm leading-relaxed text-muted-foreground">{faq.a}</p>

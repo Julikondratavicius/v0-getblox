@@ -10,6 +10,8 @@ const meta = {
   date: '2026-06-01',
   dateLabel: '1 de junio, 2026',
   readTime: '6 min de lectura',
+  ciudadRelacionada: 'buenos-aires',
+  ciudadNombre: 'Buenos Aires',
 }
 
 export const metadata: Metadata = {

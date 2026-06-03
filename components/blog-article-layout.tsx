@@ -7,6 +7,9 @@ type BlogArticleMeta = {
   date: string
   dateLabel: string
   readTime?: string
+  /** Slug de /ciudades/[slug] a linkear dentro del artículo */
+  ciudadRelacionada?: string
+  ciudadNombre?: string
 }
 
 export function BlogArticleLayout({
@@ -81,6 +84,26 @@ export function BlogArticleLayout({
           {children}
         </article>
       </div>
+
+      {/* Link a ciudad relacionada */}
+      {meta.ciudadRelacionada && (
+        <div className="mx-auto max-w-[720px] px-6 pb-8">
+          <Link
+            href={`/ciudades/${meta.ciudadRelacionada}`}
+            className="group flex items-center justify-between rounded-[16px] border border-border bg-[var(--color-section-alt)] px-5 py-4 transition-colors hover:border-primary/30 dark:bg-[#141814]"
+          >
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-primary">Evento</p>
+              <p className="text-[15px] font-bold text-foreground group-hover:text-primary transition-colors">
+                Hyrox {meta.ciudadNombre ?? meta.ciudadRelacionada} 2026 — Guía completa del evento →
+              </p>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0 text-primary">
+              <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </Link>
+        </div>
+      )}
 
       {/* CTA */}
       <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
