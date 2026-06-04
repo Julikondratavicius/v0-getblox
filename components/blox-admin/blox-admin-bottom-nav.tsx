@@ -3,10 +3,19 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Users, MessageCircle, FileText, LayoutGrid, UserRound } from 'lucide-react'
+import { useFeatures } from '@/hooks/useFeatures'
+import type { FeatureFlags } from '@/lib/config/features.config'
 
-const NAV_ITEMS = [
+type BottomNavItem = {
+  href: string
+  label: string
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
+  featureKey?: keyof FeatureFlags
+}
+
+const NAV_ITEMS: BottomNavItem[] = [
   { href: '/blox/admin/clientes',  label: 'Clientes', icon: Users },
-  { href: '/blox/admin/mensajes',  label: 'Mensajes', icon: MessageCircle },
+  { href: '/blox/admin/mensajes',  label: 'Mensajes', icon: MessageCircle, featureKey: 'mensajes' },
   { href: '/blox/admin/rutinas',   label: 'Rutinas',  icon: FileText },
   { href: '/blox/admin/dashboard', label: 'Negocio',  icon: LayoutGrid },
   { href: '/blox/admin/perfil',    label: 'Perfil',   icon: UserRound },
@@ -14,6 +23,11 @@ const NAV_ITEMS = [
 
 export function BloxAdminBottomNav() {
   const pathname = usePathname()
+  const features = useFeatures()
+
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => !item.featureKey || features[item.featureKey],
+  )
 
   function isActive(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`)
@@ -31,7 +45,7 @@ export function BloxAdminBottomNav() {
         fontFamily: "'Satoshi', system-ui, sans-serif",
       }}
     >
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      {visibleItems.map(({ href, label, icon: Icon }) => {
         const active = isActive(href)
         return (
           <Link
