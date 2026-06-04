@@ -106,7 +106,14 @@ export default function RootLayout({
         {/* Preconnects — reduce TTFB para recursos externos críticos */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {GA_ID && <link rel="preconnect" href="https://www.googletagmanager.com" />}
+        <link rel="preconnect" href="https://www.googletagmanager.com" />
+        {/* Google Tag Manager */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5DTGJ7BH');`,
+          }}
+        />
+        {/* End Google Tag Manager */}
         {GA_ID && (
           <>
             {/* Google Analytics 4 */}
@@ -120,6 +127,16 @@ export default function RootLayout({
         )}
       </head>
       <body className="font-sans scroll-smooth antialiased overflow-x-hidden">
+        {/* Google Tag Manager (noscript) */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-5DTGJ7BH"
+            height="0"
+            width="0"
+            style={{ display: 'none', visibility: 'hidden' }}
+          />
+        </noscript>
+        {/* End Google Tag Manager (noscript) */}
         <AppProviders>{children}</AppProviders>
         <AuthHashHandler />
         <Analytics />
