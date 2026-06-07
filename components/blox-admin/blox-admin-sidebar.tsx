@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CreditCard, Dumbbell, FileText, Gift, LayoutGrid, MessageCircle, Users, type LucideIcon } from 'lucide-react'
+import { CreditCard, Dumbbell, FileText, Flame, Gift, LayoutGrid, MessageCircle, Users, type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { cn } from '@/lib/utils'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -19,6 +19,7 @@ const MAIN_NAV_ITEMS: NavItem[] = [
 ]
 
 const LIBRARY_NAV_ITEMS: NavItem[] = [
+  { href: '/blox/admin/wods',       label: 'WODs',       icon: Flame,    featureKey: 'wods' },
   { href: '/blox/admin/rutinas',    label: 'Rutinas',    icon: FileText, featureKey: 'rutinas' },
   { href: '/blox/admin/ejercicios', label: 'Ejercicios', icon: Dumbbell, featureKey: 'ejercicios' },
 ]

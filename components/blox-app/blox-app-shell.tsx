@@ -2,13 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ClipboardList, Home, UserRound } from 'lucide-react'
+import { ClipboardList, Flame, History, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const NAV = [
-  { href: '/blox/app', label: 'Home', icon: Home, match: (p: string) => p === '/blox/app' || p === '/blox/app/' },
-  { href: '/blox/app/rutina', label: 'Rutina', icon: ClipboardList, match: (p: string) => p.startsWith('/blox/app/rutina') },
-  { href: '/blox/app/perfil', label: 'Perfil', icon: UserRound, match: (p: string) => p.startsWith('/blox/app/perfil') },
+  { href: '/blox/app/hoy',      label: 'Hoy',      icon: Flame,         match: (p: string) => p.startsWith('/blox/app/hoy') || p.startsWith('/blox/app/leaderboard') },
+  { href: '/blox/app/rutina',   label: 'Rutinas',  icon: ClipboardList, match: (p: string) => p.startsWith('/blox/app/rutina') },
+  { href: '/blox/app/historial', label: 'Historial', icon: History,      match: (p: string) => p.startsWith('/blox/app/historial') },
+  { href: '/blox/app/perfil',   label: 'Perfil',   icon: UserRound,     match: (p: string) => p.startsWith('/blox/app/perfil') },
 ]
 
 export function BloxAppShell({ children }: { children: React.ReactNode }) {

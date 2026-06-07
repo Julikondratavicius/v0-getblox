@@ -8,6 +8,7 @@ export type FeatureFlags = {
   ejercicios: boolean
   notificaciones: boolean
   editarCliente: boolean
+  wods: boolean
 }
 
 export const featureFlags: FeatureFlags = {
@@ -20,4 +21,5 @@ export const featureFlags: FeatureFlags = {
   ejercicios: true,
   notificaciones: true,
   editarCliente: false,
+  wods: true,
 }

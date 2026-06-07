@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Users, MessageCircle, FileText, LayoutGrid, UserRound } from 'lucide-react'
+import { Users, MessageCircle, FileText, Flame, LayoutGrid, UserRound } from 'lucide-react'
 import { useFeatures } from '@/hooks/useFeatures'
 import type { FeatureFlags } from '@/lib/config/features.config'
 
@@ -15,7 +15,7 @@ type BottomNavItem = {
 
 const NAV_ITEMS: BottomNavItem[] = [
   { href: '/blox/admin/clientes',  label: 'Clientes', icon: Users },
-  { href: '/blox/admin/mensajes',  label: 'Mensajes', icon: MessageCircle, featureKey: 'mensajes' },
+  { href: '/blox/admin/wods',      label: 'WODs',     icon: Flame, featureKey: 'wods' },
   { href: '/blox/admin/rutinas',   label: 'Rutinas',  icon: FileText },
   { href: '/blox/admin/dashboard', label: 'Negocio',  icon: LayoutGrid },
   { href: '/blox/admin/perfil',    label: 'Perfil',   icon: UserRound },
