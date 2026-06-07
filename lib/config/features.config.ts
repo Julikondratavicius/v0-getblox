@@ -1,25 +1,141 @@
+// ================================================================
+// FEATURE FLAGS — Sistema de planes Blox
+//
+// Jerarquía (cada nivel sobreescribe al anterior):
+//   1. PLAN_FEATURES[trainer.plan]   → bundle del plan
+//   2. trainer.features (JSONB)      → overrides individuales
+//   3. trainer.is_superadmin         → todo true
+// ================================================================
+
+export type Plan = 'free' | 'fundador' | 'pro' | 'gym' | 'club'
+
 export type FeatureFlags = {
-  misClientes: boolean
-  mensajes: boolean
-  planesDePago: boolean
-  miNegocio: boolean
-  referidos: boolean
-  rutinas: boolean
-  ejercicios: boolean
-  notificaciones: boolean
-  editarCliente: boolean
-  wods: boolean
+  // ── Core ──────────────────────────────────────────────────────
+  misClientes:     boolean   // gestión de clientes/atletas
+  editarCliente:   boolean   // editar perfil del cliente
+  rutinas:         boolean   // crear y asignar rutinas
+  ejercicios:      boolean   // librería de ejercicios
+  sesiones:        boolean   // log de sesiones RPE
+
+  // ── Comunicación ──────────────────────────────────────────────
+  mensajes:        boolean   // chat coach ↔ cliente
+  notificaciones:  boolean   // alertas de vencimiento, etc.
+
+  // ── Negocio ───────────────────────────────────────────────────
+  planesDePago:    boolean   // cobros y seguimiento de pagos
+  miNegocio:       boolean   // dashboard de métricas
+  referidos:       boolean   // sistema de referidos
+
+  // ── WOD Feed ──────────────────────────────────────────────────
+  wods:            boolean   // publicar WODs diarios + leaderboard
+
+  // ── Gym / Club ────────────────────────────────────────────────
+  equipoCoaches:   boolean   // gestionar equipo de coaches (gym_owner)
+  reportes:        boolean   // reportes y analytics del gym/club
+  rutinasGrupales: boolean   // rutinas para grupos/clases (club)
 }
 
-export const featureFlags: FeatureFlags = {
-  misClientes: true,
-  mensajes: false,
-  planesDePago: true,
-  miNegocio: true,
-  referidos: false,
-  rutinas: true,
-  ejercicios: true,
-  notificaciones: true,
-  editarCliente: false,
-  wods: true,
+// ── Defaults base (todo apagado salvo lo absolutamente básico) ──
+const BASE: FeatureFlags = {
+  misClientes:     false,
+  editarCliente:   false,
+  rutinas:         false,
+  ejercicios:      false,
+  sesiones:        false,
+  mensajes:        false,
+  notificaciones:  false,
+  planesDePago:    false,
+  miNegocio:       false,
+  referidos:       false,
+  wods:            false,
+  equipoCoaches:   false,
+  reportes:        false,
+  rutinasGrupales: false,
 }
+
+// ── Feature bundles por plan ────────────────────────────────────
+export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
+  // Plan gratuito — solo lo esencial para arrancar
+  free: {
+    ...BASE,
+    misClientes:   true,
+    rutinas:       true,
+    ejercicios:    true,
+    sesiones:      true,
+  },
+
+  // PF independiente — el beachhead ($12 USD/mes)
+  fundador: {
+    ...BASE,
+    misClientes:   true,
+    editarCliente: true,
+    rutinas:       true,
+    ejercicios:    true,
+    sesiones:      true,
+    notificaciones: true,
+    planesDePago:  true,
+    miNegocio:     true,
+    referidos:     true,
+    wods:          true,
+  },
+
+  // PF avanzado — todo el fundador + mensajes ($28 USD/mes)
+  pro: {
+    ...BASE,
+    misClientes:   true,
+    editarCliente: true,
+    rutinas:       true,
+    ejercicios:    true,
+    sesiones:      true,
+    mensajes:      true,
+    notificaciones: true,
+    planesDePago:  true,
+    miNegocio:     true,
+    referidos:     true,
+    wods:          true,
+  },
+
+  // Dueño de gimnasio — gestión de equipo + reportes (precio custom)
+  gym: {
+    ...BASE,
+    misClientes:    true,
+    editarCliente:  true,
+    rutinas:        true,
+    ejercicios:     true,
+    sesiones:       true,
+    mensajes:       true,
+    notificaciones: true,
+    planesDePago:   true,
+    miNegocio:      true,
+    wods:           true,
+    equipoCoaches:  true,
+    reportes:       true,
+  },
+
+  // Club deportivo — enfocado en clases grupales (precio custom)
+  club: {
+    ...BASE,
+    misClientes:     true,
+    editarCliente:   true,
+    rutinas:         true,
+    ejercicios:      true,
+    sesiones:        true,
+    mensajes:        true,
+    notificaciones:  true,
+    miNegocio:       true,
+    reportes:        true,
+    rutinasGrupales: true,
+    // wods: false          — el club no usa WODs individuales
+    // planesDePago: false  — el club factura por su cuenta
+    // referidos: false     — no aplica para clubs
+  },
+}
+
+// Todas las features habilitadas (para is_superadmin)
+export const ALL_FEATURES: FeatureFlags = Object.fromEntries(
+  Object.keys(BASE).map((k) => [k, true]),
+) as FeatureFlags
+
+// Backwards compat — algunos componentes importan esto directamente
+// Se mantiene apuntando al plan fundador como default razonable
+export const featureFlags: FeatureFlags = PLAN_FEATURES.fundador

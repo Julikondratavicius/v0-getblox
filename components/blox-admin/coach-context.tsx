@@ -4,25 +4,40 @@ import * as React from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
+import type { Plan, FeatureFlags } from '@/lib/config/features.config'
+
 type CoachContextValue = {
-  trainerId: string
-  email: string
-  name: string
-  supabase: SupabaseClient
-  signOut: () => Promise<void>
+  trainerId:    string
+  email:        string
+  name:         string
+  plan:         Plan
+  is_superadmin: boolean
+  dbFeatures:   Partial<FeatureFlags>
+  supabase:     SupabaseClient
+  signOut:      () => Promise<void>
 }
 
-const CoachContext = React.createContext<CoachContextValue | null>(null)
+export const CoachContext = React.createContext<CoachContextValue | null>(null)
 
 type CoachProviderProps = {
-  trainerId: string
-  email: string
-  name: string
-  children: React.ReactNode
+  trainerId:    string
+  email:        string
+  name:         string
+  plan:         Plan
+  is_superadmin: boolean
+  dbFeatures:   Partial<FeatureFlags>
+  children:     React.ReactNode
 }
 
-export function CoachProvider({ trainerId, email, name, children }: CoachProviderProps) {
-  // Instancia estable del cliente Supabase (no cambia entre renders)
+export function CoachProvider({
+  trainerId,
+  email,
+  name,
+  plan,
+  is_superadmin,
+  dbFeatures,
+  children,
+}: CoachProviderProps) {
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
 
   const signOut = React.useCallback(async () => {
@@ -32,8 +47,8 @@ export function CoachProvider({ trainerId, email, name, children }: CoachProvide
   }, [supabase])
 
   const value = React.useMemo<CoachContextValue>(
-    () => ({ trainerId, email, name, supabase, signOut }),
-    [trainerId, email, name, supabase, signOut],
+    () => ({ trainerId, email, name, plan, is_superadmin, dbFeatures, supabase, signOut }),
+    [trainerId, email, name, plan, is_superadmin, dbFeatures, supabase, signOut],
   )
 
   return <CoachContext.Provider value={value}>{children}</CoachContext.Provider>

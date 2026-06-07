@@ -8,10 +8,20 @@ import { CoachProvider } from '@/components/blox-admin/coach-context'
 
 type Mode = 'login' | 'register' | 'forgot' | 'verify-otp' | 'new-password'
 
+import type { Plan, FeatureFlags } from '@/lib/config/features.config'
+
 type AuthState =
   | { kind: 'loading' }
   | { kind: 'unauthenticated' }
-  | { kind: 'authenticated'; trainerId: string; email: string; name: string }
+  | {
+      kind: 'authenticated'
+      trainerId: string
+      email: string
+      name: string
+      plan: Plan
+      is_superadmin: boolean
+      dbFeatures: Partial<FeatureFlags>
+    }
 
 const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 const INPUT_CLS =
@@ -65,15 +75,34 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
     setGoogleHint(false)
   }
 
-  function loadTrainerName(userId: string, userEmail: string) {
+  function loadTrainerProfile(userId: string, userEmail: string) {
     void (async () => {
       try {
         await supabase
           .from('trainers')
           .upsert({ id: userId, email: userEmail, name: '' }, { onConflict: 'id', ignoreDuplicates: true })
-        const { data } = await supabase.from('trainers').select('name').eq('id', userId).maybeSingle()
-        const name = (data as { name?: string } | null)?.name ?? ''
-        setAuthState((prev) => (prev.kind === 'authenticated' ? { ...prev, name } : prev))
+        const { data } = await supabase
+          .from('trainers')
+          .select('name, plan, is_superadmin, features')
+          .eq('id', userId)
+          .maybeSingle()
+        const row = data as {
+          name?: string
+          plan?: string
+          is_superadmin?: boolean
+          features?: Partial<FeatureFlags>
+        } | null
+        setAuthState((prev) =>
+          prev.kind === 'authenticated'
+            ? {
+                ...prev,
+                name:          row?.name ?? '',
+                plan:          (row?.plan ?? 'fundador') as Plan,
+                is_superadmin: row?.is_superadmin ?? false,
+                dbFeatures:    row?.features ?? {},
+              }
+            : prev,
+        )
       } catch { /* tabla no creada aún — ignorar */ }
     })()
   }
@@ -87,12 +116,15 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         if (!mounted) return
         if (session?.user && !inRecoveryRef.current) {
           setAuthState({
-            kind: 'authenticated',
-            trainerId: session.user.id,
-            email: session.user.email ?? '',
-            name: '',
+            kind:          'authenticated',
+            trainerId:     session.user.id,
+            email:         session.user.email ?? '',
+            name:          '',
+            plan:          'fundador',
+            is_superadmin: false,
+            dbFeatures:    {},
           })
-          loadTrainerName(session.user.id, session.user.email ?? '')
+          loadTrainerProfile(session.user.id, session.user.email ?? '')
         } else if (!inRecoveryRef.current) {
           setAuthState({ kind: 'unauthenticated' })
         }
@@ -107,12 +139,15 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
       if (!mounted || inRecoveryRef.current) return
       if (session?.user) {
         setAuthState({
-          kind: 'authenticated',
-          trainerId: session.user.id,
-          email: session.user.email ?? '',
-          name: '',
+          kind:          'authenticated',
+          trainerId:     session.user.id,
+          email:         session.user.email ?? '',
+          name:          '',
+          plan:          'fundador',
+          is_superadmin: false,
+          dbFeatures:    {},
         })
-        loadTrainerName(session.user.id, session.user.email ?? '')
+        loadTrainerProfile(session.user.id, session.user.email ?? '')
       } else {
         setAuthState({ kind: 'unauthenticated' })
       }
@@ -360,7 +395,14 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
 
   if (authState.kind === 'authenticated') {
     return (
-      <CoachProvider trainerId={authState.trainerId} email={authState.email} name={authState.name}>
+      <CoachProvider
+        trainerId={authState.trainerId}
+        email={authState.email}
+        name={authState.name}
+        plan={authState.plan}
+        is_superadmin={authState.is_superadmin}
+        dbFeatures={authState.dbFeatures}
+      >
         {children}
       </CoachProvider>
     )
