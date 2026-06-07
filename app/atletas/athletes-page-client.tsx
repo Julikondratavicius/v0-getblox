@@ -140,7 +140,7 @@ function HeroSection() {
 
             <div className="flex flex-wrap items-center gap-3">
               <a
-                href="/#coaches"
+                href="https://www.getblox.io/#coaches"
                 className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-[14px] font-semibold text-white transition-all hover:opacity-90"
                 style={{ background: C.primaryBtn }}
               >

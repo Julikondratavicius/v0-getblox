@@ -158,7 +158,7 @@ export function HomeCoachesSection() {
   const fU = reduce ? () => ({}) : fadeUp
 
   return (
-    <section className="overflow-x-hidden bg-background px-4 py-24 sm:px-8 sm:py-32">
+    <section id="coaches" className="overflow-x-hidden bg-background px-4 py-24 sm:px-8 sm:py-32">
       <div className="mx-auto max-w-[1200px]">
         <div className="grid items-center gap-16 lg:grid-cols-2 lg:gap-20">
 
