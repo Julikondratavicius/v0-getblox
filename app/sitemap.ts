@@ -10,6 +10,17 @@ const blogPosts = [
   'como-prepararte-para-tu-primer-hyrox',
   'hyrox-vs-crossfit',
   'las-8-estaciones-de-hyrox',
+  'que-tiempo-es-bueno-en-hyrox',
+  'hyrox-individual-vs-doubles',
+  'como-mejorar-el-sled-push-en-hyrox',
+  'errores-mas-comunes-en-hyrox',
+  'mejores-gimnasios-hyrox-argentina',
+  'como-bajar-de-1h30-en-hyrox',
+  'como-bajar-de-1h15-en-hyrox',
+  'nutricion-para-hyrox',
+  'recuperacion-para-hyrox',
+  'running-para-hyrox',
+  'fuerza-para-hyrox',
 ]
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -38,7 +49,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: BASE, lastModified: now, changeFrequency: 'weekly' as const, priority: 1.0 },
+    { url: `${BASE}/coaches`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.9 },
     { url: `${BASE}/atletas`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.9 },
+    { url: `${BASE}/marcas`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 },
     { url: `${BASE}/blog`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.9 },
     { url: `${BASE}/ciudades`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.9 },
     { url: `${BASE}/hyrox`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.8 },
