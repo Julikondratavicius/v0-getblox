@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTheme } from 'next-themes'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Menu, X, ChevronDown, Dumbbell, User } from 'lucide-react'
+import { Menu, X, ChevronDown, Dumbbell, User, Tag } from 'lucide-react'
 import Link from 'next/link'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -20,6 +20,12 @@ const SOLUTIONS = [
     href: '/atletas',
     icon: User,
     desc: 'WODs, rutinas y leaderboard del box',
+  },
+  {
+    label: 'Marcas',
+    href: '/marcas',
+    icon: Tag,
+    desc: 'Llegá a la comunidad fitness de LATAM',
   },
 ] as const
 
