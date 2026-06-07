@@ -65,22 +65,6 @@ export function CoachesHero() {
           </p>
         </motion.div>
 
-        {/* Stats row */}
-        <motion.div
-          className="mt-10 flex flex-wrap items-center justify-center gap-6 sm:gap-10"
-          {...e(10, 0.32)}
-        >
-          {[
-            { val: '5 min', label: 'para crear una rutina' },
-            { val: '100%', label: 'en español' },
-            { val: '$0',   label: 'para empezar' },
-          ].map(s => (
-            <div key={s.label} className="flex flex-col items-center">
-              <span className="text-[22px] font-semibold text-foreground sm:text-[26px]">{s.val}</span>
-              <span className="text-[12px] text-muted-foreground">{s.label}</span>
-            </div>
-          ))}
-        </motion.div>
       </div>
     </header>
   )

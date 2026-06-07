@@ -210,15 +210,6 @@ export function HomeCoachesSection() {
               ))}
             </div>
 
-            <motion.div {...fU(0.36)}>
-              <Link
-                href="/coaches"
-                className="inline-flex items-center gap-2 rounded-2xl bg-[#2a6b4a] px-6 py-3.5 text-[15px] font-semibold text-white transition-all hover:bg-[#235a3e] active:scale-[0.98]"
-              >
-                Ver para entrenadores
-                <ArrowRight className="size-4" />
-              </Link>
-            </motion.div>
           </div>
 
           {/* Mockup side */}

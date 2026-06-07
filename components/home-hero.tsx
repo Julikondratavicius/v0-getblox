@@ -21,7 +21,7 @@ const CTA_ITEMS = [
     href:  '/atletas',
     Icon:  User,
     title: 'Para Atletas',
-    sub:   'Perfil · PRs · identidad',
+    sub:   'WODs · rutinas · leaderboard',
   },
 ] as const
 
@@ -65,8 +65,8 @@ export function HomeHero() {
           className="mt-5 w-full max-w-[820px] text-[36px] font-medium leading-[1.1] tracking-[-0.02em] text-foreground sm:text-[52px] md:text-[64px] lg:text-[72px]"
           {...e(20, 0.08)}
         >
-          El lugar donde entrenan,{' '}
-          <span style={{ color: 'var(--color-primary)' }}>compiten y cobran.</span>
+          El sistema operativo{' '}
+          <span style={{ color: 'var(--color-primary)' }}>del coach moderno.</span>
         </motion.h1>
 
         {/* Subtítulo */}
@@ -74,8 +74,8 @@ export function HomeHero() {
           className="mt-5 max-w-[540px] text-base leading-[1.65] text-muted-foreground sm:text-lg"
           {...e(16, 0.16)}
         >
-          Blox unifica las herramientas de coaches, atletas y marcas en el fitness
-          funcional de LATAM.
+          Clientes, rutinas, cobros y WODs — todo conectado. Sin Excel, sin WhatsApp, sin caos.
+          Hecho para el fitness de LATAM.
         </motion.p>
 
         {/* CTAs — igual peso visual */}

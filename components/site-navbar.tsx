@@ -19,7 +19,7 @@ const SOLUTIONS = [
     label: 'Para atletas',
     href: '/atletas',
     icon: User,
-    desc: 'Tu identidad deportiva, un link',
+    desc: 'WODs, rutinas y leaderboard del box',
   },
 ] as const
 

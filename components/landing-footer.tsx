@@ -21,8 +21,9 @@ const HYROX_LINKS = [
 ]
 
 const COMPANY_LINKS = [
-  { label: 'Contacto',  href: 'mailto:getbloxapp@gmail.com' },
-  { label: 'Instagram', href: 'https://www.instagram.com/appblox/' },
+  { label: 'Marcas y Sponsors', href: '/marcas' },
+  { label: 'Contacto',          href: 'mailto:getbloxapp@gmail.com' },
+  { label: 'Instagram',         href: 'https://www.instagram.com/appblox/' },
 ]
 
 const LINK_COLS = [

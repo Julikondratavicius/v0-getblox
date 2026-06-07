@@ -55,6 +55,94 @@ const posts = [
     tag: 'Entrenamiento',
     readTime: '11 min',
   },
+  {
+    slug: 'que-tiempo-es-bueno-en-hyrox',
+    title: '¿Qué tiempo es bueno en HYROX? Tiempos de referencia por nivel',
+    description:
+      'Cuánto tarda un principiante, un intermedio y un avanzado en terminar HYROX. Tiempos de referencia reales para hombres y mujeres en todas las categorías.',
+    tag: 'Hyrox',
+    readTime: '5 min',
+  },
+  {
+    slug: 'hyrox-individual-vs-doubles',
+    title: 'HYROX Individual vs Doubles: ¿cuál es mejor para empezar?',
+    description:
+      'Diferencias entre competir en HYROX solo o en pareja. Estrategia, pesos, tiempos y cuál modalidad conviene según tu nivel y objetivos.',
+    tag: 'Hyrox',
+    readTime: '6 min',
+  },
+  {
+    slug: 'como-mejorar-el-sled-push-en-hyrox',
+    title: 'Cómo mejorar el Sled Push en HYROX: técnica, fuerza y estrategia',
+    description:
+      'El Sled Push es la estación más temida de HYROX. Técnica correcta, errores comunes y el plan de entrenamiento para no perder tiempo ahí.',
+    tag: 'Entrenamiento',
+    readTime: '6 min',
+  },
+  {
+    slug: 'errores-mas-comunes-en-hyrox',
+    title: 'Los 8 errores más comunes en HYROX (y cómo evitarlos)',
+    description:
+      'Los errores que cometen casi todos los atletas en su primera HYROX. Desde la gestión del ritmo hasta las transiciones, todo lo que podés corregir antes de largar.',
+    tag: 'Hyrox',
+    readTime: '7 min',
+  },
+  {
+    slug: 'mejores-gimnasios-hyrox-argentina',
+    title: 'Los mejores gimnasios para entrenar HYROX en Argentina',
+    description:
+      'Dónde prepararte para HYROX en Buenos Aires y el interior. Boxes y gyms con sled, SkiErg, RowErg y programación específica para la competencia.',
+    tag: 'Argentina',
+    readTime: '5 min',
+  },
+  {
+    slug: 'como-bajar-de-1h30-en-hyrox',
+    title: 'Cómo bajar de 1h30 en HYROX: el plan para atletas intermedios',
+    description:
+      'Plan de 12 semanas para bajar de 1h30 en HYROX. Qué base de running necesitás, cómo trabajar las estaciones y cómo estructurar la semana.',
+    tag: 'Entrenamiento',
+    readTime: '8 min',
+  },
+  {
+    slug: 'como-bajar-de-1h15-en-hyrox',
+    title: 'Cómo bajar de 1h15 en HYROX: lo que separa al avanzado del élite',
+    description:
+      'Qué necesitás para correr HYROX en menos de 1h15. Análisis de los factores limitantes, estructura de entrenamiento avanzado y las estaciones donde se gana tiempo.',
+    tag: 'Entrenamiento',
+    readTime: '7 min',
+  },
+  {
+    slug: 'nutricion-para-hyrox',
+    title: 'Nutrición para HYROX: qué comer antes, durante y después de la carrera',
+    description:
+      'Guía completa de nutrición para HYROX. Cómo cargar carbohidratos, qué comer el día de la carrera y cómo recuperarse después del evento.',
+    tag: 'Nutrición',
+    readTime: '7 min',
+  },
+  {
+    slug: 'recuperacion-para-hyrox',
+    title: 'Recuperación para HYROX: cómo volver al entrenamiento después de la carrera',
+    description:
+      'Protocolo de recuperación después de HYROX. Cuánto tiempo descansar, qué hacer en las primeras 72 horas y cómo prepararse para la siguiente carrera.',
+    tag: 'Entrenamiento',
+    readTime: '6 min',
+  },
+  {
+    slug: 'running-para-hyrox',
+    title: 'Running para HYROX: cómo mejorar tu carrera sin descuidar la fuerza',
+    description:
+      'Los 8 km de HYROX son el factor limitante para la mayoría de atletas funcionales. Plan de running específico para HYROX sin sacrificar la fuerza.',
+    tag: 'Entrenamiento',
+    readTime: '7 min',
+  },
+  {
+    slug: 'fuerza-para-hyrox',
+    title: 'Fuerza para HYROX: los ejercicios que más impacto tienen en tu tiempo',
+    description:
+      'Qué movimientos de fuerza son más importantes para HYROX, cómo periodizar la fuerza junto al running y cuáles ejercicios ignorar.',
+    tag: 'Entrenamiento',
+    readTime: '6 min',
+  },
 ]
 
 export default function BlogIndex() {
