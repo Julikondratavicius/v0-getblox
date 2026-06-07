@@ -55,7 +55,7 @@ export default function CoachesPage() {
         <LandingSocialProof />
 
         {/* Overview de la propuesta (mismo componente que home) */}
-        <HomeCoachesSection />
+        <HomeCoachesSection hideCta />
 
         {/* Features detalladas: rutinas + seguimiento */}
         <CoachesFeaturesSection />
