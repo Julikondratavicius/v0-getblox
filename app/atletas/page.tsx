@@ -4,14 +4,14 @@ import { LandingFooter }  from '@/components/landing-footer'
 import { AthletesPageClient } from './athletes-page-client'
 
 export const metadata: Metadata = {
-  title: 'Blox Athletes — Tu identidad deportiva | LATAM',
+  title: 'Para Atletas — WODs, rutinas y leaderboard | Blox',
   description:
-    'El primer lugar en LATAM construido para el atleta serio. Creá tu perfil, mostrá tus marcas verificadas y conectá con coaches y marcas que valoran tu rendimiento.',
+    'Cuando tu coach usa Blox, recibís una app personalizada con el WOD del día, tus rutinas, historial de PRs y el leaderboard de tu box. Sin instalar nada.',
   alternates: { canonical: 'https://www.getblox.io/atletas' },
   openGraph: {
-    title: 'Blox Athletes — Tu identidad deportiva',
+    title: 'Blox para Atletas — Todo lo que hacés en el box, ahora queda registrado',
     description:
-      'Dejá de esconder tus logros en historias de 24 horas. Creá tu perfil de atleta en Blox.',
+      'WOD del día, leaderboard en tiempo real, rutinas personalizadas e historial de PRs. Todo desde un link que te manda tu coach.',
     url: 'https://www.getblox.io/atletas',
     siteName: 'Blox',
     locale: 'es_AR',
@@ -20,9 +20,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Blox Athletes — Tu identidad deportiva',
+    title: 'Blox para Atletas — WODs, rutinas y leaderboard',
     description:
-      'El primer lugar en LATAM para el atleta serio. Marcas verificadas, coaches certificados y sponsors por rendimiento.',
+      'Cuando tu coach usa Blox, recibís una app con WOD del día, leaderboard en tiempo real y tu historial de PRs. Sin instalar nada.',
     images: ['/og/og-athletes.png'],
   },
 }
