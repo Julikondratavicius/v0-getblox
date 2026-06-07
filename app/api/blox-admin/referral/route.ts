@@ -15,7 +15,7 @@ function generateSecureReferralCode(): string {
  *
  * SEGURIDAD: requiere sesión Supabase válida — nunca acceso anónimo.
  */
-export async function GET(_req: NextRequest) {
+export async function GET(req: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -24,17 +24,30 @@ export async function GET(_req: NextRequest) {
     return NextResponse.json({ error: 'servicio_no_disponible' }, { status: 503 })
   }
 
-  // Verificar sesión del coach via Supabase SSR
-  const cookieStore = await cookies()
-  const supabaseUser = createServerClient(supabaseUrl, supabaseAnon, {
-    cookies: {
-      getAll: () => cookieStore.getAll(),
-      setAll: () => {},
-    },
+  // Autenticación: Bearer token (browser localStorage) o cookies (SSR)
+  const anonClient = createClient(supabaseUrl, supabaseAnon, {
+    auth: { autoRefreshToken: false, persistSession: false },
   })
 
-  const { data: { user }, error: authError } = await supabaseUser.auth.getUser()
-  if (authError || !user) {
+  let user = null
+  const bearerToken = req.headers.get('authorization')?.replace('Bearer ', '') ?? null
+
+  if (bearerToken) {
+    const { data } = await anonClient.auth.getUser(bearerToken)
+    user = data.user
+  } else {
+    const cookieStore = await cookies()
+    const supabaseUser = createServerClient(supabaseUrl, supabaseAnon, {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll: () => {},
+      },
+    })
+    const { data } = await supabaseUser.auth.getUser()
+    user = data.user
+  }
+
+  if (!user) {
     return NextResponse.json({ error: 'no_autorizado' }, { status: 401 })
   }
 

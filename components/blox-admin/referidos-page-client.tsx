@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Check, Copy, ExternalLink, Gift, Share2, Users, Zap, Trophy, Star } from 'lucide-react'
+import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 const APP_URL = 'https://www.getblox.io'
 
@@ -53,11 +54,22 @@ export function ReferidosPageClient() {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    fetch('/api/blox-admin/referral')
-      .then((r) => r.json() as Promise<ReferralData>)
-      .then((d) => setData(d))
-      .catch(() => setData({ code: 'ERROR', referralCount: 0 }))
-      .finally(() => setLoading(false))
+    void (async () => {
+      try {
+        const supabase = createBrowserSupabase()
+        const { data: { session } } = await supabase.auth.getSession()
+        const headers: HeadersInit = session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : {}
+        const r = await fetch('/api/blox-admin/referral', { headers })
+        const d = await r.json() as ReferralData
+        setData(d)
+      } catch {
+        setData({ code: 'ERROR', referralCount: 0 })
+      } finally {
+        setLoading(false)
+      }
+    })()
   }, [])
 
   const referralLink = data ? `${APP_URL}/?ref=${data.code}` : ''

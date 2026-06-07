@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { use } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Trophy } from 'lucide-react'
@@ -52,7 +52,11 @@ export default function LeaderboardPage({ params }: LeaderboardPageProps) {
 
   useEffect(() => { load() }, [load])
 
-  // Realtime: actualizar cuando llegan nuevos scores
+  const loadRef = useRef(load)
+  useEffect(() => { loadRef.current = load }, [load])
+
+  // Realtime — solo depende de wodId; load se accede via ref para evitar
+  // re-suscripciones cuando el callback cambia de referencia
   useEffect(() => {
     const supabase = createBrowserSupabase()
     const channel = supabase
@@ -62,11 +66,11 @@ export default function LeaderboardPage({ params }: LeaderboardPageProps) {
         schema: 'public',
         table: 'wod_scores',
         filter: `wod_id=eq.${wodId}`,
-      }, () => { load() })
+      }, () => { void loadRef.current() })
       .subscribe()
 
     return () => { supabase.removeChannel(channel) }
-  }, [wodId, load])
+  }, [wodId])
 
   // Ordenar scores según el tipo
   function sortScores(items: ScoreRow[], scoreType: string): ScoreRow[] {

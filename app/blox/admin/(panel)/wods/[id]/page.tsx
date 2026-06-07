@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback, use } from 'react'
+import { useEffect, useState, useCallback, useRef, use } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -80,7 +80,11 @@ export default function WodDetailPage({ params }: WodDetailPageProps) {
 
   useEffect(() => { load() }, [load])
 
-  // Realtime
+  const loadRef = useRef(load)
+  useEffect(() => { loadRef.current = load }, [load])
+
+  // Realtime — solo depende de id y supabase; load se accede via ref para evitar
+  // re-suscripciones cuando el callback cambia de referencia
   useEffect(() => {
     const channel = supabase
       .channel(`coach-wod-${id}`)
@@ -89,11 +93,11 @@ export default function WodDetailPage({ params }: WodDetailPageProps) {
         schema: 'public',
         table:  'wod_scores',
         filter: `wod_id=eq.${id}`,
-      }, () => { void load() })
+      }, () => { void loadRef.current() })
       .subscribe()
 
     return () => { supabase.removeChannel(channel) }
-  }, [id, supabase, load])
+  }, [id, supabase])
 
   async function togglePublish() {
     if (!wod) return
