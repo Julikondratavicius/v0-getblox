@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CreditCard, Dumbbell, FileText, Flame, Gift, LayoutGrid, MessageCircle, Users, type LucideIcon } from 'lucide-react'
+import { CreditCard, Dumbbell, ExternalLink, FileText, Flame, Gift, LayoutGrid, MessageCircle, Users, type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { cn } from '@/lib/utils'
 import { useFeatures } from '@/hooks/useFeatures'
+import { useCoach } from '@/components/blox-admin/coach-context'
 import type { FeatureFlags } from '@/lib/config/features.config'
 
 type NavItem = { href: string; label: string; icon: LucideIcon; featureKey: keyof FeatureFlags }
@@ -33,6 +34,7 @@ export function BloxAdminSidebar({
 } = {}) {
   const pathname = usePathname()
   const features = useFeatures()
+  const { athleteToken } = useCoach()
 
   function isActive(href: string) {
     // En coach.getblox.io el middleware reescribe /blox/admin/X → /X,
@@ -118,6 +120,20 @@ export function BloxAdminSidebar({
           })}
         </div>
       </nav>
+
+      {/* Link a la app de atleta si este coach también es atleta de otro coach */}
+      {athleteToken && (
+        <div className="mt-auto pt-4" style={{ borderTop: '1px solid #f0efea' }}>
+          <Link
+            href={`/c/${athleteToken}`}
+            onClick={onLinkClick}
+            className="flex h-11 w-full items-center gap-3 rounded-full px-4 text-[14px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+          >
+            <ExternalLink className="size-4 shrink-0" strokeWidth={2} aria-hidden />
+            Mi app de atleta
+          </Link>
+        </div>
+      )}
     </aside>
   )
 }

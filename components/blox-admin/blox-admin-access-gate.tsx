@@ -21,6 +21,7 @@ type AuthState =
       plan: Plan
       is_superadmin: boolean
       dbFeatures: Partial<FeatureFlags>
+      athleteToken: string | null
     }
 
 const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
@@ -81,17 +82,25 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         await supabase
           .from('trainers')
           .upsert({ id: userId, email: userEmail, name: '' }, { onConflict: 'id', ignoreDuplicates: true })
-        const { data } = await supabase
-          .from('trainers')
-          .select('name, plan, is_superadmin, features')
-          .eq('id', userId)
-          .maybeSingle()
-        const row = data as {
+        const [trainerRes, clientRes] = await Promise.all([
+          supabase
+            .from('trainers')
+            .select('name, plan, is_superadmin, features')
+            .eq('id', userId)
+            .maybeSingle(),
+          supabase
+            .from('clients')
+            .select('client_token')
+            .eq('user_id', userId)
+            .maybeSingle(),
+        ])
+        const row = trainerRes.data as {
           name?: string
           plan?: string
           is_superadmin?: boolean
           features?: Partial<FeatureFlags>
         } | null
+        const athleteToken = (clientRes.data as { client_token?: string } | null)?.client_token ?? null
         setAuthState((prev) =>
           prev.kind === 'authenticated'
             ? {
@@ -100,6 +109,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
                 plan:          (row?.plan ?? 'fundador') as Plan,
                 is_superadmin: row?.is_superadmin ?? false,
                 dbFeatures:    row?.features ?? {},
+                athleteToken,
               }
             : prev,
         )
@@ -123,6 +133,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             plan:          'fundador',
             is_superadmin: false,
             dbFeatures:    {},
+            athleteToken:  null,
           })
           loadTrainerProfile(session.user.id, session.user.email ?? '')
         } else if (!inRecoveryRef.current) {
@@ -402,6 +413,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         plan={authState.plan}
         is_superadmin={authState.is_superadmin}
         dbFeatures={authState.dbFeatures}
+        athleteToken={authState.athleteToken}
       >
         {children}
       </CoachProvider>

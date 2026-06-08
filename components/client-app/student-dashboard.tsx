@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   ChevronRight, Dumbbell, Flame,
-  MessageCircle, Play,
+  MessageCircle, Play, LayoutGrid,
 } from 'lucide-react'
 import { RpeQuickCard } from './rpe-quick-card'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -54,6 +54,7 @@ type DashboardData = {
   sessions: SessionLogRow[]
   coachName: string
   lastCoachMsg: LastCoachMsg | null
+  isCoach: boolean
 }
 
 
@@ -178,8 +179,8 @@ async function fetchDashboardData(
   const clientId = (client as ClientProfile).id
   const trainerId = (client as ClientProfile).trainer_id
 
-  // Fetch en paralelo: coach, último mensaje, assignments, sesiones
-  const [trainerRes, lastMsgRes, assignmentsRes, sessionsRes] = await Promise.all([
+  // Fetch en paralelo: coach, último mensaje, assignments, sesiones, rol coach
+  const [trainerRes, lastMsgRes, assignmentsRes, sessionsRes, coachCheckRes] = await Promise.all([
     trainerId
       ? supabase.from('trainers').select('name').eq('id', trainerId).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -204,10 +205,16 @@ async function fetchDashboardData(
       .eq('client_id', clientId)
       .order('logged_at', { ascending: false })
       .limit(60),
+    supabase
+      .from('trainers')
+      .select('id')
+      .eq('id', userId)
+      .maybeSingle(),
   ])
 
   let coachName = 'Tu entrenador'
   if (trainerRes.data?.name) coachName = (trainerRes.data as { name: string }).name
+  const isCoach = !!coachCheckRes.data
 
   const assignments = assignmentsRes.data
 
@@ -262,6 +269,7 @@ async function fetchDashboardData(
     sessions: (sessionsRes.data ?? []) as SessionLogRow[],
     coachName,
     lastCoachMsg: lastMsgRes.data as LastCoachMsg | null,
+    isCoach,
   }
 }
 
@@ -387,7 +395,7 @@ export function StudentDashboard({ token }: { token: string }) {
     )
   }
 
-  const { client, routine, sessions, coachName, lastCoachMsg } = data
+  const { client, routine, sessions, coachName, lastCoachMsg, isCoach } = data
   const firstName = client.name.split(' ')[0] ?? client.name
 
   const pendingRpeSession =
@@ -454,6 +462,16 @@ export function StudentDashboard({ token }: { token: string }) {
           <h1 className="text-[38px] font-black leading-none tracking-tight text-white">
             {firstName}
           </h1>
+          {isCoach && (
+            <Link
+              href="/blox/admin/clientes"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider transition-opacity active:opacity-70"
+              style={{ background: 'rgba(114,224,160,0.15)', color: '#72e0a0' }}
+            >
+              <LayoutGrid className="size-3" strokeWidth={2.5} />
+              Panel de coach
+            </Link>
+          )}
         </div>
 
         {/* Stats chips */}
