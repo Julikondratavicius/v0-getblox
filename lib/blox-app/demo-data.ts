@@ -156,6 +156,12 @@ export const DEMO_STREAK_DAYS = 5
 /** Día que se muestra como “rutina de hoy” en home (demo). */
 export const DEMO_TODAY_DAY_ID = '1'
 
+/**
+ * Cambiá a true para ver el estado sin coach/sin rutina en el home.
+ * En prod esto se determina desde el backend (sin rutina asignada).
+ */
+export const DEMO_COACHLESS_MODE = false
+
 export function getDayById(id: string): BloxAppRoutineDay | undefined {
   return DEMO_ROUTINE_DAYS.find((d) => d.id === id)
 }
