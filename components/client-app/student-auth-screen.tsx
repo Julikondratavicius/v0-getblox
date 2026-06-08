@@ -5,28 +5,21 @@ import { Eye, EyeOff } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 type Props = {
-  /** token del link compartido por el coach */
   token: string
-  /** callback cuando la auth fue exitosa */
   onSuccess: () => void
-  /** nombre del cliente cargado por el coach (personaliza la pantalla) */
-  clientName?: string
-  /** email del cliente cargado por el coach (pre-rellena el campo) */
-  clientEmail?: string
 }
 
 type Screen = 'login' | 'forgot' | 'forgot-sent'
 
-export function StudentAuthScreen({ token, onSuccess, clientName, clientEmail }: Props) {
+export function StudentAuthScreen({ token, onSuccess }: Props) {
   const [screen, setScreen]   = useState<Screen>('login')
-  const [email, setEmail]     = useState(clientEmail ?? '')
+  const [email, setEmail]     = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState<string | null>(null)
 
   const supabase = createBrowserSupabase()
-  const firstName = clientName?.split(' ')[0]
 
   // ── Login ──────────────────────────────────────────────────────────────────
 
@@ -170,16 +163,10 @@ export function StudentAuthScreen({ token, onSuccess, clientName, clientEmail }:
         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
           <span className="text-2xl font-black text-white">B</span>
         </div>
-        {firstName ? (
-          <>
-            <p className="text-[24px] font-bold text-white">Hola, {firstName}! 👋</p>
-            <p className="mt-1 max-w-xs text-[13px] text-white/60">
-              Iniciá sesión para ver tu plan personalizado.
-            </p>
-          </>
-        ) : (
-          <p className="text-[22px] font-bold text-white">Iniciar sesión</p>
-        )}
+        <p className="text-[22px] font-bold text-white">Tu entrenamiento</p>
+        <p className="mt-1 max-w-xs text-[13px] text-white/60">
+          Iniciá sesión para ver tu plan personalizado.
+        </p>
       </div>
 
       {/* Card */}
@@ -196,9 +183,6 @@ export function StudentAuthScreen({ token, onSuccess, clientName, clientEmail }:
               autoComplete="email"
               className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
             />
-            {clientEmail && email === clientEmail && (
-              <p className="mt-1 text-[11px] text-[#2a6b4a]">✓ Email registrado por tu entrenador</p>
-            )}
           </div>
 
           {/* Contraseña */}

@@ -55,11 +55,6 @@ type DashboardData = {
   lastCoachMsg: LastCoachMsg | null
 }
 
-type ClientPreview = {
-  id: string
-  name: string
-  email: string | null
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -149,20 +144,30 @@ async function fetchDashboardData(
     .eq('user_id', userId)
     .maybeSingle()
 
-  // Si encontramos un cliente por user_id pero su token no coincide con la URL
-  // actual, ignorarlo y buscar por el token de la URL (el usuario abrió otro link
-  // distinto al que está vinculado).
+  // Usuario autenticado con un cliente distinto abrió el link de otro alumno.
+  // No intentar reclamar: retornar null para mostrar error genérico.
   if (client && (client as ClientProfile).client_token !== token) {
-    client = null
+    return null
   }
 
   if (!client) {
+    // Usuario sin cliente vinculado todavía — intentar reclamar el token.
     const { data: rows } = await supabase.rpc('get_client_by_token', { p_token: token })
-    const clientByToken = Array.isArray(rows) ? (rows[0] ?? null) : rows
-    if (clientByToken) {
-      // Vincular este usuario al cliente del token (si user_id todavía está vacío)
+    const tokenExists = Array.isArray(rows) ? rows.length > 0 : rows !== null
+
+    if (tokenExists) {
       await supabase.rpc('claim_client_by_token', { p_token: token })
-      client = clientByToken as ClientProfile
+
+      // Verificar que el reclamo fue exitoso releyendo por user_id + token.
+      // Si el slot ya pertenecía a otro usuario, esta query devuelve null.
+      const { data: claimed } = await supabase
+        .from('clients')
+        .select('id, name, email, client_token, trainer_id, training_days_per_week')
+        .eq('user_id', userId)
+        .eq('client_token', token)
+        .maybeSingle()
+
+      client = claimed
     }
   }
   if (!client) return null
@@ -267,8 +272,6 @@ export function StudentDashboard({ token }: { token: string }) {
   const [dataLoading, setDataLoading] = useState(false)
   const [dataError, setDataError]     = useState(false)
   const [rpeSubmitted, setRpeSubmitted] = useState(false)
-  const [clientPreview, setClientPreview] = useState<ClientPreview | null>(null)
-
 
   // Crear supabase una sola vez para evitar re-renders innecesarios
   const supabase = useRef(createBrowserSupabase()).current
@@ -291,11 +294,6 @@ export function StudentDashboard({ token }: { token: string }) {
   )
 
   useEffect(() => {
-    void supabase.rpc('get_client_by_token', { p_token: token }).then(({ data: rows }) => {
-      const row = Array.isArray(rows) ? (rows[0] ?? null) : rows
-      if (row) setClientPreview({ id: row.id as string, name: row.name as string, email: row.email as string | null })
-    })
-
     void supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         setUser(session.user)
@@ -318,7 +316,6 @@ export function StudentDashboard({ token }: { token: string }) {
         setAuthState('unauthenticated')
         setData(null)
         setDataError(false)
-        setClientPreview(null)
       }
     })
     return () => subscription.unsubscribe()
@@ -349,8 +346,6 @@ export function StudentDashboard({ token }: { token: string }) {
     return (
       <StudentAuthScreen
         token={token}
-        clientName={clientPreview?.name}
-        clientEmail={clientPreview?.email ?? undefined}
         onSuccess={() => {}}
       />
     )
