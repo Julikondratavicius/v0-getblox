@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
 
 type Screen = 'welcome' | 'login' | 'register' | 'otp' | 'forgot' | 'forgot-sent'
 
@@ -54,6 +55,13 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
 
   async function handleGoogle() {
     setLoading(true); setError(null)
+    // Guardar destino ANTES del redirect para que AuthHashHandler sepa a dónde volver.
+    // Supabase puede ignorar redirectTo si la URL no está en el allowlist del dashboard
+    // y redirige al root — el AuthHashHandler en app/layout.tsx toma el relevo.
+    if (typeof window !== 'undefined') {
+      const next = token ? `/c/${token}` : window.location.pathname
+      localStorage.setItem(AUTH_NEXT_KEY, next)
+    }
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: getRedirectTo() },
