@@ -91,8 +91,7 @@ export async function middleware(request: NextRequest) {
       pathname.startsWith('/settings') ||
       pathname.startsWith('/card/') ||
       pathname.startsWith('/pr/') ||
-      pathname.startsWith('/og/') ||
-      pathname.startsWith('/coaches')
+      pathname.startsWith('/og/')
     ) {
       const internalPath = `${ATHLETES_BASE}${pathname}`
       const url = request.nextUrl.clone()
