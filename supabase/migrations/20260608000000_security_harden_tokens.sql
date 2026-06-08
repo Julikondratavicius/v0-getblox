@@ -13,7 +13,9 @@
 
 -- 1) Strip PII: get_client_by_token ya no devuelve name ni email.
 --    El frontend solo necesita saber si el token existe para intentar el claim.
-CREATE OR REPLACE FUNCTION public.get_client_by_token(p_token text)
+--    DROP necesario porque cambia el tipo de retorno (no permite CREATE OR REPLACE).
+DROP FUNCTION IF EXISTS public.get_client_by_token(text);
+CREATE FUNCTION public.get_client_by_token(p_token text)
 RETURNS TABLE (id uuid, client_token text)
 LANGUAGE sql
 SECURITY DEFINER
