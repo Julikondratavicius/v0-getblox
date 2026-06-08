@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -16,6 +17,7 @@ import {
   Plus,
   Search,
   Settings2,
+  Timer,
   Trash2,
   X,
 } from 'lucide-react'
@@ -83,7 +85,21 @@ function newExercise(): RoutineExercise {
   return { id: crypto.randomUUID(), name: '', sets: '3', reps: '10', weight: '', weightType: 'kg', rest: '90', notes: '', videoUrl: '' }
 }
 function exFromLibrary(lib: LibraryExercise): RoutineExercise {
-  return { id: crypto.randomUUID(), name: lib.name, sets: '3', reps: '10', weight: '', weightType: 'kg', rest: '90', notes: lib.notes ?? '', libraryId: lib.id, videoUrl: lib.videoUrl ?? '' }
+  const isTime = lib.measurementType === 'time'
+  return {
+    id: crypto.randomUUID(),
+    name: lib.name,
+    sets: '3',
+    reps: isTime ? '' : '10',
+    durationSeconds: isTime ? '60' : undefined,
+    measurementType: lib.measurementType,
+    weight: '',
+    weightType: isTime ? 'bw' : 'kg',
+    rest: '90',
+    notes: lib.notes ?? '',
+    libraryId: lib.id,
+    videoUrl: lib.videoUrl ?? '',
+  }
 }
 function newSection(name = 'Bloque principal'): RoutineSection {
   return { id: crypto.randomUUID(), name, collapsed: false, exercises: [] }
@@ -132,7 +148,7 @@ function ExerciseThumb({ muscleGroup }: { muscleGroup?: string }) {
   )
 }
 
-/* ─── Fila de ejercicio compacta ─── */
+/* ─── Fila de ejercicio — layout de 2 filas para mobile ─── */
 function ExerciseRow({
   ex, index, onUpdate, onRemove,
 }: {
@@ -142,102 +158,159 @@ function ExerciseRow({
   onRemove: () => void
 }) {
   const isBw = ex.weightType === 'bw'
+  const isTimeMode = ex.measurementType === 'time'
   const [showVideo, setShowVideo] = React.useState(!!ex.videoUrl)
+
+  function toggleTimeMode() {
+    if (isTimeMode) {
+      onUpdate({ measurementType: 'reps_weight', durationSeconds: undefined, reps: ex.reps || '10', weightType: ex.weightType === 'bw' ? 'kg' : ex.weightType })
+    } else {
+      onUpdate({ measurementType: 'time', durationSeconds: ex.durationSeconds || '60', reps: '', weightType: 'bw' })
+    }
+  }
+
   return (
     <div className="border-b border-[#f0efe9] last:border-0">
-      <div className="group flex items-center gap-1.5 px-3 py-2">
-        {/* Número */}
-        <span className="w-5 shrink-0 text-center text-[11px] font-bold text-[#c1c0bb]">{index + 1}</span>
+      {/* ── Fila 1: número + nombre + acciones ── */}
+      <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
+        <span
+          aria-hidden="true"
+          className="w-5 shrink-0 text-center text-[11px] font-bold text-[#c1c0bb]"
+        >
+          {index + 1}
+        </span>
 
-        {/* Nombre */}
         <input
           className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#302f2b] outline-none placeholder:text-[#c1c0bb]"
           value={ex.name}
           onChange={(e) => onUpdate({ name: e.target.value })}
           placeholder="Nombre del ejercicio"
+          aria-label={`Ejercicio ${index + 1} — nombre`}
         />
 
-        {/* Sets × Reps */}
+        {/* Acciones: siempre visibles en mobile */}
         <div className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => setShowVideo((v) => !v)}
+            aria-label={ex.videoUrl ? 'Editar link de video' : 'Agregar link de video'}
+            className={`rounded-lg p-1.5 transition-colors ${
+              ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#c1c0bb] hover:text-[#5e5d5c]'
+            }`}
+          >
+            <Link2 className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label="Quitar ejercicio"
+            className="rounded-lg p-1.5 text-[#d1d0cb] transition-colors hover:bg-[#fff5f5] hover:text-[#f87171] active:text-[#ef4444]"
+          >
+            <Trash2 className="size-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* ── Fila 2: parámetros — espacio suficiente en 375px ── */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-2.5 pl-10">
+        {/* Sets × Reps / Tiempo */}
+        <div className="flex items-center gap-1">
           <input
-            className="w-7 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+            className="w-8 rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
             value={ex.sets}
             onChange={(e) => onUpdate({ sets: e.target.value })}
             placeholder="3"
+            aria-label="Series"
           />
           <span className="text-[10px] text-[#8f8e8b]">×</span>
-          <input
-            className="w-9 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
-            value={ex.reps}
-            onChange={(e) => onUpdate({ reps: e.target.value })}
-            placeholder="10"
-          />
+          {isTimeMode ? (
+            <>
+              <input
+                className="w-12 rounded-lg border border-[#0891b2] bg-[#f0f9ff] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#0891b2]"
+                value={ex.durationSeconds ?? ''}
+                onChange={(e) => onUpdate({ durationSeconds: e.target.value })}
+                placeholder="60"
+                type="number"
+                min="1"
+                aria-label="Duración en segundos"
+              />
+              <span className="text-[11px] font-medium text-[#0891b2]">seg</span>
+            </>
+          ) : (
+            <input
+              className="w-10 rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+              value={ex.reps}
+              onChange={(e) => onUpdate({ reps: e.target.value })}
+              placeholder="10"
+              aria-label="Repeticiones"
+            />
+          )}
         </div>
 
         {/* Carga */}
-        <div className="flex shrink-0 items-center gap-0.5">
-          {!isBw && (
-            <input
-              className="w-10 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
-              value={ex.weight}
-              onChange={(e) => onUpdate({ weight: e.target.value })}
-              placeholder="0"
-            />
-          )}
-          <select
-            className="rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-[11px] text-[#5e5d5c] outline-none"
-            style={{ paddingLeft: 4, paddingRight: 4 }}
-            value={ex.weightType}
-            onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
-          >
-            {(Object.keys(WEIGHT_LABELS) as WeightType[]).map((t) => (
-              <option key={t} value={t}>{WEIGHT_LABELS[t]}</option>
-            ))}
-          </select>
-        </div>
+        {!isTimeMode && (
+          <div className="flex items-center gap-1">
+            {!isBw && (
+              <input
+                className="w-12 rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+                value={ex.weight}
+                onChange={(e) => onUpdate({ weight: e.target.value })}
+                placeholder="0"
+                aria-label="Carga"
+              />
+            )}
+            <select
+              className="rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-[11px] text-[#5e5d5c] outline-none"
+              style={{ paddingLeft: 6, paddingRight: 6 }}
+              value={ex.weightType}
+              onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
+              aria-label="Tipo de carga"
+            >
+              {(Object.keys(WEIGHT_LABELS) as WeightType[]).map((t) => (
+                <option key={t} value={t}>{WEIGHT_LABELS[t]}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Descanso */}
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="flex items-center gap-0.5">
           <input
-            className="w-9 rounded border border-[#edece7] bg-[#fafaf8] py-0.5 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+            className="w-10 rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
             value={ex.rest}
             onChange={(e) => onUpdate({ rest: e.target.value })}
             placeholder="90"
+            aria-label="Descanso en segundos"
           />
-          <span className="text-[10px] text-[#8f8e8b]">s</span>
+          <span className="text-[11px] text-[#8f8e8b]">s</span>
         </div>
 
-        {/* Video toggle */}
+        {/* Toggle tiempo (siempre visible — no hover) */}
         <button
           type="button"
-          onClick={() => setShowVideo((v) => !v)}
-          aria-label="Agregar video"
-          title="Agregar link de video"
-          className={`ml-0.5 shrink-0 transition-colors ${ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#c1c0bb] opacity-0 group-hover:opacity-100'}`}
+          onClick={toggleTimeMode}
+          aria-label={isTimeMode ? 'Cambiar a repeticiones' : 'Activar modo tiempo para ejercicios isométricos'}
+          title={isTimeMode ? 'Cambiar a repeticiones' : 'Modo tiempo (isométrico)'}
+          className={`rounded-lg p-1.5 transition-colors ${
+            isTimeMode
+              ? 'bg-[#e0f2fe] text-[#0891b2]'
+              : 'text-[#c1c0bb] hover:bg-[#f5f5f3] hover:text-[#5e5d5c]'
+          }`}
         >
-          <Link2 className="size-3.5" />
-        </button>
-
-        {/* Borrar */}
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label="Quitar ejercicio"
-          className="ml-0.5 shrink-0 text-[#c1c0bb] opacity-0 transition-opacity group-hover:opacity-100 hover:!text-red-500"
-        >
-          <Trash2 className="size-3.5" />
+          <Timer className="size-3.5" />
         </button>
       </div>
 
-      {/* Campo de video URL (toggle) */}
+      {/* ── URL de video (expandible) ── */}
       {showVideo && (
-        <div className="flex items-center gap-1.5 border-t border-[#f5f5f3] bg-[#fafaf8] px-3 py-1.5">
-          <Link2 className="size-3 shrink-0 text-[#2a6b4a]" />
+        <div className="flex items-center gap-1.5 border-t border-[#f5f5f3] bg-[#fafaf8] px-3 py-2">
+          <Link2 className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
           <input
             className="min-w-0 flex-1 bg-transparent text-[12px] text-[#5e5d5c] outline-none placeholder:text-[#c1c0bb]"
             value={ex.videoUrl ?? ''}
             onChange={(e) => onUpdate({ videoUrl: e.target.value })}
             placeholder="URL del video (YouTube, Instagram…)"
+            aria-label="URL del video"
           />
           {ex.videoUrl && (
             <a
@@ -255,7 +328,8 @@ function ExerciseRow({
   )
 }
 
-/* ─── Búsqueda inline de ejercicios ─── */
+/* ─── Búsqueda de ejercicios ─── */
+/* Mobile: overlay full-screen (portal) · Desktop: inline compacto */
 function InlineSearch({
   exercises,
   onPick,
@@ -267,18 +341,25 @@ function InlineSearch({
 }) {
   const [query, setQuery] = React.useState('')
   const inputRef = React.useRef<HTMLInputElement>(null)
+  const [isMobile, setIsMobile] = React.useState(false)
+  const [mounted, setMounted] = React.useState(false)
 
   React.useEffect(() => {
-    inputRef.current?.focus()
+    setMounted(true)
+    const mobile = window.innerWidth < 640
+    setIsMobile(mobile)
+    // Focus: pequeño delay en mobile para que el portal se renderice primero
+    const t = setTimeout(() => inputRef.current?.focus(), mobile ? 80 : 0)
+    return () => clearTimeout(t)
   }, [])
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return exercises.slice(0, 8)
+    if (!q) return exercises.slice(0, 12)
     return exercises.filter((e) =>
       e.name.toLowerCase().includes(q) ||
-      (e.muscleGroup && e.muscleGroup.toLowerCase().includes(q)),
-    ).slice(0, 8)
+      (e.muscleGroup?.toLowerCase().includes(q) ?? false),
+    ).slice(0, 12)
   }, [exercises, query])
 
   function handleKey(e: React.KeyboardEvent) {
@@ -288,11 +369,126 @@ function InlineSearch({
     }
   }
 
+  /* ── Lista de resultados (shared) ── */
+  const ResultsList = (
+    <div role="listbox" aria-label="Resultados de búsqueda">
+      {filtered.map((ex) => (
+        <button
+          key={ex.id}
+          type="button"
+          role="option"
+          aria-selected="false"
+          className="flex w-full items-center gap-3 border-b border-[#f3f4f6] px-4 py-3.5 text-left last:border-0 transition-colors active:bg-[#f0faf4] hover:bg-[#fafaf8]"
+          onClick={() => onPick(ex)}
+        >
+          <ExerciseThumb muscleGroup={ex.muscleGroup} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14px] font-semibold text-[#302f2b]">{ex.name}</p>
+            <p className="flex items-center gap-1.5 text-[12px] text-[#8f8e8b]">
+              {ex.muscleGroup ?? 'Sin grupo'}
+              {ex.measurementType === 'time' && (
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#e0f2fe] px-1.5 py-0.5 text-[10px] font-semibold text-[#0891b2]">
+                  <Timer className="size-2.5" aria-hidden="true" />
+                  Tiempo
+                </span>
+              )}
+            </p>
+          </div>
+          <Plus className="size-5 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
+        </button>
+      ))}
+
+      {/* Agregar nombre custom */}
+      {query.trim() && (
+        <button
+          type="button"
+          className="flex w-full items-center gap-3 border-t border-dashed border-[#edece7] px-4 py-3.5 text-left transition-colors active:bg-[#f0faf4] hover:bg-[#fafaf8]"
+          onClick={() => onPick({ id: `custom-${Date.now()}`, name: query.trim() })}
+        >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f0faf4]">
+            <Plus className="size-4 text-[#2a6b4a]" aria-hidden="true" />
+          </div>
+          <p className="text-[13px] text-[#5e5d5c]">
+            Agregar <span className="font-semibold text-[#302f2b]">"{query.trim()}"</span> como ejercicio nuevo
+          </p>
+        </button>
+      )}
+
+      {!query.trim() && filtered.length === 0 && (
+        <p className="px-4 py-10 text-center text-[14px] text-[#9ca3af]">
+          Sin ejercicios en la biblioteca
+        </p>
+      )}
+    </div>
+  )
+
+  /* ── Mobile: overlay full-screen montado via portal ── */
+  if (isMobile && mounted) {
+    return createPortal(
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Buscar ejercicio"
+        className="fixed inset-0 z-50 flex flex-col bg-white"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      >
+        {/* Header fijo */}
+        <div className="flex items-center gap-3 border-b border-[#edece7] px-4 py-3.5">
+          <div className="flex flex-1 items-center gap-2.5 rounded-2xl border-2 border-[#2a6b4a] bg-[#f0faf4] px-4 py-2.5">
+            <Search className="size-4 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              className="flex-1 bg-transparent text-[15px] text-[#302f2b] outline-none placeholder:text-[#8f8e8b]"
+              placeholder="Buscar ejercicio…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={handleKey}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-label="Buscar ejercicio"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Borrar búsqueda"
+                className="shrink-0 rounded-full p-0.5 text-[#8f8e8b] active:text-[#302f2b]"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 min-w-[60px] text-center text-[14px] font-semibold text-[#2a6b4a] active:opacity-70"
+          >
+            Cancelar
+          </button>
+        </div>
+
+        {/* Etiqueta de sección */}
+        {filtered.length > 0 && (
+          <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">
+            {query ? `${filtered.length} resultado${filtered.length > 1 ? 's' : ''}` : 'Sugeridos'}
+          </p>
+        )}
+
+        {/* Lista scrolleable */}
+        <div className="flex-1 overflow-y-auto">
+          {ResultsList}
+        </div>
+      </div>,
+      document.body,
+    )
+  }
+
+  /* ── Desktop: inline compacto (comportamiento original) ── */
   return (
     <div className="border-t border-[#f0efe9] p-2">
-      {/* Search input */}
       <div className="flex items-center gap-2 rounded-lg border border-[#2a6b4a] bg-white px-3 py-1.5 shadow-sm">
-        <Search className="size-3.5 shrink-0 text-[#8f8e8b]" />
+        <Search className="size-3.5 shrink-0 text-[#8f8e8b]" aria-hidden="true" />
         <input
           ref={inputRef}
           className="flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#c1c0bb]"
@@ -300,13 +496,18 @@ function InlineSearch({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKey}
+          aria-label="Buscar ejercicio"
         />
-        <button type="button" onClick={onClose} className="shrink-0 text-[#8f8e8b] hover:text-[#302f2b]">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Cerrar búsqueda"
+          className="shrink-0 text-[#8f8e8b] hover:text-[#302f2b]"
+        >
           <X className="size-3.5" />
         </button>
       </div>
 
-      {/* Results */}
       {filtered.length > 0 && (
         <div className="mt-1.5 max-h-52 overflow-y-auto rounded-lg border border-[#edece7] bg-white shadow-sm">
           {filtered.map((ex) => (
@@ -321,20 +522,19 @@ function InlineSearch({
                 <p className="truncate text-[13px] font-semibold text-[#302f2b]">{ex.name}</p>
                 {ex.muscleGroup && <p className="text-[11px] text-[#8f8e8b]">{ex.muscleGroup}</p>}
               </div>
-              <Plus className="ml-auto size-4 shrink-0 text-[#2a6b4a]" />
+              <Plus className="ml-auto size-4 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
             </button>
           ))}
         </div>
       )}
 
-      {/* Crear ejercicio nuevo con el nombre escrito */}
       {query.trim() && (
         <button
           type="button"
           className="mt-1.5 flex w-full items-center gap-2 rounded-lg border border-dashed border-[#edece7] px-3 py-2 text-left text-[12px] text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:bg-[#fafaf8]"
           onClick={() => onPick({ id: `custom-${Date.now()}`, name: query.trim() })}
         >
-          <Plus className="size-3.5 text-[#2a6b4a]" />
+          <Plus className="size-3.5 text-[#2a6b4a]" aria-hidden="true" />
           Agregar "{query.trim()}" como ejercicio nuevo
         </button>
       )}
@@ -778,6 +978,10 @@ function AssignDrawer({
   )
 }
 
+/* ─── Draft persistence ─── */
+const DRAFT_KEY = 'blox_draft_routine'
+type DraftData = { name: string; days: RoutineDay[]; durAmt: number; durUnit: 'weeks' | 'months' }
+
 /* ─── Componente principal ─── */
 type Props = { initialData?: SavedRoutine; routineId?: string }
 
@@ -794,6 +998,57 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
     initialData?.days.length ? structuredClone(initialData.days) : [newDay()],
   )
   const [activeDayIdx, setActiveDayIdx] = React.useState(0)
+
+  /* ─── Draft: banner de recuperación + indicador de guardado ─── */
+  const [pendingDraft, setPendingDraft] = React.useState<DraftData | null>(null)
+  const [draftSaved, setDraftSaved] = React.useState(false)
+  const saveDraftTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const skipFirstSave = React.useRef(true)
+
+  // Detectar borrador al montar (solo en modo nueva rutina)
+  React.useEffect(() => {
+    if (isEditMode) return
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY)
+      if (!raw) return
+      const parsed = JSON.parse(raw) as DraftData
+      if (parsed.name?.trim() || parsed.days?.some((d) => d.sections.some((s) => s.exercises.length > 0))) {
+        setPendingDraft(parsed)
+      }
+    } catch { /* ignorar */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Auto-guardar borrador a localStorage (debounced 800ms)
+  React.useEffect(() => {
+    if (isEditMode) return
+    if (skipFirstSave.current) { skipFirstSave.current = false; return }
+    clearTimeout(saveDraftTimer.current)
+    saveDraftTimer.current = setTimeout(() => {
+      try {
+        const draft: DraftData = { name, days: structuredClone(days), durAmt, durUnit }
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+        setDraftSaved(true)
+      } catch { /* storage lleno — ignorar */ }
+    }, 800)
+    return () => clearTimeout(saveDraftTimer.current)
+  }, [isEditMode, name, days, durAmt, durUnit])
+
+  function handleRecoverDraft() {
+    if (!pendingDraft) return
+    setName(pendingDraft.name)
+    setDays(pendingDraft.days)
+    setDurAmt(pendingDraft.durAmt)
+    setDurUnit(pendingDraft.durUnit)
+    setActiveDayIdx(0)
+    setPendingDraft(null)
+    toast.success('Borrador recuperado')
+  }
+
+  function handleDismissDraft() {
+    localStorage.removeItem(DRAFT_KEY)
+    setPendingDraft(null)
+  }
 
   /* ─── Biblioteca de ejercicios (cargada 1 vez) ─── */
   const [libraryExercises, setLibraryExercises] = React.useState<LibraryExercise[]>([])
@@ -1046,6 +1301,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
       } else {
         toast.success(isEditMode ? `Rutina "${n}" actualizada` : `"${n}" guardada en tu biblioteca`)
       }
+      if (!isEditMode) localStorage.removeItem(DRAFT_KEY)
       router.push('/blox/admin/rutinas')
       router.refresh()
     } catch (err) {
@@ -1112,6 +1368,9 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
           <span className="text-[11px] text-[#8f8e8b]">
             <strong className="text-[#302f2b]">{countSets(days)}</strong> series totales
           </span>
+          {draftSaved && !isEditMode && (
+            <span className="ml-auto text-[10px] font-medium text-[#10b981]">Borrador guardado ✓</span>
+          )}
         </div>
 
         {/* Tabs de días */}
@@ -1140,6 +1399,33 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
           </button>
         </div>
       </header>
+
+      {/* ── Banner: recuperar borrador ── */}
+      {pendingDraft && (
+        <div className="border-b border-[#fde68a] bg-[#fffbeb] px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[13px] text-[#92400e]">
+              Tenés un borrador sin guardar. ¿Querés recuperarlo?
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={handleRecoverDraft}
+                className="rounded-lg bg-[#d97706] px-3 py-1 text-[12px] font-bold text-white transition-colors hover:bg-[#b45309]"
+              >
+                Recuperar
+              </button>
+              <button
+                type="button"
+                onClick={handleDismissDraft}
+                className="rounded-lg border border-[#fde68a] px-3 py-1 text-[12px] font-medium text-[#92400e] transition-colors hover:bg-[#fef3c7]"
+              >
+                Empezar de cero
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Editor del día activo ── */}
       <div className="flex-1 overflow-y-auto px-4 py-5 pb-20">

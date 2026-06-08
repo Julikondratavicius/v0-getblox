@@ -14,6 +14,8 @@ export type RoutineExercise = {
   name: string
   sets: string       // "3"
   reps: string       // "10" | "8-12" | "AMRAP"
+  durationSeconds?: string   // "60" — usado cuando measurementType === 'time'
+  measurementType?: 'time' | 'distance' | 'reps_weight'
   weight: string     // "80" | "75" | "" (empty for BW)
   weightType: WeightType
   rest: string       // seconds as string, e.g. "90"

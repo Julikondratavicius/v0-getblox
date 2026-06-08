@@ -93,6 +93,41 @@ const RISK_BADGE: Record<RiskLevel, { label: string; bg: string; color: string; 
   sin_datos: { label: 'Sin datos', bg: '#f9fafb', color: '#6b7280', dot: '#d1d5db' },
 }
 
+// ── Tipo de asignación activa ─────────────────────────────────────────────────
+
+type AssignmentInfo = { assigned_at: string; end_date: string | null; duration_weeks: number | null }
+
+// ── Estado del CTA de rutina por cliente ─────────────────────────────────────
+
+type ClientCTAState =
+  | { kind: 'assign' }
+  | { kind: 'view'; url: string }
+  | { kind: 'expiring'; daysLeft: number; url: string | null }
+  | { kind: 'expired'; url: string | null }
+
+function getClientCTAState(
+  client: BloxClient,
+  assignment: AssignmentInfo | undefined,
+  clientAppOrigin: string,
+): ClientCTAState {
+  if (!client.currentRoutineName) return { kind: 'assign' }
+
+  const viewUrl = client.clientToken
+    ? `${clientAppOrigin}/c/${client.clientToken}/rutina`
+    : null
+
+  if (assignment?.end_date) {
+    const daysLeft = Math.ceil(
+      (new Date(assignment.end_date).getTime() - Date.now()) / (24 * 60 * 60 * 1000),
+    )
+    if (daysLeft <= 0) return { kind: 'expired', url: viewUrl }
+    if (daysLeft <= 3) return { kind: 'expiring', daysLeft, url: viewUrl }
+  }
+
+  if (viewUrl) return { kind: 'view', url: viewUrl }
+  return { kind: 'view', url: '' }
+}
+
 // ── Avatar: color único por cliente (hash simple) ────────────────────────────
 
 const AVATAR_COLORS = [
@@ -111,6 +146,198 @@ function avatarColor(id: string) {
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
   return AVATAR_COLORS[h % AVATAR_COLORS.length]!
 }
+
+// ── Card de cliente para mobile ───────────────────────────────────────────────
+
+function ClientCard({
+  client,
+  session,
+  ctaState,
+  onOpenMenu,
+  onAssign,
+}: {
+  client: BloxClient
+  session: ClientLastSession | undefined
+  ctaState: ClientCTAState
+  onOpenMenu: (e: React.MouseEvent<HTMLButtonElement>, id: string) => void
+  onAssign: (client: BloxClient) => void
+}) {
+  const risk = riskLevel(session)
+  const badge = RISK_BADGE[risk]
+  const ac = avatarColor(client.id)
+  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+
+  return (
+    <div className="rounded-2xl border border-[#e5e7eb] bg-white p-4" style={font}>
+      {/* Badge estado + menú */}
+      <div className="mb-3 flex items-center justify-between">
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold"
+          style={{ background: badge.bg, color: badge.color }}
+        >
+          <span className="size-1.5 rounded-full" style={{ background: badge.dot }} />
+          {badge.label}
+        </span>
+        <button
+          type="button"
+          onClick={(e) => onOpenMenu(e, client.id)}
+          className="flex size-8 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+          aria-label="Más acciones"
+        >
+          <MoreVertical className="size-4" />
+        </button>
+      </div>
+
+      {/* Identidad */}
+      <div className="mb-3 flex items-center gap-3">
+        <span
+          className="flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
+          style={{ background: ac.bg, color: ac.color }}
+        >
+          {initials(client.name)}
+        </span>
+        <div className="min-w-0">
+          <Link
+            href={`/blox/admin/clientes/${client.id}`}
+            className="block truncate text-[15px] font-semibold text-[#111827] hover:text-[#2a6b4a]"
+          >
+            {client.name}
+          </Link>
+          <p className="truncate text-[13px] text-[#9ca3af]">
+            {client.email || (client.whatsapp ? `📱 ${client.whatsapp}` : '—')}
+          </p>
+        </div>
+      </div>
+
+      {/* Rutina + última sesión */}
+      <div className="mb-4 flex flex-col gap-1 text-[13px]">
+        <p className="text-[#374151]">
+          {client.currentRoutineName ? (
+            <span>
+              📋 <span className="font-medium">{client.currentRoutineName}</span>
+            </span>
+          ) : (
+            <span className="text-[#9ca3af]">Sin rutina asignada</span>
+          )}
+        </p>
+        {session ? (
+          <p className="text-[#6b7280]">
+            Última sesión:{' '}
+            <span className="font-medium text-[#374151]">
+              {formatRelativeDate(session.last_logged_at)}
+            </span>
+            {session.last_rpe !== null && (
+              <>
+                {' · '}
+                <span className="font-semibold" style={{ color: rpeColor(session.last_rpe) }}>
+                  RPE {session.last_rpe}
+                </span>
+              </>
+            )}
+            {session.total_sessions > 0 && ` · ${session.total_sessions} ses.`}
+          </p>
+        ) : (
+          <p className="text-[#9ca3af]">Sin sesiones registradas</p>
+        )}
+      </div>
+
+      {/* CTAs */}
+      <div className="flex items-center gap-2">
+        {ctaState.kind === 'assign' && (
+          <button
+            type="button"
+            onClick={() => onAssign(client)}
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2a6b4a] py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          >
+            <BookOpen className="size-3.5" strokeWidth={2} />
+            Asignar rutina
+          </button>
+        )}
+
+        {ctaState.kind === 'view' && (
+          <>
+            {ctaState.url ? (
+              <a
+                href={ctaState.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#2a6b4a] py-2 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+              >
+                <BookOpen className="size-3.5" strokeWidth={2} />
+                Ver rutina asignada
+              </a>
+            ) : (
+              <span className="flex-1 py-2 text-center text-[13px] text-[#9ca3af]">
+                Sin link de acceso
+              </span>
+            )}
+          </>
+        )}
+
+        {ctaState.kind === 'expiring' && (
+          <>
+            <button
+              type="button"
+              onClick={() => onAssign(client)}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#d97706] py-2 text-[12px] font-bold text-white transition-colors hover:bg-[#b45309]"
+            >
+              ⚠ Vence en {ctaState.daysLeft}d · Renovar
+            </button>
+            {ctaState.url && (
+              <a
+                href={ctaState.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#e5e7eb] text-[#9ca3af] transition-colors hover:bg-[#f9fafb]"
+                title="Ver rutina actual"
+              >
+                <BookOpen className="size-4" strokeWidth={2} />
+              </a>
+            )}
+          </>
+        )}
+
+        {ctaState.kind === 'expired' && (
+          <>
+            <button
+              type="button"
+              onClick={() => onAssign(client)}
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#dc2626] py-2 text-[12px] font-bold text-white transition-colors hover:bg-[#b91c1c]"
+            >
+              Rutina vencida · Asignar nueva
+            </button>
+            {ctaState.url && (
+              <a
+                href={ctaState.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#e5e7eb] text-[#9ca3af] transition-colors hover:bg-[#f9fafb]"
+                title="Ver rutina vencida"
+              >
+                <BookOpen className="size-4" strokeWidth={2} />
+              </a>
+            )}
+          </>
+        )}
+
+        {/* WhatsApp rápido */}
+        {client.whatsapp && client.currentRoutineName && client.clientToken && (
+          <a
+            href={`https://wa.me/${client.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola ${client.name.split(' ')[0]}, acá podés ver tu rutina: ${CLIENT_APP_ORIGIN}/c/${client.clientToken}/rutina`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#e5e7eb] text-[#22c55e] transition-colors hover:bg-[#f0fdf4]"
+            title="Compartir por WhatsApp"
+          >
+            <Share2 className="size-4" />
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
 
 export function ClientesPageClient() {
   const { trainerId, supabase, name: coachName } = useCoach()
@@ -143,7 +370,6 @@ export function ClientesPageClient() {
   function closeMenu() { setOpenMenuId(null); setMenuAnchor(null) }
 
   // ── Estado asignaciones activas (para columna "Asignada el") ─────────────
-  type AssignmentInfo = { assigned_at: string; end_date: string | null; duration_weeks: number | null }
   const [assignmentMap, setAssignmentMap] = React.useState<Map<string, AssignmentInfo>>(new Map())
 
   // ── Estado "Asignar rutina" ──────────────────────────────────────────────
@@ -568,8 +794,28 @@ export function ClientesPageClient() {
         </div>
       </div>
 
-      {/* Tabla */}
-      <div className="mt-5 overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
+      {/* Mobile: cards grid */}
+      <div className="mt-5 flex flex-col gap-3 md:hidden">
+        {filtered.length === 0 ? (
+          <p className="py-10 text-center text-[14px] text-[#9ca3af]">
+            Ningún cliente coincide con la búsqueda.
+          </p>
+        ) : (
+          filtered.map((client) => (
+            <ClientCard
+              key={client.id}
+              client={client}
+              session={sessionMap.get(client.id)}
+              ctaState={getClientCTAState(client, assignmentMap.get(client.id), CLIENT_APP_ORIGIN)}
+              onOpenMenu={openMenu}
+              onAssign={openAssignModal}
+            />
+          ))
+        )}
+      </div>
+
+      {/* Desktop: tabla */}
+      <div className="mt-5 hidden overflow-hidden rounded-xl border border-[#e5e7eb] bg-white md:block">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-left">
             <thead>
@@ -711,20 +957,57 @@ export function ClientesPageClient() {
                     {/* Acciones */}
                     <td className="px-5 py-3.5 align-middle">
                       <div className="flex items-center justify-end gap-2">
-                        {/* CTA primario: asignar rutina (solo si no tiene) */}
-                        {!client.currentRoutineName && (
-                          <button
-                            type="button"
-                            onClick={() => openAssignModal(client)}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
-                            aria-label={`Asignar rutina a ${client.name}`}
-                          >
-                            <BookOpen className="size-3.5" strokeWidth={2} />
-                            Asignar rutina
-                          </button>
-                        )}
+                        {/* CTA según estado de rutina */}
+                        {(() => {
+                          const cta = getClientCTAState(client, assignmentMap.get(client.id), CLIENT_APP_ORIGIN)
 
-                        {/* Menú contextual — el dropdown se renderiza via portal */}
+                          if (cta.kind === 'assign') return (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(client)}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
+                            >
+                              <BookOpen className="size-3.5" strokeWidth={2} />
+                              Asignar rutina
+                            </button>
+                          )
+
+                          if (cta.kind === 'view' && cta.url) return (
+                            <a
+                              href={cta.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2a6b4a] px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                            >
+                              <BookOpen className="size-3.5" strokeWidth={2} />
+                              Ver rutina
+                            </a>
+                          )
+
+                          if (cta.kind === 'expiring') return (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(client)}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#d97706] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#b45309]"
+                            >
+                              ⚠ {cta.daysLeft}d · Renovar
+                            </button>
+                          )
+
+                          if (cta.kind === 'expired') return (
+                            <button
+                              type="button"
+                              onClick={() => openAssignModal(client)}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#dc2626] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#b91c1c]"
+                            >
+                              Vencida · Asignar nueva
+                            </button>
+                          )
+
+                          return null
+                        })()}
+
+                        {/* Menú contextual */}
                         <button
                           type="button"
                           onClick={(e) => openMenu(e, client.id)}
