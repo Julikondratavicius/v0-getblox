@@ -1,92 +1,486 @@
 'use client'
 
-import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
+type Screen = 'welcome' | 'login' | 'register' | 'otp' | 'forgot' | 'forgot-sent'
+
 type Props = {
-  token: string
+  token?: string
   onSuccess: () => void
 }
 
-type Screen = 'login' | 'forgot' | 'forgot-sent'
+const BG = 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)'
+const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
+const inputCls =
+  'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+const WRAP = 'flex min-h-screen flex-col items-center justify-start px-4 pb-12 pt-10'
+
+function GoogleG() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05" />
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+    </svg>
+  )
+}
 
 export function StudentAuthScreen({ token, onSuccess }: Props) {
-  const [screen, setScreen]   = useState<Screen>('login')
-  const [email, setEmail]     = useState('')
+  const [screen, setScreen] = useState<Screen>('welcome')
+  const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
-  const [showPass, setShowPass] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError]     = useState<string | null>(null)
-
+  const [confirm, setConfirm]   = useState('')
+  const [showPass, setShowPass]     = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [loading, setLoading]   = useState(false)
+  const [error, setError]       = useState<string | null>(null)
+  const [otp, setOtp]           = useState(['', '', '', '', '', ''])
+  const [resendCd, setResendCd] = useState(0)
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([null, null, null, null, null, null])
   const supabase = createBrowserSupabase()
 
-  // ── Login ──────────────────────────────────────────────────────────────────
+  function getRedirectTo() {
+    if (typeof window === 'undefined') return '/auth/confirm'
+    const next = token ? `/c/${token}` : window.location.pathname
+    return `${window.location.origin}/auth/confirm?next=${encodeURIComponent(next)}`
+  }
+
+  function go(s: Screen) { setError(null); setScreen(s) }
+
+  // ── Google OAuth ─────────────────────────────────────────────────────────────
+
+  async function handleGoogle() {
+    setLoading(true); setError(null)
+    const { error: err } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: getRedirectTo() },
+    })
+    if (err) { setError('No se pudo conectar con Google.'); setLoading(false) }
+  }
+
+  // ── Login ────────────────────────────────────────────────────────────────────
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
-    if (!email.trim() || !password.trim()) {
-      setError('Completá todos los campos')
-      return
-    }
-    setLoading(true)
-    setError(null)
-
-    const { error: loginError } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
+    if (!email.trim() || !password.trim()) { setError('Completá todos los campos'); return }
+    setLoading(true); setError(null)
+    const { error: err } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(), password,
     })
-
-    if (loginError) {
-      setError('Email o contraseña incorrectos. Si es tu primera vez, usá "Olvidé mi contraseña" para crear una.')
-      setLoading(false)
-      return
-    }
-
-    // Intentar vincular el token al usuario si aún no está vinculado
-    await supabase.rpc('claim_client_by_token', { p_token: token })
+    if (err) { setError('Email o contraseña incorrectos.'); setLoading(false); return }
+    if (token) await supabase.rpc('claim_client_by_token', { p_token: token })
     onSuccess()
   }
 
-  // ── Recuperar contraseña ───────────────────────────────────────────────────
+  // ── Register ─────────────────────────────────────────────────────────────────
+
+  async function handleRegister(e: React.FormEvent) {
+    e.preventDefault()
+    if (!email.trim() || !password.trim() || !confirm.trim()) { setError('Completá todos los campos'); return }
+    if (password.length < 6) { setError('La contraseña debe tener al menos 6 caracteres'); return }
+    if (password !== confirm) { setError('Las contraseñas no coinciden'); return }
+    setLoading(true); setError(null)
+    const { data, error: err } = await supabase.auth.signUp({
+      email: email.trim().toLowerCase(), password,
+      options: { emailRedirectTo: getRedirectTo() },
+    })
+    if (err) { setError('No se pudo crear la cuenta. Intentá de nuevo.'); setLoading(false); return }
+
+    // Supabase devuelve "éxito" cuando el email ya existe pero no crea el usuario.
+    // Lo detectamos por identities vacío.
+    if (!data.session && data.user && (!data.user.identities || data.user.identities.length === 0)) {
+      setError('Este email ya tiene una cuenta. Usá "Iniciar sesión" o "Olvidé mi contraseña".')
+      setLoading(false); return
+    }
+
+    if (data.session) {
+      if (token) await supabase.rpc('claim_client_by_token', { p_token: token })
+      onSuccess(); return
+    }
+    setLoading(false); startResendCd(); go('otp')
+  }
+
+  // ── OTP ───────────────────────────────────────────────────────────────────────
+
+  function handleOtpChange(i: number, raw: string) {
+    const digits = raw.replace(/\D/g, '')
+    if (digits.length > 1) {
+      // Handles iOS OTP autofill or paste into single cell
+      const filled = digits.slice(0, 6)
+      setOtp(prev => {
+        const n = [...prev]
+        filled.split('').forEach((c, j) => { if (j < 6) n[j] = c })
+        return n
+      })
+      otpRefs.current[Math.min(filled.length, 5)]?.focus()
+      return
+    }
+    const char = digits.slice(-1)
+    setOtp(prev => { const n = [...prev]; n[i] = char; return n })
+    setError(null)
+    if (char && i < 5) otpRefs.current[i + 1]?.focus()
+  }
+
+  function handleOtpKeyDown(i: number, e: React.KeyboardEvent) {
+    if (e.key === 'Backspace' && !otp[i] && i > 0) otpRefs.current[i - 1]?.focus()
+    if (e.key === 'ArrowLeft'  && i > 0) otpRefs.current[i - 1]?.focus()
+    if (e.key === 'ArrowRight' && i < 5) otpRefs.current[i + 1]?.focus()
+  }
+
+  function handleOtpPaste(e: React.ClipboardEvent) {
+    e.preventDefault()
+    const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
+    setOtp(prev => { const n = [...prev]; text.split('').forEach((c, j) => { n[j] = c }); return n })
+    otpRefs.current[Math.min(text.length, 5)]?.focus()
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault()
+    const code = otp.join('')
+    if (code.length < 6) { setError('Ingresá el código completo de 6 dígitos'); return }
+    setLoading(true); setError(null)
+    const { data, error: err } = await supabase.auth.verifyOtp({
+      email: email.trim().toLowerCase(), token: code, type: 'signup',
+    })
+    if (err || !data.session) { setError('Código incorrecto o expirado.'); setLoading(false); return }
+    if (token) await supabase.rpc('claim_client_by_token', { p_token: token })
+    onSuccess()
+  }
+
+  function startResendCd() {
+    setResendCd(60)
+    const iv = setInterval(() => {
+      setResendCd(n => { if (n <= 1) { clearInterval(iv); return 0 } return n - 1 })
+    }, 1000)
+  }
+
+  async function handleResendOtp() {
+    setLoading(true)
+    await supabase.auth.resend({
+      type: 'signup', email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: getRedirectTo() },
+    })
+    setLoading(false); startResendCd()
+  }
+
+  // ── Forgot password ──────────────────────────────────────────────────────────
 
   async function handleForgot(e: React.FormEvent) {
     e.preventDefault()
-    if (!email.trim()) {
-      setError('Ingresá tu email primero')
-      return
-    }
-    setLoading(true)
-    setError(null)
-
+    if (!email.trim()) { setError('Ingresá tu email'); return }
+    setLoading(true); setError(null)
     await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-      redirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(window.location.pathname)}`,
+      redirectTo: getRedirectTo(),
     })
-
-    // Siempre mostrar el mensaje de éxito (no revelar si el email existe)
-    setLoading(false)
-    setScreen('forgot-sent')
+    setLoading(false); go('forgot-sent')
   }
 
-  // ── Pantalla: link enviado ─────────────────────────────────────────────────
+  // ── Shared UI helpers ─────────────────────────────────────────────────────────
+
+  function renderSpinner() {
+    return <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+  }
+
+  function renderError() {
+    return error ? (
+      <p className="rounded-xl bg-red-50 px-4 py-2.5 text-[13px] text-red-600">{error}</p>
+    ) : null
+  }
+
+  function renderGoogleBtn() {
+    return (
+      <button type="button" onClick={handleGoogle} disabled={loading}
+        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-white text-[14px] font-semibold text-[#302f2b] shadow-sm transition-all active:scale-[0.98] disabled:opacity-60">
+        <GoogleG />
+        Continuar con Google
+      </button>
+    )
+  }
+
+  function renderDivider() {
+    return (
+      <div className="flex items-center gap-3">
+        <div className="h-px flex-1 bg-white/10" />
+        <span className="text-[11px] font-bold uppercase tracking-widest text-white/30">o</span>
+        <div className="h-px flex-1 bg-white/10" />
+      </div>
+    )
+  }
+
+  function renderSubmitBtn(label: string) {
+    return (
+      <button type="submit" disabled={loading}
+        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity disabled:opacity-60">
+        {loading ? renderSpinner() : label}
+      </button>
+    )
+  }
+
+  function renderLogo() {
+    return (
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl"
+        style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.12)' }}>
+        <span className="text-2xl font-black text-white">B</span>
+      </div>
+    )
+  }
+
+  function renderBackBtn(to: Screen) {
+    return (
+      <button onClick={() => go(to)}
+        className="flex size-9 items-center justify-center rounded-xl text-white/60 transition-colors active:bg-white/10">
+        <ArrowLeft className="size-4" />
+      </button>
+    )
+  }
+
+  // ── Screen: welcome ───────────────────────────────────────────────────────────
+
+  if (screen === 'welcome') {
+    return (
+      <div className="relative flex min-h-screen flex-col overflow-hidden px-5" style={{
+        background: BG, ...FONT,
+        paddingBottom: 'max(48px, env(safe-area-inset-bottom, 48px))',
+        paddingTop: 'max(64px, env(safe-area-inset-top, 64px))',
+      }}>
+        {/* Blobs decorativos */}
+        <div className="pointer-events-none absolute -right-20 -top-10 size-80 rounded-full opacity-60"
+          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.08), transparent)' }} />
+        <div className="pointer-events-none absolute -left-16 bottom-1/4 size-60 rounded-full"
+          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.05), transparent)' }} />
+
+        {/* Logo + tagline */}
+        <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <div className="mb-6 flex h-[88px] w-[88px] items-center justify-center rounded-[26px]"
+            style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 0 40px rgba(114,224,160,0.10)' }}>
+            <span className="text-[42px] font-black leading-none tracking-tighter text-white">B</span>
+          </div>
+          <p className="text-[38px] font-black leading-none tracking-tight text-white">BLOX</p>
+          <p className="mt-3 max-w-[210px] text-[15px] leading-relaxed text-white/50">
+            Tu entrenamiento,<br />donde estés.
+          </p>
+        </div>
+
+        {/* CTAs */}
+        <div className="flex flex-col gap-3">
+          <button onClick={() => go('register')}
+            className="flex h-14 w-full items-center justify-center rounded-2xl text-[16px] font-black text-white transition-all active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}>
+            Crear cuenta gratis
+          </button>
+          <button onClick={() => go('login')}
+            className="flex h-14 w-full items-center justify-center rounded-2xl text-[15px] font-bold text-white/80 transition-all active:scale-[0.98]"
+            style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.10)' }}>
+            Iniciar sesión
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Screen: login ─────────────────────────────────────────────────────────────
+
+  if (screen === 'login') {
+    return (
+      <div className={WRAP} style={{ background: BG, ...FONT }}>
+        <div className="w-full max-w-sm">
+          <div className="mb-7 flex flex-col">
+            {renderBackBtn('welcome')}
+            <div className="mt-5 flex flex-col items-center text-center">
+              {renderLogo()}
+              <p className="mt-4 text-[22px] font-bold text-white">Bienvenido de vuelta</p>
+              <p className="mt-1 text-[13px] text-white/50">Ingresá para ver tu entrenamiento.</p>
+            </div>
+          </div>
+
+          {renderGoogleBtn()}
+          <div className="my-4">{renderDivider()}</div>
+
+          <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+            <form onSubmit={handleLogin} className="flex flex-col gap-3 p-6">
+              <div>
+                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
+                <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(null) }}
+                  placeholder="tu@email.com" autoComplete="email" className={inputCls} />
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Contraseña</label>
+                <div className="relative">
+                  <input type={showPass ? 'text' : 'password'} value={password}
+                    onChange={e => { setPassword(e.target.value); setError(null) }}
+                    placeholder="••••••••" autoComplete="current-password" className={`${inputCls} pr-11`} />
+                  <button type="button" tabIndex={-1} onClick={() => setShowPass(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </div>
+              {renderError()}
+              {renderSubmitBtn('Ingresar →')}
+            </form>
+            <div className="border-t border-[#f0efea] px-6 py-4 text-center">
+              <button type="button" onClick={() => go('forgot')}
+                className="text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#2a6b4a]">
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
+          </div>
+
+          <p className="mt-5 text-center text-[13px] text-white/40">
+            ¿No tenés cuenta?{' '}
+            <button onClick={() => go('register')} className="font-bold text-[#72e0a0]">Registrate</button>
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Screen: register ──────────────────────────────────────────────────────────
+
+  if (screen === 'register') {
+    return (
+      <div className={WRAP} style={{ background: BG, ...FONT }}>
+        <div className="w-full max-w-sm">
+          <div className="mb-7 flex flex-col">
+            {renderBackBtn('welcome')}
+            <div className="mt-5 flex flex-col items-center text-center">
+              {renderLogo()}
+              <p className="mt-4 text-[22px] font-bold text-white">Creá tu cuenta</p>
+              <p className="mt-1 text-[13px] text-white/50">Gratis. Sin tarjeta de crédito.</p>
+            </div>
+          </div>
+
+          {renderGoogleBtn()}
+          <div className="my-4">{renderDivider()}</div>
+
+          <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+            <form onSubmit={handleRegister} className="flex flex-col gap-3 p-6">
+              <div>
+                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
+                <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(null) }}
+                  placeholder="tu@email.com" autoComplete="email" className={inputCls} />
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Contraseña</label>
+                <div className="relative">
+                  <input type={showPass ? 'text' : 'password'} value={password}
+                    onChange={e => { setPassword(e.target.value); setError(null) }}
+                    placeholder="Mínimo 6 caracteres" autoComplete="new-password" className={`${inputCls} pr-11`} />
+                  <button type="button" tabIndex={-1} onClick={() => setShowPass(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Repetir contraseña</label>
+                <div className="relative">
+                  <input type={showConfirm ? 'text' : 'password'} value={confirm}
+                    onChange={e => { setConfirm(e.target.value); setError(null) }}
+                    placeholder="••••••••" autoComplete="new-password" className={`${inputCls} pr-11`} />
+                  <button type="button" tabIndex={-1} onClick={() => setShowConfirm(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </div>
+              {renderError()}
+              {renderSubmitBtn('Crear cuenta →')}
+            </form>
+          </div>
+
+          <p className="mt-5 text-center text-[13px] text-white/40">
+            ¿Ya tenés cuenta?{' '}
+            <button onClick={() => go('login')} className="font-bold text-[#72e0a0]">Iniciá sesión</button>
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Screen: OTP ───────────────────────────────────────────────────────────────
+
+  if (screen === 'otp') {
+    return (
+      <div className={WRAP} style={{ background: BG, ...FONT }}>
+        <div className="w-full max-w-sm">
+          <div className="mb-7 flex flex-col">
+            {renderBackBtn('register')}
+            <div className="mt-5 flex flex-col items-center text-center">
+              {renderLogo()}
+              <p className="mt-4 text-[22px] font-bold text-white">Verificá tu email</p>
+              <p className="mt-2 max-w-[260px] text-[13px] leading-relaxed text-white/50">
+                Te mandamos un código de 6 dígitos a{' '}
+                <span className="font-semibold text-white/70">{email}</span>.
+                Revisá también el spam.
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+            <form onSubmit={handleVerifyOtp} className="flex flex-col gap-5 p-6" onPaste={handleOtpPaste}>
+              {/* 6 cajas OTP */}
+              <div className="flex justify-center gap-2">
+                {otp.map((d, i) => (
+                  <input
+                    key={i}
+                    ref={el => { otpRefs.current[i] = el }}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={d}
+                    onChange={e => handleOtpChange(i, e.target.value)}
+                    onKeyDown={e => handleOtpKeyDown(i, e)}
+                    autoFocus={i === 0}
+                    autoComplete={i === 0 ? 'one-time-code' : 'off'}
+                    className="h-[58px] w-[44px] rounded-xl border-2 bg-[#fafaf8] text-center text-[26px] font-black text-[#302f2b] transition-all focus:outline-none focus:scale-105"
+                    style={{ borderColor: d ? '#2a6b4a' : '#edece7' }}
+                  />
+                ))}
+              </div>
+
+              {renderError()}
+              {renderSubmitBtn('Verificar →')}
+            </form>
+
+            <div className="border-t border-[#f0efea] px-6 py-4 text-center">
+              {resendCd > 0 ? (
+                <p className="text-[13px] text-[#8f8e8b]">
+                  Podés pedir otro código en <span className="font-semibold text-[#302f2b]">{resendCd}s</span>
+                </p>
+              ) : (
+                <button onClick={handleResendOtp} disabled={loading}
+                  className="text-[13px] font-semibold text-[#2a6b4a] disabled:opacity-50">
+                  Reenviar código
+                </button>
+              )}
+            </div>
+          </div>
+
+          <p className="mt-4 text-center text-[12px] text-white/30">
+            También podés confirmar haciendo clic en el link del email.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Screen: forgot-sent ───────────────────────────────────────────────────────
 
   if (screen === 'forgot-sent') {
     return (
-      <div
-        className="flex min-h-screen items-center justify-center px-4"
-        style={{ background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
-      >
+      <div className="flex min-h-screen items-center justify-center px-4" style={{ background: BG, ...FONT }}>
         <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center">
-          <p className="text-4xl">📬</p>
-          <p className="mt-4 text-[18px] font-bold text-[#302f2b]">Revisá tu email</p>
+          <p className="text-5xl">📬</p>
+          <p className="mt-4 text-[20px] font-bold text-[#302f2b]">Revisá tu email</p>
           <p className="mt-2 text-[14px] leading-relaxed text-[#8f8e8b]">
-            Si el email existe, te mandamos un link para crear o restablecer tu contraseña.
+            Si hay una cuenta con ese email, te mandamos un link para restablecer tu contraseña.
           </p>
-          <button
-            type="button"
-            onClick={() => { setScreen('login'); setError(null) }}
-            className="mt-6 text-[13px] font-semibold text-[#2a6b4a] underline-offset-2 hover:underline"
-          >
+          <button onClick={() => go('login')}
+            className="mt-6 text-[13px] font-semibold text-[#2a6b4a] underline-offset-2 hover:underline">
             ← Volver al inicio de sesión
           </button>
         </div>
@@ -94,145 +488,32 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
     )
   }
 
-  // ── Pantalla: recuperar contraseña ────────────────────────────────────────
-
-  if (screen === 'forgot') {
-    return (
-      <div
-        className="flex min-h-screen flex-col items-center justify-center px-4 pb-10 pt-16"
-        style={{ background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
-      >
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
-            <span className="text-2xl font-black text-white">B</span>
-          </div>
-          <p className="text-[20px] font-bold text-white">Recuperar acceso</p>
-          <p className="mt-1 max-w-xs text-[13px] text-white/60">
-            Te mandamos un link a tu email para que puedas crear o restablecer tu contraseña.
-          </p>
-        </div>
-
-        <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-sm">
-          <form onSubmit={handleForgot} className="flex flex-col gap-3">
-            <div>
-              <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); setError(null) }}
-                placeholder="tu@email.com"
-                autoComplete="email"
-                className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
-              />
-            </div>
-
-            {error && (
-              <p className="rounded-xl bg-red-50 px-4 py-2.5 text-[13px] text-red-600">{error}</p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-1 h-12 w-full rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity disabled:opacity-60"
-            >
-              {loading ? 'Enviando…' : 'Enviar link →'}
-            </button>
-          </form>
-
-          <button
-            type="button"
-            onClick={() => { setScreen('login'); setError(null) }}
-            className="mt-4 w-full text-center text-[13px] font-semibold text-[#8f8e8b] hover:text-[#302f2b]"
-          >
-            ← Volver
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  // ── Pantalla principal: login ──────────────────────────────────────────────
+  // ── Screen: forgot ────────────────────────────────────────────────────────────
 
   return (
-    <div
-      className="flex min-h-screen flex-col items-center justify-center px-4 pb-10 pt-16"
-      style={{ background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
-    >
-      {/* Header */}
-      <div className="mb-8 flex flex-col items-center text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10">
-          <span className="text-2xl font-black text-white">B</span>
+    <div className={WRAP} style={{ background: BG, ...FONT }}>
+      <div className="w-full max-w-sm">
+        <div className="mb-7 flex flex-col">
+          {renderBackBtn('login')}
+          <div className="mt-5 flex flex-col items-center text-center">
+            {renderLogo()}
+            <p className="mt-4 text-[22px] font-bold text-white">Recuperar acceso</p>
+            <p className="mt-1 max-w-xs text-[13px] text-white/50">
+              Ingresá tu email y te mandamos un link para restablecer tu contraseña.
+            </p>
+          </div>
         </div>
-        <p className="text-[22px] font-bold text-white">Tu entrenamiento</p>
-        <p className="mt-1 max-w-xs text-[13px] text-white/60">
-          Iniciá sesión para ver tu plan personalizado.
-        </p>
-      </div>
-
-      {/* Card */}
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-sm">
-        <form onSubmit={handleLogin} className="flex flex-col gap-3">
-          {/* Email */}
-          <div>
-            <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => { setEmail(e.target.value); setError(null) }}
-              placeholder="tu@email.com"
-              autoComplete="email"
-              className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
-            />
-          </div>
-
-          {/* Contraseña */}
-          <div>
-            <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Contraseña</label>
-            <div className="relative">
-              <input
-                type={showPass ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => { setPassword(e.target.value); setError(null) }}
-                placeholder="••••••••"
-                autoComplete="current-password"
-                className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 pr-11 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPass(!showPass)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]"
-                tabIndex={-1}
-              >
-                {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
+        <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          <form onSubmit={handleForgot} className="flex flex-col gap-3 p-6">
+            <div>
+              <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
+              <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(null) }}
+                placeholder="tu@email.com" autoComplete="email" className={inputCls} />
             </div>
-          </div>
-
-          {/* Error */}
-          {error && (
-            <p className="rounded-xl bg-red-50 px-4 py-2.5 text-[13px] text-red-600">{error}</p>
-          )}
-
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity disabled:opacity-60"
-          >
-            {loading ? (
-              <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            ) : 'Ingresar →'}
-          </button>
-        </form>
-
-        {/* Olvidé contraseña */}
-        <button
-          type="button"
-          onClick={() => { setScreen('forgot'); setError(null) }}
-          className="mt-4 w-full text-center text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#2a6b4a]"
-        >
-          ¿Olvidaste tu contraseña?
-        </button>
+            {renderError()}
+            {renderSubmitBtn('Enviar link →')}
+          </form>
+        </div>
       </div>
     </div>
   )

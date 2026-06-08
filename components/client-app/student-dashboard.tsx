@@ -6,6 +6,7 @@ import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { StudentAuthScreen } from './student-auth-screen'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   ChevronRight, Dumbbell, Flame,
   MessageCircle, Play,
@@ -132,11 +133,13 @@ function nameInitials(name: string): string {
 
 // ─── Fetch de datos ───────────────────────────────────────────────────────────
 
+type FetchResult = DashboardData | { _redirect: string }
+
 async function fetchDashboardData(
   supabase: ReturnType<typeof createBrowserSupabase>,
   userId: string,
   token: string,
-): Promise<DashboardData | null> {
+): Promise<FetchResult | null> {
 
   let { data: client } = await supabase
     .from('clients')
@@ -144,10 +147,10 @@ async function fetchDashboardData(
     .eq('user_id', userId)
     .maybeSingle()
 
-  // Usuario autenticado con un cliente distinto abrió el link de otro alumno.
-  // No intentar reclamar: retornar null para mostrar error genérico.
+  // Usuario autenticado está vinculado a otro token → redirigir a su URL correcta
+  // en lugar de mostrar un error que confunde al usuario.
   if (client && (client as ClientProfile).client_token !== token) {
-    return null
+    return { _redirect: (client as ClientProfile).client_token }
   }
 
   if (!client) {
@@ -266,6 +269,7 @@ async function fetchDashboardData(
 
 export function StudentDashboard({ token }: { token: string }) {
   const features = useFeatures()
+  const router = useRouter()
   const [authState, setAuthState] = useState<'loading' | 'unauthenticated' | 'authenticated'>('loading')
   const [user, setUser]           = useState<User | null>(null)
   const [data, setData]           = useState<DashboardData | null>(null)
@@ -282,7 +286,12 @@ export function StudentDashboard({ token }: { token: string }) {
       setDataError(false)
       try {
         const result = await fetchDashboardData(supabase, authUser.id, token)
-        setData(result)
+        if (result && '_redirect' in result) {
+          // El usuario está vinculado a otro token: redirigir silenciosamente a su URL.
+          router.replace(`/c/${result._redirect}`)
+          return
+        }
+        setData(result as DashboardData | null)
         if (!result) setDataError(true)
       } catch {
         setDataError(true)
@@ -290,7 +299,7 @@ export function StudentDashboard({ token }: { token: string }) {
         setDataLoading(false)
       }
     },
-    [supabase, token],
+    [supabase, token, router],
   )
 
   useEffect(() => {
@@ -353,16 +362,24 @@ export function StudentDashboard({ token }: { token: string }) {
 
   if (dataError || !data) {
     return (
+      // fixed + z-50 para tapar la navbar del shell cuando hay error
       <div
-        className="flex min-h-screen flex-col items-center justify-center px-6 text-center"
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#fafaf8] px-6 text-center"
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
-        <p className="text-4xl">🔗</p>
-        <p className="mt-4 text-[18px] font-bold text-[#302f2b]">Este link no es válido o expiró</p>
-        <p className="mt-2 max-w-xs text-[14px] text-[#8f8e8b]">Pedile a tu entrenador que te reenvíe el link.</p>
+        <div
+          className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl"
+          style={{ background: '#f0f9f4' }}
+        >
+          <span className="text-3xl">🔗</span>
+        </div>
+        <p className="text-[18px] font-bold text-[#302f2b]">Link sin acceso</p>
+        <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-[#8f8e8b]">
+          Este link no está asociado a tu cuenta. Pedile a tu entrenador que te reenvíe tu link personal.
+        </p>
         <button
           onClick={handleLogout}
-          className="mt-6 text-[13px] font-medium text-[#2a6b4a] underline-offset-2 hover:underline"
+          className="mt-6 rounded-xl border border-[#edece7] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#302f2b] shadow-sm transition-colors hover:bg-[#f5f5f3]"
         >
           Cerrar sesión
         </button>
@@ -557,18 +574,31 @@ export function StudentDashboard({ token }: { token: string }) {
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-8 text-center">
-            <div
-              className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl"
-              style={{ background: '#f0f9f4' }}
-            >
-              <Dumbbell className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
+          <>
+            <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-8 text-center">
+              <div
+                className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl"
+                style={{ background: '#f0f9f4' }}
+              >
+                <Dumbbell className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
+              </div>
+              <p className="text-[15px] font-bold text-[#302f2b]">Sin rutina asignada</p>
+              <p className="mt-1 text-[13px] text-[#8f8e8b]">
+                {coachName.split(' ')[0]} todavía no te asignó una rutina.
+              </p>
             </div>
-            <p className="text-[15px] font-bold text-[#302f2b]">Sin rutina asignada</p>
-            <p className="mt-1 text-[13px] text-[#8f8e8b]">
-              {coachName.split(' ')[0]} todavía no te asignó una rutina.
-            </p>
-          </div>
+
+            {/* CTA marketplace — visible cuando no hay rutina */}
+            <div
+              className="rounded-2xl px-5 py-5"
+              style={{ background: 'linear-gradient(135deg, #f5fbf7, #eaf6ef)', border: '1px solid #c8eeda' }}
+            >
+              <p className="text-[14px] font-bold text-[#1f5233]">¿Todavía no tenés entrenador?</p>
+              <p className="mt-1 text-[13px] leading-relaxed text-[#4a7c5e]">
+                Próximamente vas a poder explorar el marketplace de coaches verificados de BLOX y conectarte con uno.
+              </p>
+            </div>
+          </>
         )}
 
         {/* ── Mensaje del coach ──────────────────────────────────────────── */}

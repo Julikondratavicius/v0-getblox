@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ChevronRight, LogOut, Dumbbell, Bell, Lock, User } from 'lucide-react'
+import { ChevronRight, LogOut, Dumbbell, Bell, Lock, User, Trophy } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
 import { useParams } from 'next/navigation'
@@ -83,11 +83,11 @@ export default function PerfilPage() {
 
   const MENU = [
     {
-      icon: Dumbbell,
+      icon: Trophy,
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-500',
-      label: 'Fuerza Base',
-      sublabel: 'Gestionar mis 1RM',
+      label: 'Mis marcas',
+      sublabel: 'PRs, 1RM y marcas personales',
       href: `/c/${profile.client_token}/perfil/fuerza-base`,
     },
     {
