@@ -33,6 +33,12 @@ export type FeatureFlags = {
   equipoCoaches:   boolean   // gestionar equipo de coaches (gym_owner)
   reportes:        boolean   // reportes y analytics del gym/club
   rutinasGrupales: boolean   // rutinas para grupos/clases (club)
+
+  // ── Grupos de clientes ────────────────────────────────────────
+  // Segmentar clientes en grupos y asignar rutinas en bulk.
+  // Disponible solo para superadmin durante el período de testing.
+  // Se abre a planes superiores una vez validado.
+  gruposClientes:  boolean
 }
 
 // ── Defaults base (todo apagado salvo lo absolutamente básico) ──
@@ -51,6 +57,7 @@ const BASE: FeatureFlags = {
   equipoCoaches:   false,
   reportes:        false,
   rutinasGrupales: false,
+  gruposClientes:  false,   // solo superadmin por ahora
 }
 
 // ── Feature bundles por plan ────────────────────────────────────
