@@ -2,15 +2,15 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
-export type NotificationType = 'routine_expiring' | 'routine_expired'
+export type NotificationType = 'routine_expiring' | 'routine_expired' | 'session_logged'
 export type NotificationStatus = 'unread' | 'read'
-export type NotificationSeverity = 'warning' | 'danger'
+export type NotificationSeverity = 'warning' | 'danger' | 'info'
 
 export type NotificationRow = {
   id: string
   trainer_id: string
   client_id: string
-  routine_assignment_id: string
+  routine_assignment_id: string | null
   message: string
   type: NotificationType
   status: NotificationStatus
@@ -36,9 +36,9 @@ export async function listNotifications(
     .select(`
       *,
       clients!inner(name),
-      routine_assignments!inner(
+      routine_assignments(
         end_date,
-        routines!inner(name)
+        routines(name)
       )
     `)
     .eq('trainer_id', trainerId)
@@ -176,7 +176,7 @@ export async function checkAndCreateNotifications(
   const toInsert: Array<{
     trainer_id: string
     client_id: string
-    routine_assignment_id: string
+    routine_assignment_id: string | null
     message: string
     type: NotificationType
     status: NotificationStatus

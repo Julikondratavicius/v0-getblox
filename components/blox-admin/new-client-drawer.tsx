@@ -135,25 +135,10 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
       const savedClient = mapRowToBloxClient(row as Record<string, unknown>)
       onSaved(savedClient)
 
-      // Si tiene email y token, enviarle la invitación para que cree su contraseña
-      const clientEmail = (row as Record<string, unknown>).email as string | null
-      const clientToken = (row as Record<string, unknown>).client_token as string | null
-      if (clientEmail?.trim() && clientToken) {
-        const { data: { session } } = await supabase.auth.getSession()
-        if (session?.access_token) {
-          void fetch('/api/blox-admin/invite-client', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({ clientEmail, clientName: n, clientToken }),
-          })
-        }
-        toast.success(`${n} agregado. Se le envió un email para crear su contraseña.`)
-      } else {
-        toast.success(`${n} agregado correctamente.`)
-      }
+      // El email al atleta se envía automáticamente cuando el coach le asigna una rutina.
+      // No se manda invitación al crear el cliente para evitar que el atleta acceda
+      // antes de tener una rutina asignada.
+      toast.success(`${n} agregado correctamente.`)
       onClose()
     } catch (err) {
       console.error(err)

@@ -11,7 +11,7 @@ const CLIENT_APP_ORIGIN =
     : 'https://getblox.io'
 
 import {
-  ArrowLeft, BookOpen, Copy, ExternalLink,
+  ArrowLeft, BookOpen, ExternalLink,
   MessageCircle, Phone, Mail, Calendar,
   Dumbbell, TrendingUp, Zap, Clock,
   Pencil, Check, X as XIcon, Archive, AlertTriangle,
@@ -383,10 +383,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
   // ── Links ──────────────────────────────────────────────────────────────────
 
-  const clientLink = client.client_token
-    ? `${typeof window !== 'undefined' ? window.location.origin : 'https://www.getblox.io'}/c/${client.client_token}`
-    : null
-
   const whatsappLink = client.whatsapp
     ? `https://wa.me/${client.whatsapp.replace(/\D/g, '')}`
     : null
@@ -468,28 +464,15 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                 WhatsApp
               </a>
             )}
-            {clientLink && (
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard.writeText(clientLink)
-                  toast.success('Link copiado')
-                }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#edece7] bg-white px-3.5 text-[13px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
-              >
-                <Copy className="size-4" />
-                Copiar link
-              </button>
-            )}
             {client.client_token && (
               <a
                 href={`${CLIENT_APP_ORIGIN}/c/${client.client_token}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#edece7] bg-white px-3.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#2a6b4a] bg-[#f0f9f4] px-3.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#e0f5ea]"
               >
                 <ExternalLink className="size-4" />
-                Ver app
+                Ver como tu alumno
               </a>
             )}
           </div>
@@ -668,21 +651,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                 >
                   Ver detalle de la rutina →
                 </Link>
-                {clientLink && (
-                  <div className="flex items-stretch overflow-hidden rounded-xl border border-[#e5e7eb] bg-[#f9fafb] text-[12px]">
-                    <span className="flex-1 truncate px-3 py-2.5 font-mono text-[#6b7280]">
-                      {clientLink}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => { void navigator.clipboard.writeText(clientLink); toast.success('Link copiado') }}
-                      className="flex shrink-0 items-center gap-1.5 border-l border-[#e5e7eb] bg-[#f0f9f4] px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#dcf5e8]"
-                    >
-                      <Copy className="size-3" />
-                      Copiar
-                    </button>
-                  </div>
-                )}
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-6 text-center">

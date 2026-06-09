@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Bell, CheckCheck, Clock, Search, Trash2 } from 'lucide-react'
+import { AlertTriangle, Bell, CheckCheck, Clock, Dumbbell, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useNotifications } from '@/hooks/useNotifications'
 import { cn } from '@/lib/utils'
@@ -37,13 +37,14 @@ function formatDate(iso: string): string {
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
-type FilterTab = 'todas' | 'sin_leer' | 'por_vencer' | 'vencidas'
+type FilterTab = 'todas' | 'sin_leer' | 'sesiones' | 'por_vencer' | 'vencidas'
 
 const TABS: { key: FilterTab; label: string }[] = [
-  { key: 'todas', label: 'Todas' },
-  { key: 'sin_leer', label: 'Sin leer' },
+  { key: 'todas',     label: 'Todas' },
+  { key: 'sin_leer',  label: 'Sin leer' },
+  { key: 'sesiones',  label: 'Sesiones' },
   { key: 'por_vencer', label: 'Por vencer' },
-  { key: 'vencidas', label: 'Vencidas' },
+  { key: 'vencidas',  label: 'Vencidas' },
 ]
 
 // ── Componente principal ─────────────────────────────────────────────────────
@@ -59,6 +60,9 @@ export function NotificacionesPageClient() {
     switch (activeTab) {
       case 'sin_leer':
         list = list.filter((n) => n.status === 'unread')
+        break
+      case 'sesiones':
+        list = list.filter((n) => n.type === 'session_logged')
         break
       case 'por_vencer':
         list = list.filter((n) => n.type === 'routine_expiring')
@@ -81,10 +85,11 @@ export function NotificacionesPageClient() {
   }, [notifications, activeTab, search])
 
   const tabCounts = useMemo(() => ({
-    todas: notifications.length,
-    sin_leer: notifications.filter((n) => n.status === 'unread').length,
+    todas:      notifications.length,
+    sin_leer:   notifications.filter((n) => n.status === 'unread').length,
+    sesiones:   notifications.filter((n) => n.type === 'session_logged').length,
     por_vencer: notifications.filter((n) => n.type === 'routine_expiring').length,
-    vencidas: notifications.filter((n) => n.type === 'routine_expired').length,
+    vencidas:   notifications.filter((n) => n.type === 'routine_expired').length,
   }), [notifications])
 
   return (
@@ -190,7 +195,15 @@ function NotificationCard({
   onDismiss: (id: string) => Promise<void>
 }) {
   const days = daysRemaining(n.end_date)
+
+  // ── Configuración visual según tipo ──────────────────────────────────────────
+  const isSession = n.type === 'session_logged'
   const isWarning = n.severity === 'warning'
+
+  const borderColor  = isSession ? '#2a6b4a' : isWarning ? '#f59e0b' : '#ef4444'
+  const iconBg       = isSession ? '#f0f9f4'  : isWarning ? '#fffbeb' : '#fff1f2'
+  const IconEl       = isSession ? Dumbbell   : isWarning ? Clock     : AlertTriangle
+  const iconColor    = isSession ? '#2a6b4a'  : isWarning ? '#f59e0b' : '#ef4444'
 
   return (
     <div
@@ -198,67 +211,81 @@ function NotificationCard({
         'flex items-start gap-4 rounded-xl border border-[#e5e7eb] p-4 transition-all',
         n.status === 'unread' ? 'bg-[#fafaf8]' : 'bg-white',
       )}
-      style={{ borderLeft: `4px solid ${isWarning ? '#f59e0b' : '#ef4444'}` }}
+      style={{ borderLeft: `4px solid ${borderColor}` }}
     >
       {/* Ícono */}
       <div
-        className={cn(
-          'flex size-10 shrink-0 items-center justify-center rounded-full',
-          isWarning ? 'bg-[#fffbeb]' : 'bg-[#fff1f2]',
-        )}
+        className="flex size-10 shrink-0 items-center justify-center rounded-full"
+        style={{ background: iconBg }}
       >
-        {isWarning ? (
-          <Clock className="size-5 text-[#f59e0b]" strokeWidth={2} />
-        ) : (
-          <AlertTriangle className="size-5 text-[#ef4444]" strokeWidth={2} />
-        )}
+        <IconEl className="size-5" strokeWidth={2} style={{ color: iconColor }} />
       </div>
 
       {/* Contenido */}
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className={cn(
-              'text-[14px] leading-snug text-[#302f2b]',
-              n.status === 'unread' && 'font-semibold',
-            )}>
-              {n.client_name}
-            </p>
-            <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
-              {n.routine_name}
-            </p>
+            {isSession ? (
+              <p className={cn(
+                'text-[14px] leading-snug text-[#302f2b]',
+                n.status === 'unread' && 'font-semibold',
+              )}>
+                {n.message}
+              </p>
+            ) : (
+              <>
+                <p className={cn(
+                  'text-[14px] leading-snug text-[#302f2b]',
+                  n.status === 'unread' && 'font-semibold',
+                )}>
+                  {n.client_name}
+                </p>
+                <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+                  {n.routine_name}
+                </p>
+              </>
+            )}
           </div>
           {n.status === 'unread' && (
             <span className="mt-1 size-2.5 shrink-0 rounded-full bg-[#2a6b4a]" />
           )}
         </div>
 
-        {/* Días restantes + fechas */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          {days !== null && (
-            <span className={cn(
-              'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold',
-              isWarning
-                ? 'bg-[#fffbeb] text-[#b45309]'
-                : 'bg-[#fff1f2] text-[#dc2626]',
-            )}>
-              {isWarning ? (
-                <Clock className="size-3" strokeWidth={2.5} />
-              ) : (
-                <AlertTriangle className="size-3" strokeWidth={2.5} />
-              )}
-              {days <= 0 ? 'Vencida' : `Vence en ${days} día${days !== 1 ? 's' : ''}`}
-            </span>
-          )}
-          {n.end_date && (
+        {/* Días restantes + fechas (solo para rutinas) */}
+        {!isSession && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+            {days !== null && (
+              <span className={cn(
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold',
+                isWarning
+                  ? 'bg-[#fffbeb] text-[#b45309]'
+                  : 'bg-[#fff1f2] text-[#dc2626]',
+              )}>
+                {isWarning ? (
+                  <Clock className="size-3" strokeWidth={2.5} />
+                ) : (
+                  <AlertTriangle className="size-3" strokeWidth={2.5} />
+                )}
+                {days <= 0 ? 'Vencida' : `Vence en ${days} día${days !== 1 ? 's' : ''}`}
+              </span>
+            )}
+            {n.end_date && (
+              <span className="text-[12px] text-[#c1c0bb]">
+                Fin: {formatDate(n.end_date)}
+              </span>
+            )}
             <span className="text-[12px] text-[#c1c0bb]">
-              Fin: {formatDate(n.end_date)}
+              {formatRelativeDate(n.created_at)}
             </span>
-          )}
-          <span className="text-[12px] text-[#c1c0bb]">
+          </div>
+        )}
+
+        {/* Timestamp para sesiones */}
+        {isSession && (
+          <p className="mt-1 text-[12px] text-[#c1c0bb]">
             {formatRelativeDate(n.created_at)}
-          </span>
-        </div>
+          </p>
+        )}
 
         {/* Acciones */}
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -302,10 +329,11 @@ function NotificationCard({
 
 function EmptyState({ tab, hasSearch }: { tab: FilterTab; hasSearch: boolean }) {
   const messages: Record<FilterTab, string> = {
-    todas: 'No tenés notificaciones.',
-    sin_leer: 'No tenés notificaciones sin leer.',
+    todas:      'No tenés notificaciones.',
+    sin_leer:   'No tenés notificaciones sin leer.',
+    sesiones:   'Todavía ningún atleta completó una sesión.',
     por_vencer: 'Ninguna rutina está próxima a vencer.',
-    vencidas: 'No hay rutinas vencidas.',
+    vencidas:   'No hay rutinas vencidas.',
   }
 
   return (
@@ -317,7 +345,9 @@ function EmptyState({ tab, hasSearch }: { tab: FilterTab; hasSearch: boolean }) 
       <p className="mt-1 text-[13px] text-[#9ca3af]">
         {hasSearch
           ? 'Probá con otro nombre de cliente.'
-          : 'Cuando una rutina esté por vencer, vas a ver una alerta acá.'}
+          : tab === 'sesiones'
+            ? 'Cuando un atleta complete un entrenamiento, vas a verlo acá.'
+            : 'Cuando una rutina esté por vencer, vas a ver una alerta acá.'}
       </p>
     </div>
   )
