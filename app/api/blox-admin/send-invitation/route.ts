@@ -2,12 +2,16 @@
  * POST /api/blox-admin/send-invitation
  *
  * Envía el email de invitación cuando el coach asigna una rutina desde el modal.
- * Usa Supabase generateLink para que el atleta llegue a crear contraseña (usuario nuevo)
- * o entre directo a su app (usuario existente).
  *
- * Flujo:
- *   Nuevo usuario  → type 'invite'     → redirige a /auth/set-password?next=/c/{token}
- *   Usuario existente → type 'magiclink' → redirige directo a /c/{token}
+ * Lógica de "nuevo vs. retornante":
+ *   Se basa en clients.user_id, NO en si generateLink falla:
+ *   - user_id IS NULL  → el alumno nunca usó la app → enviar a /auth/set-password
+ *   - user_id IS SET   → el alumno ya tiene cuenta activa → enviar directo a /c/{token}
+ *
+ * Flujos resultantes:
+ *   Nuevo (user_id null, no existe en auth.users)  → type 'invite'     → /auth/set-password?next=/c/{token}
+ *   Nuevo (user_id null, ya existe en auth.users)  → type 'magiclink'  → /auth/set-password?next=/c/{token}
+ *   Retornante (user_id set)                       → type 'magiclink'  → /c/{token}
  */
 
 import { Resend } from 'resend'
@@ -62,10 +66,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Faltan datos' }, { status: 400 })
     }
 
-    // ── Seguridad: verificar que el coach es dueño del cliente ──────────────
+    // ── Seguridad + estado del alumno ───────────────────────────────────────
+    // Traemos también user_id para saber si el alumno ya usó la app alguna vez.
     const { data: clientRow } = await supabaseAdmin
       .from('clients')
-      .select('id')
+      .select('id, user_id')
       .eq('client_token', clientToken)
       .eq('trainer_id', user.id)
       .maybeSingle()
@@ -78,38 +83,64 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, sent: false, reason: 'RESEND_API_KEY no configurado' })
     }
 
-    // ── Generar link de autenticación ───────────────────────────────────────
+    // ── Determinar si es nuevo o retornante ────────────────────────────────
+    // user_id null → nunca inició sesión → necesita crear contraseña
+    // user_id set  → ya tiene cuenta activa → ir directo a la app
+    const hasLinkedAccount = !!clientRow.user_id
+
     const appOrigin      = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
     const emailLower     = clientEmail.trim().toLowerCase()
     const setPasswordUrl = `${appOrigin}/auth/set-password?next=${encodeURIComponent(`/c/${clientToken}`)}`
     const directAppUrl   = `${appOrigin}/c/${clientToken}`
 
-    let actionLink: string = directAppUrl
-    let isNewUser          = true
+    let actionLink: string
+    let isNewUser: boolean
 
-    // Intentar invitar (crea cuenta nueva + redirige a set-password)
-    const { data: inviteData, error: inviteErr } =
-      await supabaseAdmin.auth.admin.generateLink({
-        type: 'invite',
-        email: emailLower,
-        options: {
-          redirectTo: setPasswordUrl,
-          data: { client_token: clientToken, full_name: clientName },
-        },
-      })
-
-    if (!inviteErr && inviteData?.properties?.action_link) {
-      actionLink = inviteData.properties.action_link as string
-    } else {
-      // Usuario existente → magic link directo
+    if (hasLinkedAccount) {
+      // ── Retornante: ya usó la app, ir directo ──────────────────────────
       isNewUser = false
-      const { data: magicData } = await supabaseAdmin.auth.admin.generateLink({
-        type: 'magiclink',
-        email: emailLower,
-        options: { redirectTo: directAppUrl },
-      })
-      if (magicData?.properties?.action_link) {
-        actionLink = magicData.properties.action_link as string
+      const { data: magicData, error: magicErr } =
+        await supabaseAdmin.auth.admin.generateLink({
+          type: 'magiclink',
+          email: emailLower,
+          options: { redirectTo: directAppUrl },
+        })
+      if (magicErr) {
+        console.error('[send-invitation] magiclink error (retornante):', magicErr.message)
+      }
+      actionLink = magicData?.properties?.action_link ?? directAppUrl
+    } else {
+      // ── Nuevo / sin contraseña: siempre mandar a set-password ─────────
+      isNewUser = true
+
+      // Intento 1: invite (crea el usuario si no existe)
+      const { data: inviteData, error: inviteErr } =
+        await supabaseAdmin.auth.admin.generateLink({
+          type: 'invite',
+          email: emailLower,
+          options: {
+            redirectTo: setPasswordUrl,
+            data: { client_token: clientToken, full_name: clientName },
+          },
+        })
+
+      if (!inviteErr && inviteData?.properties?.action_link) {
+        // Usuario creado o link de invite generado
+        actionLink = inviteData.properties.action_link as string
+      } else {
+        // Intento 2: el email ya existe en auth.users (invite anterior, nunca completó)
+        // → magic link pero SIEMPRE hacia set-password, no a la app
+        console.log('[send-invitation] invite falló (usuario existe):', inviteErr?.message, '— usando magiclink → set-password')
+        const { data: magicData, error: magicErr } =
+          await supabaseAdmin.auth.admin.generateLink({
+            type: 'magiclink',
+            email: emailLower,
+            options: { redirectTo: setPasswordUrl },
+          })
+        if (magicErr) {
+          console.error('[send-invitation] magiclink error (nuevo sin contraseña):', magicErr.message)
+        }
+        actionLink = magicData?.properties?.action_link ?? setPasswordUrl
       }
     }
 
@@ -129,7 +160,7 @@ export async function POST(request: NextRequest) {
       : 'Ver mi rutina →'
 
     const bodyText = isNewUser
-      ? `Para ver tu plan de entrenamiento, primero creá tu cuenta. Solo te lleva un minuto.`
+      ? `Para ver tu plan de entrenamiento, primero creá tu contraseña. Solo te lleva un minuto.`
       : `Ya tenés cuenta en BLOX. Hacé clic para ver tu rutina directamente.`
 
     const expireNote = isNewUser

@@ -137,7 +137,7 @@ async function notifyAthleteRoutineAssigned(
     const [clientRes, trainerRes] = await Promise.all([
       supabaseAdmin
         .from('clients')
-        .select('email, name, client_token')
+        .select('email, name, client_token, user_id')
         .eq('id', opts.clientId)
         .maybeSingle(),
       supabaseAdmin
@@ -150,6 +150,7 @@ async function notifyAthleteRoutineAssigned(
     const clientEmail = (clientRes.data as { email?: string | null } | null)?.email
     const clientName  = (clientRes.data as { name?: string } | null)?.name ?? ''
     const clientToken = (clientRes.data as { client_token?: string } | null)?.client_token
+    const clientUserId = (clientRes.data as { user_id?: string | null } | null)?.user_id
     const trainerName = (trainerRes.data as { name?: string } | null)?.name ?? 'Tu entrenador'
 
     if (!clientEmail || !clientToken) return
@@ -159,37 +160,55 @@ async function notifyAthleteRoutineAssigned(
     const firstName    = clientName.split(' ')[0] ?? clientName
     const routineLabel = opts.routineName ?? 'una nueva rutina'
 
-    // a) Generar link de autenticación para el atleta.
-    //    • Usuario nuevo → invite (crea cuenta + redirige a set-password)
-    //    • Usuario existente → magic link (loguea directo en /c/{token})
+    // a) Determinar si es nuevo o retornante.
+    //    Se basa en clients.user_id (NOT en si generateLink falla):
+    //    - user_id IS NULL → nunca usó la app → necesita crear contraseña
+    //    - user_id IS SET  → usuario activo → ir directo a la app
+    const hasLinkedAccount = !!clientUserId
     const setPasswordUrl = `${appOrigin}/auth/set-password?next=${encodeURIComponent(`/c/${clientToken}`)}`
     const directAppUrl   = `${appOrigin}/c/${clientToken}`
 
     let actionLink: string | null = null
-    let isNewUser = true
+    let isNewUser: boolean
 
-    const { data: inviteData, error: inviteErr } =
-      await supabaseAdmin.auth.admin.generateLink({
-        type: 'invite',
-        email: emailLower,
-        options: {
-          redirectTo: setPasswordUrl,
-          data: { client_token: clientToken, full_name: clientName },
-        },
-      })
-
-    if (!inviteErr && inviteData?.properties?.action_link) {
-      actionLink = inviteData.properties.action_link as string
-    } else {
-      // Usuario ya existe → magic link que loguea sin contraseña
+    if (hasLinkedAccount) {
+      // Retornante: magic link directo a la app
       isNewUser = false
-      const { data: magicData } = await supabaseAdmin.auth.admin.generateLink({
+      const { data: magicData, error: magicErr } = await supabaseAdmin.auth.admin.generateLink({
         type: 'magiclink',
         email: emailLower,
         options: { redirectTo: directAppUrl },
       })
-      if (magicData?.properties?.action_link) {
-        actionLink = magicData.properties.action_link as string
+      if (magicErr) console.error('[assign-routine] magiclink error (retornante):', magicErr.message)
+      actionLink = magicData?.properties?.action_link ?? directAppUrl
+    } else {
+      // Nuevo / sin contraseña: siempre mandar a set-password
+      isNewUser = true
+
+      // Intento 1: invite (crea el usuario si no existe)
+      const { data: inviteData, error: inviteErr } =
+        await supabaseAdmin.auth.admin.generateLink({
+          type: 'invite',
+          email: emailLower,
+          options: {
+            redirectTo: setPasswordUrl,
+            data: { client_token: clientToken, full_name: clientName },
+          },
+        })
+
+      if (!inviteErr && inviteData?.properties?.action_link) {
+        actionLink = inviteData.properties.action_link as string
+      } else {
+        // Intento 2: el email ya existe en auth.users (invite anterior, nunca completó)
+        // → magic link SIEMPRE a set-password, no a la app
+        console.log('[assign-routine] invite falló (usuario existe):', inviteErr?.message, '— usando magiclink → set-password')
+        const { data: magicData, error: magicErr } = await supabaseAdmin.auth.admin.generateLink({
+          type: 'magiclink',
+          email: emailLower,
+          options: { redirectTo: setPasswordUrl },
+        })
+        if (magicErr) console.error('[assign-routine] magiclink error (nuevo sin contraseña):', magicErr.message)
+        actionLink = magicData?.properties?.action_link ?? setPasswordUrl
       }
     }
 
