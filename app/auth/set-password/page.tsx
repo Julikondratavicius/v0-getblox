@@ -1,21 +1,32 @@
 'use client'
 
 /**
- * Página para establecer contraseña luego de un invite de Supabase.
+ * set-password/page.tsx
  *
  * Flujo:
- * 1. Coach invita al alumno → Supabase envía email con magic link.
- * 2. Alumno hace clic → Supabase redirige a esta URL con #access_token=...&type=invite
- * 3. El cliente Supabase procesa el hash automáticamente → sesión activa.
- * 4. Esta página detecta la sesión y muestra el formulario "Crear contraseña".
- * 5. Alumno ingresa y confirma contraseña → supabase.auth.updateUser({ password })
- * 6. Se vincula el token (claim_client_by_token) y se redirige a la app.
+ * 1. Coach invita → alumno recibe email → clickea link
+ * 2. Supabase verifica OTP → redirige acá con #access_token=...&type=invite
+ * 3. Esta página extrae los tokens del hash ANTES de que Supabase los borre
+ * 4. Llama setSession() explícitamente → sesión establecida
+ * 5. Muestra formulario "Crear contraseña"
+ * 6. Alumno guarda → updateUser({ password }) + claim_client_by_token → /c/{token}
+ *
+ * Problema resuelto:
+ *   El cliente Supabase (detectSessionInUrl: true) procesa y limpia el hash
+ *   con history.replaceState() ANTES de que el useEffect pueda leerlo.
+ *   Solución: capturar el hash a nivel de módulo, que corre al cargar el JS,
+ *   antes de que React o Supabase toquen la URL.
  */
 
 import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+
+// ── Capturar hash ANTES de que Supabase lo elimine ───────────────────────────
+// Se ejecuta cuando el módulo JS carga por primera vez — antes del primer
+// render de React y antes de que createClient() llame a history.replaceState().
+const INITIAL_HASH = typeof window !== 'undefined' ? window.location.hash : ''
 
 /** Valida que el destino sea una ruta relativa interna. Previene open redirect. */
 function safeRedirectPath(raw: string | null): string {
@@ -35,47 +46,93 @@ function SetPasswordInner() {
   const params = useSearchParams()
   const next = safeRedirectPath(params.get('next'))
 
-  const [ready, setReady]           = useState(false)
-  const [expired, setExpired]       = useState(false)
-  const [password, setPassword]     = useState('')
-  const [confirm, setConfirm]       = useState('')
-  const [showPass, setShowPass]     = useState(false)
-  const [saving, setSaving]         = useState(false)
-  const [error, setError]           = useState<string | null>(null)
-  const [userName, setUserName]     = useState<string | null>(null)
+  const [ready, setReady]       = useState(false)
+  const [expired, setExpired]   = useState(false)
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm]   = useState('')
+  const [showPass, setShowPass] = useState(false)
+  const [saving, setSaving]     = useState(false)
+  const [error, setError]       = useState<string | null>(null)
+  const [userName, setUserName] = useState<string | null>(null)
 
   const supabase = createBrowserSupabase()
 
   useEffect(() => {
-    // Detectar si el link venció (Supabase manda el error en el hash de la URL)
-    if (typeof window !== 'undefined') {
-      const hash = window.location.hash
-      if (hash.includes('error=access_denied') || hash.includes('error_code=otp_expired')) {
-        setExpired(true)
-        return
-      }
+    // ── 1. Detectar link vencido ────────────────────────────────────────────
+    if (
+      INITIAL_HASH.includes('error=access_denied') ||
+      INITIAL_HASH.includes('otp_expired')
+    ) {
+      setExpired(true)
+      return
     }
 
-    // Esperar a que Supabase procese el hash y establezca la sesión.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session) {
-        setUserName(session.user.user_metadata?.full_name as string | null ?? null)
-        setReady(true)
-      }
-    })
+    // ── 2. Extraer tokens del hash capturado al inicio del módulo ───────────
+    // Incluso si Supabase ya limpió window.location.hash, INITIAL_HASH
+    // conserva los tokens originales.
+    const hashParams   = new URLSearchParams(INITIAL_HASH.replace(/^#/, ''))
+    const accessToken  = hashParams.get('access_token')
+    const refreshToken = hashParams.get('refresh_token')
 
-    // Si ya hay sesión activa (hash ya procesado antes de que el efecto corra)
+    if (accessToken && refreshToken) {
+      // Establecer sesión explícitamente — no dependemos de detectSessionInUrl
+      void supabase.auth
+        .setSession({ access_token: accessToken, refresh_token: refreshToken })
+        .then(({ data: { session }, error: sessionErr }) => {
+          if (sessionErr) {
+            console.error('[set-password] setSession error:', sessionErr.message)
+            setExpired(true)
+            return
+          }
+          if (session) {
+            setUserName(
+              (session.user.user_metadata?.full_name as string | null) ??
+              session.user.email?.split('@')[0] ??
+              null
+            )
+            setReady(true)
+          } else {
+            setExpired(true)
+          }
+        })
+      return
+    }
+
+    // ── 3. Sin tokens en hash (llegó vía navegación interna o ya procesados) ─
+    //       Buscar sesión existente en almacenamiento local
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (
+          session &&
+          (event === 'SIGNED_IN' ||
+            event === 'USER_UPDATED' ||
+            event === 'INITIAL_SESSION')
+        ) {
+          setUserName(
+            (session.user.user_metadata?.full_name as string | null) ??
+            session.user.email?.split('@')[0] ??
+            null
+          )
+          setReady(true)
+        }
+      },
+    )
+
     void supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        setUserName(session.user.user_metadata?.full_name as string | null ?? null)
+        setUserName(
+          (session.user.user_metadata?.full_name as string | null) ??
+          session.user.email?.split('@')[0] ??
+          null
+        )
         setReady(true)
       }
     })
 
-    // Timeout: si en 10s no hay sesión ni error, probablemente el link no era válido
+    // Timeout generoso: 30s
     const timeout = setTimeout(() => {
       setExpired(true)
-    }, 10_000)
+    }, 30_000)
 
     return () => {
       subscription.unsubscribe()
@@ -114,14 +171,14 @@ function SetPasswordInner() {
 
   const firstName = userName?.split(' ')[0]
 
-  // ── Link vencido ──────────────────────────────────────────────────────────────
+  // ── Link vencido ──────────────────────────────────────────────────────────
   if (expired) {
     return (
       <div
         className="flex min-h-screen flex-col items-center justify-center px-5"
         style={{
           background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
-          fontFamily: "'Satoshi', system-ui, sans-serif",
+          fontFamily: "'DM Sans', system-ui, sans-serif",
         }}
       >
         <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-xl">
@@ -144,12 +201,14 @@ function SetPasswordInner() {
     )
   }
 
-  // ── Verificando sesión ────────────────────────────────────────────────────────
+  // ── Verificando sesión ────────────────────────────────────────────────────
   if (!ready) {
     return (
       <div
         className="flex min-h-screen flex-col items-center justify-center gap-4"
-        style={{ background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)' }}
+        style={{
+          background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
+        }}
       >
         <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/20 border-t-[#72e0a0]" />
         <p className="text-[13px] font-semibold text-white/40">Verificando tu acceso…</p>
@@ -157,12 +216,13 @@ function SetPasswordInner() {
     )
   }
 
+  // ── Formulario crear contraseña ───────────────────────────────────────────
   return (
     <div
       className="flex min-h-screen flex-col items-center justify-center px-4 pb-10 pt-16"
       style={{
         background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
-        fontFamily: "'Satoshi', system-ui, sans-serif",
+        fontFamily: "'DM Sans', system-ui, sans-serif",
       }}
     >
       <div className="mb-8 flex flex-col items-center text-center">
