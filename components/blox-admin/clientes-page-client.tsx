@@ -577,33 +577,50 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
 
       if (rpcError) throw new Error(rpcError.message)
 
-      // Enviar email de invitación si el cliente tiene email y token (fire-and-forget)
-      const hasEmail = assignClient.email?.trim()
-      const hasToken = assignClient.clientToken
-      if (hasEmail && hasToken) {
-        const { data: { session } } = await supabase.auth.getSession()
-        if (session?.access_token) {
-          void fetch('/api/blox-admin/send-invitation', {
+      // Capturar valores antes de cerrar el modal (closeAssignModal limpia el estado)
+      const firstName      = assignClient.name.split(' ')[0]
+      const clientEmail    = assignClient.email?.trim()
+      const clientToken    = assignClient.clientToken
+      const clientName     = assignClient.name
+      const routineNameStr = routine.name
+
+      toast.success(`Rutina "${routineNameStr}" asignada a ${firstName}`)
+      closeAssignModal()
+
+      // Enviar email — awaited para detectar y mostrar errores reales
+      if (clientEmail && clientToken) {
+        try {
+          const { data: { session } } = await supabase.auth.getSession()
+          if (!session?.access_token) {
+            toast.error('No se pudo enviar el email: sesión no válida')
+            return
+          }
+          const res = await fetch('/api/blox-admin/send-invitation', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${session.access_token}`,
             },
             body: JSON.stringify({
-              clientEmail: assignClient.email,
-              clientName: assignClient.name,
-              clientToken: assignClient.clientToken,
-              routineName: routine.name,
+              clientEmail,
+              clientName,
+              clientToken,
+              routineName: routineNameStr,
               coachName: coachName || undefined,
             }),
           })
+          const result = await res.json() as { success?: boolean; sent?: boolean; error?: string; reason?: string }
+          if (res.ok && result.sent) {
+            toast.success(`Email enviado a ${clientEmail}`)
+          } else {
+            const reason = result.error ?? result.reason ?? `HTTP ${res.status}`
+            toast.error(`No se pudo enviar el email: ${reason}`)
+          }
+        } catch (emailErr) {
+          const msg = emailErr instanceof Error ? emailErr.message : 'Error de red'
+          toast.error(`No se pudo enviar el email: ${msg}`)
         }
       }
-
-      const firstName = assignClient.name.split(' ')[0]
-      const emailMsg = hasEmail && hasToken ? ` · enviando email a ${assignClient.email}` : ''
-      toast.success(`Rutina "${routine.name}" asignada a ${firstName}${emailMsg}`)
-      closeAssignModal()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error desconocido'
       toast.error(`No se pudo asignar la rutina: ${msg}`)

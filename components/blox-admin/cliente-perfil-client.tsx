@@ -4,14 +4,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
-// Dominio del cliente — evita CORS cuando el admin está en coach.getblox.io
-const CLIENT_APP_ORIGIN =
-  typeof window !== 'undefined' && window.location.hostname === 'localhost'
-    ? window.location.origin
-    : 'https://getblox.io'
-
 import {
-  ArrowLeft, BookOpen, ExternalLink,
+  ArrowLeft, BookOpen,
   MessageCircle, Phone, Mail, Calendar,
   Dumbbell, TrendingUp, Zap, Clock,
   Pencil, Check, X as XIcon, Archive, AlertTriangle,
@@ -462,17 +456,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               >
                 <MessageCircle className="size-4" />
                 WhatsApp
-              </a>
-            )}
-            {client.client_token && (
-              <a
-                href={`${CLIENT_APP_ORIGIN}/c/${client.client_token}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#2a6b4a] bg-[#f0f9f4] px-3.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#e0f5ea]"
-              >
-                <ExternalLink className="size-4" />
-                Ver como tu alumno
               </a>
             )}
           </div>
