@@ -27,6 +27,11 @@ export function AuthHashHandler() {
     // Solo actuar si hay tokens de Supabase en el hash
     if (!window.location.hash.includes('access_token')) return
 
+    // Las páginas /auth/* manejan su propio flujo (set-password, confirm).
+    // Si AuthHashHandler corre ahí, gana la race y redirige a la home antes
+    // de que la página pueda procesar los tokens y mostrar el formulario.
+    if (window.location.pathname.startsWith('/auth/')) return
+
     const supabase = createBrowserSupabase()
     const next = localStorage.getItem(AUTH_NEXT_KEY) ?? '/'
 
