@@ -21,16 +21,29 @@ async function getCoachId(supabase: any, req: NextRequest) {
   return user.id
 }
 
-/** Verifica que el grupo pertenece al coach */
+/**
+ * Verifica que el grupo pertenece al coach.
+ * Retorna: 'owned' | 'not_found' | 'db_error'
+ * Distingue error de DB (tabla no existe) de ownership faltante.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function verifyGroupOwnership(supabase: any, groupId: string, trainerId: string) {
-  const { data } = await supabase
+async function verifyGroupOwnership(
+  supabase: any,
+  groupId: string,
+  trainerId: string,
+): Promise<'owned' | 'not_found' | 'db_error'> {
+  const { data, error } = await supabase
     .from('client_groups')
     .select('id')
     .eq('id', groupId)
     .eq('trainer_id', trainerId)
     .maybeSingle()
-  return !!data
+
+  if (error) {
+    console.error('[verifyGroupOwnership] DB error:', error.message, '| code:', error.code, '| trainerId:', trainerId, '| groupId:', groupId)
+    return 'db_error'
+  }
+  return data ? 'owned' : 'not_found'
 }
 
 // ── GET ────────────────────────────────────────────────────────────────────────
@@ -43,9 +56,17 @@ export async function GET(
   const trainerId = await getCoachId(supabase, req)
   if (!trainerId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const owns = await verifyGroupOwnership(supabase as any, params.id, trainerId)
-  if (!owns) return NextResponse.json({ error: 'Grupo no encontrado' }, { status: 404 })
+  const ownership = await verifyGroupOwnership(supabase, params.id, trainerId)
+
+  if (ownership === 'db_error') {
+    return NextResponse.json(
+      { error: 'Error de base de datos. Verificá que la migración client_groups fue aplicada en Supabase.' },
+      { status: 500 },
+    )
+  }
+  if (ownership === 'not_found') {
+    return NextResponse.json({ error: 'Grupo no encontrado' }, { status: 404 })
+  }
 
   try {
     // Traer miembros con datos del cliente (join manual por service_role)
@@ -97,9 +118,17 @@ export async function POST(
   const trainerId = await getCoachId(supabase, req)
   if (!trainerId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const owns = await verifyGroupOwnership(supabase as any, params.id, trainerId)
-  if (!owns) return NextResponse.json({ error: 'Grupo no encontrado' }, { status: 404 })
+  const ownership = await verifyGroupOwnership(supabase, params.id, trainerId)
+
+  if (ownership === 'db_error') {
+    return NextResponse.json(
+      { error: 'Error de base de datos. Verificá que la migración client_groups fue aplicada en Supabase.' },
+      { status: 500 },
+    )
+  }
+  if (ownership === 'not_found') {
+    return NextResponse.json({ error: 'Grupo no encontrado' }, { status: 404 })
+  }
 
   const body = await req.json() as { client_id?: string }
   if (!body.client_id) {
@@ -126,7 +155,6 @@ export async function POST(
       .insert({ group_id: params.id, client_id: body.client_id })
 
     if (error) {
-      // Código 23505 = violación de PK (ya existe)
       if (error.code === '23505') {
         return NextResponse.json({ error: 'El cliente ya está en este grupo' }, { status: 409 })
       }
