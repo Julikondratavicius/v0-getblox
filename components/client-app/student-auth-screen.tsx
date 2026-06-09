@@ -246,6 +246,8 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   }
 
   // ── Screen: welcome ───────────────────────────────────────────────────────────
+  // Los atletas llegan por el link del email del coach → ya tienen invitación.
+  // La pantalla de bienvenida solo ofrece login (no registro libre).
 
   if (screen === 'welcome') {
     return (
@@ -267,23 +269,22 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
             <span className="text-[42px] font-black leading-none tracking-tighter text-white">B</span>
           </div>
           <p className="text-[38px] font-black leading-none tracking-tight text-white">BLOX</p>
-          <p className="mt-3 max-w-[210px] text-[15px] leading-relaxed text-white/50">
-            Tu entrenamiento,<br />donde estés.
+          <p className="mt-3 max-w-[220px] text-[15px] leading-relaxed text-white/50">
+            Ingresá para ver tu plan de entrenamiento.
           </p>
         </div>
 
-        {/* CTAs */}
+        {/* Solo login — los atletas se registran via invitación del coach */}
         <div className="flex flex-col gap-3">
-          <button onClick={() => go('register')}
-            className="flex h-14 w-full items-center justify-center rounded-2xl text-[16px] font-black text-white transition-all active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}>
-            Crear cuenta gratis
-          </button>
+          {renderGoogleBtn()}
           <button onClick={() => go('login')}
-            className="flex h-14 w-full items-center justify-center rounded-2xl text-[15px] font-bold text-white/80 transition-all active:scale-[0.98]"
+            className="flex h-14 w-full items-center justify-center rounded-2xl text-[15px] font-bold text-white transition-all active:scale-[0.98]"
             style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.10)' }}>
-            Iniciar sesión
+            Iniciar sesión con email
           </button>
+          <p className="mt-1 text-center text-[12px] text-white/30">
+            ¿Recibiste un link por email? Usalo para entrar por primera vez.
+          </p>
         </div>
       </div>
     )

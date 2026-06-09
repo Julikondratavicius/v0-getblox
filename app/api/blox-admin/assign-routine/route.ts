@@ -154,31 +154,71 @@ async function notifyAthleteRoutineAssigned(
 
     if (!clientEmail || !clientToken) return
 
-    // a) Vincular la cuenta del atleta si ya existe en auth.users
-    const { data: linkResult, error: linkErr } = await supabaseAdmin.rpc(
-      'link_client_by_email_and_token',
-      { p_email: clientEmail.trim().toLowerCase(), p_token: clientToken },
-    )
-    if (linkErr) {
-      console.warn('[assign-routine] link_client error:', linkErr.message)
-    } else {
-      console.info('[assign-routine] link result:', linkResult)
-    }
-
-    // b) Enviar email al atleta
-    if (!process.env.RESEND_API_KEY) return
-
     const appOrigin    = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
-    const clientAppUrl = `${appOrigin}/c/${clientToken}`
+    const emailLower   = clientEmail.trim().toLowerCase()
     const firstName    = clientName.split(' ')[0] ?? clientName
     const routineLabel = opts.routineName ?? 'una nueva rutina'
+
+    // a) Generar link de autenticación para el atleta.
+    //    • Usuario nuevo → invite (crea cuenta + redirige a set-password)
+    //    • Usuario existente → magic link (loguea directo en /c/{token})
+    const setPasswordUrl = `${appOrigin}/auth/set-password?next=${encodeURIComponent(`/c/${clientToken}`)}`
+    const directAppUrl   = `${appOrigin}/c/${clientToken}`
+
+    let actionLink: string | null = null
+    let isNewUser = true
+
+    const { data: inviteData, error: inviteErr } =
+      await supabaseAdmin.auth.admin.generateLink({
+        type: 'invite',
+        email: emailLower,
+        options: {
+          redirectTo: setPasswordUrl,
+          data: { client_token: clientToken, full_name: clientName },
+        },
+      })
+
+    if (!inviteErr && inviteData?.properties?.action_link) {
+      actionLink = inviteData.properties.action_link as string
+    } else {
+      // Usuario ya existe → magic link que loguea sin contraseña
+      isNewUser = false
+      const { data: magicData } = await supabaseAdmin.auth.admin.generateLink({
+        type: 'magiclink',
+        email: emailLower,
+        options: { redirectTo: directAppUrl },
+      })
+      if (magicData?.properties?.action_link) {
+        actionLink = magicData.properties.action_link as string
+      }
+    }
+
+    // Fallback si no se pudo generar link (poco probable pero seguro)
+    if (!actionLink) {
+      actionLink = isNewUser ? setPasswordUrl : directAppUrl
+    }
+
+    // b) Vincular la cuenta si ya existe en auth.users
+    await supabaseAdmin.rpc('link_client_by_email_and_token', {
+      p_email: emailLower,
+      p_token: clientToken,
+    })
+
+    // c) Enviar email con el link correcto
+    if (!process.env.RESEND_API_KEY) return
 
     const resend = new Resend(process.env.RESEND_API_KEY)
     await resend.emails.send({
       from: 'Blox <noreply@getblox.io>',
-      to: [clientEmail.trim().toLowerCase()],
-      subject: `${trainerName} te asignó ${routineLabel}`,
-      html: buildRoutineAssignedEmail({ firstName, trainerName, routineLabel, clientAppUrl }),
+      to: [emailLower],
+      subject: `${trainerName} te asignó ${routineLabel} en BLOX`,
+      html: buildRoutineAssignedEmail({
+        firstName,
+        trainerName,
+        routineLabel,
+        actionLink,
+        isNewUser,
+      }),
     })
   } catch (err) {
     // No es crítico — la asignación ya se guardó.
@@ -190,16 +230,26 @@ function buildRoutineAssignedEmail({
   firstName,
   trainerName,
   routineLabel,
-  clientAppUrl,
+  actionLink,
+  isNewUser,
 }: {
   firstName: string
   trainerName: string
   routineLabel: string
-  clientAppUrl: string
+  actionLink: string
+  isNewUser: boolean
 }): string {
   const f = (s: string) =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#x27;')
+
+  const ctaLabel   = isNewUser ? 'Crear mi cuenta y ver la rutina →' : 'Ver mi rutina →'
+  const bodyText   = isNewUser
+    ? `Para ver tu plan de entrenamiento, primero creá tu cuenta. Solo te lleva un minuto.`
+    : `Ya tenés cuenta en BLOX. Hacé clic para ver tu rutina directamente.`
+  const expireNote = isNewUser
+    ? `<p style="margin:16px 0 0;color:#9ca3af;font-size:12px;">Este link es válido por 24 horas. Si venció, pedile a ${f(trainerName)} que te reenvíe la invitación.</p>`
+    : ``
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -214,9 +264,9 @@ function buildRoutineAssignedEmail({
         <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.07);">
           <tr>
             <td style="background:linear-gradient(135deg,#1a3829,#2a6b4a);padding:32px 40px;">
-              <p style="margin:0;color:#72e0a0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Blox · Tu app de entrenamiento</p>
+              <p style="margin:0;color:#72e0a0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">BLOX · Tu app de entrenamiento</p>
               <h1 style="margin:8px 0 0;color:#ffffff;font-size:24px;font-weight:700;line-height:1.3;">
-                ¡Nueva rutina! 💪
+                ¡Tenés una nueva rutina! 💪
               </h1>
             </td>
           </tr>
@@ -225,31 +275,29 @@ function buildRoutineAssignedEmail({
               <p style="margin:0 0 16px;color:#302f2b;font-size:16px;line-height:1.6;">
                 Hola <strong>${f(firstName)}</strong>,
               </p>
-              <p style="margin:0 0 16px;color:#5e5d5c;font-size:15px;line-height:1.6;">
-                <strong>${f(trainerName)}</strong> te asignó <strong>${f(routineLabel)}</strong>.
+              <p style="margin:0 0 8px;color:#5e5d5c;font-size:15px;line-height:1.6;">
+                <strong>${f(trainerName)}</strong> te asignó <strong>${f(routineLabel)}</strong> en BLOX.
               </p>
               <p style="margin:0 0 28px;color:#5e5d5c;font-size:15px;line-height:1.6;">
-                Entrá a tu app para ver el plan completo y empezar a entrenar.
+                ${bodyText}
               </p>
-              <table cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
+              <table cellpadding="0" cellspacing="0" style="margin-bottom:12px;">
                 <tr>
                   <td style="background:#2a6b4a;border-radius:12px;">
-                    <a href="${f(clientAppUrl)}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">
-                      Ver mi rutina →
+                    <a href="${f(actionLink)}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">
+                      ${ctaLabel}
                     </a>
                   </td>
                 </tr>
               </table>
-              <p style="margin:0;color:#9ca3af;font-size:12px;line-height:1.6;">
-                Si el botón no funciona, copiá este link:<br/>
-                <a href="${f(clientAppUrl)}" style="color:#2a6b4a;word-break:break-all;">${f(clientAppUrl)}</a>
-              </p>
+              ${expireNote}
             </td>
           </tr>
           <tr>
             <td style="padding:16px 40px 28px;border-top:1px solid #f0efeb;">
               <p style="margin:0;color:#9ca3af;font-size:12px;">
-                Recibiste este mensaje porque tu entrenador usa Blox para gestionar tus rutinas.
+                Recibiste este mensaje porque ${f(trainerName)} te agregó a BLOX como atleta.
+                Si no lo conocés, podés ignorar este email.
               </p>
             </td>
           </tr>

@@ -36,6 +36,7 @@ function SetPasswordInner() {
   const next = safeRedirectPath(params.get('next'))
 
   const [ready, setReady]           = useState(false)
+  const [expired, setExpired]       = useState(false)
   const [password, setPassword]     = useState('')
   const [confirm, setConfirm]       = useState('')
   const [showPass, setShowPass]     = useState(false)
@@ -46,6 +47,15 @@ function SetPasswordInner() {
   const supabase = createBrowserSupabase()
 
   useEffect(() => {
+    // Detectar si el link venció (Supabase manda el error en el hash de la URL)
+    if (typeof window !== 'undefined') {
+      const hash = window.location.hash
+      if (hash.includes('error=access_denied') || hash.includes('error_code=otp_expired')) {
+        setExpired(true)
+        return
+      }
+    }
+
     // Esperar a que Supabase procese el hash y establezca la sesión.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session) {
@@ -62,7 +72,15 @@ function SetPasswordInner() {
       }
     })
 
-    return () => subscription.unsubscribe()
+    // Timeout: si en 10s no hay sesión ni error, probablemente el link no era válido
+    const timeout = setTimeout(() => {
+      setExpired(true)
+    }, 10_000)
+
+    return () => {
+      subscription.unsubscribe()
+      clearTimeout(timeout)
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleSubmit(e: React.FormEvent) {
@@ -96,6 +114,37 @@ function SetPasswordInner() {
 
   const firstName = userName?.split(' ')[0]
 
+  // ── Link vencido ──────────────────────────────────────────────────────────────
+  if (expired) {
+    return (
+      <div
+        className="flex min-h-screen flex-col items-center justify-center px-5"
+        style={{
+          background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
+          fontFamily: "'Satoshi', system-ui, sans-serif",
+        }}
+      >
+        <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-xl">
+          <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-[#fff7ed]">
+            <span className="text-3xl">⏰</span>
+          </div>
+          <p className="text-[20px] font-bold text-[#302f2b]">Este link venció</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#8f8e8b]">
+            Los links de invitación son válidos por 24 horas.
+            Pedile a tu entrenador que te reenvíe la invitación.
+          </p>
+          <div className="mt-6 rounded-xl bg-[#fafaf8] px-4 py-3 text-left">
+            <p className="text-[12px] font-semibold text-[#302f2b]">¿Ya tenés contraseña?</p>
+            <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+              Si ya creaste tu cuenta antes, podés ingresar desde el link de tu app directamente.
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // ── Verificando sesión ────────────────────────────────────────────────────────
   if (!ready) {
     return (
       <div
