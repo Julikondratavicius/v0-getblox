@@ -136,48 +136,50 @@ function nameInitials(name: string): string {
 
 type FetchResult = DashboardData | { _redirect: string }
 
+type ClientRow = ClientProfile & { user_id: string | null }
+
 async function fetchDashboardData(
   supabase: ReturnType<typeof createBrowserSupabase>,
   userId: string,
   token: string,
 ): Promise<FetchResult | null> {
 
-  let { data: client } = await supabase
-    .from('clients')
-    .select('id, name, email, client_token, trainer_id, training_days_per_week')
-    .eq('user_id', userId)
-    .maybeSingle()
+  // Usamos un RPC SECURITY DEFINER para leer el cliente sin depender de
+  // las políticas SELECT de `authenticated` en clients (que pueden no estar
+  // aplicadas todavía en Supabase).
+  //
+  // El RPC resuelve tres casos:
+  //   1. Match:    el usuario tiene este token vinculado → normal
+  //   2. Redirect: el usuario tiene otro token → redirigir a su URL
+  //   3. Unclaim:  token sin reclamar → reclamar y continuar
+  const { data: rpcRows } = await supabase.rpc('get_client_for_dashboard', { p_token: token })
+  const rpcRow: ClientRow | null = Array.isArray(rpcRows)
+    ? ((rpcRows[0] as ClientRow) ?? null)
+    : ((rpcRows as ClientRow | null) ?? null)
 
-  // Usuario autenticado está vinculado a otro token → redirigir a su URL correcta
-  // en lugar de mostrar un error que confunde al usuario.
-  if (client && (client as ClientProfile).client_token !== token) {
-    return { _redirect: (client as ClientProfile).client_token }
+  if (!rpcRow) return null
+
+  // Caso 2: el usuario ya tiene un token diferente → redirigir a su URL
+  if (rpcRow.client_token !== token) {
+    return { _redirect: rpcRow.client_token }
   }
 
-  if (!client) {
-    // Usuario sin cliente vinculado todavía — intentar reclamar el token.
-    const { data: rows } = await supabase.rpc('get_client_by_token', { p_token: token })
-    const tokenExists = Array.isArray(rows) ? rows.length > 0 : rows !== null
-
-    if (tokenExists) {
-      await supabase.rpc('claim_client_by_token', { p_token: token })
-
-      // Verificar que el reclamo fue exitoso releyendo por user_id + token.
-      // Si el slot ya pertenecía a otro usuario, esta query devuelve null.
-      const { data: claimed } = await supabase
-        .from('clients')
-        .select('id, name, email, client_token, trainer_id, training_days_per_week')
-        .eq('user_id', userId)
-        .eq('client_token', token)
-        .maybeSingle()
-
-      client = claimed
-    }
+  // Caso 3: token no reclamado aún → reclamar (idempotente, no-op si ya está vinculado)
+  if (!rpcRow.user_id) {
+    await supabase.rpc('claim_client_by_token', { p_token: token })
   }
-  if (!client) return null
 
-  const clientId = (client as ClientProfile).id
-  const trainerId = (client as ClientProfile).trainer_id
+  const client: ClientProfile = {
+    id: rpcRow.id,
+    name: rpcRow.name,
+    email: rpcRow.email,
+    client_token: rpcRow.client_token,
+    trainer_id: rpcRow.trainer_id,
+    training_days_per_week: rpcRow.training_days_per_week,
+  }
+
+  const clientId = client.id
+  const trainerId = client.trainer_id
 
   // Fetch en paralelo: coach, último mensaje, assignments, sesiones, rol coach
   const [trainerRes, lastMsgRes, assignmentsRes, sessionsRes, coachCheckRes] = await Promise.all([
@@ -264,7 +266,7 @@ async function fetchDashboardData(
   }
 
   return {
-    client: client as ClientProfile,
+    client,
     routine,
     sessions: (sessionsRes.data ?? []) as SessionLogRow[],
     coachName,
