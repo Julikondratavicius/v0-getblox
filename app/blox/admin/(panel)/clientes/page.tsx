@@ -1,5 +1,5 @@
-import { ClientesPageClient } from '@/components/blox-admin/clientes-page-client'
+import { ClientesShell } from '@/components/blox-admin/clientes-shell'
 
 export default function BloxAdminClientesPage() {
-  return <ClientesPageClient />
+  return <ClientesShell />
 }

@@ -339,7 +339,7 @@ function ClientCard({
 
 // ── Componente principal ──────────────────────────────────────────────────────
 
-export function ClientesPageClient() {
+export function ClientesPageClient({ hideHeading = false }: { hideHeading?: boolean }) {
   const { trainerId, supabase, name: coachName } = useCoach()
   const router = useRouter()
   const [uiState, setUiState] = React.useState<UiState>({ kind: 'loading' })
@@ -683,7 +683,7 @@ export function ClientesPageClient() {
     return (
       <div className="p-6" style={font}>
         <div className="flex items-center justify-between">
-          <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>
+          {!hideHeading && <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>}
           <button
             type="button"
             onClick={() => setModalOpen(true)}
@@ -730,7 +730,7 @@ export function ClientesPageClient() {
       {/* Encabezado */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>
+          {!hideHeading && <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>}
           <p className="mt-0.5 text-[13px] text-[#9ca3af]">
             {clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}
             {statsAtRisk > 0 && (
