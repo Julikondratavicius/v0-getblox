@@ -657,13 +657,13 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                 <BookOpen className="mx-auto size-8 text-[#c1c0bb]" strokeWidth={1.5} />
                 <p className="mt-3 text-[14px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
                 <p className="mt-1 text-[12px] text-[#8f8e8b]">
-                  Asignale una rutina desde el listado de clientes.
+                  Elegí una rutina existente o creá una nueva para este alumno.
                 </p>
                 <Link
-                  href="/blox/admin/clientes"
+                  href="/blox/admin/rutinas"
                   className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
                 >
-                  Ir a clientes
+                  Asignar rutina →
                 </Link>
               </div>
             )}
