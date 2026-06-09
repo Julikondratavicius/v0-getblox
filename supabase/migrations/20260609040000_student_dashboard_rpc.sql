@@ -24,13 +24,13 @@ DROP FUNCTION IF EXISTS public.get_client_for_dashboard(text);
 
 CREATE FUNCTION public.get_client_for_dashboard(p_token text)
 RETURNS TABLE (
-  id                     uuid,
-  name                   text,
-  email                  text,
-  client_token           text,
-  trainer_id             uuid,
-  training_days_per_week int,
-  user_id                uuid
+  id            uuid,
+  name          text,
+  email         text,
+  client_token  text,
+  trainer_id    uuid,
+  training_days text,
+  user_id       uuid
 )
 LANGUAGE sql
 SECURITY DEFINER
@@ -38,7 +38,7 @@ SET search_path = public
 STABLE
 AS $$
   -- ── Prioridad 1: el usuario ya tiene este token vinculado (caso normal) ──
-  SELECT id, name, email, client_token, trainer_id, training_days_per_week, user_id
+  SELECT id, name, email, client_token, trainer_id, training_days, user_id
   FROM public.clients
   WHERE user_id = auth.uid()
     AND client_token = p_token
@@ -47,7 +47,7 @@ AS $$
   UNION ALL
 
   -- ── Prioridad 2: el usuario tiene un token diferente (redirect a su URL) ─
-  SELECT id, name, email, client_token, trainer_id, training_days_per_week, user_id
+  SELECT id, name, email, client_token, trainer_id, training_days, user_id
   FROM public.clients
   WHERE user_id = auth.uid()
     AND client_token <> p_token
@@ -56,7 +56,7 @@ AS $$
   UNION ALL
 
   -- ── Prioridad 3: token sin reclamar (primer acceso tras la invitación) ────
-  SELECT id, name, email, client_token, trainer_id, training_days_per_week, user_id
+  SELECT id, name, email, client_token, trainer_id, training_days, user_id
   FROM public.clients
   WHERE client_token = p_token
     AND user_id IS NULL

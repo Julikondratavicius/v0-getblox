@@ -22,7 +22,7 @@ type ClientProfile = {
   email: string | null
   client_token: string
   trainer_id: string
-  training_days_per_week: number | null
+  training_days: string | null
 }
 
 type RoutineDay = {
@@ -175,7 +175,7 @@ async function fetchDashboardData(
     email: rpcRow.email,
     client_token: rpcRow.client_token,
     trainer_id: rpcRow.trainer_id,
-    training_days_per_week: rpcRow.training_days_per_week,
+    training_days: rpcRow.training_days,
   }
 
   const clientId = client.id
