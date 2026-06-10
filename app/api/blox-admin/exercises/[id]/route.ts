@@ -1,22 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { getSupabaseAnon } from '@/lib/supabase-anon'
-import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
+import { requireCoachSession } from '@/lib/blox-admin/api-auth'
 
 export const runtime = 'nodejs'
 
-async function requireAdmin(): Promise<boolean> {
-  // BLOX_AUTH_DISABLE solo funciona fuera de producción
-  if (process.env.BLOX_AUTH_DISABLE === 'true' && process.env.NODE_ENV !== 'production') return true
-  const cookieStore = await cookies()
-  const token = cookieStore.get(BLOX_SESSION_COOKIE)?.value
-  const secret = process.env.BLOX_AUTH_SECRET ?? ''
-  const role = await verifySessionToken(token, secret)
-  return role === 'admin'
-}
-
 export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  if (!(await requireAdmin())) {
+  const auth = await requireCoachSession(request)
+  if (!auth.ok) {
     return NextResponse.json({ ok: false, error: 'No autorizado' }, { status: 401 })
   }
 
@@ -77,8 +67,9 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
   })
 }
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
-  if (!(await requireAdmin())) {
+export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireCoachSession(request)
+  if (!auth.ok) {
     return NextResponse.json({ ok: false, error: 'No autorizado' }, { status: 401 })
   }
 

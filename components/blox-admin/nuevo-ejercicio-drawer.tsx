@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { toast } from 'sonner'
 import { Link2, X } from 'lucide-react'
+import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 const MUSCLE_GROUPS = [
   'Abdominales',
@@ -95,9 +96,21 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
         : '/api/blox-admin/exercises'
       const method = isEditing ? 'PATCH' : 'POST'
 
+      // Bearer token de Supabase Auth — el endpoint lo necesita para validar al coach
+      const supabase = createBrowserSupabase()
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        toast.error('Sesión expirada. Volvé a iniciar sesión.')
+        setSaving(false)
+        return
+      }
+
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify(payload),
       })
       const json = (await res.json()) as { ok?: boolean; data?: ExerciseOut; error?: string }

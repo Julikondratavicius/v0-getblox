@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { NuevoEjercicioDrawer, type ExerciseOut } from '@/components/blox-admin/nuevo-ejercicio-drawer'
+import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -121,7 +122,16 @@ export function EjerciciosPageClient() {
   async function handleDelete(id: string, name: string) {
     if (!confirm(`¿Eliminar «${name}»? Esta acción no se puede deshacer.`)) return
     try {
-      const res = await fetch(`/api/blox-admin/exercises/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      const supabase = createBrowserSupabase()
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        toast.error('Sesión expirada. Volvé a iniciar sesión.')
+        return
+      }
+      const res = await fetch(`/api/blox-admin/exercises/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${session.access_token}` },
+      })
       const json = (await res.json()) as { ok?: boolean; error?: string }
       if (!res.ok || !json.ok) {
         toast.error(json.error ?? 'No se pudo eliminar el ejercicio.')
