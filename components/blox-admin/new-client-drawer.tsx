@@ -9,6 +9,46 @@ import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { HealthSection } from '@/components/blox-admin/health-section'
 import { emptyHealthData, isHealthDataEmpty, type HealthData } from '@/lib/blox-admin/health'
+import { useDraftStorage } from '@/hooks/useDraftStorage'
+
+// ── Borrador persistente en localStorage ─────────────────────────────────────
+// Si el coach llena datos y navega a otra ruta del admin (o cierra el drawer),
+// al volver encuentra todo como lo dejó. Se limpia al guardar o al hacer click
+// en "Descartar borrador".
+type DraftClient = {
+  name: string
+  email: string
+  countryCode: string
+  phone: string
+  trainingDays: number
+  objective: string
+  notes: string
+  healthData: HealthData
+}
+
+const DRAFT_KEY = 'blox.draft.new-client'
+
+const EMPTY_DRAFT: DraftClient = {
+  name: '',
+  email: '',
+  countryCode: '+54',
+  phone: '',
+  trainingDays: 3,
+  objective: '',
+  notes: '',
+  healthData: emptyHealthData(),
+}
+
+function isDraftEmpty(d: DraftClient): boolean {
+  return (
+    !d.name.trim() &&
+    !d.email.trim() &&
+    !d.phone.trim() &&
+    !d.objective &&
+    !d.notes.trim() &&
+    isHealthDataEmpty(d.healthData)
+  )
+}
 
 // ── Códigos de país (foco LATAM) ─────────────────────────────────────────────
 const COUNTRY_CODES = [
@@ -68,16 +108,20 @@ function mapRowToBloxClient(row: Record<string, unknown>): BloxClient {
 
 export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   const { trainerId, supabase } = useCoach()
-  const [name, setName] = React.useState('')
-  const [email, setEmail] = React.useState('')
-  const [countryCode, setCountryCode] = React.useState('+54')
-  const [phone, setPhone] = React.useState('')
-  const [trainingDays, setTrainingDays] = React.useState<number>(3)
-  const [objective, setObjective] = React.useState<string>('')
-  const [notes, setNotes] = React.useState('')
-  const [healthData, setHealthData] = React.useState<HealthData>(emptyHealthData())
+  const [draft, setDraft, clearDraft] = useDraftStorage<DraftClient>(DRAFT_KEY, EMPTY_DRAFT)
   const [saving, setSaving] = React.useState(false)
   const [visible, setVisible] = React.useState(false)
+
+  // Helpers para actualizar campos individuales sin tocar el resto
+  const updateDraft = React.useCallback(
+    <K extends keyof DraftClient>(key: K, value: DraftClient[K]) => {
+      setDraft((prev) => ({ ...prev, [key]: value }))
+    },
+    [setDraft],
+  )
+
+  // Aliases para hacer el JSX más legible (menos invasivo en el rename)
+  const { name, email, countryCode, phone, trainingDays, objective, notes, healthData } = draft
 
   React.useEffect(() => {
     if (!open) return
@@ -97,24 +141,28 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
     }
   }, [open])
 
+  // Al cerrar el drawer no reseteamos — el borrador queda persistido.
+  // Solo se limpia explícitamente al guardar (handleSubmit) o con
+  // el botón "Descartar borrador".
   React.useEffect(() => {
-    if (!open) {
-      setName('')
-      setEmail('')
-      setCountryCode('+54')
-      setPhone('')
-      setTrainingDays(3)
-      setObjective('')
-      setNotes('')
-      setHealthData(emptyHealthData())
-      setSaving(false)
-    }
+    if (!open) setSaving(false)
   }, [open])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     const n = name.trim()
+    const cleanEmail = email.trim()
     if (!n || saving) return
+    if (!cleanEmail) {
+      toast.error('El email es obligatorio para enviarle la rutina al alumno.')
+      return
+    }
+    // Validación simple de formato — el browser ya valida con type="email"+required
+    // pero acá lo blindamos por si el form se envía vía JS
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error('Revisá el formato del email.')
+      return
+    }
 
     setSaving(true)
     try {
@@ -125,7 +173,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
 
       const insertRow: Record<string, unknown> = {
         name: n,
-        email: email.trim() || null,
+        email: cleanEmail,
         trainer_id: trainerId,
         training_days_per_week: trainingDays,
         whatsapp: whatsappFull,
@@ -150,6 +198,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
       // No se manda invitación al crear el cliente para evitar que el atleta acceda
       // antes de tener una rutina asignada.
       toast.success(`${n} agregado correctamente.`)
+      clearDraft()  // limpia el localStorage del borrador
       onClose()
     } catch (err) {
       console.error(err)
@@ -231,7 +280,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                 type="text"
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => updateDraft('name', e.target.value)}
                 placeholder="Ej: Sofía Martínez"
                 autoFocus
                 maxLength={100}
@@ -239,22 +288,23 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               />
             </div>
 
-            {/* Email (opcional) */}
+            {/* Email (obligatorio) */}
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="nc-email"
                 className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]"
               >
-                Email{' '}
+                Email <span className="text-[#e04a6b]">*</span>{' '}
                 <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
-                  — para enviarle la rutina (opcional)
+                  — necesario para enviarle la rutina
                 </span>
               </label>
               <input
                 id="nc-email"
                 type="email"
+                required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => updateDraft('email', e.target.value)}
                 placeholder="Ej: sofia@gmail.com"
                 className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
               />
@@ -274,7 +324,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               <div className="flex gap-2">
                 <select
                   value={countryCode}
-                  onChange={(e) => setCountryCode(e.target.value)}
+                  onChange={(e) => updateDraft('countryCode', e.target.value)}
                   className="h-11 rounded-xl border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
                   aria-label="Código de país"
                 >
@@ -288,7 +338,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                   id="nc-phone"
                   type="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => updateDraft('phone', e.target.value)}
                   placeholder="Escribí su número"
                   className="h-11 flex-1 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
                 />
@@ -305,7 +355,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                   <button
                     key={d}
                     type="button"
-                    onClick={() => setTrainingDays(d)}
+                    onClick={() => updateDraft('trainingDays', d)}
                     className={`h-10 w-10 rounded-xl text-[15px] font-semibold transition-colors ${
                       trainingDays === d
                         ? 'bg-[#2a6b4a] text-white shadow-sm'
@@ -334,7 +384,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                   <button
                     key={obj}
                     type="button"
-                    onClick={() => setObjective(objective === obj ? '' : obj)}
+                    onClick={() => updateDraft('objective', objective === obj ? '' : obj)}
                     className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                       objective === obj
                         ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
@@ -361,7 +411,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               <textarea
                 id="nc-notes"
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => updateDraft('notes', e.target.value)}
                 placeholder="Ej: Experiencia de 2 años en el gym. Prefiere entrenar de mañana."
                 rows={3}
                 maxLength={500}
@@ -372,29 +422,47 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
             {/* Datos de salud (sección colapsable, opcional) */}
             <HealthSection
               value={healthData}
-              onChange={setHealthData}
+              onChange={(next) => updateDraft('healthData', next)}
               collapsibleByDefault
               variant="drawer"
             />
           </div>
 
           {/* Footer */}
-          <div className="flex justify-end gap-3 px-8 py-6">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="rounded-xl px-6 py-2.5 text-[15px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={saving || !name.trim()}
-              className="rounded-xl bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
-            >
-              {saving ? 'Agregando…' : 'Agregar cliente'}
-            </button>
+          <div className="flex items-center justify-between gap-3 px-8 py-6">
+            {/* Botón sutil para descartar el borrador — solo si hay algo cargado */}
+            {!isDraftEmpty(draft) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm('¿Descartar el borrador? Se va a perder lo que cargaste.')) {
+                    clearDraft()
+                  }
+                }}
+                disabled={saving}
+                className="text-[12px] font-medium text-[#9ca3af] underline-offset-2 transition-colors hover:text-[#dc2626] hover:underline disabled:opacity-40"
+              >
+                Descartar borrador
+              </button>
+            ) : <span />}
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={saving}
+                className="rounded-xl px-6 py-2.5 text-[15px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={saving || !name.trim() || !email.trim()}
+                className="rounded-xl bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+              >
+                {saving ? 'Agregando…' : 'Agregar cliente'}
+              </button>
+            </div>
           </div>
         </form>
       </div>
