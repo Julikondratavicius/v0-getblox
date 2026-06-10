@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
+import { cn, foldText } from '@/lib/utils'
 import { NuevoEjercicioDrawer, type ExerciseOut } from '@/components/blox-admin/nuevo-ejercicio-drawer'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
@@ -112,7 +112,7 @@ export function EjerciciosPageClient() {
   )
 
   const filtered = rows.filter((row) => {
-    const matchesQuery = row.name.toLowerCase().includes(query.trim().toLowerCase())
+    const matchesQuery = foldText(row.name).includes(foldText(query.trim()))
     const matchesMuscle = !muscleFilter || row.muscleGroup === muscleFilter
     return matchesQuery && matchesMuscle
   })

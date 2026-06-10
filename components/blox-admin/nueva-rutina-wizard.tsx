@@ -927,31 +927,6 @@ function AssignDrawer({
             </ul>
           </div>
 
-          {/* Compartir por link */}
-          <div>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Link compartido</p>
-            <label className="flex items-center gap-2 text-[13px] text-[#5e5d5c]">
-              <input
-                type="checkbox"
-                checked={shareLink}
-                onChange={(e) => setShareLink(e.target.checked)}
-                className="size-4 rounded accent-[#2a6b4a]"
-              />
-              Generar link público para compartir
-            </label>
-            {shareLink && shareUrl && (
-              <div className="mt-2 flex items-center gap-2">
-                <code className="flex-1 truncate rounded-lg bg-[#fafaf8] px-2 py-1 text-[11px] text-[#5e5d5c]">{shareUrl}</code>
-                <button
-                  type="button"
-                  className="shrink-0 text-[#2a6b4a]"
-                  onClick={() => { void navigator.clipboard.writeText(shareUrl); toast.success('Link copiado') }}
-                >
-                  <Copy className="size-4" />
-                </button>
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Footer fijo */}

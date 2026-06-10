@@ -47,21 +47,25 @@ export function useNotifications(): UseNotificationsReturn {
   }, [supabase, trainerId, fetchAll])
 
   // Realtime: nuevas notificaciones
+  // fetchAllRef evita que el canal se re-suscriba cada vez que fetchAll cambia de referencia.
+  const fetchAllRef = useRef(fetchAll)
+  useEffect(() => { fetchAllRef.current = fetchAll }, [fetchAll])
+
   useEffect(() => {
     const channel = supabase
-      .channel(`notifications:${trainerId}`)
+      .channel(`realtime:notifications:${trainerId}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'notifications',
         filter: `trainer_id=eq.${trainerId}`,
       }, () => {
-        void fetchAll()
+        void fetchAllRef.current()
       })
       .subscribe()
 
     return () => { void supabase.removeChannel(channel) }
-  }, [supabase, trainerId, fetchAll])
+  }, [supabase, trainerId])
 
   const markRead = useCallback(async (id: string) => {
     await markNotificationRead(supabase, id)

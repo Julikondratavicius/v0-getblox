@@ -21,7 +21,7 @@ export function BloxAdminAppTopbar() {
   const { goBack, goForward, canGoBack, canGoForward } = useBloxAdminNav()
   const { email, name, signOut } = useCoach()
   const features = useFeatures()
-  const { notifications, unreadCount, loading: notifsLoading, markRead, markAllRead } = useNotifications()
+  const { notifications, unreadCount, loading: notifsLoading, dismiss, markAllRead } = useNotifications()
   // Mostrar nombre si está cargado, si no el parte local del email
   const displayName = name.trim() || email.split('@')[0]
 
@@ -74,7 +74,7 @@ export function BloxAdminAppTopbar() {
             notifications={notifications}
             unreadCount={unreadCount}
             loading={notifsLoading}
-            onMarkRead={markRead}
+            onDismiss={dismiss}
             onMarkAllRead={markAllRead}
           />
         ) : (

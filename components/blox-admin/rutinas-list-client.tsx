@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { Copy, Pencil, Plus, FileSpreadsheet, CopyPlus, Users, Calendar, Loader2 } from 'lucide-react'
+import { Pencil, Plus, FileSpreadsheet, CopyPlus, Users, Calendar, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { listRoutinesByTrainer, duplicateRoutine, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -93,20 +93,6 @@ function RutinaCard({
           Duplicar
         </button>
 
-        {r.share_token && (
-          <button
-            type="button"
-            title="Copiar link compartido"
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-            onClick={() => {
-              const url = `${window.location.origin}/blox/r/${r.share_token}`
-              void navigator.clipboard.writeText(url)
-              toast.success('Link copiado')
-            }}
-          >
-            <Copy className="size-3.5" />
-          </button>
-        )}
       </div>
     </div>
   )

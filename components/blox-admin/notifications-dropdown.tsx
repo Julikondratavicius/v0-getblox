@@ -1,7 +1,6 @@
 'use client'
 
-import Link from 'next/link'
-import { AlertTriangle, Bell, CheckCheck, Clock } from 'lucide-react'
+import { AlertCircle, Bell, CheckCheck, Clock } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import type { NotificationWithDetails } from '@/lib/supabase/notificationsRepo'
@@ -32,7 +31,7 @@ type NotificationsDropdownProps = {
   notifications: NotificationWithDetails[]
   unreadCount: number
   loading: boolean
-  onMarkRead: (id: string) => Promise<void>
+  onDismiss: (id: string) => Promise<void>
   onMarkAllRead: () => Promise<void>
 }
 
@@ -40,7 +39,7 @@ export function NotificationsDropdown({
   notifications,
   unreadCount,
   loading,
-  onMarkRead,
+  onDismiss,
   onMarkAllRead,
 }: NotificationsDropdownProps) {
   const recent = notifications.slice(0, 5)
@@ -55,7 +54,7 @@ export function NotificationsDropdown({
         >
           <Bell className="size-6" strokeWidth={2} />
           {unreadCount > 0 && (
-            <span className="absolute -right-1.5 -top-1.5 flex size-[18px] items-center justify-center rounded-full bg-[#ef4444] text-[11px] font-bold leading-none text-white">
+            <span className="absolute -right-1.5 -top-1.5 flex size-[18px] items-center justify-center rounded-full bg-[#3db870] text-[11px] font-bold leading-none text-white">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
@@ -97,28 +96,26 @@ export function NotificationsDropdown({
               const days = daysRemaining(n.end_date)
               const isWarning = n.severity === 'warning'
               return (
-                <Link
+                <button
                   key={n.id}
-                  href={`/blox/admin/clientes/${n.client_id}`}
-                  onClick={() => { if (n.status === 'unread') void onMarkRead(n.id) }}
+                  type="button"
+                  onClick={() => void onDismiss(n.id)}
                   className={cn(
-                    'flex items-start gap-3 border-b border-[#f3f4f6] px-4 py-3 transition-colors last:border-b-0 hover:bg-[#fafaf8]',
-                    n.status === 'unread'
-                      ? isWarning ? 'bg-[#fffbeb]/50' : 'bg-[#fff1f2]/50'
-                      : 'bg-white',
+                    'flex w-full items-start gap-3 border-b border-[#f3f4f6] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[#fafaf8]',
+                    n.status === 'unread' ? 'bg-[#f4f9f4]/60' : 'bg-white',
                   )}
-                  style={{ borderLeft: `3px solid ${isWarning ? '#f59e0b' : '#ef4444'}` }}
+                  style={{ borderLeft: `3px solid ${isWarning ? '#f59e0b' : '#3db870'}` }}
                 >
                   <div
                     className={cn(
                       'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full',
-                      isWarning ? 'bg-[#fffbeb]' : 'bg-[#fff1f2]',
+                      isWarning ? 'bg-[#fffbeb]' : 'bg-[#f4f9f4]',
                     )}
                   >
                     {isWarning ? (
                       <Clock className="size-4 text-[#f59e0b]" strokeWidth={2} />
                     ) : (
-                      <AlertTriangle className="size-4 text-[#ef4444]" strokeWidth={2} />
+                      <AlertCircle className="size-4 text-[#2a6b4a]" strokeWidth={2} />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -133,7 +130,7 @@ export function NotificationsDropdown({
                       {days !== null && (
                         <span className={cn(
                           'ml-1.5 font-semibold',
-                          isWarning ? 'text-[#f59e0b]' : 'text-[#ef4444]',
+                          isWarning ? 'text-[#f59e0b]' : 'text-[#2a6b4a]',
                         )}>
                           · {days <= 0 ? 'Vencida' : `${days}d restantes`}
                         </span>
@@ -144,25 +141,13 @@ export function NotificationsDropdown({
                     </p>
                   </div>
                   {n.status === 'unread' && (
-                    <span className="mt-2 size-2 shrink-0 rounded-full bg-[#2a6b4a]" />
+                    <span className="mt-2 size-2 shrink-0 rounded-full bg-[#3db870]" />
                   )}
-                </Link>
+                </button>
               )
             })
           )}
         </div>
-
-        {/* Footer */}
-        {notifications.length > 0 && (
-          <div className="border-t border-[#edece7] px-4 py-2.5">
-            <Link
-              href="/blox/admin/notificaciones"
-              className="block text-center text-[13px] font-medium text-[#2a6b4a] transition-colors hover:text-[#235a3e]"
-            >
-              Ver todas las notificaciones
-            </Link>
-          </div>
-        )}
       </PopoverContent>
     </Popover>
   )
