@@ -7,6 +7,8 @@ import type { BloxClient } from '@/lib/blox-admin/types'
 import { supabaseErrorMessage } from '@/lib/createClient'
 import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { HealthSection } from '@/components/blox-admin/health-section'
+import { emptyHealthData, isHealthDataEmpty, type HealthData } from '@/lib/blox-admin/health'
 
 // ── Códigos de país (foco LATAM) ─────────────────────────────────────────────
 const COUNTRY_CODES = [
@@ -73,6 +75,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   const [trainingDays, setTrainingDays] = React.useState<number>(3)
   const [objective, setObjective] = React.useState<string>('')
   const [notes, setNotes] = React.useState('')
+  const [healthData, setHealthData] = React.useState<HealthData>(emptyHealthData())
   const [saving, setSaving] = React.useState(false)
   const [visible, setVisible] = React.useState(false)
 
@@ -103,6 +106,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
       setTrainingDays(3)
       setObjective('')
       setNotes('')
+      setHealthData(emptyHealthData())
       setSaving(false)
     }
   }, [open])
@@ -119,14 +123,21 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
         .filter(Boolean)
         .join('\n')
 
-      const { data, error } = await insertClientAdaptive(supabase, {
+      const insertRow: Record<string, unknown> = {
         name: n,
         email: email.trim() || null,
         trainer_id: trainerId,
         training_days_per_week: trainingDays,
         whatsapp: whatsappFull,
         notes: notesValue,
-      })
+      }
+      // Solo enviar health_data si el coach completó algo. Evita problemas
+      // si la migración 20260610010000 aún no se aplicó en este entorno.
+      if (!isHealthDataEmpty(healthData)) {
+        insertRow.health_data = healthData
+      }
+
+      const { data, error } = await insertClientAdaptive(supabase, insertRow)
 
       if (error) throw error
       const row = Array.isArray(data) ? data[0] : data
@@ -336,7 +347,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               </div>
             </div>
 
-            {/* Notas iniciales */}
+            {/* Notas iniciales (contexto general, NO datos médicos) */}
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="nc-notes"
@@ -344,19 +355,27 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               >
                 Notas iniciales{' '}
                 <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
-                  — lesiones, historial, contexto
+                  — contexto, preferencias
                 </span>
               </label>
               <textarea
                 id="nc-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Ej: Hernia L4-L5, evitar cargas axiales. Experiencia de 2 años en el gym."
+                placeholder="Ej: Experiencia de 2 años en el gym. Prefiere entrenar de mañana."
                 rows={3}
                 maxLength={500}
                 className="resize-none rounded-xl border border-[#d1d5db] bg-white px-4 py-3 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
               />
             </div>
+
+            {/* Datos de salud (sección colapsable, opcional) */}
+            <HealthSection
+              value={healthData}
+              onChange={setHealthData}
+              collapsibleByDefault
+              variant="drawer"
+            />
           </div>
 
           {/* Footer */}

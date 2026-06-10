@@ -9,12 +9,17 @@ import {
   MessageCircle, Phone, Mail, Calendar,
   Dumbbell, TrendingUp, Zap, Clock,
   Pencil, Check, X as XIcon, Archive, AlertTriangle,
+  ArrowLeftRight,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useFeatures } from '@/hooks/useFeatures'
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
+import { HealthSection } from '@/components/blox-admin/health-section'
+import { emptyHealthData, parseHealthData, type HealthData } from '@/lib/blox-admin/health'
+import { AssignRoutineModal } from '@/components/blox-admin/assign-routine-modal'
+import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -126,6 +131,20 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const [showArchiveConfirm, setShowArchiveConfirm] = React.useState(false)
   const [archiving, setArchiving] = React.useState(false)
 
+  // Health data editing
+  const [healthData, setHealthData] = React.useState<HealthData>(emptyHealthData())
+  const [healthDraft, setHealthDraft] = React.useState<HealthData>(emptyHealthData())
+  const [healthEditing, setHealthEditing] = React.useState(false)
+  const [healthSaving, setHealthSaving] = React.useState(false)
+
+  // Change routine modal
+  const [changeOpen, setChangeOpen] = React.useState(false)
+  const [routines, setRoutines] = React.useState<RoutineRow[] | null>(null)
+  const [routinesLoading, setRoutinesLoading] = React.useState(false)
+  const [selectedRoutineId, setSelectedRoutineId] = React.useState('')
+  const [durationWeeks, setDurationWeeks] = React.useState(4)
+  const [assigning, setAssigning] = React.useState(false)
+
   React.useEffect(() => {
     if (data) {
       setNotes(data.client.notes ?? '')
@@ -133,6 +152,9 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       setEditEmail(data.client.email ?? '')
       setEditWhatsapp(data.client.whatsapp ?? '')
       setEditDays(data.client.training_days_per_week ?? 3)
+      const parsed = parseHealthData(data.client.health_data)
+      setHealthData(parsed)
+      setHealthDraft(parsed)
     }
   }, [data])
 
@@ -226,6 +248,87 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
     void load()
     return () => { cancelled = true }
   }, [clientId, trainerId, supabase])
+
+  async function saveHealth() {
+    if (!data) return
+    setHealthSaving(true)
+    const { error } = await supabase
+      .from('clients')
+      .update({ health_data: healthDraft })
+      .eq('id', clientId)
+    setHealthSaving(false)
+    if (error) {
+      toast.error('No se pudieron guardar los datos de salud')
+      return
+    }
+    setHealthData(healthDraft)
+    setHealthEditing(false)
+    setData((prev) => prev ? { ...prev, client: { ...prev.client, health_data: healthDraft } } : prev)
+    toast.success('Datos de salud guardados')
+  }
+
+  function cancelHealth() {
+    setHealthDraft(healthData)
+    setHealthEditing(false)
+  }
+
+  async function openChangeRoutine() {
+    if (!data) return
+    setSelectedRoutineId(data.assignment?.routine_id ?? '')
+    setChangeOpen(true)
+    if (routines === null) {
+      setRoutinesLoading(true)
+      try {
+        const list = await listRoutinesByTrainer(supabase, trainerId)
+        setRoutines(list)
+      } catch (err) {
+        console.error('[perfil] listRoutinesByTrainer:', err)
+        toast.error('No se pudieron cargar las rutinas')
+      } finally {
+        setRoutinesLoading(false)
+      }
+    }
+  }
+
+  function closeChangeRoutine() {
+    setChangeOpen(false)
+    setSelectedRoutineId('')
+  }
+
+  async function confirmChangeRoutine() {
+    if (!data || !selectedRoutineId || assigning) return
+    const routine = routines?.find((r) => r.id === selectedRoutineId)
+    if (!routine) return
+
+    setAssigning(true)
+    try {
+      const { error } = await supabase.rpc('assign_routine_to_client', {
+        p_routine_id: selectedRoutineId,
+        p_client_id: clientId,
+        p_routine_name: routine.name,
+        p_duration_weeks: durationWeeks,
+      })
+      if (error) throw new Error(error.message)
+
+      toast.success(`Rutina "${routine.name}" asignada`)
+      closeChangeRoutine()
+
+      // Refrescar localmente el assignment
+      setData((prev) => prev ? {
+        ...prev,
+        assignment: {
+          routine_id: selectedRoutineId,
+          assigned_at: new Date().toISOString(),
+          routine_name: routine.name,
+        },
+      } : prev)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error desconocido'
+      toast.error(`No se pudo asignar la rutina: ${msg}`)
+    } finally {
+      setAssigning(false)
+    }
+  }
 
   async function saveNotes() {
     if (!data) return
@@ -628,26 +731,38 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                   <p className="text-[15px] font-bold text-[#1a3829]">{assignment.routine_name}</p>
                   <p className="mt-0.5 text-[12px] text-[#2a6b4a]">{formatAssignedAgo(assignment.assigned_at)}</p>
                 </div>
-                <Link
-                  href={`/blox/admin/rutinas/${assignment.routine_id}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#edece7] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
-                >
-                  Ver detalle de la rutina →
-                </Link>
+                <div className="flex gap-2">
+                  <Link
+                    href={`/blox/admin/rutinas/${assignment.routine_id}`}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#edece7] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                  >
+                    Ver detalle →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={openChangeRoutine}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:bg-[#f0f9f4] hover:text-[#2a6b4a]"
+                    title="Cambiar rutina"
+                  >
+                    <ArrowLeftRight className="size-3.5" />
+                    Cambiar
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-6 text-center">
                 <BookOpen className="mx-auto size-8 text-[#c1c0bb]" strokeWidth={1.5} />
                 <p className="mt-3 text-[14px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
                 <p className="mt-1 text-[12px] text-[#8f8e8b]">
-                  Elegí una rutina existente o creá una nueva para este alumno.
+                  Elegí una rutina existente para este alumno.
                 </p>
-                <Link
-                  href="/blox/admin/rutinas"
+                <button
+                  type="button"
+                  onClick={openChangeRoutine}
                   className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
                 >
                   Asignar rutina →
-                </Link>
+                </button>
               </div>
             )}
           </div>
@@ -807,7 +922,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Lesiones, objetivos, observaciones, ciclo menstrual, historial clínico relevante…"
+                placeholder="Objetivos, preferencias, contexto, anécdotas relevantes…"
                 rows={5}
                 maxLength={800}
                 className="w-full resize-none rounded-xl border border-[#edece7] px-3 py-2.5 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
@@ -817,8 +932,43 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#5e5d5c]">{notes}</p>
             ) : (
               <p className="text-[13px] italic text-[#c1c0bb]">
-                Sin notas. Escribí lesiones, objetivos, ciclo menstrual, historial clínico…
+                Sin notas. Escribí objetivos, preferencias, contexto…
               </p>
+            )}
+          </div>
+
+          {/* Salud — sección estructurada */}
+          <div className="flex flex-col gap-2">
+            <HealthSection
+              value={healthEditing ? healthDraft : healthData}
+              onChange={(next) => {
+                if (!healthEditing) setHealthEditing(true)
+                setHealthDraft(next)
+              }}
+            />
+            {healthEditing && (
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={cancelHealth}
+                  disabled={healthSaving}
+                  className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
+                >
+                  Descartar
+                </button>
+                <button
+                  type="button"
+                  onClick={saveHealth}
+                  disabled={healthSaving}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-60"
+                >
+                  {healthSaving ? (
+                    <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  ) : (
+                    <><Check className="size-3.5" /> Guardar salud</>
+                  )}
+                </button>
+              </div>
             )}
           </div>
 
@@ -885,6 +1035,32 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal cambiar / asignar rutina */}
+      {changeOpen && (
+        <AssignRoutineModal
+          client={{ id: clientId, name: client.name }}
+          routines={routines}
+          loading={routinesLoading}
+          selectedId={selectedRoutineId}
+          onSelect={(id) => {
+            setSelectedRoutineId(id)
+            const r = routines?.find((x) => x.id === id)
+            if (r) setDurationWeeks(r.duration_weeks ?? 4)
+          }}
+          durationWeeks={durationWeeks}
+          onDurationChange={setDurationWeeks}
+          onConfirm={confirmChangeRoutine}
+          onClose={closeChangeRoutine}
+          assigning={assigning}
+          title={assignment ? 'Cambiar rutina' : 'Asignar rutina'}
+          subtitleOverride={
+            assignment ? (
+              <>Reemplazará "<span className="font-medium text-[#302f2b]">{assignment.routine_name}</span>" como rutina activa.</>
+            ) : undefined
+          }
+        />
       )}
     </div>
   )

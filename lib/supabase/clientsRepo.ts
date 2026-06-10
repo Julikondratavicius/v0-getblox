@@ -25,6 +25,7 @@ export type ClientRow = {
   client_token: string | null
   created_at: string
   archived_at: string | null
+  health_data: unknown | null
 }
 
 /**
