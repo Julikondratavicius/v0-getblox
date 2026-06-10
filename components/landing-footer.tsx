@@ -11,7 +11,7 @@ const COACHES_LINKS = [
   { label: 'Funcionalidades', href: '/coaches#features' },
   { label: 'Precios',         href: '/coaches#precios' },
   { label: 'FAQ',             href: '/coaches#faq' },
-  { label: 'Lista de espera', href: '/coaches#waitlist' },
+  { label: 'Agendar demo',    href: '/coaches#demo' },
 ]
 
 const HYROX_LINKS = [

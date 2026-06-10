@@ -1,7 +1,8 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { WaitlistForm } from '@/components/waitlist-form'
+import { Calendar } from 'lucide-react'
+import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 
 export function CoachesHero() {
   const reduce = useReducedMotion()
@@ -14,7 +15,7 @@ export function CoachesHero() {
 
   return (
     <header
-      id="waitlist"
+      id="demo"
       className="relative overflow-hidden scroll-mt-28 bg-background px-4 pb-20 pt-24 sm:px-8 sm:pb-24 sm:pt-28"
     >
       {/* Glow ambiental */}
@@ -54,14 +55,22 @@ export function CoachesHero() {
           rutinas y cobros en un solo lugar — hecho para el PF independiente en LATAM.
         </motion.p>
 
-        {/* Waitlist form */}
+        {/* CTA — agendar demo */}
         <motion.div
           className="mt-8 flex w-full flex-col items-center gap-3"
           {...e(14, 0.24)}
         >
-          <WaitlistForm variant="hero" />
+          <a
+            href={DEMO_CALENDLY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-7 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-[#235a3e]"
+          >
+            <Calendar className="size-4" strokeWidth={2.5} />
+            Agendar llamada demo
+          </a>
           <p className="text-[12px] text-muted-foreground sm:text-[13px]">
-            Cupos limitados · Congelá tu tarifa para siempre
+            30 minutos · sin compromiso · gratis
           </p>
         </motion.div>
 

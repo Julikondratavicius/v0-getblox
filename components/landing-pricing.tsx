@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Check } from 'lucide-react'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
 import { analytics } from '@/lib/analytics'
+import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 
 const ANNUAL_DISCOUNT = 20 // %
 
@@ -37,8 +38,8 @@ const PLANS: Plan[] = [
       'Vista web para el alumno',
       'Soporte por email',
     ],
-    cta: 'Empezar gratis',
-    ctaHref: '#waitlist',
+    cta: 'Agendar demo',
+    ctaHref: DEMO_CALENDLY_URL,
     highlight: false,
     isFree: true,
   },
@@ -58,8 +59,8 @@ const PLANS: Plan[] = [
       'Branding propio en la app del alumno',
       'Soporte prioritario',
     ],
-    cta: 'Sumate a la lista',
-    ctaHref: '#waitlist',
+    cta: 'Agendar demo',
+    ctaHref: DEMO_CALENDLY_URL,
     highlight: true,
     isFree: false,
   },
@@ -78,8 +79,8 @@ const PLANS: Plan[] = [
       'Branding propio en la app del alumno',
       'Soporte prioritario + chat',
     ],
-    cta: 'Sumate a la lista',
-    ctaHref: '#waitlist',
+    cta: 'Agendar demo',
+    ctaHref: DEMO_CALENDLY_URL,
     highlight: false,
     isFree: false,
   },
@@ -257,6 +258,8 @@ export function LandingPricing() {
               <div className="mt-auto">
                 <a
                   href={plan.ctaHref}
+                  target={plan.ctaHref.startsWith('http') ? '_blank' : undefined}
+                  rel={plan.ctaHref.startsWith('http') ? 'noopener noreferrer' : undefined}
                   onClick={() => {
                     const price = annual ? plan.annualMonthlyPrice : plan.monthlyPrice
                     analytics.pricingPlanClick(plan.name, price, annual)

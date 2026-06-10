@@ -1,7 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { WaitlistForm } from '@/components/waitlist-form'
+import { Calendar } from 'lucide-react'
+import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 import { useSafeAnimation } from '@/utils/useReducedMotion'
 
 export function LandingCta() {
@@ -27,14 +28,21 @@ export function LandingCta() {
           <span className="text-[var(--color-primary)]">de una vez por todas</span>
         </h2>
         <p className="w-full max-w-[644px] text-center text-lg leading-[1.6] text-muted-foreground">
-          Los mejores gimnasios, boxes y centros híbridos de la región ya están asegurando su lugar.
-          Sumate al Programa de Miembros Fundadores antes de que cerremos el cupo de lanzamiento y
-          bloqueá tu tarifa preferencial para toda la vida.
+          Si te interesa, agendá una llamada de 30 minutos. Te muestro cómo funciona
+          BLOX, vemos si te encaja, y arrancás con el plan que mejor te quede.
         </p>
         <div className="flex w-full flex-col items-center gap-3">
-          <WaitlistForm variant="cta" />
+          <a
+            href={DEMO_CALENDLY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-7 text-[15px] font-bold text-white shadow-sm transition-colors hover:bg-[#235a3e]"
+          >
+            <Calendar className="size-4" strokeWidth={2.5} />
+            Agendar llamada demo
+          </a>
           <p className="text-[13px] text-muted-foreground">
-            Cupos limitados • Congelá tu tarifa para siempre.
+            30 minutos · sin compromiso · gratis
           </p>
         </div>
       </motion.div>
