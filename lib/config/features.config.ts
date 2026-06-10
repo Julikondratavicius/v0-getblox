@@ -143,6 +143,21 @@ export const ALL_FEATURES: FeatureFlags = Object.fromEntries(
   Object.keys(BASE).map((k) => [k, true]),
 ) as FeatureFlags
 
+// ── Features temporalmente OFF a nivel global ───────────────────────────
+// Estas features están definidas en los bundles de algunos planes pero
+// se fuerzan a false en useFeatures() hasta que el founder las active.
+// Útil cuando una feature está en código pero no lista para producción.
+//
+// El superadmin (is_superadmin = true) NO está afectado por esta lista —
+// useFeatures() devuelve ALL_FEATURES antes de aplicar este filtro.
+//
+// Para habilitar una feature: removerla de este array. Eso es todo.
+export const GLOBAL_DISABLED_FEATURES: ReadonlyArray<keyof FeatureFlags> = [
+  'mensajes',
+  'wods',
+  'referidos',
+]
+
 // Backwards compat — algunos componentes importan esto directamente
 // Se mantiene apuntando al plan fundador como default razonable
 export const featureFlags: FeatureFlags = PLAN_FEATURES.fundador
