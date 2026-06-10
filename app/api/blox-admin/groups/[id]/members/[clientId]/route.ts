@@ -22,8 +22,9 @@ async function getCoachId(supabase: any, req: NextRequest) {
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string; clientId: string } },
+  { params }: { params: Promise<{ id: string; clientId: string }> },
 ) {
+  const { id, clientId } = await params
   const supabase = getAdminClient()
   const trainerId = await getCoachId(supabase, req)
   if (!trainerId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
@@ -33,7 +34,7 @@ export async function DELETE(
   const { data: groupCheck } = await (supabase as any)
     .from('client_groups')
     .select('id')
-    .eq('id', params.id)
+    .eq('id', id)
     .eq('trainer_id', trainerId)
     .maybeSingle()
 
@@ -44,8 +45,8 @@ export async function DELETE(
     const { error } = await (supabase as any)
       .from('client_group_members')
       .delete()
-      .eq('group_id', params.id)
-      .eq('client_id', params.clientId)
+      .eq('group_id', id)
+      .eq('client_id', clientId)
 
     if (error) {
       console.error('[group member DELETE]', error)

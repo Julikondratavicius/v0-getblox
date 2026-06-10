@@ -25,8 +25,9 @@ async function getCoachId(supabase: any, req: NextRequest) {
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params
   const supabase = getAdminClient()
   const trainerId = await getCoachId(supabase, req)
   if (!trainerId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
@@ -46,7 +47,7 @@ export async function PUT(
     const { data, error } = await (supabase as any)
       .from('client_groups')
       .update(patch)
-      .eq('id', params.id)
+      .eq('id', id)
       .eq('trainer_id', trainerId)
       .select('id, name, color, description, created_at')
       .maybeSingle()
@@ -68,8 +69,9 @@ export async function PUT(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params
   const supabase = getAdminClient()
   const trainerId = await getCoachId(supabase, req)
   if (!trainerId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
@@ -79,7 +81,7 @@ export async function DELETE(
     const { error } = await (supabase as any)
       .from('client_groups')
       .delete()
-      .eq('id', params.id)
+      .eq('id', id)
       .eq('trainer_id', trainerId)
 
     if (error) {

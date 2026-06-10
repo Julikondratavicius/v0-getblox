@@ -50,13 +50,14 @@ async function verifyGroupOwnership(
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params
   const supabase = getAdminClient()
   const trainerId = await getCoachId(supabase, req)
   if (!trainerId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-  const ownership = await verifyGroupOwnership(supabase, params.id, trainerId)
+  const ownership = await verifyGroupOwnership(supabase, id, trainerId)
 
   if (ownership === 'db_error') {
     return NextResponse.json(
@@ -83,7 +84,7 @@ export async function GET(
           current_routine_name
         )
       `)
-      .eq('group_id', params.id)
+      .eq('group_id', id)
       .order('added_at', { ascending: true })
 
     if (error) {
@@ -112,13 +113,14 @@ export async function GET(
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params
   const supabase = getAdminClient()
   const trainerId = await getCoachId(supabase, req)
   if (!trainerId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-  const ownership = await verifyGroupOwnership(supabase, params.id, trainerId)
+  const ownership = await verifyGroupOwnership(supabase, id, trainerId)
 
   if (ownership === 'db_error') {
     return NextResponse.json(
@@ -152,7 +154,7 @@ export async function POST(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from('client_group_members')
-      .insert({ group_id: params.id, client_id: body.client_id })
+      .insert({ group_id: id, client_id: body.client_id })
 
     if (error) {
       if (error.code === '23505') {
