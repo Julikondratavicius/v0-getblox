@@ -12,6 +12,7 @@ import {
   MessageCircle, Play, LayoutGrid,
 } from 'lucide-react'
 import { RpeQuickCard } from './rpe-quick-card'
+import { PwaInstallPrompt } from './pwa-install-prompt'
 import { useFeatures } from '@/hooks/useFeatures'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -535,6 +536,9 @@ export function StudentDashboard({ token }: { token: string }) {
 
       {/* ── Contenido ────────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3 px-4 pt-4">
+
+        {/* Banner instalar app — dismissable y persistente, no aparece si ya está instalada */}
+        <PwaInstallPrompt persistKey="blox_pwa_home_dismissed" hideInstalled />
 
         {/* RPE pendiente */}
         {pendingRpeSession && (

@@ -8,10 +8,31 @@ type InstallState = 'checking' | 'installed' | 'ios' | 'installable' | 'unsuppor
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
-export function PwaInstallPrompt() {
+export function PwaInstallPrompt({
+  persistKey,
+  hideInstalled = false,
+}: {
+  /** Si se pasa, el dismiss se guarda en localStorage con esta clave (no vuelve a aparecer). */
+  persistKey?: string
+  /** Si es true, no muestra el estado "ya instalado" (útil en la home para no hacer ruido). */
+  hideInstalled?: boolean
+} = {}) {
   const [state, setState] = useState<InstallState>('checking')
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [dismissed, setDismissed] = useState(false)
+
+  useEffect(() => {
+    if (persistKey && localStorage.getItem(persistKey) === '1') {
+      setDismissed(true)
+    }
+  }, [persistKey])
+
+  function handleDismiss() {
+    setDismissed(true)
+    if (persistKey) {
+      try { localStorage.setItem(persistKey, '1') } catch { /* noop */ }
+    }
+  }
 
   useEffect(() => {
     // Ya instalado como PWA (standalone)
@@ -61,6 +82,7 @@ export function PwaInstallPrompt() {
   if (dismissed || state === 'checking' || state === 'unsupported') return null
 
   if (state === 'installed') {
+    if (hideInstalled) return null
     return (
       <div
         className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
@@ -82,7 +104,7 @@ export function PwaInstallPrompt() {
     return (
       <div className="relative rounded-2xl border border-[#edece7] bg-white px-4 py-4">
         <button
-          onClick={() => setDismissed(true)}
+          onClick={handleDismiss}
           className="absolute right-3 top-3 flex size-6 items-center justify-center rounded-full text-[#c1c0bb] hover:bg-[#f5f5f3]"
         >
           <X className="size-3.5" />
@@ -113,9 +135,8 @@ export function PwaInstallPrompt() {
 
   if (state === 'installable') {
     return (
-      <button
-        onClick={handleInstall}
-        className="flex w-full items-center gap-3 rounded-2xl border border-[#c8eeda] px-4 py-4 text-left transition-all active:scale-[0.98]"
+      <div
+        className="relative flex items-center gap-3 rounded-2xl border border-[#c8eeda] px-4 py-4"
         style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)' }}
       >
         <div
@@ -125,13 +146,25 @@ export function PwaInstallPrompt() {
           <Download className="size-5 text-white" strokeWidth={2} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-bold text-[#1f5233]">Instalar BLOX en mi dispositivo</p>
+          <p className="text-[13px] font-bold text-[#1f5233]">Instalá BLOX en tu celular</p>
           <p className="text-[11px] text-[#2a6b4a]/70">Acceso rápido sin abrir el navegador</p>
         </div>
-        <div className="shrink-0 rounded-lg bg-[#2a6b4a] px-3 py-1.5 text-[11px] font-bold text-white">
+        <button
+          onClick={handleInstall}
+          className="shrink-0 rounded-lg bg-[#2a6b4a] px-3 py-1.5 text-[11px] font-bold text-white transition-opacity active:opacity-80"
+        >
           Instalar
-        </div>
-      </button>
+        </button>
+        {persistKey && (
+          <button
+            onClick={handleDismiss}
+            aria-label="Cerrar"
+            className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full border border-[#edece7] bg-white text-[#c1c0bb] shadow-sm hover:text-[#8f8e8b]"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
+      </div>
     )
   }
 
