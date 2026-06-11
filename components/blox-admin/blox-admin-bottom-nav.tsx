@@ -2,9 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Users, MessageCircle, FileText, Flame, LayoutGrid, UserRound } from 'lucide-react'
+import { Users, MessageCircle, FileText, Flame, LayoutGrid, UserRound, Lock } from 'lucide-react'
 import { useFeatures } from '@/hooks/useFeatures'
-import type { FeatureFlags } from '@/lib/config/features.config'
+import { isUpsellableFeature, type FeatureFlags } from '@/lib/config/features.config'
 
 type BottomNavItem = {
   href: string
@@ -25,9 +25,15 @@ export function BloxAdminBottomNav() {
   const pathname = usePathname()
   const features = useFeatures()
 
-  const visibleItems = NAV_ITEMS.filter(
-    (item) => !item.featureKey || features[item.featureKey],
-  )
+  // Muestra: items sin gate + los que el coach tiene + los bloqueados-ofrecibles.
+  // Oculta las features globalmente apagadas.
+  const visibleItems = NAV_ITEMS
+    .map((it) => ({ ...it, locked: !!it.featureKey && !features[it.featureKey] }))
+    .filter((it) => {
+      if (!it.featureKey) return true
+      if (features[it.featureKey]) return true
+      return isUpsellableFeature(it.featureKey, features[it.featureKey])
+    })
 
   function isActive(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`)
@@ -45,16 +51,17 @@ export function BloxAdminBottomNav() {
         fontFamily: "'Satoshi', system-ui, sans-serif",
       }}
     >
-      {visibleItems.map(({ href, label, icon: Icon }) => {
-        const active = isActive(href)
+      {visibleItems.map(({ href, label, icon: Icon, featureKey, locked }) => {
+        const active = !locked && isActive(href)
+        const targetHref = locked ? `/blox/admin/upgrade?f=${featureKey}` : href
         return (
           <Link
             key={href}
-            href={href}
+            href={targetHref}
             className="flex flex-1 flex-col items-center gap-0.5 pb-2 pt-2 transition-all active:scale-90"
           >
             <div
-              className={`flex size-10 items-center justify-center rounded-[14px] transition-all duration-200 ${
+              className={`relative flex size-10 items-center justify-center rounded-[14px] transition-all duration-200 ${
                 active ? 'bg-[#f0f9f4]' : ''
               }`}
             >
@@ -64,6 +71,11 @@ export function BloxAdminBottomNav() {
                 }`}
                 strokeWidth={active ? 2.5 : 1.75}
               />
+              {locked && (
+                <span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-[#2a6b4a]">
+                  <Lock className="size-2 text-white" strokeWidth={3} />
+                </span>
+              )}
             </div>
             <span
               className={`text-[10px] font-bold leading-none transition-colors duration-200 ${

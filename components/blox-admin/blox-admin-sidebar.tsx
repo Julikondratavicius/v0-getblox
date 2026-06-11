@@ -2,12 +2,17 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CreditCard, Dumbbell, ExternalLink, FileText, Flame, Gift, LayoutGrid, MessageCircle, Users, type LucideIcon } from 'lucide-react'
+import { CreditCard, Dumbbell, ExternalLink, FileText, Flame, Gift, LayoutGrid, Lock, MessageCircle, Users, type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { cn } from '@/lib/utils'
 import { useFeatures } from '@/hooks/useFeatures'
 import { useCoach } from '@/components/blox-admin/coach-context'
-import type { FeatureFlags } from '@/lib/config/features.config'
+import {
+  isUpsellableFeature,
+  cheapestPlanWith,
+  PLAN_META,
+  type FeatureFlags,
+} from '@/lib/config/features.config'
 
 type NavItem = { href: string; label: string; icon: LucideIcon; featureKey: keyof FeatureFlags }
 
@@ -25,6 +30,13 @@ const LIBRARY_NAV_ITEMS: NavItem[] = [
   { href: '/blox/admin/ejercicios', label: 'Ejercicios', icon: Dumbbell, featureKey: 'ejercicios' },
 ]
 
+type DecoratedItem = NavItem & { locked: boolean }
+
+function lockPlanLabel(key: keyof FeatureFlags): string {
+  const p = cheapestPlanWith(key)
+  return p ? PLAN_META[p].label : 'Pro'
+}
+
 export function BloxAdminSidebar({
   hideLogo = false,
   onLinkClick,
@@ -39,7 +51,6 @@ export function BloxAdminSidebar({
   function isActive(href: string) {
     // En coach.getblox.io el middleware reescribe /blox/admin/X → /X,
     // así que usePathname() devuelve la URL del browser (/clientes, no /blox/admin/clientes).
-    // Comparamos contra ambas formas para que funcione en localhost y en el subdominio.
     const short = href.replace('/blox/admin', '') || '/'
     return (
       pathname === href || pathname.startsWith(`${href}/`) ||
@@ -47,8 +58,47 @@ export function BloxAdminSidebar({
     )
   }
 
-  const visibleMainItems = MAIN_NAV_ITEMS.filter((item) => features[item.featureKey])
-  const visibleLibraryItems = LIBRARY_NAV_ITEMS.filter((item) => features[item.featureKey])
+  // Decora: incluye items que el coach tiene + los bloqueados-pero-ofrecibles (upsell).
+  // Las features globalmente apagadas no aparecen.
+  function decorate(items: NavItem[]): DecoratedItem[] {
+    return items
+      .map((it) => ({ ...it, locked: !features[it.featureKey] }))
+      .filter((it) => !it.locked || isUpsellableFeature(it.featureKey, features[it.featureKey]))
+  }
+
+  const mainItems = decorate(MAIN_NAV_ITEMS)
+  const libraryItems = decorate(LIBRARY_NAV_ITEMS)
+
+  function renderItem({ href, label, icon: Icon, featureKey, locked }: DecoratedItem) {
+    const active = !locked && isActive(href)
+    const targetHref = locked ? `/blox/admin/upgrade?f=${featureKey}` : href
+    return (
+      <Link
+        key={href}
+        href={targetHref}
+        onClick={onLinkClick}
+        className={cn(
+          'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
+          active
+            ? 'rounded-full bg-[#2a6b4a] font-medium text-[#faf9f6]'
+            : 'rounded-full text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+        )}
+      >
+        <Icon
+          className={cn('size-6 shrink-0', active ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')}
+          strokeWidth={2}
+          aria-hidden
+        />
+        <span className="flex-1">{label}</span>
+        {locked && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2a6b4a]">
+            <Lock className="size-2.5" strokeWidth={2.5} />
+            {lockPlanLabel(featureKey)}
+          </span>
+        )}
+      </Link>
+    )
+  }
 
   return (
     <aside
@@ -64,60 +114,16 @@ export function BloxAdminSidebar({
 
       <nav className="flex flex-1 flex-col gap-3">
         <div className="flex flex-col gap-0">
-          {visibleMainItems.map(({ href, label, icon: Icon }) => {
-            const active = isActive(href)
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={onLinkClick}
-                className={cn(
-                  'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
-                  active
-                    ? 'rounded-full bg-[#2a6b4a] font-medium text-[#faf9f6]'
-                    : 'rounded-full text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
-                )}
-              >
-                <Icon
-                  className={cn('size-6 shrink-0', active ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')}
-                  strokeWidth={2}
-                  aria-hidden
-                />
-                {label}
-              </Link>
-            )
-          })}
+          {mainItems.map(renderItem)}
         </div>
 
-        {visibleLibraryItems.length > 0 && (
+        {libraryItems.length > 0 && (
           <div className="px-4 pt-2">
             <p className="text-xs font-medium text-[#c1c0bb]">Biblioteca</p>
           </div>
         )}
         <div className="flex flex-col gap-0">
-          {visibleLibraryItems.map(({ href, label, icon: Icon }) => {
-            const active = isActive(href)
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={onLinkClick}
-                className={cn(
-                  'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
-                  active
-                    ? 'rounded-full bg-[#2a6b4a] font-medium text-[#faf9f6]'
-                    : 'rounded-full text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
-                )}
-              >
-                <Icon
-                  className={cn('size-6 shrink-0', active ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')}
-                  strokeWidth={2}
-                  aria-hidden
-                />
-                {label}
-              </Link>
-            )
-          })}
+          {libraryItems.map(renderItem)}
         </div>
       </nav>
 

@@ -157,6 +157,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
           plan:          'free',
           is_superadmin: false,
           dbFeatures:    {},
+          athleteToken:  null,
         })
         loadTrainerProfile(session.user.id, session.user.email ?? '')
       } else {

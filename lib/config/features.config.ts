@@ -187,3 +187,33 @@ export const PLAN_META: Record<Plan, PlanMeta> = {
 export function maxClientsForPlan(plan: Plan): number {
   return PLAN_META[plan]?.maxClients ?? PLAN_META.free.maxClients
 }
+
+// Planes ordenados de menor a mayor (para lógica de upsell)
+export const PLAN_ORDER: Plan[] = ['free', 'pro', 'studio', 'gym', 'club']
+
+/**
+ * El plan más barato que incluye una feature. Sirve para el badge de upsell
+ * ("desbloqueá esto con Pro") y para saber a qué plan ofrecer subir.
+ * Devuelve null si ningún plan la tiene.
+ */
+export function cheapestPlanWith(feature: keyof FeatureFlags): Plan | null {
+  for (const p of PLAN_ORDER) {
+    if (PLAN_FEATURES[p][feature]) return p
+  }
+  return null
+}
+
+/**
+ * ¿La feature está bloqueada por plan pero igual es ofrecible (upsell)?
+ * True cuando: el coach NO la tiene, NO está globalmente apagada, y existe
+ * en algún plan superior. Las features globalmente apagadas (no lanzadas)
+ * devuelven false → se ocultan por completo.
+ */
+export function isUpsellableFeature(
+  feature: keyof FeatureFlags,
+  hasFeature: boolean,
+): boolean {
+  if (hasFeature) return false
+  if (GLOBAL_DISABLED_FEATURES.includes(feature)) return false
+  return cheapestPlanWith(feature) !== null
+}
