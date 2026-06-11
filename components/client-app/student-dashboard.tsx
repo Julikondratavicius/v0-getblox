@@ -23,6 +23,7 @@ type ClientProfile = {
   client_token: string
   trainer_id: string
   training_days: string | null
+  avatar_url: string | null
 }
 
 type RoutineDay = {
@@ -152,7 +153,7 @@ function nameInitials(name: string): string {
 
 type FetchResult = DashboardData | { _redirect: string }
 
-type ClientRow = ClientProfile & { user_id: string | null }
+type ClientRow = ClientProfile & { user_id: string | null; avatar_url: string | null }
 
 async function fetchDashboardData(
   supabase: ReturnType<typeof createBrowserSupabase>,
@@ -192,6 +193,7 @@ async function fetchDashboardData(
     client_token: rpcRow.client_token,
     trainer_id: rpcRow.trainer_id,
     training_days: rpcRow.training_days,
+    avatar_url: rpcRow.avatar_url ?? null,
   }
 
   const clientId = client.id
@@ -468,11 +470,20 @@ export function StudentDashboard({ token }: { token: string }) {
           {/* Avatar → navega al perfil */}
           <Link
             href={`/c/${token}/perfil`}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-white/90 transition-opacity active:opacity-70"
+            className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-[12px] font-black text-white/90 transition-opacity active:opacity-70"
             style={{ background: 'rgba(255,255,255,0.10)' }}
             aria-label="Mi perfil"
           >
-            {nameInitials(client.name)}
+            {client.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={client.avatar_url}
+                alt={client.name}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            ) : (
+              nameInitials(client.name)
+            )}
           </Link>
         </div>
 

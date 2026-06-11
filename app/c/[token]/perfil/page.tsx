@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ChevronRight, LogOut, Dumbbell, Bell, Lock, User, Trophy } from 'lucide-react'
+import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Camera } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
 import { useParams } from 'next/navigation'
@@ -59,11 +59,18 @@ export default function PerfilPage() {
       const { error: uploadErr } = await supabase.storage
         .from('avatars').upload(path, file, { upsert: true, contentType: file.type })
       if (uploadErr) throw uploadErr
+      // Cache-busting: el publicUrl es estable (mismo path con upsert), así que
+      // le agregamos un query param para forzar que el navegador recargue la nueva foto.
       const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
-      await supabase.from('clients').update({ avatar_url: publicUrl }).eq('id', profile.id)
+      const bustedUrl = `${publicUrl}?v=${Date.now()}`
+      const { error: dbErr } = await supabase
+        .from('clients').update({ avatar_url: bustedUrl }).eq('id', profile.id)
+      if (dbErr) throw dbErr
       await reload()
-    } catch {
-      setUploadError('No se pudo subir la imagen. Intentá de nuevo.')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error('[avatar] upload error:', msg)
+      setUploadError(`No se pudo subir la imagen: ${msg}`)
     } finally {
       setUploading(false)
     }
@@ -156,8 +163,10 @@ export default function PerfilPage() {
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
               </div>
             )}
-            {/* Online dot */}
-            <div className="absolute bottom-1 right-1 h-3 w-3 rounded-full border-2 border-white bg-[#2a6b4a]" />
+            {/* Badge cámara — indica que se puede cargar/cambiar la foto */}
+            <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#2a6b4a] shadow-sm">
+              <Camera className="size-3 text-white" strokeWidth={2.25} />
+            </div>
           </button>
           <input
             ref={fileInputRef}
