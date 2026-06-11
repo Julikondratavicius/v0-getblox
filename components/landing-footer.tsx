@@ -91,7 +91,7 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
             <p className="text-[11.5px]" style={{ color: D.mono }}>
               Hecho en LATAM por{' '}
               <a
-                href="https://bunny-labs-web.vercel.app/studio"
+                href="https://bunnylabs.io/studio"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium transition-colors hover:opacity-80"
@@ -146,7 +146,7 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
           <p className="text-[11.5px] text-muted-foreground">
             Hecho en LATAM por{' '}
             <a
-              href="https://bunny-labs-web.vercel.app/studio"
+              href="https://bunnylabs.io/studio"
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-foreground hover:text-[var(--color-primary)] transition-colors"
