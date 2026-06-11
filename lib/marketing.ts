@@ -6,4 +6,4 @@
  */
 
 /** URL de la llamada demo de 30 minutos con el founder. */
-export const DEMO_CALENDLY_URL = 'https://calendly.com/getbloxapp/30min'
+export const DEMO_CALENDLY_URL = 'https://cal.com/julian-kondratavicius/demo-blox'
