@@ -8,6 +8,8 @@ import { toast } from 'sonner'
 import { AlertTriangle, BookOpen, MoreVertical, Pencil, Plus, Share2, X } from 'lucide-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
 import { AssignRoutineModal } from '@/components/blox-admin/assign-routine-modal'
+import { PlanLimitModal } from '@/components/blox-admin/plan-limit-modal'
+import { maxClientsForPlan } from '@/lib/config/features.config'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
 import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
@@ -341,11 +343,22 @@ function ClientCard({
 // ── Componente principal ──────────────────────────────────────────────────────
 
 export function ClientesPageClient({ hideHeading = false }: { hideHeading?: boolean }) {
-  const { trainerId, supabase, name: coachName } = useCoach()
+  const { trainerId, supabase, name: coachName, plan, is_superadmin } = useCoach()
   const router = useRouter()
   const [uiState, setUiState] = React.useState<UiState>({ kind: 'loading' })
   const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
   const [modalOpen, setModalOpen] = React.useState(false)
+  const [limitModalOpen, setLimitModalOpen] = React.useState(false)
+
+  // Pide abrir el alta de cliente respetando el tope del plan.
+  // Superadmin no tiene tope. Si está en el límite, muestra el modal de upsell.
+  function requestAddClient(currentCount: number) {
+    if (!is_superadmin && currentCount >= maxClientsForPlan(plan)) {
+      setLimitModalOpen(true)
+    } else {
+      setModalOpen(true)
+    }
+  }
   const [search, setSearch] = React.useState('')
   const [activeFilter, setActiveFilter] = React.useState<'todos' | 'riesgo' | 'sin_rutina'>('todos')
   const [openMenuId, setOpenMenuId] = React.useState<string | null>(null)
@@ -761,7 +774,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
         </div>
         <button
           type="button"
-          onClick={() => setModalOpen(true)}
+          onClick={() => requestAddClient(clients.length)}
           className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
         >
           <Plus className="size-5" strokeWidth={2.5} aria-hidden />
@@ -1116,6 +1129,13 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         onSaved={onClientSaved}
+      />
+
+      {/* Modal tope de plan alcanzado */}
+      <PlanLimitModal
+        open={limitModalOpen}
+        onClose={() => setLimitModalOpen(false)}
+        plan={plan}
       />
 
       {/* Modal asignar rutina */}

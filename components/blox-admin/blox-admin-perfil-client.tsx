@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { PLAN_META } from '@/lib/config/features.config'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -151,7 +152,8 @@ function QuickLink({
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export function BloxAdminPerfilClient() {
-  const { trainerId, supabase } = useCoach()
+  const { trainerId, supabase, plan } = useCoach()
+  const planMeta = PLAN_META[plan] ?? PLAN_META.free
 
   const [form, setForm] = useState<FormValues>(EMPTY_FORM)
   const initialRef = useRef<FormValues>(EMPTY_FORM)
@@ -538,13 +540,15 @@ export function BloxAdminPerfilClient() {
         <div className="flex items-center justify-between gap-4 px-5 py-5">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[17px] font-black text-[#302f2b]">Plan Fundador</span>
+              <span className="text-[17px] font-black text-[#302f2b]">Plan {planMeta.label}</span>
               <span className="rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
                 Activo
               </span>
             </div>
             <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
-              Acceso completo durante el período de fundadores · $12 USD/mes
+              {planMeta.maxClients === Infinity
+                ? `Alumnos ilimitados · ${planMeta.priceLabel}`
+                : `Hasta ${planMeta.maxClients} alumnos · ${planMeta.priceLabel}`}
             </p>
           </div>
           <Link

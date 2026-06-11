@@ -106,7 +106,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             ? {
                 ...prev,
                 name:          row?.name ?? '',
-                plan:          (row?.plan ?? 'fundador') as Plan,
+                plan:          (row?.plan ?? 'free') as Plan,
                 is_superadmin: row?.is_superadmin ?? false,
                 dbFeatures:    row?.features ?? {},
                 athleteToken,
@@ -130,7 +130,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             trainerId:     session.user.id,
             email:         session.user.email ?? '',
             name:          '',
-            plan:          'fundador',
+            plan:          'free',
             is_superadmin: false,
             dbFeatures:    {},
             athleteToken:  null,
@@ -154,7 +154,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
           trainerId:     session.user.id,
           email:         session.user.email ?? '',
           name:          '',
-          plan:          'fundador',
+          plan:          'free',
           is_superadmin: false,
           dbFeatures:    {},
         })

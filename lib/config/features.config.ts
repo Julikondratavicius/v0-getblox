@@ -7,7 +7,7 @@
 //   3. trainer.is_superadmin         → todo true
 // ================================================================
 
-export type Plan = 'free' | 'fundador' | 'pro' | 'gym' | 'club'
+export type Plan = 'free' | 'pro' | 'studio' | 'gym' | 'club'
 
 export type FeatureFlags = {
   // ── Core ──────────────────────────────────────────────────────
@@ -71,22 +71,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     sesiones:      true,
   },
 
-  // PF independiente — el beachhead ($12 USD/mes)
-  fundador: {
-    ...BASE,
-    misClientes:   true,
-    editarCliente: true,
-    rutinas:       true,
-    ejercicios:    true,
-    sesiones:      true,
-    notificaciones: true,
-    planesDePago:  true,
-    miNegocio:     true,
-    referidos:     true,
-    wods:          true,
-  },
-
-  // PF avanzado — todo el fundador + mensajes ($28 USD/mes)
+  // PF independiente — el plan pago de entrada ($28 USD/mes)
   pro: {
     ...BASE,
     misClientes:   true,
@@ -100,6 +85,24 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     miNegocio:     true,
     referidos:     true,
     wods:          true,
+  },
+
+  // Estudio chico — todo pro + equipo de coaches y reportes
+  studio: {
+    ...BASE,
+    misClientes:    true,
+    editarCliente:  true,
+    rutinas:        true,
+    ejercicios:     true,
+    sesiones:       true,
+    mensajes:       true,
+    notificaciones: true,
+    planesDePago:   true,
+    miNegocio:      true,
+    referidos:      true,
+    wods:           true,
+    equipoCoaches:  true,
+    reportes:       true,
   },
 
   // Dueño de gimnasio — gestión de equipo + reportes (precio custom)
@@ -158,6 +161,29 @@ export const GLOBAL_DISABLED_FEATURES: ReadonlyArray<keyof FeatureFlags> = [
   'referidos',
 ]
 
-// Backwards compat — algunos componentes importan esto directamente
-// Se mantiene apuntando al plan fundador como default razonable
-export const featureFlags: FeatureFlags = PLAN_FEATURES.fundador
+// Backwards compat — algunos componentes importan esto directamente.
+// Default seguro/mínimo cuando no hay contexto de coach (ej: app del atleta).
+export const featureFlags: FeatureFlags = PLAN_FEATURES.free
+
+// ── Metadata de planes (límites, precio, upsell) ────────────────────────────
+// maxClients: tope de alumnos. Infinity = sin tope.
+// next: a qué plan ofrecer subir cuando se toca el tope (null = es el tope).
+export type PlanMeta = {
+  label:      string
+  priceLabel: string
+  maxClients: number
+  next:       Plan | null
+}
+
+export const PLAN_META: Record<Plan, PlanMeta> = {
+  free:   { label: 'Free',   priceLabel: 'Gratis',         maxClients: 5,        next: 'pro' },
+  pro:    { label: 'Pro',    priceLabel: '$28 USD/mes',    maxClients: 30,       next: 'studio' },
+  studio: { label: 'Studio', priceLabel: 'Precio a medida', maxClients: 60,      next: 'gym' },
+  gym:    { label: 'Gym',    priceLabel: 'Precio a medida', maxClients: Infinity, next: null },
+  club:   { label: 'Club',   priceLabel: 'Precio a medida', maxClients: Infinity, next: null },
+}
+
+/** Tope de alumnos del plan. Infinity si no tiene límite. */
+export function maxClientsForPlan(plan: Plan): number {
+  return PLAN_META[plan]?.maxClients ?? PLAN_META.free.maxClients
+}

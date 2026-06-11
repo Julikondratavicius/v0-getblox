@@ -21,7 +21,7 @@ import {
  *   4. is_superadmin            — todo true (precede a todo lo de arriba)
  *
  * Fuera del contexto admin (ej: componentes de atleta) devuelve
- * el bundle fundador como fallback seguro.
+ * el bundle free como fallback seguro.
  */
 export function useFeatures(): FeatureFlags {
   const ctx = React.useContext(CoachContext)
@@ -37,7 +37,7 @@ export function useFeatures(): FeatureFlags {
   // que todavía no se lanzaron al resto.
   if (is_superadmin) return ALL_FEATURES
 
-  const planBundle = PLAN_FEATURES[plan as Plan] ?? PLAN_FEATURES.fundador
+  const planBundle = PLAN_FEATURES[plan as Plan] ?? PLAN_FEATURES.free
   const merged: FeatureFlags = { ...planBundle, ...dbFeatures }
 
   // Force-off global de features no listas para producción.
