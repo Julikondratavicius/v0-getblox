@@ -15,9 +15,9 @@ type BottomNavItem = {
 
 const NAV_ITEMS: BottomNavItem[] = [
   { href: '/blox/admin/clientes',  label: 'Clientes', icon: Users },
-  { href: '/blox/admin/wods',      label: 'WODs',     icon: Flame, featureKey: 'wods' },
-  { href: '/blox/admin/rutinas',   label: 'Rutinas',  icon: FileText },
-  { href: '/blox/admin/dashboard', label: 'Negocio',  icon: LayoutGrid },
+  { href: '/blox/admin/wods',      label: 'WODs',     icon: Flame,      featureKey: 'wods' },
+  { href: '/blox/admin/rutinas',   label: 'Rutinas',  icon: FileText,   featureKey: 'rutinas' },
+  { href: '/blox/admin/dashboard', label: 'Negocio',  icon: LayoutGrid, featureKey: 'miNegocio' },
   { href: '/blox/admin/perfil',    label: 'Perfil',   icon: UserRound },
 ]
 
