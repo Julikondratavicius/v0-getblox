@@ -304,14 +304,19 @@ export function ClientSessionView({
   clientToken,
   routineId,
   days,
+  initialDayIndex,
 }: {
   clientId: string
   clientToken: string
   routineId: string
   days: DayWithSections[]
+  initialDayIndex?: number
 }) {
-  const [phase, setPhase] = useState<Phase>(days.length > 1 ? 'day-select' : 'workout')
-  const [activeDayIndex, setActiveDayIndex] = useState(0)
+  const [phase, setPhase] = useState<Phase>(() => {
+    if (initialDayIndex !== undefined) return 'workout'
+    return days.length > 1 ? 'day-select' : 'workout'
+  })
+  const [activeDayIndex, setActiveDayIndex] = useState(initialDayIndex ?? 0)
   const [elapsed, setElapsed] = useState(0)
   const [sessionStart] = useState(() => Date.now())
   const [rpe, setRpe] = useState<number | null>(null)

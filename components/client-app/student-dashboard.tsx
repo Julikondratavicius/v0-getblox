@@ -110,6 +110,22 @@ function sessionsThisMonth(sessions: SessionLogRow[]): number {
   }).length
 }
 
+function sessionsThisWeek(sessions: SessionLogRow[]): number {
+  const now = new Date()
+  const dow = now.getDay()
+  const daysSinceMonday = dow === 0 ? 6 : dow - 1
+  const monday = new Date(now)
+  monday.setDate(now.getDate() - daysSinceMonday)
+  monday.setHours(0, 0, 0, 0)
+  return sessions.filter((s) => new Date(s.logged_at) >= monday).length
+}
+
+function parseTrainingDaysPerWeek(raw: string | null): number | null {
+  if (!raw) return null
+  const n = parseInt(raw, 10)
+  return isNaN(n) ? null : n
+}
+
 function adherence28(sessions: SessionLogRow[], trainingDays: number): number | null {
   if (!trainingDays) return null
   const cutoff = Date.now() - 28 * 86_400_000
@@ -355,7 +371,7 @@ export function StudentDashboard({ token }: { token: string }) {
       >
         <div className="flex flex-col items-center gap-4">
           <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/20 border-t-[#72e0a0]" />
-          <p className="text-[13px] font-semibold text-white/40">Cargando tu app…</p>
+          <p className="text-[13px] font-semibold text-white/40">Cargando tu entrenamiento…</p>
         </div>
       </div>
     )
@@ -405,9 +421,10 @@ export function StudentDashboard({ token }: { token: string }) {
     Date.now() - new Date(sessions[0]!.logged_at).getTime() < 3 * 86_400_000
       ? sessions[0]! : null
 
-  const nextDayResult  = getNextDay(routine, sessions)
-  const streak         = calcStreak(sessions)
-  const monthSessions  = sessionsThisMonth(sessions)
+  const nextDayResult    = getNextDay(routine, sessions)
+  const monthSessions    = sessionsThisMonth(sessions)
+  const weekSessions     = sessionsThisWeek(sessions)
+  const plannedDaysWeek  = parseTrainingDaysPerWeek(client.training_days)
 
   // Ejercicios del próximo día (preview: hasta 4)
   const previewExercises = nextDayResult
@@ -494,8 +511,12 @@ export function StudentDashboard({ token }: { token: string }) {
           >
             <Flame className="size-4 shrink-0 text-[#72e0a0]" />
             <div>
-              <p className="text-[17px] font-black leading-none text-white">{streak}</p>
-              <p className="mt-0.5 text-[10px] text-white/40">días de racha</p>
+              <p className="text-[17px] font-black leading-none text-white">
+                {plannedDaysWeek ? `${weekSessions}/${plannedDaysWeek}` : weekSessions}
+              </p>
+              <p className="mt-0.5 text-[10px] text-white/40">
+                {plannedDaysWeek ? 'días completados' : 'días esta semana'}
+              </p>
             </div>
           </div>
         </div>
@@ -577,7 +598,7 @@ export function StudentDashboard({ token }: { token: string }) {
             {/* CTAs */}
             <div className="flex flex-col gap-2 px-5 py-4">
               <Link
-                href={`/c/${token}/sesion`}
+                href={`/c/${token}/sesion?dia=${nextDayResult.index}`}
                 className="group flex h-[50px] w-full items-center justify-center gap-2 overflow-hidden rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
                 style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
               >

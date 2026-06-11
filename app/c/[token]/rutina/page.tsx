@@ -82,7 +82,7 @@ export default async function ClientRutinaPage({
 
       {/* ── Días ──────────────────────────────────────────────────────────────── */}
       <div className="px-4 pt-5">
-        <RoutineDayList days={routine.days} />
+        <RoutineDayList days={routine.days} token={token} />
       </div>
 
       {/* ── CTA sticky ────────────────────────────────────────────────────────── */}

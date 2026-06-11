@@ -4,10 +4,13 @@ import { ClientSessionView } from '@/components/client-app/client-session-view'
 
 export default async function ClientSesionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>
+  searchParams: Promise<{ dia?: string }>
 }) {
   const { token } = await params
+  const { dia } = await searchParams
   const data = await getClientAppData(token)
   if (!data) notFound()
 
@@ -24,12 +27,17 @@ export default async function ClientSesionPage({
     )
   }
 
+  // Si viene ?dia=N saltamos directo a ese día (0-based), si no va al selector
+  const initialDayIndex =
+    dia !== undefined ? Math.min(Math.max(0, parseInt(dia, 10) || 0), routine.days.length - 1) : undefined
+
   return (
     <ClientSessionView
       clientId={client.id}
       clientToken={token}
       routineId={routine.id}
       days={routine.days}
+      initialDayIndex={initialDayIndex}
     />
   )
 }

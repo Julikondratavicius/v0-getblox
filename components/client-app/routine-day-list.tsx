@@ -1,7 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
-import { ChevronDown, ChevronUp, Play, Timer, Repeat2, Video } from 'lucide-react'
+import { ChevronDown, ChevronUp, Play, Video } from 'lucide-react'
 import type { ClientAppRoutine } from '@/lib/supabase/clientAppRepo'
 
 type Day = ClientAppRoutine['days'][number]
@@ -132,7 +133,7 @@ function SectionBlock({ section }: { section: Section }) {
 
 // ─── DayCard (acordeón) ───────────────────────────────────────────────────────
 
-function DayCard({ day, index }: { day: Day; index: number }) {
+function DayCard({ day, index, token }: { day: Day; index: number; token: string }) {
   const [open, setOpen] = useState(false)
 
   const totalEx = day.sections.reduce((n, s) => n + s.exercises.length, 0)
@@ -182,6 +183,14 @@ function DayCard({ day, index }: { day: Day; index: number }) {
           {day.sections.map((section) => (
             <SectionBlock key={section.id} section={section} />
           ))}
+          <Link
+            href={`/c/${token}/sesion?dia=${index}`}
+            className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[14px] font-black text-white transition-all active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+          >
+            <Play className="size-3.5 fill-white" strokeWidth={0} />
+            Iniciar este entrenamiento
+          </Link>
         </div>
       )}
     </div>
@@ -190,7 +199,7 @@ function DayCard({ day, index }: { day: Day; index: number }) {
 
 // ─── Export ───────────────────────────────────────────────────────────────────
 
-export function RoutineDayList({ days }: { days: Day[] }) {
+export function RoutineDayList({ days, token }: { days: Day[]; token: string }) {
   // Si hay un solo día, expandirlo por defecto
   if (days.length === 1) {
     const day = days[0]
@@ -206,6 +215,14 @@ export function RoutineDayList({ days }: { days: Day[] }) {
         {day.sections.map((section) => (
           <SectionBlock key={section.id} section={section} />
         ))}
+        <Link
+          href={`/c/${token}/sesion?dia=0`}
+          className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[14px] font-black text-white transition-all active:scale-[0.98]"
+          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+        >
+          <Play className="size-3.5 fill-white" strokeWidth={0} />
+          Iniciar entrenamiento
+        </Link>
       </div>
     )
   }
@@ -213,7 +230,7 @@ export function RoutineDayList({ days }: { days: Day[] }) {
   return (
     <div className="space-y-3">
       {days.map((day, i) => (
-        <DayCard key={day.id} day={day} index={i} />
+        <DayCard key={day.id} day={day} index={i} token={token} />
       ))}
     </div>
   )
