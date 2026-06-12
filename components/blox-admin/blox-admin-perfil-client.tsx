@@ -7,12 +7,13 @@ import {
   Camera, Check, ChevronDown, ChevronRight,
   Users, Dumbbell, Zap, Award,
   User, Phone, Mail, Calendar, FileText,
-  Shield, Loader2,
+  Shield, Loader2, MessageSquareHeart,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { PLAN_META } from '@/lib/config/features.config'
 import { DEMO_CALENDLY_URL } from '@/lib/marketing'
+import { FeedbackModal } from '@/components/feedback/feedback-modal'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -167,6 +168,7 @@ export function BloxAdminPerfilClient() {
   // Avatar
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // ── Carga inicial ──────────────────────────────────────────────────────────
@@ -562,6 +564,23 @@ export function BloxAdminPerfilClient() {
           </a>
         </div>
       </div>
+
+      {/* ── Feedback ──────────────────────────────────────────────────────────── */}
+      <button
+        onClick={() => setFeedbackOpen(true)}
+        className="flex w-full items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2]"
+      >
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
+          <MessageSquareHeart className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[14px] font-semibold text-[#302f2b]">Enviar feedback</p>
+          <p className="text-[12px] text-[#8f8e8b]">Contanos qué mejorarías de BLOX</p>
+        </div>
+        <ChevronRight className="size-4 shrink-0 text-[#c0bfbc]" />
+      </button>
+
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} source="coach" />
 
     </div>
   )

@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Camera } from 'lucide-react'
+import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Camera, MessageSquareHeart } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
+import { FeedbackModal } from '@/components/feedback/feedback-modal'
 import { useParams } from 'next/navigation'
 
 export default function PerfilPage() {
@@ -18,6 +19,7 @@ export default function PerfilPage() {
   const [notif, setNotif] = useState(true)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   useEffect(() => {
     setNotif(localStorage.getItem('blox_notif') !== 'false')
@@ -243,6 +245,23 @@ export default function PerfilPage() {
         </div>
       </div>
 
+      {/* ── Feedback ────────────────────────────────────────────────────────── */}
+      <div className="px-4 mb-4">
+        <button
+          onClick={() => setFeedbackOpen(true)}
+          className="flex w-full items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-4 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2]"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#f0f9f4]">
+            <MessageSquareHeart className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-[14px] font-semibold text-[#302f2b]">Enviar feedback</p>
+            <p className="text-[12px] text-[#8f8e8b]">Contanos qué mejorarías de la app</p>
+          </div>
+          <ChevronRight className="size-4 shrink-0 text-[#c0bfbc]" />
+        </button>
+      </div>
+
       {/* ── Cerrar sesión ───────────────────────────────────────────────────── */}
       <div className="px-4 mb-5">
         <button
@@ -297,6 +316,8 @@ export default function PerfilPage() {
 
       {/* ── Versión ─────────────────────────────────────────────────────────── */}
       <p className="text-center text-[11px] text-[#c0bfbc]">BLOX v1.0 · Hecho en LATAM 🌎</p>
+
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} source="athlete" />
     </div>
   )
 }
