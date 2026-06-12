@@ -45,6 +45,20 @@ export default function ClientAppLayout({
         rel="stylesheet"
         href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700,800,900&display=swap"
       />
+      {/* Captura beforeinstallprompt apenas carga la página (dispara antes de que
+          monte el banner, que está detrás de la carga async del perfil). */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `(function(){
+            window.addEventListener('beforeinstallprompt', function(e){
+              e.preventDefault();
+              window.__bloxInstallPrompt = e;
+              window.dispatchEvent(new Event('blox:installable'));
+            });
+            window.addEventListener('appinstalled', function(){ window.__bloxInstallPrompt = null; });
+          })();`,
+        }}
+      />
       <SwRegister />
       <ConditionalShell params={params}>{children}</ConditionalShell>
     </>

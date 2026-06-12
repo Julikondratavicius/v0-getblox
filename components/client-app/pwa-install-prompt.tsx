@@ -1,12 +1,21 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, Share, X } from 'lucide-react'
+import { Download, Share, X, MoreVertical } from 'lucide-react'
 
-type InstallState = 'checking' | 'installed' | 'ios' | 'installable' | 'unsupported'
+type InstallState = 'checking' | 'installed' | 'ios' | 'installable' | 'android-manual' | 'unsupported'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+
+// El layout del atleta captura beforeinstallprompt apenas carga la página y lo
+// guarda acá (window.__bloxInstallPrompt), porque el evento dispara mucho antes
+// de que este componente monte (la app del alumno carga auth/perfil async).
+function getStoredPrompt(): BeforeInstallPromptEvent | null {
+  if (typeof window === 'undefined') return null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return ((window as any).__bloxInstallPrompt as BeforeInstallPromptEvent) ?? null
+}
 
 export function PwaInstallPrompt({
   persistKey,
@@ -45,37 +54,58 @@ export function PwaInstallPrompt({
     }
 
     // iOS Safari (no soporta beforeinstallprompt)
-    const isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent)
-    const isSafari = /safari/i.test(window.navigator.userAgent) && !/chrome/i.test(window.navigator.userAgent)
+    const ua = window.navigator.userAgent
+    const isIOS = /iphone|ipad|ipod/i.test(ua)
     if (isIOS) {
       setState('ios')
       return
     }
 
-    // Android/Chrome: esperar el evento
+    // ¿El evento ya fue capturado por el layout antes de montar?
+    const stored = getStoredPrompt()
+    if (stored) {
+      setPrompt(stored)
+      setState('installable')
+      return
+    }
+
+    // Por si dispara después de montar (o el layout lo avisa por evento custom)
     const handler = (e: Event) => {
       e.preventDefault()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(window as any).__bloxInstallPrompt = e
       setPrompt(e as BeforeInstallPromptEvent)
       setState('installable')
     }
+    const onAvailable = () => {
+      const p = getStoredPrompt()
+      if (p) { setPrompt(p); setState('installable') }
+    }
     window.addEventListener('beforeinstallprompt', handler)
+    window.addEventListener('blox:installable', onAvailable)
 
-    // Si el evento ya fue capturado antes de este efecto
+    // Fallback: si Chrome no dispara el auto-prompt, en Android igual mostramos
+    // instrucciones manuales (el manifest ya es instalable). En desktop, ocultar.
+    const isAndroid = /android/i.test(ua)
     const timeout = setTimeout(() => {
-      setState((s) => s === 'checking' ? 'unsupported' : s)
-    }, 2000)
+      setState((s) => s === 'checking' ? (isAndroid ? 'android-manual' : 'unsupported') : s)
+    }, 2500)
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handler)
+      window.removeEventListener('blox:installable', onAvailable)
       clearTimeout(timeout)
     }
   }, [])
 
   async function handleInstall() {
-    if (!prompt) return
-    await prompt.prompt()
-    const { outcome } = await prompt.userChoice
+    const p = prompt ?? getStoredPrompt()
+    if (!p) { setState('android-manual'); return }
+    await p.prompt()
+    const { outcome } = await p.userChoice
     if (outcome === 'accepted') setState('installed')
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ;(window as any).__bloxInstallPrompt = null
     setPrompt(null)
   }
 
@@ -126,6 +156,39 @@ export function PwaInstallPrompt({
               </span>
               {' '}en Safari y elegí{' '}
               <span className="font-semibold text-[#302f2b]">"Agregar a pantalla de inicio"</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (state === 'android-manual') {
+    return (
+      <div className="relative rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+        <button
+          onClick={handleDismiss}
+          className="absolute right-3 top-3 flex size-6 items-center justify-center rounded-full text-[#c1c0bb] hover:bg-[#f5f5f3]"
+        >
+          <X className="size-3.5" />
+        </button>
+        <div className="flex items-start gap-3">
+          <div
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-[18px]"
+            style={{ background: '#f0f9f4' }}
+          >
+            📲
+          </div>
+          <div className="min-w-0 pr-4">
+            <p className="text-[13px] font-bold text-[#302f2b]">Instalá BLOX en tu celular</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-[#8f8e8b]">
+              Tocá el menú{' '}
+              <span className="inline-flex items-center gap-0.5 font-semibold text-[#302f2b]">
+                <MoreVertical className="inline size-3" /> arriba a la derecha
+              </span>
+              {' '}y elegí{' '}
+              <span className="font-semibold text-[#302f2b]">"Instalar app"</span> o{' '}
+              <span className="font-semibold text-[#302f2b]">"Agregar a la pantalla principal"</span>.
             </p>
           </div>
         </div>
