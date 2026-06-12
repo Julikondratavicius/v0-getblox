@@ -19,16 +19,28 @@ export async function GET(
     categories: ['health', 'fitness', 'sports'],
     icons: [
       {
-        src: '/apple-icon.png',
-        sizes: '180x180',
+        src: '/pwa-icon?size=192',
+        sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/favicon.svg',
-        sizes: 'any',
-        type: 'image/svg+xml',
-        purpose: 'any maskable',
+        src: '/pwa-icon?size=512',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'any',
+      },
+      {
+        src: '/pwa-icon?size=512&maskable=1',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+      {
+        src: '/apple-icon.png',
+        sizes: '180x180',
+        type: 'image/png',
+        purpose: 'any',
       },
     ],
     shortcuts: [
