@@ -117,11 +117,18 @@ export function GruposTab() {
   // Confirmación de borrar grupo
   const [deleteConfirm, setDeleteConfirm] = React.useState<Group | null>(null)
 
-  // Token fresco por operación: Supabase auto-refresca la sesión, así evitamos
-  // 401 por usar un access_token vencido cacheado al montar.
+  // Token fresco por operación. Si el token expira en menos de 60 s (o ya expiró),
+  // forzamos refreshSession() para evitar 401 — ocurre en PWAs después de background.
   const getToken = React.useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession()
-    return session?.access_token ?? null
+    if (!session) return null
+    const nowSeconds = Math.floor(Date.now() / 1000)
+    const expiresAt = session.expires_at ?? 0
+    if (expiresAt - nowSeconds < 60) {
+      const { data: { session: fresh } } = await supabase.auth.refreshSession()
+      return fresh?.access_token ?? null
+    }
+    return session.access_token
   }, [supabase])
 
   // ── Carga inicial ───────────────────────────────────────────────────────────
