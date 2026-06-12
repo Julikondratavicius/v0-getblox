@@ -19,7 +19,7 @@ import {
 /** Barra superior + menú perfil (Figma node 96:3332). */
 export function BloxAdminAppTopbar() {
   const { goBack, goForward, canGoBack, canGoForward } = useBloxAdminNav()
-  const { email, name, signOut } = useCoach()
+  const { email, name, signOut, avatarUrl } = useCoach()
   const features = useFeatures()
   const { notifications, unreadCount, loading: notifsLoading, dismiss, markAllRead } = useNotifications()
   // Mostrar nombre si está cargado, si no el parte local del email
@@ -96,10 +96,15 @@ export function BloxAdminAppTopbar() {
                 aria-label="Menú de perfil"
               >
                 <span
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#2a6b4a]"
+                  className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[#2a6b4a]"
                   style={{ background: '#f4f9f4' }}
                 >
-                  <UserRound className="size-8" strokeWidth={1.75} aria-hidden />
+                  {avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatarUrl} alt={displayName} className="absolute inset-0 h-full w-full object-cover" />
+                  ) : (
+                    <UserRound className="size-8" strokeWidth={1.75} aria-hidden />
+                  )}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-base font-medium leading-[22px] text-[#302f2b]">

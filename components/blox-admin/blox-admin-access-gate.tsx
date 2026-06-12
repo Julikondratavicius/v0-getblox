@@ -21,6 +21,7 @@ type AuthState =
       plan: Plan
       is_superadmin: boolean
       dbFeatures: Partial<FeatureFlags>
+      avatarUrl: string | null
       athleteToken: string | null
     }
 
@@ -46,6 +47,10 @@ async function fetchProviders(email: string): Promise<string[]> {
 
 export function BloxAdminAccessGate({ children }: { children: React.ReactNode }) {
   const [authState, setAuthState] = React.useState<AuthState>({ kind: 'loading' })
+  // El perfil (plan/flags reales) se carga async después de autenticar. Hasta que
+  // termine, NO renderizamos el panel: con los defaults (free) los gates de feature
+  // rebotaban al coach a /clientes al refrescar una sección.
+  const [profileLoaded, setProfileLoaded] = React.useState(false)
   const [mode, setMode] = React.useState<Mode>('login')
 
   // Login / Register
@@ -85,7 +90,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         const [trainerRes, clientRes] = await Promise.all([
           supabase
             .from('trainers')
-            .select('name, plan, is_superadmin, features')
+            .select('name, plan, is_superadmin, features, avatar_url')
             .eq('id', userId)
             .maybeSingle(),
           supabase
@@ -99,6 +104,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
           plan?: string
           is_superadmin?: boolean
           features?: Partial<FeatureFlags>
+          avatar_url?: string | null
         } | null
         const athleteToken = (clientRes.data as { client_token?: string } | null)?.client_token ?? null
         setAuthState((prev) =>
@@ -109,11 +115,13 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
                 plan:          (row?.plan ?? 'free') as Plan,
                 is_superadmin: row?.is_superadmin ?? false,
                 dbFeatures:    row?.features ?? {},
+                avatarUrl:     row?.avatar_url ?? null,
                 athleteToken,
               }
             : prev,
         )
       } catch { /* tabla no creada aún — ignorar */ }
+      finally { setProfileLoaded(true) }
     })()
   }
 
@@ -133,6 +141,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             plan:          'free',
             is_superadmin: false,
             dbFeatures:    {},
+            avatarUrl:     null,
             athleteToken:  null,
           })
           loadTrainerProfile(session.user.id, session.user.email ?? '')
@@ -149,18 +158,35 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted || inRecoveryRef.current) return
       if (session?.user) {
-        setAuthState({
-          kind:          'authenticated',
-          trainerId:     session.user.id,
-          email:         session.user.email ?? '',
-          name:          '',
-          plan:          'free',
-          is_superadmin: false,
-          dbFeatures:    {},
-          athleteToken:  null,
+        const uid = session.user.id
+        let needProfile = true
+        setAuthState((prev) => {
+          // Si ya estábamos autenticados con el mismo usuario (ej: TOKEN_REFRESHED
+          // al volver a la pestaña), NO pisar plan/flags ya cargados. Hacerlo
+          // causaba un downgrade transitorio (free/no-superadmin) que rebotaba
+          // al coach a /clientes desde cualquier sección gateada.
+          if (prev.kind === 'authenticated' && prev.trainerId === uid) {
+            needProfile = false
+            return prev
+          }
+          return {
+            kind:          'authenticated',
+            trainerId:     uid,
+            email:         session.user.email ?? '',
+            name:          '',
+            plan:          'free',
+            is_superadmin: false,
+            dbFeatures:    {},
+            avatarUrl:     null,
+            athleteToken:  null,
+          }
         })
-        loadTrainerProfile(session.user.id, session.user.email ?? '')
+        if (needProfile) {
+          setProfileLoaded(false)
+          loadTrainerProfile(uid, session.user.email ?? '')
+        }
       } else {
+        setProfileLoaded(false)
         setAuthState({ kind: 'unauthenticated' })
       }
     })
@@ -406,6 +432,15 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
   }
 
   if (authState.kind === 'authenticated') {
+    // Esperamos a que el perfil real (plan/flags) esté cargado antes de montar
+    // el panel — así los gates de feature no rebotan con los defaults.
+    if (!profileLoaded) {
+      return (
+        <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8]" style={FONT}>
+          <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+        </div>
+      )
+    }
     return (
       <CoachProvider
         trainerId={authState.trainerId}
@@ -414,6 +449,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         plan={authState.plan}
         is_superadmin={authState.is_superadmin}
         dbFeatures={authState.dbFeatures}
+        avatarUrl={authState.avatarUrl}
         athleteToken={authState.athleteToken}
       >
         {children}

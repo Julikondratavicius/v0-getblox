@@ -9,6 +9,7 @@ import { BloxAdminNavProvider } from '@/components/blox-admin/blox-admin-nav-con
 import { BloxAdminSidebar } from '@/components/blox-admin/blox-admin-sidebar'
 import { BloxAdminBottomNav } from '@/components/blox-admin/blox-admin-bottom-nav'
 import { BloxLogoLink } from '@/components/blox-logo-link'
+import { useCoach } from '@/components/blox-admin/coach-context'
 
 // Mapa de rutas → títulos para el topbar mobile
 const PAGE_TITLES: Record<string, string> = {
@@ -33,6 +34,7 @@ function getMobilePageTitle(pathname: string): string {
 function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
   const pathname = usePathname()
   const title = getMobilePageTitle(pathname)
+  const { avatarUrl, name } = useCoach()
 
   return (
     <header
@@ -62,10 +64,15 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
 
       <Link
         href="/blox/admin/perfil"
-        className="flex size-9 items-center justify-center rounded-xl transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+        className="flex size-9 items-center justify-center overflow-hidden rounded-full transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
         aria-label="Mi perfil"
       >
-        <UserRound className="size-5 text-[#8f8e8b]" strokeWidth={1.75} />
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarUrl} alt={name || 'Perfil'} className="size-9 rounded-full object-cover" />
+        ) : (
+          <UserRound className="size-5 text-[#8f8e8b]" strokeWidth={1.75} />
+        )}
       </Link>
       </div>
     </header>

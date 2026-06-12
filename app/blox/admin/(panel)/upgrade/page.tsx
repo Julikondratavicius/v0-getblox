@@ -1,115 +1,127 @@
 'use client'
 
 import { Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Check, Lock, Sparkles } from 'lucide-react'
+import { Check, Sparkles, ArrowUpRight, TrendingUp } from 'lucide-react'
 import { cheapestPlanWith, PLAN_META, type FeatureFlags } from '@/lib/config/features.config'
+import { useCoach } from '@/components/blox-admin/coach-context'
 import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 
 // Pitch por feature — qué es y qué obtenés al desbloquearla.
-const FEATURE_PITCH: Partial<Record<keyof FeatureFlags, { title: string; desc: string; bullets: string[] }>> = {
+const FEATURE_PITCH: Partial<Record<keyof FeatureFlags, { title: string; hook: string; bullets: string[] }>> = {
   miNegocio: {
     title: 'Mi negocio',
-    desc: 'El tablero con la salud de tu negocio de un vistazo.',
-    bullets: ['Ingresos y cobros del mes', 'Alumnos activos y en riesgo', 'Adherencia y retención'],
+    hook: 'Dejá de adivinar. Mirá la salud de tu negocio de un vistazo y tomá mejores decisiones.',
+    bullets: ['Ingresos y cobros del mes en tiempo real', 'Alumnos activos, nuevos y en riesgo', 'Adherencia y retención por alumno'],
   },
   planesDePago: {
     title: 'Planes de pago',
-    desc: 'Cobrá a tiempo sin perseguir a nadie por WhatsApp.',
+    hook: 'Cobrá a tiempo todos los meses sin perseguir a nadie por WhatsApp.',
     bullets: ['Recordatorios automáticos de cobro', 'Seguimiento de pagos por alumno', 'Estado de cuenta de cada cliente'],
   },
   editarCliente: {
     title: 'Edición avanzada de clientes',
-    desc: 'Gestioná el perfil completo de cada alumno.',
-    bullets: ['Datos de salud y lesiones', 'Notas privadas', 'Historial detallado'],
+    hook: 'Gestioná el perfil completo de cada alumno, sin perder ningún dato.',
+    bullets: ['Datos de salud y lesiones', 'Notas privadas por alumno', 'Historial detallado'],
   },
   equipoCoaches: {
     title: 'Equipo de coaches',
-    desc: 'Sumá entrenadores a tu estudio y repartí la cartera.',
-    bullets: ['Varios coaches en una cuenta', 'Asignación de alumnos por coach', 'Visión del equipo'],
+    hook: 'Escalá tu estudio sumando entrenadores y repartiendo la cartera.',
+    bullets: ['Varios coaches en una cuenta', 'Asignación de alumnos por coach', 'Visión completa del equipo'],
   },
   reportes: {
     title: 'Reportes y analytics',
-    desc: 'Métricas profundas de tu operación.',
+    hook: 'Entendé tu operación con métricas profundas y exportables.',
     bullets: ['Reportes exportables', 'Evolución mes a mes', 'NPS de tus alumnos'],
   },
 }
 
 function UpgradeInner() {
-  const router = useRouter()
   const params = useSearchParams()
+  const { plan: currentPlan } = useCoach()
   const feature = params.get('f') as keyof FeatureFlags | null
 
-  const targetPlan = feature ? cheapestPlanWith(feature) : null
-  const planMeta = targetPlan ? PLAN_META[targetPlan] : PLAN_META.pro
+  const targetPlan = (feature ? cheapestPlanWith(feature) : null) ?? 'pro'
+  const planMeta = PLAN_META[targetPlan]
+  const currentMeta = PLAN_META[currentPlan] ?? PLAN_META.free
   const pitch = (feature && FEATURE_PITCH[feature]) || {
     title: 'Función premium',
-    desc: 'Esta función está disponible en un plan superior.',
-    bullets: ['Más herramientas para tu negocio', 'Acompañamiento de BLOX'],
+    hook: 'Llevá tu gestión al siguiente nivel con más herramientas de BLOX.',
+    bullets: ['Más herramientas para tu negocio', 'Acompañamiento del equipo de BLOX'],
   }
 
   return (
-    <div className="mx-auto max-w-[480px] px-5 py-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
-      <button
-        onClick={() => router.back()}
-        className="mb-6 flex items-center gap-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
-      >
-        <ArrowLeft className="size-4" />
-        Volver
-      </button>
-
-      <div className="overflow-hidden rounded-3xl border border-[#edece7] bg-white">
-        {/* Hero */}
+    <div className="mx-auto max-w-[460px] px-5 py-8" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+      <div className="overflow-hidden rounded-[28px] border border-[#edece7] bg-white shadow-[0_20px_50px_-20px_rgba(42,107,74,0.35)]">
+        {/* ── Hero ─────────────────────────────────────────────────────────── */}
         <div
-          className="relative overflow-hidden px-6 py-7 text-center"
-          style={{ background: 'linear-gradient(135deg, #1a3829 0%, #2a6b4a 100%)' }}
+          className="relative overflow-hidden px-7 pb-8 pt-9 text-center"
+          style={{ background: 'linear-gradient(155deg, #0c1e14 0%, #1a3829 50%, #2a6b4a 100%)' }}
         >
-          <div
-            className="pointer-events-none absolute -right-10 -top-10 size-40 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.18), transparent)' }}
-          />
-          <div className="relative mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-white/12">
-            <Lock className="size-7 text-[#72e0a0]" strokeWidth={1.75} />
-          </div>
-          <p className="relative inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#72e0a0]">
+          <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full" style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.22), transparent 70%)' }} />
+          <div className="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full" style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.10), transparent 70%)' }} />
+
+          <span className="relative inline-flex items-center gap-1.5 rounded-full border border-[#72e0a0]/30 bg-[#72e0a0]/12 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-[#72e0a0]">
             <Sparkles className="size-3" strokeWidth={2.5} />
             Plan {planMeta.label}
+          </span>
+
+          <h1 className="relative mt-4 text-[28px] font-black leading-[1.1] tracking-tight text-white">
+            {pitch.title}
+          </h1>
+          <p className="relative mx-auto mt-2.5 max-w-[320px] text-[14px] leading-relaxed text-white/75">
+            {pitch.hook}
           </p>
-          <h1 className="relative mt-3 text-[24px] font-black leading-tight text-white">{pitch.title}</h1>
-          <p className="relative mt-1.5 text-[14px] leading-relaxed text-white/70">{pitch.desc}</p>
+
+          {/* Precio */}
+          <div className="relative mt-5 inline-flex items-baseline gap-1.5 rounded-2xl bg-white/10 px-5 py-2.5 backdrop-blur-sm">
+            <span className="text-[22px] font-black text-white">{planMeta.priceLabel}</span>
+          </div>
         </div>
 
-        {/* Bullets */}
-        <div className="px-6 py-6">
-          <p className="mb-3 text-[12px] font-bold uppercase tracking-widest text-[#8f8e8b]">Qué vas a obtener</p>
-          <ul className="space-y-2.5">
+        {/* ── Body ─────────────────────────────────────────────────────────── */}
+        <div className="px-7 py-7">
+          {/* Comparativa de plan */}
+          <div className="mb-6 flex items-center justify-center gap-2 text-[13px] font-semibold">
+            <span className="rounded-lg bg-[#f5f5f3] px-2.5 py-1 text-[#8f8e8b]">{currentMeta.label}</span>
+            <TrendingUp className="size-4 text-[#2a6b4a]" strokeWidth={2.5} />
+            <span className="rounded-lg bg-[#f0f9f4] px-2.5 py-1 text-[#2a6b4a]">{planMeta.label}</span>
+          </div>
+
+          <p className="mb-3 text-[11px] font-black uppercase tracking-[0.14em] text-[#8f8e8b]">Qué vas a desbloquear</p>
+          <ul className="space-y-3">
             {pitch.bullets.map((b) => (
-              <li key={b} className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#f0f9f4]">
-                  <Check className="size-3 text-[#2a6b4a]" strokeWidth={3} />
+              <li key={b} className="flex items-start gap-3">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#2a6b4a]">
+                  <Check className="size-3 text-white" strokeWidth={3.5} />
                 </span>
-                <span className="text-[14px] text-[#302f2b]">{b}</span>
+                <span className="text-[14px] font-medium leading-snug text-[#302f2b]">{b}</span>
               </li>
             ))}
           </ul>
 
-          <div className="mt-6 flex flex-col gap-2">
-            <a
-              href={DEMO_CALENDLY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
-            >
-              Quiero el plan {planMeta.label}
-            </a>
-            <Link
-              href="/blox/admin/clientes"
-              className="flex h-11 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
-            >
-              Ahora no
-            </Link>
-          </div>
+          {/* CTA */}
+          <a
+            href={DEMO_CALENDLY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group mt-7 flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-black text-white shadow-[0_10px_24px_-8px_rgba(42,107,74,0.6)] transition-all active:scale-[0.98]"
+            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+          >
+            Quiero el plan {planMeta.label}
+            <ArrowUpRight className="size-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2.75} />
+          </a>
+          <p className="mt-2.5 text-center text-[12px] text-[#8f8e8b]">
+            Coordinás una llamada de 15 min con el equipo de BLOX. Sin compromiso.
+          </p>
+
+          <Link
+            href="/blox/admin/clientes"
+            className="mt-3 flex h-10 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[#c1c0bb] transition-colors hover:text-[#8f8e8b]"
+          >
+            Ahora no
+          </Link>
         </div>
       </div>
     </div>

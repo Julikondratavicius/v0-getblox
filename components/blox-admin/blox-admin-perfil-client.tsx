@@ -12,6 +12,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { PLAN_META } from '@/lib/config/features.config'
+import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -551,12 +552,14 @@ export function BloxAdminPerfilClient() {
                 : `Hasta ${planMeta.maxClients} alumnos · ${planMeta.priceLabel}`}
             </p>
           </div>
-          <Link
-            href="/blox/admin/planes"
-            className="shrink-0 inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#edece7] px-4 text-[13px] font-semibold text-[#302f2b] transition-colors hover:bg-[#f5f5f3]"
+          <a
+            href={DEMO_CALENDLY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
           >
-            Ver planes →
-          </Link>
+            Cambiar de plan →
+          </a>
         </div>
       </div>
 

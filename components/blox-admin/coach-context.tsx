@@ -13,6 +13,7 @@ type CoachContextValue = {
   plan:         Plan
   is_superadmin: boolean
   dbFeatures:   Partial<FeatureFlags>
+  avatarUrl:    string | null
   athleteToken: string | null
   supabase:     SupabaseClient
   signOut:      () => Promise<void>
@@ -27,6 +28,7 @@ type CoachProviderProps = {
   plan:         Plan
   is_superadmin: boolean
   dbFeatures:   Partial<FeatureFlags>
+  avatarUrl:    string | null
   athleteToken: string | null
   children:     React.ReactNode
 }
@@ -38,6 +40,7 @@ export function CoachProvider({
   plan,
   is_superadmin,
   dbFeatures,
+  avatarUrl,
   athleteToken,
   children,
 }: CoachProviderProps) {
@@ -50,8 +53,8 @@ export function CoachProvider({
   }, [supabase])
 
   const value = React.useMemo<CoachContextValue>(
-    () => ({ trainerId, email, name, plan, is_superadmin, dbFeatures, athleteToken, supabase, signOut }),
-    [trainerId, email, name, plan, is_superadmin, dbFeatures, athleteToken, supabase, signOut],
+    () => ({ trainerId, email, name, plan, is_superadmin, dbFeatures, avatarUrl, athleteToken, supabase, signOut }),
+    [trainerId, email, name, plan, is_superadmin, dbFeatures, avatarUrl, athleteToken, supabase, signOut],
   )
 
   return <CoachContext.Provider value={value}>{children}</CoachContext.Provider>
