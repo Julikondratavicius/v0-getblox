@@ -15,6 +15,8 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, UserMinus, UserPlus, X } from 'lucide-react'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { useFeatures } from '@/hooks/useFeatures'
+import { GroupCollaborators } from '@/components/blox-admin/group-collaborators'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
@@ -87,6 +89,7 @@ async function fetchMembers(groupId: string, token: string): Promise<GroupMember
 
 export function GruposTab() {
   const { supabase, trainerId } = useCoach()
+  const features = useFeatures()
 
   const [groups, setGroups]         = React.useState<Group[]>([])
   const [loading, setLoading]       = React.useState(true)
@@ -452,6 +455,11 @@ export function GruposTab() {
                     <UserPlus className="size-3.5" strokeWidth={2} />
                     Agregar alumno
                   </button>
+
+                  {/* Colaboradores del grupo (superadmin-only por ahora) */}
+                  {features.colaboradores && token && (
+                    <GroupCollaborators groupId={group.id} groupName={group.name} token={token} />
+                  )}
                 </div>
               )}
             </div>

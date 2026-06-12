@@ -39,6 +39,11 @@ export type FeatureFlags = {
   // Disponible solo para superadmin durante el período de testing.
   // Se abre a planes superiores una vez validado.
   gruposClientes:  boolean
+
+  // ── Colaboradores de grupo ────────────────────────────────────
+  // El PF invita colaboradores (head coach, kine) scopeados a un grupo.
+  // Solo superadmin por ahora; más adelante se ata a studio+ (equipoCoaches).
+  colaboradores:   boolean
 }
 
 // ── Defaults base (todo apagado salvo lo absolutamente básico) ──
@@ -58,6 +63,7 @@ const BASE: FeatureFlags = {
   reportes:        false,
   rutinasGrupales: false,
   gruposClientes:  false,   // solo superadmin por ahora
+  colaboradores:   false,   // solo superadmin por ahora
 }
 
 // ── Feature bundles por plan ────────────────────────────────────
