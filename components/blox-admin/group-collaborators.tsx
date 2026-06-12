@@ -33,11 +33,11 @@ function emailInitial(email: string) {
 export function GroupCollaborators({
   groupId,
   groupName,
-  token,
+  getToken,
 }: {
   groupId: string
   groupName: string
-  token: string
+  getToken: () => Promise<string | null>
 }) {
   const [collabs, setCollabs] = React.useState<Collaborator[] | null>(null)
   const [inviteOpen, setInviteOpen] = React.useState(false)
@@ -45,8 +45,9 @@ export function GroupCollaborators({
 
   const load = React.useCallback(async () => {
     try {
+      const t = await getToken()
       const res = await fetch(`/api/blox-admin/groups/${groupId}/collaborators`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${t ?? ''}` },
       })
       if (!res.ok) throw new Error()
       const json = await res.json() as { collaborators: Collaborator[] }
@@ -54,7 +55,7 @@ export function GroupCollaborators({
     } catch {
       setCollabs([])
     }
-  }, [groupId, token])
+  }, [groupId, getToken])
 
   React.useEffect(() => { void load() }, [load])
 
@@ -62,9 +63,10 @@ export function GroupCollaborators({
     if (!confirm(`¿Quitar a ${c.email} de ${groupName}?`)) return
     setRemoving(c.id)
     try {
+      const t = await getToken()
       const res = await fetch(`/api/blox-admin/groups/${groupId}/collaborators/${c.id}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${t ?? ''}` },
       })
       if (!res.ok) throw new Error()
       setCollabs((prev) => (prev ?? []).filter((x) => x.id !== c.id))
@@ -155,7 +157,7 @@ export function GroupCollaborators({
         <InviteModal
           groupId={groupId}
           groupName={groupName}
-          token={token}
+          getToken={getToken}
           onClose={() => setInviteOpen(false)}
           onInvited={() => { setInviteOpen(false); void load() }}
         />
@@ -169,13 +171,13 @@ export function GroupCollaborators({
 function InviteModal({
   groupId,
   groupName,
-  token,
+  getToken,
   onClose,
   onInvited,
 }: {
   groupId: string
   groupName: string
-  token: string
+  getToken: () => Promise<string | null>
   onClose: () => void
   onInvited: () => void
 }) {
@@ -195,9 +197,10 @@ function InviteModal({
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) || sending) return
     setSending(true)
     try {
+      const t = await getToken()
       const res = await fetch(`/api/blox-admin/groups/${groupId}/collaborators`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t ?? ''}` },
         body: JSON.stringify({ email: e, role }),
       })
       const json = await res.json().catch(() => ({}))

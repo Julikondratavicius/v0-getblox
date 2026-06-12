@@ -93,7 +93,6 @@ export function GruposTab() {
 
   const [groups, setGroups]         = React.useState<Group[]>([])
   const [loading, setLoading]       = React.useState(true)
-  const [token, setToken]           = React.useState<string | null>(null)
 
   // Estado de expansión por grupo
   const [expanded, setExpanded]     = React.useState<Record<string, boolean>>({})
@@ -118,6 +117,13 @@ export function GruposTab() {
   // Confirmación de borrar grupo
   const [deleteConfirm, setDeleteConfirm] = React.useState<Group | null>(null)
 
+  // Token fresco por operación: Supabase auto-refresca la sesión, así evitamos
+  // 401 por usar un access_token vencido cacheado al montar.
+  const getToken = React.useCallback(async () => {
+    const { data: { session } } = await supabase.auth.getSession()
+    return session?.access_token ?? null
+  }, [supabase])
+
   // ── Carga inicial ───────────────────────────────────────────────────────────
 
   React.useEffect(() => {
@@ -127,7 +133,6 @@ export function GruposTab() {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session?.access_token || cancelled) return
       const t = session.access_token
-      setToken(t)
       try {
         const gs = await fetchGroups(t)
         if (!cancelled) setGroups(gs)
@@ -152,7 +157,8 @@ export function GruposTab() {
     if (!isOpen && !membersMap[group.id]) {
       setLoadingMembers((prev) => ({ ...prev, [group.id]: true }))
       try {
-        const members = await fetchMembers(group.id, token!)
+        const t = await getToken()
+        const members = await fetchMembers(group.id, t ?? '')
         setMembersMap((prev) => ({ ...prev, [group.id]: members }))
       } catch {
         toast.error('No se pudieron cargar los miembros')
@@ -165,11 +171,12 @@ export function GruposTab() {
   // ── Crear / editar grupo ────────────────────────────────────────────────────
 
   async function handleSaveGroup(name: string, color: string, description: string) {
-    if (!token) return
+    const t = await getToken()
+    if (!t) return
     if (groupModal?.kind === 'edit') {
       const res = await fetch(`/api/blox-admin/groups/${groupModal.group.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
         body: JSON.stringify({ name, color, description }),
       })
       if (!res.ok) { toast.error('No se pudo guardar el grupo'); return }
@@ -181,7 +188,7 @@ export function GruposTab() {
     } else {
       const res = await fetch('/api/blox-admin/groups', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
         body: JSON.stringify({ name, color, description }),
       })
       if (!res.ok) { toast.error('No se pudo crear el grupo'); return }
@@ -195,10 +202,11 @@ export function GruposTab() {
   // ── Eliminar grupo ──────────────────────────────────────────────────────────
 
   async function handleDeleteGroup(group: Group) {
-    if (!token) return
+    const t = await getToken()
+    if (!t) return
     const res = await fetch(`/api/blox-admin/groups/${group.id}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${t}` },
     })
     if (!res.ok) { toast.error('No se pudo eliminar el grupo'); return }
     setGroups((prev) => prev.filter((g) => g.id !== group.id))
@@ -227,17 +235,18 @@ export function GruposTab() {
   // ── Agregar miembro ─────────────────────────────────────────────────────────
 
   async function handleAddMember(group: Group, clientId: string) {
-    if (!token) return
+    const t = await getToken()
+    if (!t) return
     const res = await fetch(`/api/blox-admin/groups/${group.id}/members`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({ client_id: clientId }),
     })
     if (res.status === 409) { toast.error('El cliente ya está en este grupo'); return }
     if (!res.ok) { toast.error('No se pudo agregar el cliente'); return }
 
     // Refrescar miembros del grupo
-    const members = await fetchMembers(group.id, token)
+    const members = await fetchMembers(group.id, t)
     setMembersMap((prev) => ({ ...prev, [group.id]: members }))
     // Actualizar contador
     setGroups((prev) => prev.map((g) =>
@@ -251,10 +260,11 @@ export function GruposTab() {
   // ── Quitar miembro ──────────────────────────────────────────────────────────
 
   async function handleRemoveMember(group: Group, clientId: string) {
-    if (!token) return
+    const t = await getToken()
+    if (!t) return
     const res = await fetch(`/api/blox-admin/groups/${group.id}/members/${clientId}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${t}` },
     })
     if (!res.ok) { toast.error('No se pudo quitar el cliente'); return }
 
@@ -457,8 +467,8 @@ export function GruposTab() {
                   </button>
 
                   {/* Colaboradores del grupo (superadmin-only por ahora) */}
-                  {features.colaboradores && token && (
-                    <GroupCollaborators groupId={group.id} groupName={group.name} token={token} />
+                  {features.colaboradores && (
+                    <GroupCollaborators groupId={group.id} groupName={group.name} getToken={getToken} />
                   )}
                 </div>
               )}

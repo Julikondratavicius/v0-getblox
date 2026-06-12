@@ -25,6 +25,7 @@ function isPassThrough(pathname: string): boolean {
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||
     pathname.startsWith('/favicon') ||
+    pathname.startsWith('/pwa-icon') ||   // ícono PWA generado en runtime
     /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff2?|webmanifest|json|txt|xml|map)$/.test(pathname)
   )
 }
