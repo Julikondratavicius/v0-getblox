@@ -66,7 +66,9 @@ GRANT EXECUTE ON FUNCTION public.mark_group_comments_read(uuid) TO authenticated
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 3) Roster con conteos de comentarios (no-leídos + total)
+--    DROP necesario: cambia el RETURNS TABLE (agrega columnas de comentarios).
 -- ─────────────────────────────────────────────────────────────────────────────
+DROP FUNCTION IF EXISTS public.get_collaborator_roster(uuid);
 CREATE OR REPLACE FUNCTION public.get_collaborator_roster(p_group_id uuid)
 RETURNS TABLE (
   client_id            uuid,
@@ -122,7 +124,9 @@ GRANT EXECUTE ON FUNCTION public.get_collaborator_roster(uuid) TO authenticated;
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 4) get_my_collaborations + no-leídos por grupo (para los badges en /equipo)
+--    DROP necesario: cambia el RETURNS TABLE (agrega unread_comments).
 -- ─────────────────────────────────────────────────────────────────────────────
+DROP FUNCTION IF EXISTS public.get_my_collaborations();
 CREATE OR REPLACE FUNCTION public.get_my_collaborations()
 RETURNS TABLE (group_id uuid, group_name text, group_color text, role text, owner_name text, unread_comments int)
 LANGUAGE sql SECURITY DEFINER SET search_path = public STABLE AS $$
