@@ -1,24 +1,31 @@
 'use client'
 
 /**
- * EquipoShell — chrome estilo panel admin para el colaborador.
+ * EquipoShell — chrome del colaborador con el LIGHT THEME de BLOX (igual al
+ * panel del coach): fondo #fafaf8, sidebar blanco redondeado, wordmark verde,
+ * item activo en verde. El colaborador SOLO tiene la sección "Grupos".
  *
- * Desktop (lg+): sidebar fijo con branding BLOX + nav "Grupos" + usuario/salir,
- * y un área de contenido blanca redondeada (igual que el admin del coach).
- * Mobile: topbar con logo + salir; el contenido scrollea debajo.
- *
- * El colaborador SOLO tiene la sección Grupos — el resto del admin del coach no
- * existe acá (ni comparte código), así que no hay forma de fugarse a otra vista.
+ * Desktop (lg+): sidebar fijo + área de contenido blanca redondeada.
+ * Mobile: topbar blanco con logo + salir; contenido debajo.
  */
 
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { Users, LogOut, LayoutGrid } from 'lucide-react'
-import { BloxMark } from '@/components/equipo/brand'
+import { LayoutGrid, LogOut } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { BloxLogoLink } from '@/components/blox-logo-link'
 
 const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+
+function EquipoTag() {
+  return (
+    <span className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#2a6b4a]">
+      Equipo
+    </span>
+  )
+}
 
 export function EquipoShell({
   supabase, session, children,
@@ -29,51 +36,49 @@ export function EquipoShell({
 }) {
   const pathname = usePathname()
   const email = session.user.email ?? ''
-  // "Grupos" activo en toda la sección /equipo
   const groupsActive = pathname === '/equipo' || pathname.startsWith('/equipo/')
 
   async function logout() {
     await supabase.auth.signOut()
-    // onAuthStateChange en el gate vuelve a mostrar el login
   }
+
+  const navItem = (
+    <Link
+      href="/equipo"
+      className={cn(
+        'flex h-12 w-full items-center gap-3 rounded-full px-4 py-3 text-base font-medium transition-all duration-150',
+        groupsActive ? 'bg-[#2a6b4a] text-[#faf9f6]' : 'text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+      )}
+    >
+      <LayoutGrid className={cn('size-6 shrink-0', groupsActive ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')} strokeWidth={2} />
+      <span className="flex-1">Grupos</span>
+    </Link>
+  )
 
   return (
     <div style={FONT}>
       {/* ── DESKTOP (lg+) ───────────────────────────────────────────────── */}
       <div className="hidden h-screen gap-3 overflow-hidden bg-[#fafaf8] p-3 lg:flex">
-        <aside className="flex h-full w-[248px] shrink-0 flex-col rounded-2xl bg-[#0c1e14] p-4 text-white">
-          <div className="flex items-center gap-2.5 px-2 py-2">
-            <BloxMark size={34} />
-            <div className="flex items-center gap-1.5">
-              <span className="text-[16px] font-black tracking-tight">BLOX</span>
-              <span className="rounded-full bg-[#72e0a0]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#72e0a0]">Equipo</span>
-            </div>
+        <aside className="flex w-[276px] shrink-0 flex-col rounded-2xl bg-white px-6 pb-4 pt-6">
+          <div className="mb-6 flex h-[74px] items-center gap-2.5 px-4">
+            <BloxLogoLink href="/equipo" widthPx={72} priority={false} />
+            <EquipoTag />
           </div>
 
-          <nav className="mt-6 flex flex-col gap-1">
-            <Link
-              href="/equipo"
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-semibold transition-colors ${
-                groupsActive ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'
-              }`}
-            >
-              <LayoutGrid className="size-[18px]" strokeWidth={2} />
-              Grupos
-            </Link>
-          </nav>
+          <nav className="flex flex-1 flex-col gap-0">{navItem}</nav>
 
-          <div className="mt-auto border-t border-white/10 pt-3">
-            <div className="flex items-center gap-2.5 px-2 py-1.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[13px] font-bold text-white">
+          <div className="mt-auto pt-4" style={{ borderTop: '1px solid #f0efea' }}>
+            <div className="flex items-center gap-2.5 px-4 py-1.5">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f0f9f4] text-[13px] font-bold text-[#2a6b4a]">
                 {(email[0] ?? '?').toUpperCase()}
               </span>
-              <p className="min-w-0 flex-1 truncate text-[12px] text-white/70">{email}</p>
+              <p className="min-w-0 flex-1 truncate text-[12px] text-[#8f8e8b]">{email}</p>
             </div>
             <button
               onClick={logout}
-              className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-white/60 transition-colors hover:bg-white/5 hover:text-white"
+              className="mt-1 flex h-11 w-full items-center gap-3 rounded-full px-4 text-[14px] font-semibold text-[#c1c0bb] transition-colors hover:bg-[#fafaf8] hover:text-[#8f8e8b]"
             >
-              <LogOut className="size-4" /> Salir
+              <LogOut className="size-4 shrink-0" strokeWidth={2} /> Salir
             </button>
           </div>
         </aside>
@@ -86,21 +91,18 @@ export function EquipoShell({
       {/* ── MOBILE (<lg) ────────────────────────────────────────────────── */}
       <div className="flex min-h-screen flex-col bg-[#fafaf8] lg:hidden">
         <header
-          className="sticky top-0 z-30 flex items-center justify-between bg-[#0c1e14] px-4"
-          style={{ paddingTop: 'max(10px, env(safe-area-inset-top, 10px))', paddingBottom: '10px' }}
+          className="sticky top-0 z-30 flex items-center justify-between bg-white px-4"
+          style={{ borderBottom: '1px solid #f0efea', paddingTop: 'env(safe-area-inset-top, 0px)' }}
         >
-          <Link href="/equipo" className="flex items-center gap-2">
-            <BloxMark size={32} />
-            <div className="flex items-center gap-1.5">
-              <span className="text-[15px] font-black tracking-tight text-white">BLOX</span>
-              <span className="rounded-full bg-[#72e0a0]/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#72e0a0]">Equipo</span>
-            </div>
-          </Link>
+          <div className="flex h-14 items-center gap-2">
+            <BloxLogoLink href="/equipo" widthPx={64} priority={false} />
+            <EquipoTag />
+          </div>
           <button
             onClick={logout}
-            className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[12px] font-semibold text-white/80 transition-colors hover:bg-white/15"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
           >
-            <LogOut className="size-3.5" /> Salir
+            <LogOut className="size-4" /> Salir
           </button>
         </header>
         <div className="min-h-0 flex-1">{children}</div>
@@ -122,7 +124,7 @@ export function EquipoPageHeader({
     <div className="border-b border-[#f0efea] px-5 py-4 md:px-6">
       {back && (
         <Link href={back.href} className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#2a6b4a]">
-          <Users className="size-3.5" /> {back.label}
+          ← {back.label}
         </Link>
       )}
       <div className="flex items-center justify-between gap-3">
