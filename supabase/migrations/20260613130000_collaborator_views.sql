@@ -80,6 +80,9 @@ RETURNS TABLE (
   training_days        int
 )
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public STABLE AS $$
+-- use_column: ante colisión entre un OUT param (name, client_id, total_sessions…)
+-- y una columna de las tablas, gana la columna. Evita "column reference is ambiguous".
+#variable_conflict use_column
 DECLARE v_role text;
 BEGIN
   v_role := public.collaborator_role_in_group(p_group_id);
@@ -95,7 +98,13 @@ BEGIN
     (SELECT count(*)::int FROM public.session_logs sl
        WHERE sl.client_id = c.id AND sl.logged_at > now() - interval '28 days'),
     (SELECT count(*)::int FROM public.session_logs sl WHERE sl.client_id = c.id),
-    COALESCE(c.training_days_per_week, 3)
+    -- Días/semana tolerante al esquema: la columna puede ser training_days (text)
+    -- o training_days_per_week (int) según la instancia. to_jsonb evita el 42703.
+    COALESCE(
+      NULLIF(regexp_replace(COALESCE(to_jsonb(c)->>'training_days', ''), '\D', '', 'g'), '')::int,
+      NULLIF(to_jsonb(c)->>'training_days_per_week', '')::int,
+      3
+    )
   FROM public.client_group_members m
   JOIN public.clients c ON c.id = m.client_id
   WHERE m.group_id = p_group_id
@@ -115,7 +124,8 @@ RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public STABLE AS $$
 DECLARE
   v_role        text;
-  v_client      record;
+  v_cj          jsonb;   -- el cliente como jsonb (robusto a columnas faltantes)
+  v_days        int;
   v_assignment  jsonb;
   v_sessions    jsonb;
   v_total       int;
@@ -133,15 +143,22 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'not_in_group');
   END IF;
 
-  SELECT c.id, c.name, c.avatar_url, c.current_routine_name, c.created_at,
-         c.training_days_per_week, c.health_data, c.strength_data
-    INTO v_client
+  -- to_jsonb(c) serializa solo las columnas que existan en esta instancia;
+  -- acceder a una clave inexistente devuelve NULL (no error 42703).
+  SELECT to_jsonb(c) INTO v_cj
   FROM public.clients c
   WHERE c.id = p_client_id AND c.archived_at IS NULL;
 
-  IF v_client.id IS NULL THEN
+  IF v_cj IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'not_found');
   END IF;
+
+  -- Días/semana tolerante al esquema (training_days text | training_days_per_week int)
+  v_days := COALESCE(
+    NULLIF(regexp_replace(COALESCE(v_cj->>'training_days', ''), '\D', '', 'g'), '')::int,
+    NULLIF(v_cj->>'training_days_per_week', '')::int,
+    3
+  );
 
   -- Rutina activa (assignment vigente, o el current_routine_name como fallback)
   SELECT jsonb_build_object('routine_name', r.name, 'assigned_at', ra.assigned_at)
@@ -152,10 +169,10 @@ BEGIN
   ORDER BY ra.assigned_at DESC
   LIMIT 1;
 
-  IF v_assignment IS NULL AND v_client.current_routine_name IS NOT NULL THEN
+  IF v_assignment IS NULL AND (v_cj->>'current_routine_name') IS NOT NULL THEN
     v_assignment := jsonb_build_object(
-      'routine_name', v_client.current_routine_name,
-      'assigned_at', v_client.created_at
+      'routine_name', v_cj->>'current_routine_name',
+      'assigned_at', v_cj->>'created_at'
     );
   END IF;
 
@@ -177,14 +194,14 @@ BEGIN
     'ok', true,
     'role', v_role,
     'client', jsonb_build_object(
-      'id', v_client.id,
-      'name', v_client.name,
-      'avatar_url', v_client.avatar_url,
-      'current_routine_name', v_client.current_routine_name,
-      'created_at', v_client.created_at,
-      'training_days_per_week', COALESCE(v_client.training_days_per_week, 3),
-      'health_data', COALESCE(v_client.health_data, '{}'::jsonb),
-      'strength_data', COALESCE(v_client.strength_data, '{}'::jsonb)
+      'id', v_cj->>'id',
+      'name', v_cj->>'name',
+      'avatar_url', v_cj->>'avatar_url',
+      'current_routine_name', v_cj->>'current_routine_name',
+      'created_at', v_cj->>'created_at',
+      'training_days_per_week', v_days,
+      'health_data', COALESCE(v_cj->'health_data', '{}'::jsonb),
+      'strength_data', COALESCE(v_cj->'strength_data', '{}'::jsonb)
     ),
     'assignment', v_assignment,
     'sessions', v_sessions,
@@ -235,6 +252,7 @@ CREATE POLICY "author_deletes_own_comments" ON public.collaborator_comments
 CREATE OR REPLACE FUNCTION public.get_athlete_comments(p_group_id uuid, p_client_id uuid)
 RETURNS TABLE (id uuid, author_id uuid, author_name text, body text, created_at timestamptz)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public STABLE AS $$
+#variable_conflict use_column
 DECLARE v_role text;
 BEGIN
   v_role := public.collaborator_role_in_group(p_group_id);
