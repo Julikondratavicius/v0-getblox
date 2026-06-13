@@ -11,6 +11,7 @@ import { LogOut, Users, ChevronRight, Eye, MessageSquare } from 'lucide-react'
 import { useEquipoSession } from '@/components/equipo/use-equipo-session'
 import { EquipoLogin } from '@/components/equipo/equipo-login'
 import { BloxMark, EQUIPO_BG, EQUIPO_FONT } from '@/components/equipo/brand'
+import { UnreadBadge } from '@/components/equipo/unread-badge'
 
 type Collaboration = {
   group_id: string
@@ -18,6 +19,7 @@ type Collaboration = {
   group_color: string
   role: 'viewer' | 'commenter'
   owner_name: string
+  unread_comments: number
 }
 
 export default function EquipoPage() {
@@ -110,7 +112,10 @@ export default function EquipoPage() {
                     {c.group_name.trim()[0]?.toUpperCase() ?? '?'}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[16px] font-black text-[#302f2b]">{c.group_name}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-[16px] font-black text-[#302f2b]">{c.group_name}</p>
+                      {c.unread_comments > 0 && <UnreadBadge count={c.unread_comments} />}
+                    </div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#8f8e8b]">
                       <span className="truncate">Invitado por {c.owner_name || 'tu entrenador'}</span>
                       <span className="text-[#d4d4cf]">·</span>

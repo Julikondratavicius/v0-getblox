@@ -40,6 +40,8 @@ export function AthleteComments({
   const load = React.useCallback(async () => {
     const { data } = await supabase.rpc('get_athlete_comments', { p_group_id: groupId, p_client_id: clientId })
     setComments((data as Comment[] | null) ?? [])
+    // Marcar como leídos los comentarios de este atleta
+    await supabase.rpc('mark_athlete_comments_read', { p_group_id: groupId, p_client_id: clientId })
   }, [supabase, groupId, clientId])
 
   React.useEffect(() => { void load() }, [load])

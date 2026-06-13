@@ -12,6 +12,8 @@ import { ArrowLeft, Users, ChevronRight, Eye, MessageSquare, Dumbbell, Clock } f
 import { useEquipoSession } from '@/components/equipo/use-equipo-session'
 import { EquipoLogin } from '@/components/equipo/equipo-login'
 import { BloxMark, EQUIPO_BG, EQUIPO_FONT } from '@/components/equipo/brand'
+import { UnreadBadge } from '@/components/equipo/unread-badge'
+import { GroupActivityFeed } from '@/components/equipo/group-activity-feed'
 import { initials, formatRelative } from '@/lib/equipo/format'
 
 type RosterRow = {
@@ -23,9 +25,12 @@ type RosterRow = {
   sessions_28: number
   total_sessions: number
   training_days: number
+  total_comments: number
+  unread_comments: number
 }
 
 type GroupMeta = { group_name: string; group_color: string; role: 'viewer' | 'commenter'; owner_name: string }
+type Tab = 'atletas' | 'actividad'
 
 export default function GroupRosterPage({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = use(params)
@@ -35,6 +40,12 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
   const [meta, setMeta] = useState<GroupMeta | null>(null)
   const [roster, setRoster] = useState<RosterRow[] | null>(null)
   const [notFound, setNotFound] = useState(false)
+  const [tab, setTab] = useState<Tab>('atletas')
+
+  const loadRoster = useCallback(async () => {
+    const { data } = await supabase.rpc('get_collaborator_roster', { p_group_id: groupId })
+    setRoster((data as RosterRow[] | null) ?? [])
+  }, [supabase, groupId])
 
   const load = useCallback(async () => {
     // Meta del grupo (valida que soy colaborador) desde get_my_collaborations
@@ -43,10 +54,8 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
       .find((c) => c.group_id === groupId)
     if (!mine) { setNotFound(true); return }
     setMeta({ group_name: mine.group_name, group_color: mine.group_color, role: mine.role, owner_name: mine.owner_name })
-
-    const { data } = await supabase.rpc('get_collaborator_roster', { p_group_id: groupId })
-    setRoster((data as RosterRow[] | null) ?? [])
-  }, [supabase, groupId])
+    await loadRoster()
+  }, [supabase, groupId, loadRoster])
 
   useEffect(() => {
     if (session?.user) void load()
@@ -92,6 +101,7 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
   }
 
   const isCommenter = meta.role === 'commenter'
+  const totalUnread = roster.reduce((sum, a) => sum + (a.unread_comments ?? 0), 0)
 
   return (
     <div className="min-h-screen bg-[#fafaf8]" style={EQUIPO_FONT}>
@@ -124,11 +134,39 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
             </div>
           </div>
         </div>
+
+        {/* Tabs Atletas / Actividad */}
+        <div className="relative mt-5 flex gap-1 rounded-2xl bg-white/10 p-1">
+          <button
+            onClick={() => setTab('atletas')}
+            className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-bold transition-colors ${tab === 'atletas' ? 'bg-white text-[#1a3829]' : 'text-white/70 hover:text-white'}`}
+          >
+            Atletas
+          </button>
+          <button
+            onClick={() => setTab('actividad')}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold transition-colors ${tab === 'actividad' ? 'bg-white text-[#1a3829]' : 'text-white/70 hover:text-white'}`}
+          >
+            Actividad
+            {totalUnread > 0 && (
+              <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${tab === 'actividad' ? 'bg-[#2a6b4a] text-white' : 'bg-[#72e0a0] text-[#0c1e14]'}`}>
+                {totalUnread}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Roster */}
+      {/* Contenido */}
       <div className="mx-auto max-w-2xl px-4 pt-5">
-        {roster.length === 0 ? (
+        {tab === 'actividad' ? (
+          <GroupActivityFeed
+            supabase={supabase}
+            groupId={groupId}
+            currentUserId={session.user.id}
+            onRead={loadRoster}
+          />
+        ) : roster.length === 0 ? (
           <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-10 text-center">
             <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4]">
               <Users className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
@@ -153,7 +191,10 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-black text-[#302f2b]">{a.name}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-[15px] font-black text-[#302f2b]">{a.name}</p>
+                    <UnreadBadge count={a.unread_comments} total={a.total_comments} />
+                  </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[#8f8e8b]">
                     <span className="inline-flex items-center gap-1">
                       <Dumbbell className="size-3 shrink-0" />

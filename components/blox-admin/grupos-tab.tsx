@@ -17,6 +17,7 @@ import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, UserMinus, UserPlus, X
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useFeatures } from '@/hooks/useFeatures'
 import { GroupCollaborators } from '@/components/blox-admin/group-collaborators'
+import { CoachGroupActivity } from '@/components/blox-admin/coach-group-activity'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
@@ -475,7 +476,10 @@ export function GruposTab() {
 
                   {/* Colaboradores del grupo (superadmin-only por ahora) */}
                   {features.colaboradores && (
-                    <GroupCollaborators groupId={group.id} groupName={group.name} getToken={getToken} />
+                    <>
+                      <GroupCollaborators groupId={group.id} groupName={group.name} getToken={getToken} />
+                      <CoachGroupActivity supabase={supabase} groupId={group.id} />
+                    </>
                   )}
                 </div>
               )}
