@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CreditCard, Dumbbell, ExternalLink, FileText, Flame, Gift, LayoutGrid, Lock, MessageCircle, Users, type LucideIcon } from 'lucide-react'
+import { Building2, CreditCard, Dumbbell, ExternalLink, FileText, Flame, Gift, LayoutGrid, Lock, MessageCircle, Users, type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { cn } from '@/lib/utils'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -125,6 +125,32 @@ export function BloxAdminSidebar({
         <div className="flex flex-col gap-0">
           {libraryItems.map(renderItem)}
         </div>
+
+        {/* Solo superadmin */}
+        {features.colaboradores && (
+          <div className="flex flex-col gap-0">
+            <div className="px-4 pt-2">
+              <p className="text-xs font-medium text-[#c1c0bb]">Superadmin</p>
+            </div>
+            <Link
+              href="/blox/admin/organizaciones"
+              onClick={onLinkClick}
+              className={cn(
+                'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
+                isActive('/blox/admin/organizaciones')
+                  ? 'rounded-full bg-[#2a6b4a] font-medium text-[#faf9f6]'
+                  : 'rounded-full text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+              )}
+            >
+              <Building2
+                className={cn('size-6 shrink-0', isActive('/blox/admin/organizaciones') ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')}
+                strokeWidth={2}
+                aria-hidden
+              />
+              <span className="flex-1">Organizaciones</span>
+            </Link>
+          </div>
+        )}
       </nav>
 
       {/* Link a la app de atleta si este coach también es atleta de otro coach */}

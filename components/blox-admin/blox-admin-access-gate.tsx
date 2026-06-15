@@ -21,6 +21,8 @@ type AuthState =
       plan: Plan
       is_superadmin: boolean
       dbFeatures: Partial<FeatureFlags>
+      orgId: string | null
+      orgFeatures: Partial<FeatureFlags>
       avatarUrl: string | null
       athleteToken: string | null
     }
@@ -87,10 +89,11 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         await supabase
           .from('trainers')
           .upsert({ id: userId, email: userEmail, name: '' }, { onConflict: 'id', ignoreDuplicates: true })
+
         const [trainerRes, clientRes] = await Promise.all([
           supabase
             .from('trainers')
-            .select('name, plan, is_superadmin, features, avatar_url')
+            .select('name, plan, is_superadmin, features, avatar_url, org_id')
             .eq('id', userId)
             .maybeSingle(),
           supabase
@@ -99,14 +102,31 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             .eq('user_id', userId)
             .maybeSingle(),
         ])
+
         const row = trainerRes.data as {
           name?: string
           plan?: string
           is_superadmin?: boolean
           features?: Partial<FeatureFlags>
           avatar_url?: string | null
+          org_id?: string | null
         } | null
+
         const athleteToken = (clientRes.data as { client_token?: string } | null)?.client_token ?? null
+        const orgId = row?.org_id ?? null
+
+        // Cargamos los features de la org si el trainer pertenece a una
+        let orgFeatures: Partial<FeatureFlags> = {}
+        if (orgId) {
+          const { data: orgRow } = await supabase
+            .from('organizations')
+            .select('features')
+            .eq('id', orgId)
+            .eq('is_active', true)
+            .maybeSingle()
+          orgFeatures = (orgRow as { features?: Partial<FeatureFlags> } | null)?.features ?? {}
+        }
+
         setAuthState((prev) =>
           prev.kind === 'authenticated'
             ? {
@@ -115,6 +135,8 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
                 plan:          (row?.plan ?? 'free') as Plan,
                 is_superadmin: row?.is_superadmin ?? false,
                 dbFeatures:    row?.features ?? {},
+                orgId,
+                orgFeatures,
                 avatarUrl:     row?.avatar_url ?? null,
                 athleteToken,
               }
@@ -141,6 +163,8 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             plan:          'free',
             is_superadmin: false,
             dbFeatures:    {},
+            orgId:         null,
+            orgFeatures:   {},
             avatarUrl:     null,
             athleteToken:  null,
           })
@@ -177,6 +201,8 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             plan:          'free',
             is_superadmin: false,
             dbFeatures:    {},
+            orgId:         null,
+            orgFeatures:   {},
             avatarUrl:     null,
             athleteToken:  null,
           }
@@ -449,6 +475,8 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         plan={authState.plan}
         is_superadmin={authState.is_superadmin}
         dbFeatures={authState.dbFeatures}
+        orgId={authState.orgId}
+        orgFeatures={authState.orgFeatures}
         avatarUrl={authState.avatarUrl}
         athleteToken={authState.athleteToken}
       >

@@ -1,0 +1,627 @@
+'use client'
+
+import * as React from 'react'
+import { Building2, Check, ChevronDown, ChevronUp, Plus, Save, Trash2, X } from 'lucide-react'
+import { createBrowserSupabase } from '@/lib/supabase/browser'
+import {
+  PLAN_FEATURES,
+  type FeatureFlags,
+  type Plan,
+} from '@/lib/config/features.config'
+
+// ── Tipos ────────────────────────────────────────────────────────────────────
+
+type OrgRow = {
+  id:            string
+  name:          string
+  slug:          string
+  plan:          Plan
+  features:      Partial<FeatureFlags>
+  is_active:     boolean
+  contact_email: string | null
+  notes:         string | null
+  created_at:    string
+}
+
+type TrainerRow = {
+  id:    string
+  name:  string
+  email: string
+  plan:  string
+  org_id: string | null
+}
+
+// ── Constantes ───────────────────────────────────────────────────────────────
+
+const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+
+const ALL_FEATURE_KEYS = Object.keys(PLAN_FEATURES.free) as (keyof FeatureFlags)[]
+
+const FEATURE_LABELS: Record<keyof FeatureFlags, string> = {
+  misClientes:     'Mis clientes',
+  editarCliente:   'Editar cliente',
+  rutinas:         'Rutinas',
+  ejercicios:      'Ejercicios',
+  sesiones:        'Sesiones (RPE)',
+  mensajes:        'Mensajes',
+  notificaciones:  'Notificaciones',
+  planesDePago:    'Planes de pago',
+  miNegocio:       'Mi negocio',
+  referidos:       'Referidos',
+  wods:            'WODs',
+  equipoCoaches:   'Equipo de coaches',
+  reportes:        'Reportes',
+  rutinasGrupales: 'Rutinas grupales',
+  gruposClientes:  'Grupos de clientes',
+  colaboradores:   'Colaboradores',
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+// ── Subcomponentes ────────────────────────────────────────────────────────────
+
+function FeatureToggle({
+  featureKey,
+  enabled,
+  planEnabled,
+  onChange,
+}: {
+  featureKey: keyof FeatureFlags
+  enabled: boolean
+  planEnabled: boolean
+  onChange: (key: keyof FeatureFlags, val: boolean) => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-[#edece7] bg-white px-4 py-2.5">
+      <div>
+        <p className="text-[13px] font-semibold text-[#302f2b]">{FEATURE_LABELS[featureKey]}</p>
+        {planEnabled && !enabled && (
+          <p className="text-[11px] text-[#aaa]">Incluida en el plan pero desactivada</p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => onChange(featureKey, !enabled)}
+        className={[
+          'flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
+          enabled ? 'bg-[#2a6b4a]' : 'bg-[#e0dfd9]',
+        ].join(' ')}
+        aria-checked={enabled}
+        role="switch"
+      >
+        <span
+          className={[
+            'ml-[2px] h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
+            enabled ? 'translate-x-5' : 'translate-x-0',
+          ].join(' ')}
+        />
+      </button>
+    </div>
+  )
+}
+
+// ── Panel de edición de org ───────────────────────────────────────────────────
+
+function OrgPanel({
+  org,
+  onSaved,
+  onClose,
+}: {
+  org: OrgRow | null   // null = nueva
+  onSaved: (org: OrgRow) => void
+  onClose: () => void
+}) {
+  const supabase = React.useMemo(() => createBrowserSupabase(), [])
+  const isNew = org === null
+
+  const [name, setName] = React.useState(org?.name ?? '')
+  const [slug, setSlug] = React.useState(org?.slug ?? '')
+  const [plan, setPlan] = React.useState<Plan>(org?.plan ?? 'free')
+  const [contactEmail, setContactEmail] = React.useState(org?.contact_email ?? '')
+  const [notes, setNotes] = React.useState(org?.notes ?? '')
+  const [isActive, setIsActive] = React.useState(org?.is_active ?? true)
+  const [features, setFeatures] = React.useState<Partial<FeatureFlags>>(org?.features ?? {})
+  const [saving, setSaving] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  const planBundle = PLAN_FEATURES[plan]
+
+  // Auto-slug al escribir el nombre (solo en nueva org)
+  React.useEffect(() => {
+    if (isNew) setSlug(slugify(name))
+  }, [name, isNew])
+
+  function toggleFeature(key: keyof FeatureFlags, val: boolean) {
+    setFeatures((prev) => ({ ...prev, [key]: val }))
+  }
+
+  // Features efectivas = plan + overrides
+  function isEnabled(key: keyof FeatureFlags): boolean {
+    if (key in features) return features[key] as boolean
+    return planBundle[key]
+  }
+
+  async function handleSave() {
+    if (!name.trim() || !slug.trim()) {
+      setError('El nombre y el slug son obligatorios')
+      return
+    }
+    setSaving(true)
+    setError(null)
+
+    const payload = {
+      name: name.trim(),
+      slug: slug.trim(),
+      plan,
+      features,
+      is_active: isActive,
+      contact_email: contactEmail.trim() || null,
+      notes: notes.trim() || null,
+    }
+
+    const { data, error: err } = isNew
+      ? await supabase.from('organizations').insert(payload).select().single()
+      : await supabase.from('organizations').update(payload).eq('id', org!.id).select().single()
+
+    if (err || !data) {
+      setError(err?.message ?? 'Error al guardar')
+      setSaving(false)
+      return
+    }
+
+    onSaved(data as OrgRow)
+    setSaving(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-[17px] font-bold text-[#302f2b]">
+          {isNew ? 'Nueva organización' : `Editar · ${org!.name}`}
+        </h2>
+        <button type="button" onClick={onClose} className="text-[#8f8e8b] hover:text-[#302f2b]">
+          <X className="size-5" />
+        </button>
+      </div>
+
+      {/* Datos básicos */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+            Nombre
+          </label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="CrossFit Norte"
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-white px-3 text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+            Slug
+          </label>
+          <input
+            type="text"
+            value={slug}
+            onChange={(e) => setSlug(slugify(e.target.value))}
+            placeholder="crossfit-norte"
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 font-mono text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+            Plan base
+          </label>
+          <select
+            value={plan}
+            onChange={(e) => setPlan(e.target.value as Plan)}
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-white px-3 text-[14px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
+          >
+            {(['free', 'pro', 'studio', 'gym', 'club'] as Plan[]).map((p) => (
+              <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+            Email de contacto
+          </label>
+          <input
+            type="email"
+            value={contactEmail}
+            onChange={(e) => setContactEmail(e.target.value)}
+            placeholder="dueño@gym.com"
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-white px-3 text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <label className="text-[13px] font-semibold text-[#302f2b]">Organización activa</label>
+        <button
+          type="button"
+          onClick={() => setIsActive((v) => !v)}
+          className={[
+            'flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
+            isActive ? 'bg-[#2a6b4a]' : 'bg-[#e0dfd9]',
+          ].join(' ')}
+          role="switch"
+          aria-checked={isActive}
+        >
+          <span
+            className={[
+              'ml-[2px] h-5 w-5 rounded-full bg-white shadow-sm transition-transform',
+              isActive ? 'translate-x-5' : 'translate-x-0',
+            ].join(' ')}
+          />
+        </button>
+      </div>
+
+      {/* Feature overrides */}
+      <div>
+        <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+          Features — overrides sobre el plan {plan}
+        </p>
+        <p className="mb-3 text-[12px] text-[#aaa]">
+          Las features del plan base ya están incluidas. Activá o desactivá individualmente para esta org.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {ALL_FEATURE_KEYS.map((key) => (
+            <FeatureToggle
+              key={key}
+              featureKey={key}
+              enabled={isEnabled(key)}
+              planEnabled={planBundle[key]}
+              onChange={toggleFeature}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Notas internas */}
+      <div>
+        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+          Notas internas
+        </label>
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          rows={2}
+          placeholder="Contrato firmado el… · Paga vía transferencia…"
+          className="w-full rounded-xl border border-[#edece7] bg-white px-3 py-2 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+        />
+      </div>
+
+      {error && <p className="text-[13px] font-medium text-red-600">{error}</p>}
+
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-10 rounded-xl border border-[#edece7] px-5 text-[13px] font-semibold text-[#8f8e8b] hover:border-[#302f2b] hover:text-[#302f2b]"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[13px] font-semibold text-white disabled:opacity-60"
+        >
+          <Save className="size-4" />
+          {saving ? 'Guardando…' : isNew ? 'Crear organización' : 'Guardar cambios'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ── Panel de trainers de una org ──────────────────────────────────────────────
+
+function OrgTrainersPanel({ orgId, orgName }: { orgId: string; orgName: string }) {
+  const supabase = React.useMemo(() => createBrowserSupabase(), [])
+  const [trainers, setTrainers] = React.useState<TrainerRow[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [assignEmail, setAssignEmail] = React.useState('')
+  const [assigning, setAssigning] = React.useState(false)
+  const [msg, setMsg] = React.useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+
+  React.useEffect(() => {
+    void (async () => {
+      setLoading(true)
+      const { data } = await supabase
+        .from('trainers')
+        .select('id, name, email, plan, org_id')
+        .eq('org_id', orgId)
+      setTrainers((data ?? []) as TrainerRow[])
+      setLoading(false)
+    })()
+  }, [supabase, orgId])
+
+  async function handleAssign() {
+    if (!assignEmail.trim()) return
+    setAssigning(true)
+    setMsg(null)
+
+    const { data: found } = await supabase
+      .from('trainers')
+      .select('id, name, email, plan, org_id')
+      .eq('email', assignEmail.trim().toLowerCase())
+      .maybeSingle()
+
+    if (!found) {
+      setMsg({ type: 'err', text: 'No existe un trainer con ese email.' })
+      setAssigning(false)
+      return
+    }
+
+    const { error } = await supabase
+      .from('trainers')
+      .update({ org_id: orgId })
+      .eq('id', found.id)
+
+    if (error) {
+      setMsg({ type: 'err', text: 'No se pudo asignar.' })
+    } else {
+      setTrainers((prev) => [...prev.filter((t) => t.id !== found.id), { ...found, org_id: orgId }])
+      setAssignEmail('')
+      setMsg({ type: 'ok', text: `${found.name || found.email} asignado a ${orgName}.` })
+    }
+    setAssigning(false)
+  }
+
+  async function handleRemove(trainerId: string) {
+    const { error } = await supabase
+      .from('trainers')
+      .update({ org_id: null })
+      .eq('id', trainerId)
+    if (!error) setTrainers((prev) => prev.filter((t) => t.id !== trainerId))
+  }
+
+  return (
+    <div className="mt-4 rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
+      <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Coaches en esta org</p>
+
+      {loading ? (
+        <p className="text-[13px] text-[#8f8e8b]">Cargando…</p>
+      ) : trainers.length === 0 ? (
+        <p className="text-[13px] text-[#c1c0bb]">Ningún coach asignado todavía.</p>
+      ) : (
+        <div className="mb-3 flex flex-col gap-2">
+          {trainers.map((t) => (
+            <div key={t.id} className="flex items-center justify-between rounded-xl bg-white px-3 py-2.5 text-[13px]">
+              <div>
+                <p className="font-semibold text-[#302f2b]">{t.name || '(sin nombre)'}</p>
+                <p className="text-[11px] text-[#8f8e8b]">{t.email} · {t.plan}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleRemove(t.id)}
+                className="text-[#c1c0bb] hover:text-red-500"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        <input
+          type="email"
+          value={assignEmail}
+          onChange={(e) => setAssignEmail(e.target.value)}
+          placeholder="email del coach"
+          className="h-9 flex-1 rounded-xl border border-[#edece7] bg-white px-3 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+        />
+        <button
+          type="button"
+          onClick={handleAssign}
+          disabled={assigning || !assignEmail.trim()}
+          className="flex h-9 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-3 text-[12px] font-semibold text-white disabled:opacity-50"
+        >
+          <Plus className="size-3.5" />
+          {assigning ? 'Asignando…' : 'Asignar'}
+        </button>
+      </div>
+
+      {msg && (
+        <p className={['mt-2 text-[12px] font-medium', msg.type === 'ok' ? 'text-[#2a6b4a]' : 'text-red-600'].join(' ')}>
+          {msg.text}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// ── Tarjeta de org ────────────────────────────────────────────────────────────
+
+function OrgCard({
+  org,
+  onEdit,
+  onToggleActive,
+}: {
+  org: OrgRow
+  onEdit: (org: OrgRow) => void
+  onToggleActive: (org: OrgRow) => void
+}) {
+  const [expanded, setExpanded] = React.useState(false)
+  const activeFeatures = ALL_FEATURE_KEYS.filter(
+    (k) => (k in org.features ? org.features[k] : PLAN_FEATURES[org.plan][k]),
+  )
+
+  return (
+    <div className={[
+      'rounded-2xl border bg-white transition-all',
+      org.is_active ? 'border-[#edece7]' : 'border-[#edece7] opacity-60',
+    ].join(' ')}>
+      <div className="flex items-center gap-4 p-4">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
+          <Building2 className="size-5 text-[#2a6b4a]" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <p className="truncate text-[15px] font-bold text-[#302f2b]">{org.name}</p>
+            {!org.is_active && (
+              <span className="rounded-full bg-[#f3f4f2] px-2 py-0.5 text-[10px] font-bold uppercase text-[#8f8e8b]">
+                Inactiva
+              </span>
+            )}
+          </div>
+          <p className="text-[12px] text-[#8f8e8b]">
+            {org.slug} · Plan {org.plan} · {activeFeatures.length} features activas
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            onClick={() => onToggleActive(org)}
+            className="h-8 rounded-xl border border-[#edece7] px-3 text-[12px] font-semibold text-[#8f8e8b] hover:border-[#302f2b] hover:text-[#302f2b]"
+          >
+            {org.is_active ? 'Desactivar' : 'Activar'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onEdit(org)}
+            className="h-8 rounded-xl border border-[#edece7] px-3 text-[12px] font-semibold text-[#302f2b] hover:bg-[#fafaf8]"
+          >
+            Editar
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#edece7] text-[#8f8e8b] hover:text-[#302f2b]"
+          >
+            {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+          </button>
+        </div>
+      </div>
+
+      {expanded && (
+        <div className="border-t border-[#edece7] px-4 pb-4 pt-3">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+            Features activas
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {activeFeatures.map((k) => (
+              <span
+                key={k}
+                className="inline-flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2.5 py-1 text-[11px] font-semibold text-[#2a6b4a]"
+              >
+                <Check className="size-3" />
+                {FEATURE_LABELS[k]}
+              </span>
+            ))}
+          </div>
+          {org.contact_email && (
+            <p className="mt-3 text-[12px] text-[#8f8e8b]">
+              Contacto: <span className="text-[#302f2b]">{org.contact_email}</span>
+            </p>
+          )}
+          {org.notes && (
+            <p className="mt-1 text-[12px] text-[#8f8e8b]">{org.notes}</p>
+          )}
+          <OrgTrainersPanel orgId={org.id} orgName={org.name} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
+
+export function OrganizacionesManager({ orgs: initialOrgs }: { orgs: OrgRow[] }) {
+  const supabase = React.useMemo(() => createBrowserSupabase(), [])
+  const [orgs, setOrgs] = React.useState<OrgRow[]>(initialOrgs)
+  const [panel, setPanel] = React.useState<'closed' | 'new' | OrgRow>('closed')
+
+  async function handleToggleActive(org: OrgRow) {
+    const { error } = await supabase
+      .from('organizations')
+      .update({ is_active: !org.is_active })
+      .eq('id', org.id)
+    if (!error) {
+      setOrgs((prev) => prev.map((o) => o.id === org.id ? { ...o, is_active: !o.is_active } : o))
+    }
+  }
+
+  function handleSaved(saved: OrgRow) {
+    setOrgs((prev) => {
+      const exists = prev.some((o) => o.id === saved.id)
+      return exists ? prev.map((o) => o.id === saved.id ? saved : o) : [saved, ...prev]
+    })
+    setPanel('closed')
+  }
+
+  const panelOrg = panel === 'closed' || panel === 'new' ? null : panel
+
+  return (
+    <div className="blox-admin min-h-screen bg-[#fafaf8] px-4 py-6 sm:px-8" style={FONT}>
+      <div className="mx-auto max-w-3xl">
+
+        {/* Header */}
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-[22px] font-bold text-[#302f2b]">Organizaciones</h1>
+            <p className="text-[13px] text-[#8f8e8b]">
+              Empresas y marcas con acceso custom a BLOX. Solo visible para superadmin.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPanel('new')}
+            className="flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-semibold text-white hover:bg-[#235c3e]"
+          >
+            <Plus className="size-4" />
+            Nueva org
+          </button>
+        </div>
+
+        {/* Panel de edición */}
+        {panel !== 'closed' && (
+          <div className="mb-6 rounded-2xl border border-[#edece7] bg-white p-6">
+            <OrgPanel
+              org={panelOrg}
+              onSaved={handleSaved}
+              onClose={() => setPanel('closed')}
+            />
+          </div>
+        )}
+
+        {/* Lista de orgs */}
+        {orgs.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#edece7] p-12 text-center">
+            <Building2 className="mx-auto mb-3 size-8 text-[#c1c0bb]" />
+            <p className="text-[15px] font-semibold text-[#302f2b]">Ninguna organización creada</p>
+            <p className="mt-1 text-[13px] text-[#8f8e8b]">
+              Creá una para asignarle features custom a un conjunto de coaches.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {orgs.map((org) => (
+              <OrgCard
+                key={org.id}
+                org={org}
+                onEdit={(o) => setPanel(o)}
+                onToggleActive={handleToggleActive}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

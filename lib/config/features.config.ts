@@ -3,8 +3,10 @@
 //
 // Jerarquía (cada nivel sobreescribe al anterior):
 //   1. PLAN_FEATURES[trainer.plan]   → bundle del plan
-//   2. trainer.features (JSONB)      → overrides individuales
-//   3. trainer.is_superadmin         → todo true
+//   2. org.features (JSONB)          → overrides de la organización
+//   3. trainer.features (JSONB)      → overrides individuales
+//   4. GLOBAL_DISABLED_FEATURES      → force-off global (no listas para prod)
+//   5. trainer.is_superadmin         → todo true (bypasea todo)
 // ================================================================
 
 export type Plan = 'free' | 'pro' | 'studio' | 'gym' | 'club'
@@ -170,6 +172,50 @@ export const GLOBAL_DISABLED_FEATURES: ReadonlyArray<keyof FeatureFlags> = [
 // Backwards compat — algunos componentes importan esto directamente.
 // Default seguro/mínimo cuando no hay contexto de coach (ej: app del atleta).
 export const featureFlags: FeatureFlags = PLAN_FEATURES.free
+
+// ── Tipo Organization ──────────────────────────────────────────────────────
+export type Organization = {
+  id:            string
+  name:          string
+  slug:          string
+  plan:          Plan
+  features:      Partial<FeatureFlags>
+  isActive:      boolean
+  contactEmail:  string | null
+  notes:         string | null
+  createdAt:     string
+}
+
+/**
+ * Resuelve el set de features activo dado el contexto completo del coach.
+ * Usable tanto en client como en server.
+ *
+ * Jerarquía:
+ *   planBundle + orgFeatures + trainerFeatures → quitar globalDisabled
+ *   → si superadmin, devolver ALL_FEATURES directamente
+ */
+export function resolveFeatures({
+  plan,
+  orgFeatures = {},
+  trainerFeatures = {},
+  isSuperadmin = false,
+}: {
+  plan:            Plan
+  orgFeatures?:    Partial<FeatureFlags>
+  trainerFeatures?: Partial<FeatureFlags>
+  isSuperadmin?:   boolean
+}): FeatureFlags {
+  if (isSuperadmin) return ALL_FEATURES
+
+  const planBundle = PLAN_FEATURES[plan] ?? PLAN_FEATURES.free
+  const merged: FeatureFlags = { ...planBundle, ...orgFeatures, ...trainerFeatures }
+
+  for (const key of GLOBAL_DISABLED_FEATURES) {
+    merged[key] = false
+  }
+
+  return merged
+}
 
 // ── Metadata de planes (límites, precio, upsell) ────────────────────────────
 // maxClients: tope de alumnos. Infinity = sin tope.
