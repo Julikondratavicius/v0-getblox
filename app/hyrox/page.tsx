@@ -25,10 +25,10 @@ const secciones = [
   {
     href: '/rankings',
     label: 'Rankings',
-    titulo: '¿Dónde quedás vos?',
+    titulo: 'Resultados por división',
     descripcion:
-      'Ingresá tu tiempo y descubrí tu percentil y tu nivel. Podios de Buenos Aires 2026, tiempos de referencia y una tarjeta para compartir tu resultado.',
-    meta: 'Interactivo',
+      'El ranking de Hyrox Buenos Aires 2026: ganadores, tiempos y posiciones de cada división — Pro, Open, Doubles y Relay. Elegí tu categoría.',
+    meta: 'Resultados',
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
