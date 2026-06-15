@@ -1,8 +1,10 @@
 'use client'
 
 import * as React from 'react'
+import { useRouter } from 'next/navigation'
 import { Building2, Check, ChevronDown, ChevronUp, Plus, Save, Trash2, X } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { useCoach } from '@/components/blox-admin/coach-context'
 import {
   PLAN_FEATURES,
   type FeatureFlags,
@@ -542,10 +544,31 @@ function OrgCard({
 
 // ── Componente principal ──────────────────────────────────────────────────────
 
-export function OrganizacionesManager({ orgs: initialOrgs }: { orgs: OrgRow[] }) {
+export function OrganizacionesManager() {
+  const { is_superadmin } = useCoach()
+  const router = useRouter()
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
-  const [orgs, setOrgs] = React.useState<OrgRow[]>(initialOrgs)
+  const [orgs, setOrgs] = React.useState<OrgRow[]>([])
+  const [loading, setLoading] = React.useState(true)
   const [panel, setPanel] = React.useState<'closed' | 'new' | OrgRow>('closed')
+
+  // Redirigir si no es superadmin (defensa client-side)
+  React.useEffect(() => {
+    if (!is_superadmin) router.replace('/blox/admin/clientes')
+  }, [is_superadmin, router])
+
+  // Cargar orgs
+  React.useEffect(() => {
+    if (!is_superadmin) return
+    void (async () => {
+      const { data } = await supabase
+        .from('organizations')
+        .select('*')
+        .order('created_at', { ascending: false })
+      setOrgs((data ?? []) as OrgRow[])
+      setLoading(false)
+    })()
+  }, [is_superadmin, supabase])
 
   async function handleToggleActive(org: OrgRow) {
     const { error } = await supabase
@@ -566,6 +589,8 @@ export function OrganizacionesManager({ orgs: initialOrgs }: { orgs: OrgRow[] })
   }
 
   const panelOrg = panel === 'closed' || panel === 'new' ? null : panel
+
+  if (!is_superadmin) return null
 
   return (
     <div className="blox-admin min-h-screen bg-[#fafaf8] px-4 py-6 sm:px-8" style={FONT}>
@@ -601,7 +626,11 @@ export function OrganizacionesManager({ orgs: initialOrgs }: { orgs: OrgRow[] })
         )}
 
         {/* Lista de orgs */}
-        {orgs.length === 0 ? (
+        {loading ? (
+          <div className="flex items-center justify-center py-16">
+            <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+          </div>
+        ) : orgs.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#edece7] p-12 text-center">
             <Building2 className="mx-auto mb-3 size-8 text-[#c1c0bb]" />
             <p className="text-[15px] font-semibold text-[#302f2b]">Ninguna organización creada</p>
