@@ -8,6 +8,21 @@ export type EventoPrevio = {
 
 export type FaqItem = { q: string; a: string }
 
+export type GanadorResultado = {
+  nombre: string
+  pais:   string
+  tiempo: string
+}
+
+export type Resultados2026 = {
+  finishers:      number
+  ganadorHombres: GanadorResultado
+  ganadorMujeres: GanadorResultado
+  mejorArgentinoH: { nombre: string; puesto: number; tiempo: string }
+  mejorArgentinaM: { nombre: string; puesto: number; tiempo: string }
+  articuloSlug:   string
+}
+
 export type Ciudad = {
   slug: string
   nombre: string
@@ -29,6 +44,7 @@ export type Ciudad = {
   proximos_latam: string[]
   faqs: FaqItem[]
   articulosBlog: string[]
+  resultados2026?: Resultados2026
 }
 
 export const ciudades: Ciudad[] = [
@@ -41,7 +57,7 @@ export const ciudades: Ciudad[] = [
     fechaISO: '2026-06-13',
     venue: 'La Rural',
     direccion: 'Av. Sarmiento 2704, Palermo, Buenos Aires',
-    status: 'on-sale',
+    status: 'past',
     ticketsUrl: 'https://hyrox.com/find-my-race/',
     temperatura: '10–15°C (invierno)',
     transporte: 'Subte línea D (Scalabrini Ortiz o Plaza Italia, 5 min caminando). Buses 15, 29, 55, 64, 93.',
@@ -55,7 +71,9 @@ export const ciudades: Ciudad[] = [
       'Guardería de bolsos: Hyrox provee área de guardado en el venue. Llevá solo lo esencial: documentos, hidratación, tiza y ropa de cambio.',
     ],
     dato_local: 'La Rural tiene más de 40.000 m² cubiertos. El Pabellón Azul, donde se monta la pista, tiene techo de 14 metros de altura.',
-    eventos_previos: [],
+    eventos_previos: [
+      { año: 2026, finishers: 3500, slug_resultado: 'resultados-hyrox-buenos-aires-2026' },
+    ],
     proximos_latam: ['sao-paulo', 'mexico-city'],
     faqs: [
       { q: '¿Dónde es Hyrox Buenos Aires 2026?', a: 'En La Rural, Av. Sarmiento 2704, Palermo, Buenos Aires. El Pabellón Azul es el espacio principal del evento.' },
@@ -67,7 +85,15 @@ export const ciudades: Ciudad[] = [
       { q: '¿Puedo ir a ver si no compito?', a: 'Sí. El formato permite espectadores desde las zonas habilitadas del venue. La entrada para espectadores se gestiona en el sitio oficial de Hyrox.' },
       { q: '¿Dónde veo mis resultados?', a: 'En results.hyrox.com entre 2 y 4 horas después de tu wave. Vas a encontrar tu tiempo total, splits por km y por estación, y tu puesto en la división.' },
     ],
-    articulosBlog: ['hyrox-buenos-aires-2026', 'que-es-hyrox', 'como-prepararte-para-tu-primer-hyrox'],
+    articulosBlog: ['resultados-hyrox-buenos-aires-2026', 'hyrox-buenos-aires-2026', 'que-es-hyrox', 'como-prepararte-para-tu-primer-hyrox'],
+    resultados2026: {
+      finishers: 3500,
+      ganadorHombres: { nombre: 'Pelayo Menéndez Fernández', pais: 'España', tiempo: '57:01' },
+      ganadorMujeres: { nombre: 'Terra Jackson', pais: 'EE.UU.', tiempo: '1:04:30' },
+      mejorArgentinoH: { nombre: 'Lago Guiraldes', puesto: 5, tiempo: '1:03:27' },
+      mejorArgentinaM: { nombre: 'Agustina Monopoli', puesto: 2, tiempo: '1:06:56' },
+      articuloSlug: 'resultados-hyrox-buenos-aires-2026',
+    },
   },
   {
     slug: 'sao-paulo',

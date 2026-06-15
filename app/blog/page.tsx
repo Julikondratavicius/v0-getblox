@@ -5,6 +5,15 @@ export const metadata: Metadata = {
   title: 'Blog sobre Hyrox en español | Guías, entrenamiento y eventos',
   description:
     'Guías sobre Hyrox en español. Qué es Hyrox, cómo prepararte, eventos en Argentina y LATAM. Contenido para atletas hispanohablantes.',
+  keywords: [
+    'blog hyrox español',
+    'hyrox argentina',
+    'resultados hyrox buenos aires 2026',
+    'tiempos hyrox argentina',
+    'entrenamiento hyrox español',
+    'hyrox latam',
+    'guías hyrox',
+  ],
   alternates: { canonical: 'https://www.getblox.io/blog' },
   openGraph: {
     title: 'Blog Hyrox en español | Blox',
@@ -15,6 +24,15 @@ export const metadata: Metadata = {
 }
 
 const posts = [
+  {
+    slug: 'resultados-hyrox-buenos-aires-2026',
+    title: 'Resultados Hyrox Buenos Aires 2026: ganadores, tiempos y análisis completo',
+    description:
+      '3.500 atletas en La Rural, ganadores por división y lo que dejó el debut histórico de Hyrox en Argentina del 13 de junio. Análisis completo de la primera edición.',
+    tag: 'Buenos Aires',
+    readTime: '6 min',
+    badge: 'Nuevo',
+  },
   {
     slug: 'que-es-hyrox',
     title: '¿Qué es Hyrox? La guía completa para entender el deporte que está conquistando LATAM',
@@ -183,6 +201,11 @@ export default function BlogIndex() {
                   <span className="rounded-full bg-[var(--color-avatar-bg)] px-3 py-1 text-[11px] font-semibold text-primary">
                     {post.tag}
                   </span>
+                  {'badge' in post && post.badge && (
+                    <span className="rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                      {post.badge}
+                    </span>
+                  )}
                   <span className="text-[12px] text-muted-foreground">{post.readTime}</span>
                 </div>
                 <h2 className="mb-2.5 text-[17px] font-bold leading-snug text-foreground group-hover:text-primary transition-colors">

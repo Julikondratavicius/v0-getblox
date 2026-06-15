@@ -16,6 +16,7 @@ const COACHES_LINKS = [
 
 const HYROX_LINKS = [
   { label: 'Hub HYROX',      href: '/hyrox' },
+  { label: 'Rankings',       href: '/rankings' },
   { label: 'Entrenamiento',  href: '/hyrox/entrenamiento' },
   { label: 'Ciudades LATAM', href: '/ciudades' },
 ]

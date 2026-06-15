@@ -1,0 +1,12 @@
+import { SiteNavbar }    from '@/components/site-navbar'
+import { LandingFooter } from '@/components/landing-footer'
+
+export default function RankingsLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-background font-sans">
+      <SiteNavbar />
+      <main className="pt-[110px]">{children}</main>
+      <LandingFooter />
+    </div>
+  )
+}

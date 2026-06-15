@@ -6,6 +6,15 @@ export const metadata: Metadata = {
   title: 'Hyrox en LATAM 2026 — Todas las ciudades',
   description:
     'Todos los eventos Hyrox en América Latina 2026: Argentina, Brasil y México. Fechas, venues e inscripciones para Buenos Aires, São Paulo, Ciudad de México y más.',
+  keywords: [
+    'hyrox latam 2026',
+    'hyrox argentina',
+    'hyrox buenos aires 2026',
+    'hyrox méxico',
+    'hyrox brasil',
+    'eventos hyrox latinoamérica',
+    'calendario hyrox latam',
+  ],
   alternates: { canonical: 'https://www.getblox.io/ciudades' },
   openGraph: {
     title: 'Hyrox en LATAM 2026 — Todas las ciudades | Blox',

@@ -148,6 +148,14 @@ export default async function CiudadPage({
               Inscribirme →
             </a>
           )}
+          {ciudad.resultados2026 && (
+            <Link
+              href={`/blog/${ciudad.resultados2026.articuloSlug}`}
+              className="inline-block rounded-lg bg-primary px-[22px] py-3 text-sm font-semibold text-white hover:bg-[var(--blox-primary-dark)]"
+            >
+              Ver resultados →
+            </Link>
+          )}
           {ciudad.eventos_previos.length > 0 && (
             <a
               href="https://results.hyrox.com"
@@ -341,6 +349,101 @@ export default async function CiudadPage({
             Ver todas las ciudades →
           </Link>
         </section>
+
+        {/* Resultados de la edición 2026 */}
+        {ciudad.resultados2026 && (
+          <section className="mb-12">
+            <h2 className="mb-4 text-[22px] font-bold text-foreground">
+              Resultados de la edición 2026
+            </h2>
+
+            {/* Stats rápidos */}
+            <div className="mb-5 grid grid-cols-3 gap-3">
+              {[
+                { label: 'Finishers', valor: ciudad.resultados2026.finishers.toLocaleString('es-AR') },
+                { label: 'Fecha', valor: ciudad.fecha },
+                { label: 'Venue', valor: ciudad.venue },
+              ].map((s) => (
+                <div key={s.label} className="rounded-lg bg-[var(--color-section-alt)] px-3.5 py-3 text-center">
+                  <div className="text-[17px] font-bold text-primary">{s.valor}</div>
+                  <div className="mt-0.5 text-[11px] uppercase tracking-[0.05em] text-muted-foreground">
+                    {s.label}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Tabla de ganadores */}
+            <div className="mb-4 overflow-hidden rounded-[12px] border border-border">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="bg-[var(--color-section-alt)]">
+                    <th className="px-4 py-2.5 text-left font-semibold text-foreground">División</th>
+                    <th className="px-4 py-2.5 text-left font-semibold text-foreground">Ganador/a</th>
+                    <th className="px-4 py-2.5 text-right font-semibold text-foreground">Tiempo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-t border-border/40">
+                    <td className="px-4 py-2.5 font-medium text-foreground">Pro Hombres</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">
+                      {ciudad.resultados2026.ganadorHombres.nombre} ({ciudad.resultados2026.ganadorHombres.pais})
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono font-semibold text-primary">
+                      {ciudad.resultados2026.ganadorHombres.tiempo}
+                    </td>
+                  </tr>
+                  <tr className="border-t border-border/40">
+                    <td className="px-4 py-2.5 font-medium text-foreground">Pro Mujeres</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">
+                      {ciudad.resultados2026.ganadorMujeres.nombre} ({ciudad.resultados2026.ganadorMujeres.pais})
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono font-semibold text-primary">
+                      {ciudad.resultados2026.ganadorMujeres.tiempo}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* Highlight Argentina */}
+            <div className="mb-4 rounded-[10px] border border-[#c6e8d6] bg-[#f0faf5] px-5 py-4 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
+              <p className="m-0 text-sm leading-relaxed text-foreground/80">
+                <strong className="text-primary">Una argentina en el podio:</strong>{' '}
+                {ciudad.resultados2026.mejorArgentinaM.nombre} terminó{' '}
+                {ciudad.resultados2026.mejorArgentinaM.puesto}ª en Pro Mujeres con{' '}
+                {ciudad.resultados2026.mejorArgentinaM.tiempo}, subiéndose al podio internacional en
+                el debut del país. {ciudad.resultados2026.mejorArgentinoH.nombre} fue el mejor argentino
+                en Pro Hombres ({ciudad.resultados2026.mejorArgentinoH.puesto}° con{' '}
+                {ciudad.resultados2026.mejorArgentinoH.tiempo}).
+              </p>
+            </div>
+
+            {/* Links */}
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href={`/blog/${ciudad.resultados2026.articuloSlug}`}
+                className="inline-block rounded-lg bg-primary px-[18px] py-2.5 text-sm font-semibold text-white hover:bg-[var(--blox-primary-dark)]"
+              >
+                Ver análisis completo →
+              </Link>
+              <Link
+                href="/rankings"
+                className="inline-block rounded-lg border border-border px-[18px] py-2.5 text-sm font-medium text-foreground hover:bg-[var(--color-section-alt)]"
+              >
+                ¿Dónde quedás vos? →
+              </Link>
+              <a
+                href="https://results.hyrox.com/season-8/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block rounded-lg border border-border px-[18px] py-2.5 text-sm font-medium text-foreground hover:bg-[var(--color-section-alt)]"
+              >
+                Resultados individuales →
+              </a>
+            </div>
+          </section>
+        )}
 
         {/* FAQ */}
         <section className="mb-12">

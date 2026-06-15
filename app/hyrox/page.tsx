@@ -2,13 +2,39 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Hub HYROX en español — Blog, Ciudades y Entrenamiento',
+  title: 'Hub HYROX en español — Rankings, Blog, Ciudades y Entrenamiento',
   description:
-    'El hub de HYROX en español. Guías de entrenamiento, eventos en LATAM y análisis técnico de las 8 estaciones.',
+    'El hub de HYROX en español. Rankings y tiempos, guías de entrenamiento, eventos en LATAM y análisis técnico de las 8 estaciones.',
+  keywords: [
+    'hyrox buenos aires 2026',
+    'resultados hyrox argentina',
+    'rankings hyrox',
+    'tiempos hyrox argentina',
+    'hyrox latam español',
+    'hub hyrox español',
+    'hyrox entrenamiento español',
+    'coaching hyrox argentina',
+    'simulador hyrox español',
+    'pelayo menendez hyrox',
+    'agustina monopoli hyrox',
+  ],
   alternates: { canonical: 'https://www.getblox.io/hyrox' },
 }
 
 const secciones = [
+  {
+    href: '/rankings',
+    label: 'Rankings',
+    titulo: '¿Dónde quedás vos?',
+    descripcion:
+      'Ingresá tu tiempo y descubrí tu percentil y tu nivel. Podios de Buenos Aires 2026, tiempos de referencia y una tarjeta para compartir tu resultado.',
+    meta: 'Interactivo',
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+      </svg>
+    ),
+  },
   {
     href: '/ciudades',
     label: 'Ciudades',
@@ -29,7 +55,7 @@ const secciones = [
     titulo: 'Guías en español',
     descripcion:
       'Artículos sobre HYROX: qué es, cómo prepararte, diferencias con CrossFit y todo lo que necesitás saber antes de tu primera carrera.',
-    meta: '15 artículos',
+    meta: '17 artículos',
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
