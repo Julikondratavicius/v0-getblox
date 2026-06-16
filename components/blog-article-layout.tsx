@@ -43,7 +43,7 @@ export function BlogArticleLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="mx-auto max-w-[720px] px-6">
+      <div className="mx-auto max-w-[720px] px-4 sm:px-6">
         {/* Back */}
         <div className="pt-4">
           <Link
@@ -59,7 +59,7 @@ export function BlogArticleLayout({
       </div>
 
       {/* Article content — narrower for readability */}
-      <div className="mx-auto max-w-[720px] px-6">
+      <div className="mx-auto max-w-[720px] px-4 sm:px-6">
         {/* Article header */}
         <header className="pb-8 pt-8">
           {meta.tag && (

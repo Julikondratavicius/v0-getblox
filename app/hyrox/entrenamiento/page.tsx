@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function EntrenamientoIndex() {
   return (
-    <div className="mx-auto max-w-[1280px] px-4 sm:px-12">
+    <div className="mx-auto max-w-[1024px] px-4 sm:px-6">
       {/* Back */}
       <div className="pt-4">
         <Link

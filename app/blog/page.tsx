@@ -165,7 +165,7 @@ const posts = [
 
 export default function BlogIndex() {
   return (
-    <div className="mx-auto max-w-[1280px] px-4 sm:px-12">
+    <div className="mx-auto max-w-[1024px] px-4 sm:px-6">
       {/* Header */}
       <div className="pb-10 pt-4">
         <Link
