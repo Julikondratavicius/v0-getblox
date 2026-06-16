@@ -85,7 +85,7 @@ export default async function DivisionRankingPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <div className="mx-auto max-w-[760px] px-4 pb-24 sm:px-6">
+      <div className="mx-auto max-w-[1200px] px-4 pb-24 sm:px-8">
         {/* Back */}
         <div className="pt-2 sm:pt-4">
           <Link

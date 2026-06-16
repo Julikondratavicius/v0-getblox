@@ -86,7 +86,7 @@ const secciones = [
 
 export default function HyroxHub() {
   return (
-    <div className="mx-auto max-w-[1024px] px-4 pb-24 sm:px-6">
+    <div className="mx-auto max-w-[1200px] px-4 pb-24 sm:px-8">
       {/* Hero */}
       <div className="pb-12 pt-4 sm:pt-8">
         <span

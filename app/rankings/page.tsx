@@ -67,7 +67,7 @@ export default function RankingsPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd()) }} />
 
-      <div className="mx-auto max-w-[1024px] px-4 pb-24 sm:px-6">
+      <div className="mx-auto max-w-[1200px] px-4 pb-24 sm:px-8">
         {/* Hero */}
         <div className="pb-8 pt-2 sm:pt-4">
           <span

@@ -36,7 +36,7 @@ export default function CiudadesIndex() {
   ).length
 
   return (
-    <div className="mx-auto max-w-[1024px] px-4 sm:px-6">
+    <div className="mx-auto max-w-[1200px] px-4 sm:px-8">
       {/* Header */}
       <div className="pb-10 pt-4">
         <Link

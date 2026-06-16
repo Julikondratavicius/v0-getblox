@@ -86,7 +86,7 @@ export default async function CiudadPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="mx-auto max-w-[760px] px-4 sm:px-6">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-8">
       {/* Back */}
       <div className="pt-4">
         <Link
@@ -457,7 +457,7 @@ export default async function CiudadPage({
           ))}
         </section>
       </div>
-      </div>{/* /max-w-[760px] wrapper */}
+      </div>
 
       {/* CTA Blox */}
       <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
