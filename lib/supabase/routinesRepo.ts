@@ -14,6 +14,9 @@ export type RoutineRow = {
   start_date: string | null
   share_token: string | null
   status: 'draft' | 'active' | 'archived'
+  is_template: boolean
+  template_category: string | null
+  is_global: boolean
   created_at: string
   updated_at: string
 }
@@ -87,6 +90,8 @@ export type SaveRoutineInput = {
   assignedClientIds: string[]
   status?: RoutineRow['status']
   shareToken?: string | null
+  isTemplate?: boolean
+  templateCategory?: string | null
 }
 
 /**
@@ -111,6 +116,8 @@ export async function saveRoutine(
       start_date: input.startDateIso ? input.startDateIso.slice(0, 10) : null,
       share_token: input.shareToken ?? null,
       status: input.status ?? 'active',
+      is_template: input.isTemplate ?? false,
+      template_category: input.templateCategory ?? null,
     })
     .select()
     .single()
@@ -558,11 +565,105 @@ export async function listRoutinesByTrainer(
     .from('routines')
     .select('*')
     .eq('trainer_id', trainerId)
+    .eq('is_template', false)
     .neq('status', 'archived')
     .order('updated_at', { ascending: false })
 
   if (error) throw supabaseErr('listRoutinesByTrainer', error)
   return (data ?? []) as RoutineRow[]
+}
+
+// ──────────────────────────────────────────────────────────────
+// PLANTILLAS (mesociclos reutilizables)
+// Una plantilla es una rutina con is_template=true sin asignaciones.
+// ──────────────────────────────────────────────────────────────
+
+/** Plantillas del coach + plantillas globales provistas por BLOX. */
+export async function listTemplatesByTrainer(
+  supabase: SupabaseClient,
+  trainerId: string,
+): Promise<RoutineRow[]> {
+  const { data, error } = await supabase
+    .from('routines')
+    .select('*')
+    .eq('is_template', true)
+    .neq('status', 'archived')
+    .or(`trainer_id.eq.${trainerId},is_global.eq.true`)
+    .order('is_global', { ascending: true })
+    .order('updated_at', { ascending: false })
+
+  if (error) throw supabaseErr('listTemplatesByTrainer', error)
+  return (data ?? []) as RoutineRow[]
+}
+
+/**
+ * Guarda una rutina existente como plantilla reutilizable.
+ * Copia el árbol completo, sin asignaciones ni share token.
+ */
+export async function saveAsTemplate(
+  supabase: SupabaseClient,
+  routineId: string,
+  trainerId: string,
+  opts?: { name?: string; category?: string | null },
+): Promise<RoutineRow> {
+  const full = await getFullRoutine(supabase, routineId)
+  if (!full) throw new Error('Rutina no encontrada')
+
+  return saveRoutine(supabase, {
+    trainerId,
+    name: opts?.name?.trim() || full.routine.name,
+    description: full.routine.description,
+    durationWeeks: full.routine.duration_weeks,
+    startDateIso: null,
+    shareToken: null,
+    status: 'active',
+    isTemplate: true,
+    templateCategory: opts?.category ?? full.routine.template_category ?? null,
+    assignedClientIds: [],
+    days: fullRoutineDaysToLocal(full),
+  })
+}
+
+/**
+ * Aplica una plantilla creando una rutina nueva (no-plantilla) para el coach,
+ * opcionalmente asignada a clientes y con fecha de inicio.
+ */
+export async function applyTemplate(
+  supabase: SupabaseClient,
+  templateId: string,
+  trainerId: string,
+  opts: { name?: string; clientIds?: string[]; startDateIso?: string | null },
+): Promise<RoutineRow> {
+  const full = await getFullRoutine(supabase, templateId)
+  if (!full) throw new Error('Plantilla no encontrada')
+
+  return saveRoutine(supabase, {
+    trainerId,
+    name: opts.name?.trim() || full.routine.name,
+    description: full.routine.description,
+    durationWeeks: full.routine.duration_weeks,
+    startDateIso: opts.startDateIso ?? new Date().toISOString(),
+    shareToken: null,
+    status: 'active',
+    isTemplate: false,
+    assignedClientIds: opts.clientIds ?? [],
+    days: fullRoutineDaysToLocal(full),
+  })
+}
+
+/** Convierte el árbol de un FullRoutine a RoutineDay[] local con ids nuevos. */
+function fullRoutineDaysToLocal(full: FullRoutine): RoutineDay[] {
+  return full.days.map((d) => ({
+    id: crypto.randomUUID(),
+    name: d.name,
+    collapsed: false,
+    sections: d.sections.map((s) => ({
+      id: crypto.randomUUID(),
+      name: s.name,
+      collapsed: false,
+      exercises: s.exercises.map(deserializeExercise),
+    })),
+  }))
 }
 
 // ──────────────────────────────────────────────────────────────

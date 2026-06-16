@@ -8,6 +8,7 @@ import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import {
   Archive,
+  BarChart3,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
@@ -22,6 +23,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { computePeriodization } from '@/lib/blox-admin/periodization'
+import { PeriodizationChart } from '@/components/blox-admin/periodization-chart'
 import {
   blankManualProgression,
   formatNum,
@@ -1412,6 +1415,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   const [saving, setSaving] = React.useState(false)
   const [showArchiveConfirm, setShowArchiveConfirm] = React.useState(false)
   const [archiving, setArchiving] = React.useState(false)
+  const [showPeriodization, setShowPeriodization] = React.useState(false)
 
   async function handleArchiveRoutine() {
     if (!routineId) return
@@ -1607,6 +1611,14 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
 
   const activeDay = days[activeDayIdx]
 
+  /* ─── Periodización: curva del mesociclo computada en vivo ─── */
+  const periodization = React.useMemo(
+    () => computePeriodization(days, durWeeksApprox()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [days, durAmt, durUnit],
+  )
+  const hasAnyExercise = countExercises(days) > 0
+
   /* ─── RENDER ─── */
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[#fafaf8]" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
@@ -1662,6 +1674,15 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
           <span className="text-[11px] text-[#8f8e8b]">
             <strong className="text-[#302f2b]">{countSets(days)}</strong> series totales
           </span>
+          <button
+            type="button"
+            onClick={() => setShowPeriodization(true)}
+            disabled={!hasAnyExercise}
+            className="flex items-center gap-1 text-[11px] font-semibold text-[#2a6b4a] transition-opacity hover:opacity-70 disabled:opacity-30"
+          >
+            <BarChart3 className="size-3.5" />
+            Periodización
+          </button>
           {draftSaved && !isEditMode && (
             <span className="ml-auto text-[10px] font-medium text-[#10b981]">Borrador guardado ✓</span>
           )}
@@ -1770,6 +1791,100 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
         setShareLink={setShareLink}
         shareUrl={shareUrl}
       />
+
+      {/* Modal: periodización del programa */}
+      {showPeriodization && (
+        <div
+          role="presentation"
+          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+          style={{ background: 'rgba(0,0,0,0.45)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
+          onClick={(e) => { if (e.target === e.currentTarget) setShowPeriodization(false) }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Periodización del programa"
+            className="flex max-h-[88vh] w-full max-w-lg flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-[#edece7] px-5 py-4">
+              <div>
+                <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#302f2b]">
+                  <BarChart3 className="size-4 text-[#2a6b4a]" />
+                  Periodización
+                </h2>
+                <p className="text-[12px] text-[#8f8e8b]">
+                  La curva de carga de las {durWeeksApprox()} semanas del programa
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPeriodization(false)}
+                className="text-[#8f8e8b] hover:text-[#302f2b]"
+                aria-label="Cerrar"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            {/* Contenido */}
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              {hasAnyExercise ? (
+                <>
+                  <PeriodizationChart summary={periodization} />
+
+                  {!periodization.hasProgression && (
+                    <p className="mt-4 rounded-xl bg-[#fffbeb] px-3 py-2.5 text-[12px] leading-relaxed text-[#92400e]">
+                      Todavía no programaste ninguna progresión. La curva es plana porque la carga es fija
+                      todas las semanas. Activá <strong>Progresión</strong> en un ejercicio (ícono 📈) para
+                      ver la onda del mesociclo.
+                    </p>
+                  )}
+
+                  {/* Resumen por semana */}
+                  <div className="mt-5">
+                    <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">
+                      Detalle por semana
+                    </p>
+                    <div className="overflow-hidden rounded-2xl border border-[#edece7]">
+                      {periodization.weeks.map((w, i) => (
+                        <div
+                          key={w.week}
+                          className={`flex items-center justify-between gap-3 px-4 py-2.5 text-[13px] ${
+                            i > 0 ? 'border-t border-[#f3f4f2]' : ''
+                          } ${w.isDeload ? 'bg-[#fffbeb]' : 'bg-white'}`}
+                        >
+                          <span className="flex items-center gap-2 font-semibold text-[#302f2b]">
+                            Semana {w.week}
+                            {w.isDeload && (
+                              <span className="rounded-full bg-[#fef3c7] px-2 py-0.5 text-[10px] font-bold text-[#d97706]">
+                                deload
+                              </span>
+                            )}
+                          </span>
+                          <span className="flex items-center gap-3 text-[12px] text-[#8f8e8b]">
+                            <span><strong className="text-[#302f2b]">{w.totalSets}</strong> series</span>
+                            {w.tonnage > 0 && (
+                              <span><strong className="text-[#302f2b]">{w.tonnage.toLocaleString('es-AR')}</strong> kg</span>
+                            )}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col items-center gap-3 py-12 text-center">
+                  <BarChart3 className="size-8 text-[#d1d0cb]" />
+                  <p className="text-[13px] text-[#8f8e8b]">
+                    Agregá ejercicios para ver la periodización del programa.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal: confirmar archivado de rutina */}
       {showArchiveConfirm && (

@@ -5,14 +5,27 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { Pencil, Plus, FileSpreadsheet, CopyPlus, Users, Calendar, Loader2 } from 'lucide-react'
+import {
+  Pencil, Plus, FileSpreadsheet, CopyPlus, Users, Calendar, Loader2,
+  LayoutTemplate, BookmarkPlus, ArrowRight, X, Check,
+} from 'lucide-react'
 import { toast } from 'sonner'
-import { listRoutinesByTrainer, duplicateRoutine, type RoutineRow } from '@/lib/supabase/routinesRepo'
+import {
+  listRoutinesByTrainer,
+  listTemplatesByTrainer,
+  duplicateRoutine,
+  saveAsTemplate,
+  applyTemplate,
+  type RoutineRow,
+} from '@/lib/supabase/routinesRepo'
+import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { ExcelImportModal } from '@/components/blox-admin/excel-import-modal'
 import type { RoutineDay } from '@/lib/blox-admin/types'
 
 const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+
+const TEMPLATE_CATEGORIES = ['Hipertrofia', 'Fuerza', 'Resistencia', 'Potencia', 'General'] as const
 
 type UiState =
   | { kind: 'loading' }
@@ -20,21 +33,30 @@ type UiState =
   | { kind: 'ready'; rows: RoutineRow[] }
   | { kind: 'error'; msg: string }
 
+type ClientLite = { id: string; name: string; email: string; currentRoutineName?: string | null }
+
 function statusLabel(status: RoutineRow['status']) {
   if (status === 'active') return { text: 'Activa', bg: '#f0fdf4', color: '#166534' }
   if (status === 'draft')  return { text: 'Borrador', bg: '#fafaf8', color: '#5e5d5c' }
   return                          { text: 'Archivada', bg: '#fef2f2', color: '#991b1b' }
 }
 
-// ── Card individual ───────────────────────────────────────────────────────────
+function initialsFromName(name: string) {
+  const p = name.trim().split(/\s+/).filter(Boolean)
+  return ((p[0]?.[0] ?? '') + (p.length > 1 ? (p[p.length - 1]?.[0] ?? '') : '')).toUpperCase() || '?'
+}
+
+// ── Card de rutina ─────────────────────────────────────────────────────────────
 
 function RutinaCard({
   r,
   onDuplicate,
+  onSaveAsTemplate,
   duplicating,
 }: {
   r: RoutineRow
   onDuplicate: (id: string) => void
+  onSaveAsTemplate: (r: RoutineRow) => void
   duplicating: boolean
 }) {
   const s = statusLabel(r.status)
@@ -44,7 +66,6 @@ function RutinaCard({
       className="flex flex-col gap-3 rounded-2xl border border-[#edece7] bg-white p-4 transition-shadow hover:shadow-sm"
       style={FONT}
     >
-      {/* Fila superior: nombre + badge */}
       <div className="flex items-start justify-between gap-2">
         <p className="flex-1 text-[15px] font-bold leading-snug text-[#1a1917]">{r.name}</p>
         <span
@@ -55,7 +76,6 @@ function RutinaCard({
         </span>
       </div>
 
-      {/* Metadatos */}
       <div className="flex flex-wrap gap-3 text-[12px] text-[#8f8e8b]">
         <span className="flex items-center gap-1">
           <Calendar className="size-3.5" strokeWidth={1.75} />
@@ -64,12 +84,11 @@ function RutinaCard({
         {r.created_at && (
           <span className="flex items-center gap-1">
             <Users className="size-3.5" strokeWidth={1.75} />
-            {format(new Date(r.created_at), "d MMM yyyy", { locale: es })}
+            {format(new Date(r.created_at), 'd MMM yyyy', { locale: es })}
           </span>
         )}
       </div>
 
-      {/* Acciones */}
       <div className="flex items-center gap-2 border-t border-[#f3f4f2] pt-3">
         <Link
           href={`/blox/admin/rutinas/${r.id}/editar`}
@@ -83,29 +102,371 @@ function RutinaCard({
           type="button"
           disabled={duplicating}
           onClick={() => onDuplicate(r.id)}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a] disabled:opacity-50"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a] disabled:opacity-50"
+          title="Duplicar"
         >
-          {duplicating ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <CopyPlus className="size-3.5" />
-          )}
-          Duplicar
+          {duplicating ? <Loader2 className="size-3.5 animate-spin" /> : <CopyPlus className="size-3.5" />}
         </button>
 
+        <button
+          type="button"
+          onClick={() => onSaveAsTemplate(r)}
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+          title="Guardar como plantilla"
+        >
+          <BookmarkPlus className="size-3.5" />
+        </button>
       </div>
     </div>
   )
 }
 
-// ── Componente principal ──────────────────────────────────────────────────────
+// ── Card de plantilla ───────────────────────────────────────────────────────────
+
+function TemplateCard({ r, onUse }: { r: RoutineRow; onUse: (r: RoutineRow) => void }) {
+  return (
+    <div
+      className="flex flex-col gap-3 rounded-2xl border border-[#e3eee8] bg-gradient-to-b from-[#f6fbf8] to-white p-4 transition-shadow hover:shadow-sm"
+      style={FONT}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-bold leading-snug text-[#1a1917]">{r.name}</p>
+          {r.template_category && (
+            <span className="mt-1 inline-block rounded-full bg-[#eaf5ef] px-2.5 py-0.5 text-[11px] font-semibold text-[#2a6b4a]">
+              {r.template_category}
+            </span>
+          )}
+        </div>
+        <LayoutTemplate className="size-4 shrink-0 text-[#2a6b4a]" />
+      </div>
+
+      <div className="flex flex-wrap gap-3 text-[12px] text-[#8f8e8b]">
+        <span className="flex items-center gap-1">
+          <Calendar className="size-3.5" strokeWidth={1.75} />
+          {r.duration_weeks} sem.
+        </span>
+        {r.is_global && (
+          <span className="rounded-full bg-[#f0efe9] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8f8e8b]">
+            BLOX
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 border-t border-[#e3eee8] pt-3">
+        <button
+          type="button"
+          onClick={() => onUse(r)}
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2a6b4a] py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+        >
+          Usar plantilla
+          <ArrowRight className="size-3.5" />
+        </button>
+        {!r.is_global && (
+          <Link
+            href={`/blox/admin/rutinas/${r.id}/editar`}
+            className="flex items-center justify-center rounded-xl border border-[#e3eee8] bg-white px-3 py-2 text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+            title="Editar plantilla"
+          >
+            <Pencil className="size-3.5" />
+          </Link>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ── Modal: guardar como plantilla ────────────────────────────────────────────────
+
+function SaveAsTemplateModal({
+  routine, onClose, onSaved,
+}: {
+  routine: RoutineRow
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const { trainerId, supabase } = useCoach()
+  const [name, setName] = React.useState(routine.name)
+  const [category, setCategory] = React.useState<string>(routine.template_category ?? 'General')
+  const [saving, setSaving] = React.useState(false)
+
+  async function handleSave() {
+    if (saving) return
+    if (!name.trim()) { toast.error('Poné un nombre para la plantilla'); return }
+    setSaving(true)
+    try {
+      await saveAsTemplate(supabase, routine.id, trainerId, { name, category })
+      toast.success(`Plantilla "${name.trim()}" guardada`)
+      onSaved()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo guardar la plantilla')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <ModalShell title="Guardar como plantilla" subtitle="Reutilizá este programa con otros clientes" onClose={onClose}>
+      <div className="space-y-4 px-5 py-4">
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Nombre</label>
+          <input
+            className="blox-input"
+            style={{ borderRadius: 10 }}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Ej: Hipertrofia 6 semanas"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Categoría</label>
+          <div className="flex flex-wrap gap-2">
+            {TEMPLATE_CATEGORIES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+                className={`rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                  category === c
+                    ? 'bg-[#2a6b4a] text-white'
+                    : 'border border-[#edece7] bg-white text-[#5e5d5c] hover:border-[#2a6b4a]'
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <ModalFooter>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:bg-[#fafaf8]"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="size-4 animate-spin" /> : <BookmarkPlus className="size-4" />}
+          Guardar plantilla
+        </button>
+      </ModalFooter>
+    </ModalShell>
+  )
+}
+
+// ── Modal: usar plantilla (aplicar) ───────────────────────────────────────────────
+
+function UseTemplateModal({
+  template, onClose, onApplied,
+}: {
+  template: RoutineRow
+  onClose: () => void
+  onApplied: (newRoutineId: string) => void
+}) {
+  const { trainerId, supabase } = useCoach()
+  const [name, setName] = React.useState(template.name)
+  const [startDate, setStartDate] = React.useState(() => new Date().toISOString().slice(0, 10))
+  const [clients, setClients] = React.useState<ClientLite[]>([])
+  const [loadingClients, setLoadingClients] = React.useState(true)
+  const [sel, setSel] = React.useState<Set<string>>(new Set())
+  const [query, setQuery] = React.useState('')
+  const [applying, setApplying] = React.useState(false)
+
+  React.useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const rows = await listClientsByTrainer(supabase, trainerId)
+        if (cancelled) return
+        setClients(rows.map((r) => ({
+          id: r.id, name: r.name, email: r.email ?? '', currentRoutineName: r.current_routine_name,
+        })))
+      } catch { /* silencioso */ } finally {
+        if (!cancelled) setLoadingClients(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [supabase, trainerId])
+
+  const filtered = React.useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return clients
+    return clients.filter((c) => c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q))
+  }, [clients, query])
+
+  async function handleApply(assign: boolean) {
+    if (applying) return
+    setApplying(true)
+    try {
+      const created = await applyTemplate(supabase, template.id, trainerId, {
+        name,
+        clientIds: assign ? [...sel] : [],
+        startDateIso: new Date(startDate).toISOString(),
+      })
+      toast.success(
+        assign && sel.size > 0
+          ? `Rutina creada y asignada a ${sel.size} cliente${sel.size > 1 ? 's' : ''}`
+          : 'Rutina creada desde la plantilla',
+      )
+      onApplied(created.id)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo aplicar la plantilla')
+      setApplying(false)
+    }
+  }
+
+  return (
+    <ModalShell title="Usar plantilla" subtitle={template.name} onClose={onClose}>
+      <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Nombre de la rutina</label>
+          <input className="blox-input" style={{ borderRadius: 10 }} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Fecha de inicio</label>
+          <input
+            type="date"
+            className="blox-input"
+            style={{ borderRadius: 10 }}
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+          <p className="mt-1 text-[11px] text-[#8f8e8b]">
+            Define en qué semana de la progresión arranca cada cliente.
+          </p>
+        </div>
+
+        <div>
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Asignar a clientes</p>
+          <input
+            className="blox-input mb-2"
+            style={{ borderRadius: 10 }}
+            placeholder="Buscar cliente…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {loadingClients ? (
+            <div className="flex justify-center py-6"><Loader2 className="size-5 animate-spin text-[#8f8e8b]" /></div>
+          ) : (
+            <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
+              {filtered.map((c) => {
+                const on = sel.has(c.id)
+                return (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSel((s) => { const n = new Set(s); n.has(c.id) ? n.delete(c.id) : n.add(c.id); return n })}
+                      className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
+                        on ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#edece7] bg-[#fafaf8] hover:border-[#2a6b4a]'
+                      }`}
+                    >
+                      <span className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${on ? 'border-[#2a6b4a] bg-[#2a6b4a]' : 'border-[#d1d0cb] bg-white'}`}>
+                        {on && <Check className="size-3.5 text-white" strokeWidth={3} />}
+                      </span>
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f4f9f4] text-[11px] font-bold text-[#2a6b4a]">
+                        {initialsFromName(c.name)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-semibold text-[#302f2b]">{c.name}</p>
+                        <p className="truncate text-[11px] text-[#8f8e8b]">
+                          {c.currentRoutineName ? `Rutina actual: ${c.currentRoutineName}` : 'Sin rutina'}
+                        </p>
+                      </div>
+                    </button>
+                  </li>
+                )
+              })}
+              {filtered.length === 0 && (
+                <li className="py-4 text-center text-[13px] text-[#8f8e8b]">Sin clientes.</li>
+              )}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <ModalFooter>
+        <button
+          type="button"
+          onClick={() => handleApply(false)}
+          disabled={applying}
+          className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
+        >
+          Crear sin asignar
+        </button>
+        <button
+          type="button"
+          onClick={() => handleApply(true)}
+          disabled={applying || sel.size === 0}
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-40"
+        >
+          {applying ? <Loader2 className="size-4 animate-spin" /> : `Crear y asignar (${sel.size})`}
+        </button>
+      </ModalFooter>
+    </ModalShell>
+  )
+}
+
+// ── Shells de modal reutilizables ─────────────────────────────────────────────────
+
+function ModalShell({
+  title, subtitle, onClose, children,
+}: {
+  title: string
+  subtitle?: string
+  onClose: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      style={{ background: 'rgba(0,0,0,0.45)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="flex max-h-[88vh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-[#edece7] px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-bold text-[#302f2b]">{title}</h2>
+            {subtitle && <p className="truncate text-[12px] text-[#8f8e8b]">{subtitle}</p>}
+          </div>
+          <button type="button" onClick={onClose} className="shrink-0 text-[#8f8e8b] hover:text-[#302f2b]" aria-label="Cerrar">
+            <X className="size-5" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function ModalFooter({ children }: { children: React.ReactNode }) {
+  return <div className="flex gap-2 border-t border-[#edece7] p-4">{children}</div>
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────────
 
 export function RutinasListClient() {
   const { trainerId, supabase } = useCoach()
   const router = useRouter()
+  const [tab, setTab] = React.useState<'rutinas' | 'plantillas'>('rutinas')
   const [state, setState] = React.useState<UiState>({ kind: 'loading' })
+  const [templates, setTemplates] = React.useState<UiState>({ kind: 'loading' })
   const [importOpen, setImportOpen] = React.useState(false)
   const [duplicatingId, setDuplicatingId] = React.useState<string | null>(null)
+  const [saveTemplateFor, setSaveTemplateFor] = React.useState<RoutineRow | null>(null)
+  const [useTemplate, setUseTemplate] = React.useState<RoutineRow | null>(null)
 
   function handleImport(days: RoutineDay[]) {
     try {
@@ -120,41 +481,42 @@ export function RutinasListClient() {
     setDuplicatingId(id)
     try {
       const copy = await duplicateRoutine(supabase, id, trainerId)
-      setState((prev) =>
-        prev.kind === 'ready'
-          ? { kind: 'ready', rows: [copy, ...prev.rows] }
-          : prev,
-      )
       toast.success('Rutina duplicada como borrador')
       router.push(`/blox/admin/rutinas/${copy.id}/editar`)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Error al duplicar'
-      toast.error(msg)
+      toast.error(err instanceof Error ? err.message : 'Error al duplicar')
     } finally {
       setDuplicatingId(null)
     }
   }
 
-  React.useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      try {
-        const rows = await listRoutinesByTrainer(supabase, trainerId)
-        if (cancelled) return
-        setState(rows.length === 0 ? { kind: 'empty' } : { kind: 'ready', rows })
-      } catch (err) {
-        if (cancelled) return
-        const msg = err instanceof Error ? err.message : 'Error desconocido'
-        setState({ kind: 'error', msg })
-      }
-    })()
-    return () => { cancelled = true }
-  }, [trainerId, supabase])
+  const loadRoutines = React.useCallback(async () => {
+    try {
+      const rows = await listRoutinesByTrainer(supabase, trainerId)
+      setState(rows.length === 0 ? { kind: 'empty' } : { kind: 'ready', rows })
+    } catch (err) {
+      setState({ kind: 'error', msg: err instanceof Error ? err.message : 'Error desconocido' })
+    }
+  }, [supabase, trainerId])
+
+  const loadTemplates = React.useCallback(async () => {
+    try {
+      const rows = await listTemplatesByTrainer(supabase, trainerId)
+      setTemplates(rows.length === 0 ? { kind: 'empty' } : { kind: 'ready', rows })
+    } catch (err) {
+      setTemplates({ kind: 'error', msg: err instanceof Error ? err.message : 'Error desconocido' })
+    }
+  }, [supabase, trainerId])
+
+  React.useEffect(() => { void loadRoutines() }, [loadRoutines])
+  React.useEffect(() => { void loadTemplates() }, [loadTemplates])
+
+  const templateCount = templates.kind === 'ready' ? templates.rows.length : 0
 
   return (
     <div className="p-5" style={FONT}>
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <h1 className="text-[22px] font-bold text-[#1a1917]">Rutinas</h1>
         <div className="flex items-center gap-2">
           <button
@@ -175,61 +537,130 @@ export function RutinasListClient() {
         </div>
       </div>
 
-      <ExcelImportModal
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        onImport={handleImport}
-      />
+      {/* Tabs */}
+      <div className="mb-6 flex items-center gap-1 rounded-xl bg-[#f0efe9] p-1">
+        <button
+          type="button"
+          onClick={() => setTab('rutinas')}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-semibold transition-colors ${
+            tab === 'rutinas' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
+          }`}
+        >
+          Mis rutinas
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('plantillas')}
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-semibold transition-colors ${
+            tab === 'plantillas' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
+          }`}
+        >
+          <LayoutTemplate className="size-4" />
+          Plantillas{templateCount > 0 ? ` (${templateCount})` : ''}
+        </button>
+      </div>
 
-      {/* Estados */}
-      {state.kind === 'loading' && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-[120px] animate-pulse rounded-2xl border border-[#edece7] bg-[#f7f7f5]" />
-          ))}
-        </div>
+      <ExcelImportModal open={importOpen} onClose={() => setImportOpen(false)} onImport={handleImport} />
+
+      {/* ─── Tab: Mis rutinas ─── */}
+      {tab === 'rutinas' && (
+        <>
+          {state.kind === 'loading' && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-[140px] animate-pulse rounded-2xl border border-[#edece7] bg-[#f7f7f5]" />
+              ))}
+            </div>
+          )}
+          {state.kind === 'error' && (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <p className="text-[15px] font-semibold text-[#302f2b]">Ocurrió un error</p>
+              <p className="mt-1 text-[13px] text-[#8f8e8b]">{state.msg}</p>
+            </div>
+          )}
+          {state.kind === 'empty' && (
+            <div className="flex flex-col items-center justify-center gap-6 py-16 text-center">
+              <p className="text-[15px] font-semibold text-[#302f2b]">Todavía no creaste ninguna rutina</p>
+              <p className="max-w-sm text-[13px] text-[#8f8e8b]">
+                Creá tu primera rutina, o partí de una plantilla para ahorrar tiempo.
+              </p>
+              <Link
+                href="/blox/admin/rutinas/nueva"
+                className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-8 py-3 text-[14px] font-bold text-white"
+              >
+                <Plus className="size-4" strokeWidth={2.5} />
+                Nueva rutina
+              </Link>
+            </div>
+          )}
+          {state.kind === 'ready' && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {state.rows.map((r) => (
+                <RutinaCard
+                  key={r.id}
+                  r={r}
+                  onDuplicate={handleDuplicate}
+                  onSaveAsTemplate={setSaveTemplateFor}
+                  duplicating={duplicatingId === r.id}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
-      {state.kind === 'error' && (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-[15px] font-semibold text-[#302f2b]">Ocurrió un error</p>
-          <p className="mt-1 text-[13px] text-[#8f8e8b]">{state.msg}</p>
-          <a
-            href="mailto:getbloxapp@gmail.com"
-            className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[14px] font-bold text-white"
-          >
-            Contactar soporte
-          </a>
-        </div>
+      {/* ─── Tab: Plantillas ─── */}
+      {tab === 'plantillas' && (
+        <>
+          {templates.kind === 'loading' && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="h-[140px] animate-pulse rounded-2xl border border-[#edece7] bg-[#f7f7f5]" />
+              ))}
+            </div>
+          )}
+          {templates.kind === 'error' && (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <p className="text-[15px] font-semibold text-[#302f2b]">Ocurrió un error</p>
+              <p className="mt-1 text-[13px] text-[#8f8e8b]">{templates.msg}</p>
+            </div>
+          )}
+          {templates.kind === 'empty' && (
+            <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-[#f0faf4]">
+                <LayoutTemplate className="size-7 text-[#2a6b4a]" />
+              </div>
+              <p className="text-[15px] font-semibold text-[#302f2b]">Sin plantillas todavía</p>
+              <p className="max-w-sm text-[13px] text-[#8f8e8b]">
+                Guardá cualquier rutina como plantilla (con su progresión incluida) y reutilizala con
+                otros clientes en dos taps. Tocá <BookmarkPlus className="inline size-3.5 -mt-0.5" /> en una rutina.
+              </p>
+            </div>
+          )}
+          {templates.kind === 'ready' && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {templates.rows.map((r) => (
+                <TemplateCard key={r.id} r={r} onUse={setUseTemplate} />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
-      {state.kind === 'empty' && (
-        <div className="flex flex-col items-center justify-center gap-6 py-16 text-center">
-          <p className="text-[15px] font-semibold text-[#302f2b]">Todavía no creaste ninguna rutina</p>
-          <p className="max-w-sm text-[13px] text-[#8f8e8b]">
-            Creá tu primera rutina y asignásela a tus clientes.
-          </p>
-          <Link
-            href="/blox/admin/rutinas/nueva"
-            className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-8 py-3 text-[14px] font-bold text-white"
-          >
-            <Plus className="size-4" strokeWidth={2.5} />
-            Nueva rutina
-          </Link>
-        </div>
+      {/* Modales */}
+      {saveTemplateFor && (
+        <SaveAsTemplateModal
+          routine={saveTemplateFor}
+          onClose={() => setSaveTemplateFor(null)}
+          onSaved={() => { setSaveTemplateFor(null); setTab('plantillas'); void loadTemplates() }}
+        />
       )}
-
-      {state.kind === 'ready' && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {state.rows.map((r) => (
-            <RutinaCard
-              key={r.id}
-              r={r}
-              onDuplicate={handleDuplicate}
-              duplicating={duplicatingId === r.id}
-            />
-          ))}
-        </div>
+      {useTemplate && (
+        <UseTemplateModal
+          template={useTemplate}
+          onClose={() => setUseTemplate(null)}
+          onApplied={(id) => { setUseTemplate(null); router.push(`/blox/admin/rutinas/${id}/editar`) }}
+        />
       )}
     </div>
   )
