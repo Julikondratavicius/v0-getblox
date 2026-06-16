@@ -34,7 +34,7 @@ export function DivisionCard({ categoria }: { categoria: Categoria }) {
               <span className="w-5 shrink-0 text-center">{MEDALLAS[i]}</span>
               <span className="text-[14px]">{r.bandera}</span>
               <span className="min-w-0 flex-1 truncate font-medium text-foreground">{r.nombre}</span>
-              <span className="font-mono text-[12px] font-semibold text-primary">{r.tiempo}</span>
+              <span className="text-[12px] font-semibold text-primary">{r.tiempo}</span>
             </div>
           ))}
         </div>

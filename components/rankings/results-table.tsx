@@ -33,7 +33,7 @@ export function ResultsTable({ results }: { results: AthleteResult[] }) {
             <span className="min-w-0 flex-1 text-[14px] font-medium leading-snug text-foreground [overflow-wrap:anywhere] line-clamp-2">
               {r.nombre}
             </span>
-            <span className="font-mono text-[13px] font-bold text-primary">{r.tiempo}</span>
+            <span className="text-[13px] font-bold text-primary">{r.tiempo}</span>
           </div>
         ))}
       </div>

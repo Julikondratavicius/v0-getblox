@@ -166,7 +166,7 @@ export function WhereDoYouRank({
             value={timeStr}
             onChange={(e) => setTimeStr(e.target.value)}
             placeholder="1:32:00"
-            className="h-12 w-full rounded-[12px] border border-border bg-[var(--color-section-alt)] px-4 font-mono text-[18px] font-semibold text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="h-12 w-full rounded-[12px] border border-border bg-[var(--color-section-alt)] px-4 text-[18px] font-semibold text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
         <div className="flex-1">
@@ -238,7 +238,7 @@ export function WhereDoYouRank({
                 <span className="text-[13px] text-muted-foreground">
                   {ganador.bandera} Ganador {getDivLabel(resultado.division)} BA 2026
                 </span>
-                <span className="font-mono text-[13px] font-bold text-foreground">{ganador.tiempo}</span>
+                <span className="text-[13px] font-bold text-foreground">{ganador.tiempo}</span>
               </div>
             )}
 
