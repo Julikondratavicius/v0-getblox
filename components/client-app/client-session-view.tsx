@@ -1,13 +1,58 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, Clock, X, Play, Info } from 'lucide-react'
+import { ChevronLeft, Clock, X, Play, Info, TrendingUp } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib/supabase/routinesRepo'
 
 type DayWithSections = RoutineDayRow & {
   sections: Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>
+}
+
+// ─── Resolución de progresión semanal ───────────────────────────────────────
+// El atleta ve la prescripción de SU semana actual. La progresión guarda el
+// peso/reps por semana; acá lo aplicamos sobre la fila base (que codifica el
+// tipo de carga en weight_kg / notes) sin tocar el resto del display.
+
+function resolveRowForWeek(
+  row: RoutineExerciseRow,
+  weekIndex: number,
+): { row: RoutineExerciseRow; isDeload: boolean } {
+  const prog = row.progression
+  if (!prog?.weeks?.length) return { row, isDeload: false }
+  const idx = Math.min(Math.max(weekIndex, 0), prog.weeks.length - 1)
+  const wk = prog.weeks[idx]
+  if (!wk) return { row, isDeload: false }
+
+  const next: RoutineExerciseRow = { ...row }
+  const w = wk.weight?.trim()
+  if (w) {
+    // %RM base: el peso de la semana es un porcentaje → va en notes.
+    const isPctBase = row.weight_kg == null && /%\s*RM/i.test(row.notes ?? '')
+    if (isPctBase) {
+      const rest = (row.notes ?? '').replace(/^\s*\d+(?:[.,]\d+)?\s*%\s*RM\s*(?:·\s*)?/i, '')
+      next.notes = `${w}% RM${rest ? ` · ${rest}` : ''}`
+    } else {
+      const n = parseFloat(w.replace(',', '.'))
+      next.weight_kg = Number.isFinite(n) ? n : row.weight_kg
+    }
+  }
+  if (wk.reps?.trim()) {
+    next.reps = wk.reps.trim()
+    next.sets_reps_text = `${row.sets ?? ''}x${wk.reps.trim()}`.replace(/^x|x$/, '')
+  }
+  return { row: next, isDeload: !!wk.isDeload }
+}
+
+function resolveDaysForWeek(days: DayWithSections[], weekIndex: number): DayWithSections[] {
+  return days.map((d) => ({
+    ...d,
+    sections: d.sections.map((s) => ({
+      ...s,
+      exercises: s.exercises.map((ex) => resolveRowForWeek(ex, weekIndex).row),
+    })),
+  }))
 }
 
 type Phase = 'day-select' | 'workout' | 'rpe' | 'saving' | 'done' | 'error'
@@ -304,12 +349,16 @@ export function ClientSessionView({
   clientToken,
   routineId,
   days,
+  currentWeekIndex = 0,
+  totalWeeks = 1,
   initialDayIndex,
 }: {
   clientId: string
   clientToken: string
   routineId: string
   days: DayWithSections[]
+  currentWeekIndex?: number
+  totalWeeks?: number
   initialDayIndex?: number
 }) {
   const [phase, setPhase] = useState<Phase>(() => {
@@ -329,7 +378,29 @@ export function ClientSessionView({
   const [loadingDetail, setLoadingDetail] = useState(false)
 
   const supabase = useRef(createBrowserSupabase()).current
-  const day = days[activeDayIndex]
+
+  // Resolver la prescripción de la semana actual del atleta.
+  const resolvedDays = useMemo(
+    () => resolveDaysForWeek(days, currentWeekIndex),
+    [days, currentWeekIndex],
+  )
+  const day = resolvedDays[activeDayIndex]
+
+  // ¿La semana actual es un deload para algún ejercicio del día?
+  const weekIsDeload = useMemo(() => {
+    const src = days[activeDayIndex]
+    if (!src) return false
+    return src.sections.some((s) =>
+      s.exercises.some((ex) => {
+        const wk = ex.progression?.weeks
+        if (!wk?.length) return false
+        const idx = Math.min(Math.max(currentWeekIndex, 0), wk.length - 1)
+        return !!wk[idx]?.isDeload
+      }),
+    )
+  }, [days, activeDayIndex, currentWeekIndex])
+
+  const showWeekBadge = totalWeeks > 1
 
   const allExercises = day ? day.sections.flatMap((s) => s.exercises) : []
   const totalSeries  = allExercises.reduce((n, ex) => n + (ex.sets ?? 0), 0)
@@ -418,10 +489,21 @@ export function ClientSessionView({
         className="flex min-h-screen flex-col px-5 pb-10 pt-12"
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
+        {showWeekBadge && (
+          <span className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-[#f0faf4] px-3 py-1 text-[12px] font-bold text-[#2a6b4a]">
+            <TrendingUp className="size-3.5" aria-hidden="true" />
+            Semana {currentWeekIndex + 1} de {totalWeeks}
+            {weekIsDeload && (
+              <span className="ml-1 rounded-full bg-[#fef3c7] px-1.5 py-0.5 text-[10px] font-bold text-[#d97706]">
+                deload
+              </span>
+            )}
+          </span>
+        )}
         <h2 className="text-[22px] font-black text-[#1a1917]">¿Qué día entrenás hoy?</h2>
         <p className="mt-1 text-[13px] text-[#8f8e8b]">Seleccioná el bloque de tu rutina</p>
         <ul className="mt-6 space-y-2">
-          {days.map((d, i) => {
+          {resolvedDays.map((d, i) => {
             const exCount = d.sections.reduce((n, s) => n + s.exercises.length, 0)
             return (
               <li key={d.id}>
@@ -636,8 +718,15 @@ export function ClientSessionView({
           <h1 className="text-[20px] font-black leading-tight text-[#1a1917]">
             {day?.name || 'Entrenamiento'}
           </h1>
-          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
-            {allExercises.length} ejercicios · {totalSeries} series
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-[#8f8e8b]">
+            <span>{allExercises.length} ejercicios · {totalSeries} series</span>
+            {showWeekBadge && (
+              <span className="inline-flex items-center gap-1 font-bold text-[#2a6b4a]">
+                · <TrendingUp className="size-3" aria-hidden="true" />
+                Sem {currentWeekIndex + 1}/{totalWeeks}
+                {weekIsDeload && <span className="text-[#d97706]">· deload</span>}
+              </span>
+            )}
           </p>
         </div>
       </div>

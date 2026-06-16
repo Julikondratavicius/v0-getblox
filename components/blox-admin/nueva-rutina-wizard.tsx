@@ -18,9 +18,18 @@ import {
   Search,
   Settings2,
   Timer,
+  TrendingUp,
   Trash2,
   X,
 } from 'lucide-react'
+import {
+  blankManualProgression,
+  formatNum,
+  generateLinearWeeks,
+  parseNum,
+  resizeWeeks,
+} from '@/lib/blox-admin/progression'
+import type { ExerciseProgression, WeekOverride } from '@/lib/blox-admin/types'
 import { loadClients, saveClients } from '@/lib/blox-admin/storage'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { saveRoutine as saveRoutineToSupabase, updateRoutine } from '@/lib/supabase/routinesRepo'
@@ -148,18 +157,281 @@ function ExerciseThumb({ muscleGroup }: { muscleGroup?: string }) {
   )
 }
 
+/* ─── Editor de progresión por ejercicio ─── */
+/* La carga deja de ser un valor fijo y pasa a ser una curva por semana.
+   El coach define la regla una vez; el sistema resuelve cada semana. */
+
+function unitLabelFor(wt: WeightType): string {
+  if (wt === 'pct_rm') return '%RM'
+  if (wt === 'kg') return 'kg'
+  return ''
+}
+
+const DELOAD_FACTOR = 0.6
+
+function ProgressionEditor({
+  ex,
+  totalWeeks,
+  onUpdate,
+  onClose,
+}: {
+  ex: RoutineExercise
+  totalWeeks: number
+  onUpdate: (p: Partial<RoutineExercise>) => void
+  onClose: () => void
+}) {
+  const prog = ex.progression
+  const enabled = !!prog?.weeks?.length
+  const mode = prog?.mode ?? 'linear'
+  const weeks = prog?.weeks ?? []
+  const unit = unitLabelFor(ex.weightType)
+  const canProgressWeight = ex.weightType === 'kg' || ex.weightType === 'pct_rm'
+
+  // Parámetros del modo lineal (con defaults sensatos)
+  const step = prog?.step ?? (ex.weightType === 'pct_rm' ? 5 : 2.5)
+  const stepUnit = prog?.stepUnit ?? 'kg' // 'kg' = suma absoluta · 'pct' = % del valor base
+  const lastWeekIsDeload = weeks.length > 0 && !!weeks[weeks.length - 1]?.isDeload
+
+  /* ── Generar curva lineal con los params actuales ── */
+  function regenLinear(over: Partial<{ step: number; stepUnit: 'kg' | 'pct'; deloadLast: boolean }> = {}) {
+    const s = over.step ?? step
+    const su = over.stepUnit ?? stepUnit
+    const dl = over.deloadLast ?? lastWeekIsDeload
+    const generated = generateLinearWeeks({
+      weeks: totalWeeks,
+      baseWeight: ex.weight,
+      step: s,
+      stepUnit: su,
+      deloadWeeks: dl ? [totalWeeks] : [],
+      deloadFactor: DELOAD_FACTOR,
+    })
+    onUpdate({ progression: { mode: 'linear', target: 'weight', step: s, stepUnit: su, weeks: generated } })
+  }
+
+  /* ── Activar progresión ── */
+  function enable() {
+    if (!canProgressWeight) return
+    regenLinear()
+  }
+
+  function disable() {
+    onUpdate({ progression: undefined })
+    onClose()
+  }
+
+  function switchMode(next: 'linear' | 'manual') {
+    if (next === mode) return
+    if (next === 'linear') {
+      regenLinear()
+    } else {
+      // Materializar lo que haya hoy en celdas editables.
+      const seed = weeks.length
+        ? { mode: 'manual' as const, target: 'weight' as const, weeks: resizeWeeks(weeks, totalWeeks) }
+        : blankManualProgression(ex, totalWeeks)
+      onUpdate({ progression: seed })
+    }
+  }
+
+  /* ── Editar una celda manual ── */
+  function updateWeek(i: number, patch: Partial<WeekOverride>) {
+    if (!prog) return
+    const next = weeks.map((w, idx) => (idx === i ? { ...w, ...patch } : w))
+    onUpdate({ progression: { ...prog, weeks: next } })
+  }
+
+  /* ── Mantener el array sincronizado con la duración del programa ── */
+  const lastSync = React.useRef('')
+  React.useEffect(() => {
+    if (!prog?.weeks?.length) return
+    const key = `${mode}:${totalWeeks}:${ex.weight}:${step}:${stepUnit}:${lastWeekIsDeload}`
+    if (lastSync.current === key) return
+    lastSync.current = key
+    if (prog.weeks.length === totalWeeks && mode === 'manual') return
+    if (mode === 'linear') {
+      regenLinear()
+    } else if (prog.weeks.length !== totalWeeks) {
+      onUpdate({ progression: { ...prog, weeks: resizeWeeks(prog.weeks, totalWeeks) } })
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [totalWeeks, ex.weight, mode])
+
+  return (
+    <div className="border-t border-[#f5f5f3] bg-[#fafaf8] px-3 py-3">
+      {/* Header: título + toggle Fija/Progresiva */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <TrendingUp className="size-3.5 text-[#2a6b4a]" aria-hidden="true" />
+          <span className="text-[12px] font-bold text-[#302f2b]">Progresión semanal</span>
+        </div>
+        <div className="flex items-center gap-0.5 rounded-lg bg-[#edece7] p-0.5">
+          <button
+            type="button"
+            onClick={disable}
+            className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+              !enabled ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
+            }`}
+          >
+            Fija
+          </button>
+          <button
+            type="button"
+            onClick={enable}
+            disabled={!canProgressWeight}
+            className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              enabled ? 'bg-[#2a6b4a] text-white shadow-sm' : 'text-[#8f8e8b]'
+            }`}
+          >
+            Progresiva
+          </button>
+        </div>
+      </div>
+
+      {/* Sin carga numérica → no se puede progresar el peso */}
+      {!canProgressWeight && (
+        <p className="mt-2 text-[11px] leading-relaxed text-[#8f8e8b]">
+          Definí una carga en <strong>kg</strong> o <strong>%RM</strong> para programar la progresión del peso.
+        </p>
+      )}
+
+      {/* Panel activo */}
+      {enabled && canProgressWeight && (
+        <div className="mt-3 space-y-3">
+          {/* Selector de modo */}
+          <div className="flex items-center gap-1.5">
+            {(['linear', 'manual'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => switchMode(m)}
+                className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                  mode === m
+                    ? 'bg-[#2a6b4a] text-white'
+                    : 'border border-[#edece7] bg-white text-[#5e5d5c] hover:border-[#2a6b4a]'
+                }`}
+              >
+                {m === 'linear' ? 'Lineal' : 'Manual'}
+              </button>
+            ))}
+          </div>
+
+          {/* ── Modo lineal: incremento + deload ── */}
+          {mode === 'linear' && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] text-[#8f8e8b]">Cada semana</span>
+                <span className="text-[11px] font-bold text-[#2a6b4a]">+</span>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  className="w-14 rounded-lg border border-[#edece7] bg-white py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+                  value={step}
+                  onChange={(e) => regenLinear({ step: parseNum(e.target.value) ?? 0 })}
+                  aria-label="Incremento por semana"
+                />
+                <div className="flex items-center gap-0.5 rounded-lg bg-[#edece7] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => regenLinear({ stepUnit: 'kg' })}
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                      stepUnit === 'kg' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
+                    }`}
+                  >
+                    {unit || 'abs'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => regenLinear({ stepUnit: 'pct' })}
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                      stepUnit === 'pct' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
+                    }`}
+                  >
+                    %
+                  </button>
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={lastWeekIsDeload}
+                  onChange={(e) => regenLinear({ deloadLast: e.target.checked })}
+                  className="size-3.5 rounded accent-[#d97706]"
+                />
+                <span className="text-[11px] text-[#5e5d5c]">Deload última semana</span>
+              </label>
+            </div>
+          )}
+
+          {/* ── Curva resuelta: chips por semana ── */}
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-none">
+            {weeks.map((w, i) => {
+              const isManual = mode === 'manual'
+              return (
+                <div
+                  key={i}
+                  className={`flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2 py-1.5 ${
+                    w.isDeload
+                      ? 'border-[#fde68a] bg-[#fffbeb]'
+                      : 'border-[#edece7] bg-white'
+                  }`}
+                  style={{ minWidth: 56 }}
+                >
+                  <span className={`text-[9px] font-bold uppercase tracking-wide ${w.isDeload ? 'text-[#d97706]' : 'text-[#a8a7a2]'}`}>
+                    Sem {i + 1}
+                  </span>
+                  {isManual ? (
+                    <input
+                      className="w-12 bg-transparent text-center text-[13px] font-bold text-[#302f2b] outline-none"
+                      value={w.weight ?? ''}
+                      onChange={(e) => updateWeek(i, { weight: e.target.value })}
+                      placeholder="—"
+                      aria-label={`Carga semana ${i + 1}`}
+                    />
+                  ) : (
+                    <span className="text-[13px] font-bold text-[#302f2b]">{w.weight?.trim() || '—'}</span>
+                  )}
+                  {isManual ? (
+                    <button
+                      type="button"
+                      onClick={() => updateWeek(i, { isDeload: !w.isDeload })}
+                      className={`text-[9px] font-semibold transition-colors ${
+                        w.isDeload ? 'text-[#d97706]' : 'text-[#c1c0bb] hover:text-[#d97706]'
+                      }`}
+                      title="Marcar como deload"
+                    >
+                      {w.isDeload ? 'deload' : unit || ' '}
+                    </button>
+                  ) : (
+                    <span className={`text-[9px] font-semibold ${w.isDeload ? 'text-[#d97706]' : 'text-[#a8a7a2]'}`}>
+                      {w.isDeload ? 'deload' : unit}
+                    </span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /* ─── Fila de ejercicio — layout de 2 filas para mobile ─── */
 function ExerciseRow({
-  ex, index, onUpdate, onRemove,
+  ex, index, totalWeeks, onUpdate, onRemove,
 }: {
   ex: RoutineExercise
   index: number
+  totalWeeks: number
   onUpdate: (p: Partial<RoutineExercise>) => void
   onRemove: () => void
 }) {
   const isBw = ex.weightType === 'bw'
   const isTimeMode = ex.measurementType === 'time'
   const [showVideo, setShowVideo] = React.useState(!!ex.videoUrl)
+  const [showProgression, setShowProgression] = React.useState(false)
+  const hasProg = !!ex.progression?.weeks?.length
 
   function toggleTimeMode() {
     if (isTimeMode) {
@@ -190,6 +462,19 @@ function ExerciseRow({
 
         {/* Acciones: siempre visibles en mobile */}
         <div className="flex shrink-0 items-center gap-0.5">
+          {!isTimeMode && (
+            <button
+              type="button"
+              onClick={() => setShowProgression((v) => !v)}
+              aria-label={hasProg ? 'Editar progresión semanal' : 'Agregar progresión semanal'}
+              title={hasProg ? 'Progresión activa' : 'Progresión semanal'}
+              className={`rounded-lg p-1.5 transition-colors ${
+                hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#c1c0bb] hover:text-[#5e5d5c]'
+              }`}
+            >
+              <TrendingUp className="size-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowVideo((v) => !v)}
@@ -323,6 +608,34 @@ function ExerciseRow({
             </a>
           )}
         </div>
+      )}
+
+      {/* ── Resumen de progresión (cuando está activa pero el panel está cerrado) ── */}
+      {hasProg && !showProgression && (
+        <button
+          type="button"
+          onClick={() => setShowProgression(true)}
+          className="flex w-full items-center gap-1.5 border-t border-[#f5f5f3] bg-[#f0faf4] px-3 py-1.5 text-left"
+        >
+          <TrendingUp className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-[#2a6b4a]">
+            {(ex.progression?.weeks ?? [])
+              .map((w) => (w.weight?.trim() ? w.weight.trim() : '·') + (w.isDeload ? '↓' : ''))
+              .join(' → ')}
+            {' '}{unitLabelFor(ex.weightType)}
+          </span>
+          <ChevronDown className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
+        </button>
+      )}
+
+      {/* ── Editor de progresión (expandible) ── */}
+      {showProgression && (
+        <ProgressionEditor
+          ex={ex}
+          totalWeeks={totalWeeks}
+          onUpdate={onUpdate}
+          onClose={() => setShowProgression(false)}
+        />
       )}
     </div>
   )
@@ -549,6 +862,7 @@ function SectionCard({
   dayIdx,
   secIdx,
   exercises,
+  totalWeeks,
   onUpdate,
   onRemoveSection,
   onDuplicateSection,
@@ -562,6 +876,7 @@ function SectionCard({
   dayIdx: number
   secIdx: number
   exercises: LibraryExercise[]
+  totalWeeks: number
   onUpdate: (patch: Partial<RoutineSection>) => void
   onRemoveSection: () => void
   onDuplicateSection: () => void
@@ -652,6 +967,7 @@ function SectionCard({
                       key={ex.id}
                       ex={ex}
                       index={exIdx}
+                      totalWeeks={totalWeeks}
                       onUpdate={(p) => onUpdateExercise(exIdx, p)}
                       onRemove={() => onRemoveExercise(exIdx)}
                     />
@@ -691,6 +1007,7 @@ function DayEditor({
   day,
   dayIdx,
   exercises,
+  totalWeeks,
   onUpdateDay,
   onRemoveDay,
   onDuplicateDay,
@@ -706,6 +1023,7 @@ function DayEditor({
   day: RoutineDay
   dayIdx: number
   exercises: LibraryExercise[]
+  totalWeeks: number
   onUpdateDay: (patch: Partial<RoutineDay>) => void
   onRemoveDay: () => void
   onDuplicateDay: () => void
@@ -755,6 +1073,7 @@ function DayEditor({
             dayIdx={dayIdx}
             secIdx={secIdx}
             exercises={exercises}
+            totalWeeks={totalWeeks}
             onUpdate={(p) => onUpdateSection(secIdx, p)}
             onRemoveSection={() => onRemoveSection(secIdx)}
             onDuplicateSection={() => onDuplicateSection(secIdx)}
@@ -1409,6 +1728,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
             day={activeDay}
             dayIdx={activeDayIdx}
             exercises={libraryExercises}
+            totalWeeks={durWeeksApprox()}
             onUpdateDay={(p) => updateDay(activeDayIdx, p)}
             onRemoveDay={() => removeDay(activeDayIdx)}
             onDuplicateDay={() => duplicateDay(activeDayIdx)}

@@ -1,5 +1,35 @@
 export type WeightType = 'kg' | 'pct_rm' | 'rpe' | 'bw'
 
+// ──────────────────────────────────────────────────────────────
+// Progresión programada
+// El ejercicio mantiene su prescripción base; la progresión es una capa
+// opcional que describe cómo cambia la carga semana a semana.
+// Ver lib/blox-admin/progression.ts para la lógica de resolución.
+// ──────────────────────────────────────────────────────────────
+
+/** Cómo se genera la progresión en el wizard. */
+export type ProgressionMode = 'linear' | 'manual'
+
+/** Qué parámetro progresa. Por ahora carga o repeticiones. */
+export type ProgressionTarget = 'weight' | 'reps'
+
+/** Override de una semana puntual. Lo que no se setea cae a la base. */
+export type WeekOverride = {
+  weight?: string        // carga de esa semana (kg o %, según weightType)
+  reps?: string          // reps de esa semana
+  weightType?: WeightType
+  isDeload?: boolean      // semana de descarga (se muestra distinto)
+}
+
+export type ExerciseProgression = {
+  mode: ProgressionMode
+  target?: ProgressionTarget        // default: 'weight'
+  step?: number                     // incremento por semana (modo linear)
+  stepUnit?: 'kg' | 'pct'           // unidad del incremento (modo linear)
+  /** Override resuelto por semana. index 0 = semana 1. Fuente de verdad para el atleta. */
+  weeks: WeekOverride[]
+}
+
 export type LibraryExercise = {
   id: string
   name: string
@@ -22,6 +52,7 @@ export type RoutineExercise = {
   notes: string
   libraryId?: string
   videoUrl?: string  // URL de video (YouTube, Instagram, etc.)
+  progression?: ExerciseProgression  // null/undefined = carga fija todas las semanas
 }
 
 export type RoutineSection = {

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightType } from '@/lib/blox-admin/types'
+import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightType, ExerciseProgression } from '@/lib/blox-admin/types'
 
 // ──────────────────────────────────────────────────────────────
 // Tipos de fila (espejan las migraciones de Supabase)
@@ -48,6 +48,7 @@ export type RoutineExerciseRow = {
   rest_text: string | null
   notes: string | null
   video_url: string | null
+  progression: ExerciseProgression | null
 }
 
 export type RoutineAssignmentRow = {
@@ -428,6 +429,8 @@ function serializeExercise(
     distance_m: null,
     rest_seconds: restSec,
     video_url: ex.videoUrl?.trim() || null,
+    // Progresión: solo se persiste si tiene semanas. null = carga fija.
+    progression: ex.progression?.weeks?.length ? ex.progression : null,
   }
 }
 
@@ -482,6 +485,7 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
     notes: notes.trim(),
     libraryId: ex.exercise_id ?? undefined,
     videoUrl: ex.video_url ?? undefined,
+    progression: ex.progression && ex.progression.weeks?.length ? ex.progression : undefined,
   }
 }
 

@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { RoutineRow, RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from './routinesRepo'
 import type { SessionLogRow } from './sessionLogsRepo'
+import { currentWeekIndex } from '@/lib/blox-admin/progression'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -19,6 +20,10 @@ export type ClientAppRoutine = RoutineRow & {
       sections: Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>
     }
   >
+  /** Semana actual del atleta (0-based), derivada de la fecha de asignación. */
+  currentWeekIndex: number
+  /** Total de semanas del programa. */
+  totalWeeks: number
 }
 
 export type ClientAppData = {
@@ -56,9 +61,10 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
   const [{ data: assignments }, { data: sessionRows }] = await Promise.all([
     supabase
       .from('routine_assignments')
-      .select('routine_id')
+      .select('routine_id, assigned_at')
       .eq('client_id', client.id)
       .is('unassigned_at', null)
+      .order('assigned_at', { ascending: false })
       .limit(1),
     supabase
       .from('session_logs')
@@ -71,7 +77,8 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
   let routine: ClientAppRoutine | null = null
 
   if (assignments && assignments.length > 0) {
-    const routineId = (assignments[0] as { routine_id: string }).routine_id
+    const assignment = assignments[0] as { routine_id: string; assigned_at: string | null }
+    const routineId = assignment.routine_id
 
     const { data: routineRow } = await supabase
       .from('routines')
@@ -128,9 +135,16 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
         secByDay.set(s.day_id, arr)
       })
 
+      const rRow = routineRow as RoutineRow
+      const totalWeeks = rRow.duration_weeks || 1
+      // El inicio del programa para este atleta: su fecha de asignación,
+      // con fallback a la fecha de inicio de la rutina.
+      const startIso = assignment.assigned_at ?? rRow.start_date
       routine = {
-        ...(routineRow as RoutineRow),
+        ...rRow,
         days: dayRows.map((d) => ({ ...d, sections: secByDay.get(d.id) ?? [] })),
+        currentWeekIndex: currentWeekIndex(startIso, totalWeeks),
+        totalWeeks,
       }
     }
   }
