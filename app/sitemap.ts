@@ -1,10 +1,12 @@
 import type { MetadataRoute } from 'next'
 import { ciudades } from '@/lib/ciudades-data'
 import { stations } from '@/lib/hyrox-stations-data'
+import { CATEGORIAS } from '@/lib/rankings-ba2026'
 
 const BASE = 'https://www.getblox.io'
 
 const blogPosts = [
+  'resultados-hyrox-buenos-aires-2026',
   'que-es-hyrox',
   'hyrox-buenos-aires-2026',
   'como-prepararte-para-tu-primer-hyrox',
@@ -47,6 +49,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }))
 
+  const rankingURLs = CATEGORIAS.map((c) => ({
+    url: `${BASE}/rankings/${c.id}`,
+    lastModified: now,
+    changeFrequency: 'monthly' as const,
+    priority: 0.8,
+  }))
+
   return [
     { url: BASE, lastModified: now, changeFrequency: 'weekly' as const, priority: 1.0 },
     { url: `${BASE}/coaches`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.9 },
@@ -56,9 +65,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/ciudades`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.9 },
     { url: `${BASE}/hyrox`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.8 },
     { url: `${BASE}/hyrox/entrenamiento`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.8 },
+    { url: `${BASE}/rankings`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.9 },
     { url: `${BASE}/privacidad`, lastModified: now, changeFrequency: 'yearly' as const, priority: 0.3 },
     ...ciudadURLs,
     ...blogURLs,
     ...stationURLs,
+    ...rankingURLs,
   ]
 }

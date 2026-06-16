@@ -86,8 +86,9 @@ export default async function CiudadPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
+      <div className="mx-auto max-w-[760px] px-4 sm:px-6">
       {/* Back */}
-      <div className="mx-auto max-w-[760px] px-6 pt-4">
+      <div className="pt-4">
         <Link
           href="/ciudades"
           className="inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
@@ -100,7 +101,7 @@ export default async function CiudadPage({
       </div>
 
       {/* Header */}
-      <header className="mx-auto max-w-[760px] px-6 pb-7 pt-8">
+      <header className="pb-7 pt-8">
         <div className="mb-4 flex items-center gap-2.5">
           <span className="text-[28px]">{ciudad.bandera}</span>
           <span
@@ -169,7 +170,7 @@ export default async function CiudadPage({
         </div>
       </header>
 
-      <div className="mx-auto max-w-[760px] px-6 pb-20">
+      <div className="pb-20">
         <hr className="mb-10 border-border/40" />
 
         {/* Descripción */}
@@ -456,6 +457,7 @@ export default async function CiudadPage({
           ))}
         </section>
       </div>
+      </div>{/* /max-w-[760px] wrapper */}
 
       {/* CTA Blox */}
       <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">

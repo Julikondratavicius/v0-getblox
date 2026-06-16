@@ -50,11 +50,7 @@ export function Podium({ entries }: { entries: PodiumEntry[] }) {
             >
               {/* Card del atleta */}
               <div
-                className={`mb-2 w-full rounded-[14px] border p-2.5 text-center sm:p-3 ${
-                  e.esArgentino
-                    ? 'border-primary/40 bg-[var(--color-avatar-bg)]'
-                    : 'border-border bg-card'
-                }`}
+                className="mb-2 w-full rounded-[14px] border border-border bg-card p-2.5 text-center sm:p-3"
               >
                 <div className="mb-1 text-[24px] leading-none sm:text-[28px]">{MEDALLAS[origIdx]}</div>
                 <div className="text-[18px] leading-none">{e.bandera}</div>
@@ -86,18 +82,11 @@ export function Podium({ entries }: { entries: PodiumEntry[] }) {
           {resto.map((e) => (
             <div
               key={e.puesto}
-              className={`flex items-center gap-3 rounded-[10px] border px-3.5 py-2.5 ${
-                e.esArgentino ? 'border-primary/40 bg-[var(--color-avatar-bg)]' : 'border-border bg-card'
-              }`}
+              className="flex items-center gap-3 rounded-[10px] border border-border bg-card px-3.5 py-2.5"
             >
               <span className="w-6 shrink-0 text-[13px] font-bold text-muted-foreground">{e.puesto}°</span>
               <span className="text-[15px]">{e.bandera}</span>
-              <span className="flex-1 truncate text-[13px] font-semibold text-foreground">{e.nombre}</span>
-              {e.esArgentino && (
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
-                  Mejor ARG
-                </span>
-              )}
+              <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere] line-clamp-2">{e.nombre}</span>
               <span className="font-mono text-[12px] font-semibold text-primary">{e.tiempo}</span>
             </div>
           ))}

@@ -16,7 +16,7 @@ const meta = {
 }
 
 export const metadata: Metadata = {
-  title: 'Resultados Hyrox Buenos Aires 2026: ganadores, tiempos y análisis completo | Blox',
+  title: 'Resultados Hyrox Buenos Aires 2026: ganadores, tiempos y análisis completo',
   description: meta.description,
   keywords: [
     'resultados hyrox buenos aires 2026',

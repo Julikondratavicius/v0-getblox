@@ -27,7 +27,7 @@ export async function generateMetadata({
   const cat = getCategoria(division)
   if (!cat) return {}
   return {
-    title: `Ranking ${cat.label} — Hyrox Buenos Aires 2026 | Blox`,
+    title: `Ranking ${cat.label} — Hyrox Buenos Aires 2026`,
     description: `Resultados de ${cat.label} en Hyrox Buenos Aires 2026: posiciones, atletas y tiempos del debut argentino. ${cat.descripcion}`,
     keywords: [
       `ranking hyrox ${cat.label.toLowerCase()}`,
@@ -67,7 +67,6 @@ export default async function DivisionRankingPage({
 
   // Stats simples del extracto
   const paises = new Set(results.map((r) => r.pais).filter(Boolean))
-  const argentinos = results.filter((r) => r.esArgentino).length
   const masRapido = results[0]?.tiempo ?? '—'
 
   const jsonLd = {
@@ -117,11 +116,10 @@ export default async function DivisionRankingPage({
         {hayDatos ? (
           <>
             {/* Stats */}
-            <div className="mb-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="mb-8 grid grid-cols-3 gap-2.5">
               <Stat valor={masRapido} label="Mejor tiempo" />
               <Stat valor={results.length} label="En el ranking" />
               <Stat valor={paises.size || '—'} label="Países" />
-              <Stat valor={argentinos} label="Argentinos" />
             </div>
 
             {/* Podio visual */}
@@ -130,9 +128,8 @@ export default async function DivisionRankingPage({
               <Podium entries={results} />
             </section>
 
-            {/* Tabla completa con buscador */}
+            {/* Tabla completa */}
             <section className="mb-9">
-              <h2 className="mb-4 text-[18px] font-bold text-foreground">Clasificación completa</h2>
               <ResultsTable results={results} />
             </section>
           </>

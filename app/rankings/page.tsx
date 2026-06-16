@@ -12,7 +12,7 @@ import {
 import { DivisionCard } from '@/components/rankings/division-card'
 
 export const metadata: Metadata = {
-  title: 'Rankings Hyrox Buenos Aires 2026 — Resultados por división | Blox',
+  title: 'Rankings Hyrox Buenos Aires 2026 — Resultados por división',
   description:
     'Resultados de Hyrox Buenos Aires 2026 por división: Pro, Open, Doubles y Relay. Ganadores, tiempos y posiciones del debut argentino. En español.',
   keywords: [
