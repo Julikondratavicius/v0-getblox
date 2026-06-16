@@ -39,7 +39,9 @@ const GRUPOS: { id: CategoriaGrupo; label: string }[] = [
   { id: 'pro', label: 'Pro' },
   { id: 'open', label: 'Open' },
   { id: 'doubles', label: 'Doubles' },
+  { id: 'pro-doubles', label: 'Pro Doubles' },
   { id: 'relay', label: 'Relay' },
+  { id: 'adaptive', label: 'Adaptive' },
 ]
 
 function buildJsonLd() {
