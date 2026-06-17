@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 import {
-  ArrowLeft, BookOpen,
+  BookOpen,
   MessageCircle, Phone, Mail, Calendar,
   Dumbbell, TrendingUp, Zap, Clock,
   Pencil, Check, X as XIcon, Archive, AlertTriangle,
@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useFeatures } from '@/hooks/useFeatures'
+import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import { HealthSection } from '@/components/blox-admin/health-section'
@@ -111,8 +112,20 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const { supabase, trainerId } = useCoach()
   const router = useRouter()
   const features = useFeatures()
+  const { setItems } = useBreadcrumb()
   const [data, setData] = React.useState<ProfileData | null>(null)
   const [loading, setLoading] = React.useState(true)
+
+  const clientName = data?.client.name
+  React.useEffect(() => {
+    if (!clientName) return
+    setItems([
+      { label: 'Mis clientes', href: '/blox/admin/clientes' },
+      { label: clientName },
+    ])
+    return () => setItems([])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientName])
 
   // Notes editing
   const [notes, setNotes] = React.useState('')
@@ -488,22 +501,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
   return (
     <div className="flex flex-col gap-5 p-5 pb-12 md:p-6" style={font}>
-
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-[13px]">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="flex items-center gap-1 text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
-        >
-          <ArrowLeft className="size-4" />
-        </button>
-        <Link href="/blox/admin/clientes" className="text-[#8f8e8b] hover:text-[#302f2b]">
-          Mis clientes
-        </Link>
-        <span className="text-[#c1c0bb]">/</span>
-        <span className="font-semibold text-[#302f2b]">{client.name}</span>
-      </div>
 
       {/* ── Hero del cliente ──────────────────────────────────────────────────── */}
       <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">

@@ -10,7 +10,6 @@ import {
   Archive,
   BarChart3,
   ChevronDown,
-  ChevronLeft,
   ChevronUp,
   Copy,
   Dumbbell,
@@ -37,6 +36,7 @@ import { loadClients, saveClients } from '@/lib/blox-admin/storage'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as archiveRoutineRepo } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import type {
   BloxClient,
   LibraryExercise,
@@ -1418,6 +1418,17 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   const router = useRouter()
   const { trainerId, supabase } = useCoach()
   const isEditMode = !!routineId
+  const { setItems } = useBreadcrumb()
+
+  /* ─── Breadcrumb para el topbar ─── */
+  React.useEffect(() => {
+    setItems([
+      { label: 'Rutinas', href: '/blox/admin/rutinas' },
+      { label: name.trim() || (isEditMode ? 'Editar rutina' : 'Nueva rutina') },
+    ])
+    return () => setItems([])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, isEditMode])
 
   /* ─── Estado del programa ─── */
   const [name, setName] = React.useState(() => initialData?.name ?? '')
@@ -1765,15 +1776,6 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
       {/* ── Header ── */}
       <header className="sticky top-0 z-20 border-b border-[#edece7] bg-white">
         <div className="flex items-center gap-3 px-4 py-3">
-          <button
-            type="button"
-            onClick={() => router.push('/blox/admin/rutinas')}
-            className="flex shrink-0 items-center gap-1 text-[14px] font-medium text-[#5e5d5c] transition-colors hover:text-[#302f2b]"
-          >
-            <ChevronLeft className="size-4" />
-            Rutinas
-          </button>
-
           <input
             className="min-w-0 flex-1 bg-transparent text-[15px] font-bold text-[#302f2b] outline-none placeholder:text-[#c1c0bb]"
             value={name}

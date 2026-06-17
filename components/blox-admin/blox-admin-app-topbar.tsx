@@ -1,9 +1,11 @@
 'use client'
 
+import * as React from 'react'
 import Link from 'next/link'
 import { Bell, ChevronDown, ChevronLeft, ChevronRight, LogOut, UserRound, User } from 'lucide-react'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBloxAdminNav } from '@/components/blox-admin/blox-admin-nav-context'
+import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { useFeatures } from '@/hooks/useFeatures'
 import { useNotifications } from '@/hooks/useNotifications'
 import { NotificationsDropdown } from '@/components/blox-admin/notifications-dropdown'
@@ -22,6 +24,7 @@ export function BloxAdminAppTopbar() {
   const { email, name, signOut, avatarUrl } = useCoach()
   const features = useFeatures()
   const { notifications, unreadCount, loading: notifsLoading, dismiss, markAllRead } = useNotifications()
+  const { items } = useBreadcrumb()
   // Mostrar nombre si está cargado, si no el parte local del email
   const displayName = name.trim() || email.split('@')[0]
 
@@ -32,10 +35,11 @@ export function BloxAdminAppTopbar() {
 
   return (
     <header
-      className="flex h-[52px] shrink-0 items-center justify-between bg-white px-4 py-2"
+      className="flex h-[52px] shrink-0 items-center bg-white px-4 py-2"
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
     >
-      <div className="flex items-center gap-0.5">
+      {/* Navegación atrás/adelante */}
+      <div className="flex shrink-0 items-center gap-0.5">
         <button
           type="button"
           disabled={!canGoBack}
@@ -68,7 +72,33 @@ export function BloxAdminAppTopbar() {
         </button>
       </div>
 
-      <div className="flex items-center gap-6">
+      {/* Breadcrumb */}
+      {items.length > 0 && (
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 pl-2">
+          <div className="mx-1 h-4 w-px shrink-0 bg-[#edece7]" aria-hidden />
+          {items.map((item, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && (
+                <ChevronRight className="size-3.5 shrink-0 text-[#c1c0bb]" aria-hidden />
+              )}
+              {item.href ? (
+                <Link
+                  href={item.href}
+                  className="truncate text-[13px] font-medium text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                <span className="truncate text-[13px] font-semibold text-[#302f2b]">
+                  {item.label}
+                </span>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+      )}
+
+      <div className="ml-auto flex shrink-0 items-center gap-6">
         {features.notificaciones ? (
           <NotificationsDropdown
             notifications={notifications}

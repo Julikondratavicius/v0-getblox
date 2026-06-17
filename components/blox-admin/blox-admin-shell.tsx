@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Menu, X, UserRound } from 'lucide-react'
+import { ChevronLeft, Menu, X, UserRound } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { BloxAdminAppTopbar } from '@/components/blox-admin/blox-admin-app-topbar'
 import { BloxAdminNavProvider } from '@/components/blox-admin/blox-admin-nav-context'
+import { BreadcrumbProvider, useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { BloxAdminSidebar } from '@/components/blox-admin/blox-admin-sidebar'
 import { BloxAdminBottomNav } from '@/components/blox-admin/blox-admin-bottom-nav'
 import { BloxLogoLink } from '@/components/blox-logo-link'
@@ -34,8 +35,12 @@ function getMobilePageTitle(pathname: string): string {
 
 function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
   const pathname = usePathname()
-  const title = getMobilePageTitle(pathname)
   const { avatarUrl, name } = useCoach()
+  const { items } = useBreadcrumb()
+  const router = useRouter()
+
+  const parentHref = items.length > 1 ? (items[items.length - 2].href ?? null) : null
+  const title = items.length > 0 ? items[items.length - 1].label : getMobilePageTitle(pathname)
 
   return (
     <header
@@ -47,34 +52,45 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
       }}
     >
       <div className="flex h-14 items-center justify-between">
-      <button
-        type="button"
-        onClick={onMenuOpen}
-        className="flex size-9 items-center justify-center rounded-xl text-[#302f2b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
-        aria-label="Abrir menú"
-      >
-        <Menu className="size-5" strokeWidth={2} />
-      </button>
-
-      <p
-        className="absolute left-1/2 -translate-x-1/2 text-[16px] font-black text-[#302f2b]"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
-      >
-        {title}
-      </p>
-
-      <Link
-        href="/blox/admin/perfil"
-        className="flex size-9 items-center justify-center overflow-hidden rounded-full transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
-        aria-label="Mi perfil"
-      >
-        {avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={avatarUrl} alt={name || 'Perfil'} className="size-9 rounded-full object-cover" />
+        {parentHref ? (
+          <button
+            type="button"
+            onClick={() => router.push(parentHref)}
+            className="flex size-9 items-center justify-center rounded-xl text-[#302f2b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+            aria-label="Volver"
+          >
+            <ChevronLeft className="size-5" strokeWidth={2} />
+          </button>
         ) : (
-          <UserRound className="size-5 text-[#8f8e8b]" strokeWidth={1.75} />
+          <button
+            type="button"
+            onClick={onMenuOpen}
+            className="flex size-9 items-center justify-center rounded-xl text-[#302f2b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+            aria-label="Abrir menú"
+          >
+            <Menu className="size-5" strokeWidth={2} />
+          </button>
         )}
-      </Link>
+
+        <p
+          className="absolute left-1/2 -translate-x-1/2 text-[16px] font-black text-[#302f2b]"
+          style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        >
+          {title}
+        </p>
+
+        <Link
+          href="/blox/admin/perfil"
+          className="flex size-9 items-center justify-center overflow-hidden rounded-full transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+          aria-label="Mi perfil"
+        >
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarUrl} alt={name || 'Perfil'} className="size-9 rounded-full object-cover" />
+          ) : (
+            <UserRound className="size-5 text-[#8f8e8b]" strokeWidth={1.75} />
+          )}
+        </Link>
       </div>
     </header>
   )
@@ -85,6 +101,7 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   return (
+    <BreadcrumbProvider>
     <BloxAdminNavProvider>
 
       {/* ── DESKTOP (lg+): sidebar fijo + contenido ─────────────────────── */}
@@ -145,5 +162,6 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
       <BloxOnboardingWizard />
 
     </BloxAdminNavProvider>
+    </BreadcrumbProvider>
   )
 }
