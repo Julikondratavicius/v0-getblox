@@ -48,9 +48,23 @@ export async function POST(req: NextRequest) {
       email_confirm: true,
     })
 
-    // "User already registered" → no es error, el cliente hará signIn con su password actual
-    if (createErr && !createErr.message.toLowerCase().includes('already')) {
-      return NextResponse.json({ error: createErr.message }, { status: 400 })
+    if (createErr) {
+      if (!createErr.message.toLowerCase().includes('already')) {
+        return NextResponse.json({ error: createErr.message }, { status: 400 })
+      }
+      // Usuario ya existía (quizás creado por magic link sin contraseña).
+      // Actualizamos su contraseña para que signInWithPassword funcione.
+      const { data: { users } } = await supabase.auth.admin.listUsers({ perPage: 1000 })
+      const existing = users.find(u => u.email?.toLowerCase() === inv.email.toLowerCase())
+      if (existing) {
+        const { error: updateErr } = await supabase.auth.admin.updateUserById(existing.id, {
+          password,
+          email_confirm: true,
+        })
+        if (updateErr) {
+          return NextResponse.json({ error: updateErr.message }, { status: 500 })
+        }
+      }
     }
 
     return NextResponse.json({ ok: true })
