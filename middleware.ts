@@ -70,6 +70,9 @@ export async function middleware(request: NextRequest) {
   if (isCoachSubdomain) {
     if (isPassThrough(pathname)) return NextResponse.next()
 
+    // Rutas de auth de Supabase — no reescribir, deben llegar al handler real
+    if (pathname.startsWith('/auth/')) return NextResponse.next()
+
     if (isClientAppRoute(pathname)) {
       return NextResponse.redirect(
         `https://${MAIN_HOST}${pathname}${request.nextUrl.search}`,
