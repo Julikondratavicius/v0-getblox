@@ -1,12 +1,12 @@
 'use client'
 
 /**
- * /club/unirse?token=xxx — Página de aceptación de invitación al club.
+ * /club/unirse?token=xxx — Aceptación de invitación al club.
  *
- * Flujo sin sesión: preview → formulario email+contraseña → crear cuenta → panel
- * Flujo con sesión: preview → aceptar directamente → panel
- *
- * useSearchParams requiere Suspense en Next.js App Router.
+ * Flujo sin sesión: preview → elegir contraseña (creada server-side) → signIn → panel
+ * Flujo con sesión: preview → auto-aceptar → panel
+ * Invitación ya aceptada + sesión: redirigir al panel directo
+ * Invitación ya aceptada + sin sesión: mostrar mensaje + link a /club/acceder
  */
 
 import Image from 'next/image'
@@ -20,7 +20,7 @@ import { CheckCircle, XCircle, Loader2, ArrowRight, LogOut, RotateCcw, Eye, EyeO
 const BG: React.CSSProperties = {
   background: 'linear-gradient(160deg, #061209 0%, #0c1e14 45%, #122819 100%)',
   fontFamily: "'DM Sans', system-ui, sans-serif",
-  minHeight: '100svh',
+  minHeight:  '100svh',
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -66,38 +66,45 @@ function UnirseInner() {
 
   const token = searchParams.get('token') ?? ''
 
-  const [preview, setPreview]   = useState<Preview | null>(null)
-  const [phase, setPhase]       = useState<Phase>('loading_preview')
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [phase, setPhase]     = useState<Phase>('loading_preview')
 
-  // Auth form (cuando no hay sesión)
-  const [authMode, setAuthMode] = useState<'signup' | 'login' | null>(null)
-  const [password, setPassword] = useState('')
-  const [showPwd, setShowPwd]   = useState(false)
-  const [authLoading, setAuthLoading] = useState(false)
-  const [authError, setAuthError]     = useState<string | null>(null)
+  // Formulario de contraseña (sin sesión)
+  const [showForm, setShowForm]       = useState(false)
+  const [password, setPassword]       = useState('')
+  const [showPwd, setShowPwd]         = useState(false)
+  const [joinLoading, setJoinLoading] = useState(false)
+  const [joinError, setJoinError]     = useState<string | null>(null)
 
+  // Cargar preview de la invitación
   useEffect(() => {
     if (!token) { setPhase('invalid_token'); return }
     supabase.rpc('get_club_invite_preview', { p_token: token }).then(({ data }) => {
       const p = data as Preview | null
-      if (!p?.ok)                    { setPhase('invalid_token');    return }
-      if (p.status === 'accepted')   { setPhase('already_accepted'); setPreview(p); return }
-      if (p.status === 'revoked')    { setPhase('revoked');          setPreview(p); return }
+      if (!p?.ok)                  { setPhase('invalid_token');    return }
+      if (p.status === 'accepted') { setPhase('already_accepted'); setPreview(p); return }
+      if (p.status === 'revoked')  { setPhase('revoked');          setPreview(p); return }
       setPreview(p)
       setPhase('preview')
     })
   }, [supabase, token])
 
-  // Si ya hay sesión activa cuando carga la invitación → auto-aceptar
+  // Invitación ya aceptada + sesión activa → ir al panel directo
+  useEffect(() => {
+    if (phase === 'already_accepted' && ready && session?.user && preview?.club_slug) {
+      router.replace(`/club/${preview.club_slug}/plantel`)
+    }
+  }, [phase, ready, session, preview, router])
+
+  // Sesión activa en fase preview → auto-aceptar
   useEffect(() => {
     if (phase === 'preview' && ready && session?.user) {
       void acceptInvitation()
     }
-  // acceptInvitation se define antes de este effect; OK como closure
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, ready, session])
 
-  // Acepta la invitación (el cliente supabase ya tiene sesión en este punto)
+  // Acepta la invitación (la sesión ya existe en este punto)
   async function acceptInvitation() {
     setPhase('accepting')
     const { data } = await supabase.rpc('accept_club_invitation', { p_token: token })
@@ -107,47 +114,51 @@ function UnirseInner() {
       return
     }
     setPhase('success')
-    setTimeout(() => router.push(`/club/${result.club_slug}/plantel`), 1600)
+    setTimeout(() => router.push(`/club/${result.club_slug}/plantel`), 1400)
   }
 
-  // Crear cuenta nueva → aceptar
-  async function handleSignUp() {
-    if (!preview?.email) return
-    setAuthLoading(true)
-    setAuthError(null)
-    const { data, error } = await supabase.auth.signUp({ email: preview.email, password })
-    setAuthLoading(false)
-    if (error) {
-      if (error.message.toLowerCase().includes('already')) {
-        setAuthMode('login')
-        setAuthError('Ya existe una cuenta con ese email. Ingresá tu contraseña para continuar.')
-      } else {
-        setAuthError(error.message)
-      }
-      return
-    }
-    if (!data.session) {
-      setAuthError('Confirmá tu email antes de continuar (revisá tu casilla).')
-      return
-    }
-    await acceptInvitation()
-  }
+  /**
+   * Crear cuenta (o verificar existente) y unirse al club.
+   *
+   * 1. POST /api/club/signup → crea el usuario server-side con email_confirm:true
+   *    (bypasea la confirmación de email). Si ya existe, ignora el error.
+   * 2. signInWithPassword → obtiene sesión.
+   * 3. acceptInvitation → llama al RPC → redirige.
+   */
+  async function handleJoin() {
+    if (!preview?.email || !password) return
+    setJoinLoading(true)
+    setJoinError(null)
 
-  // Iniciar sesión existente → aceptar
-  async function handleSignIn() {
-    if (!preview?.email) return
-    setAuthLoading(true)
-    setAuthError(null)
-    const { data, error } = await supabase.auth.signInWithPassword({ email: preview.email, password })
-    setAuthLoading(false)
-    if (error) {
-      setAuthError('Contraseña incorrecta. Revisala e intentá de nuevo.')
+    // Step 1: crear cuenta vía server (confirmada sin email extra)
+    const res  = await fetch('/api/club/signup', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ token, password }),
+    })
+    const json = await res.json() as { ok?: boolean; error?: string }
+
+    if (!res.ok || !json.ok) {
+      setJoinLoading(false)
+      setJoinError(json.error ?? 'No se pudo crear la cuenta.')
       return
     }
-    if (!data.session) {
-      setAuthError('No se pudo iniciar sesión. Intentá de nuevo.')
+
+    // Step 2: iniciar sesión
+    const { error: signInErr } = await supabase.auth.signInWithPassword({
+      email:    preview.email,
+      password,
+    })
+
+    setJoinLoading(false)
+
+    if (signInErr) {
+      // El usuario ya existía con otra contraseña
+      setJoinError('Contraseña incorrecta para tu cuenta existente. Accedé desde el panel con tu contraseña actual.')
       return
     }
+
+    // Step 3: aceptar (la sesión recién se estableció)
     await acceptInvitation()
   }
 
@@ -156,7 +167,7 @@ function UnirseInner() {
     return (
       <Page>
         <Card>
-          <div className="flex flex-col items-center py-8">
+          <div className="flex flex-col items-center py-10">
             <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
             <p className="mt-4 text-[13px] text-white/40">Cargando invitación…</p>
           </div>
@@ -175,9 +186,7 @@ function UnirseInner() {
           <p className="mt-2 text-center text-[14px] leading-relaxed text-white/50">
             Este link de invitación no existe o ya expiró.
           </p>
-          <a href="/club" className="btn-primary mt-7">
-            Ir al panel de club
-          </a>
+          <a href="/club/acceder" className="btn-ghost mt-7">Ir al panel de club</a>
         </Card>
       </Page>
     )
@@ -185,19 +194,31 @@ function UnirseInner() {
 
   // ── Ya aceptado ──────────────────────────────────────────────────────────
   if (phase === 'already_accepted') {
+    // Si hay sesión → el effect de arriba redirige al panel; mostrar spinner
+    if (session?.user) {
+      return (
+        <Page>
+          <Card>
+            <div className="flex flex-col items-center py-10">
+              <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
+              <p className="mt-4 text-[13px] text-white/40">Redirigiendo al panel…</p>
+            </div>
+          </Card>
+        </Page>
+      )
+    }
     return (
       <Page>
         <Card>
           <StateIcon variant="ok"><CheckCircle className="size-7 text-[#72e0a0]" /></StateIcon>
           <h1 className="mt-5 text-[22px] font-black text-white">Ya sos parte del equipo</h1>
-          <p className="mt-2 text-center text-[14px] text-white/50">
-            Ya aceptaste la invitación a <strong className="text-white">{preview?.club_name}</strong>.
+          <p className="mt-2 text-center text-[14px] leading-relaxed text-white/50">
+            Ya aceptaste la invitación a{' '}
+            <strong className="text-white">{preview?.club_name}</strong>.
           </p>
-          {preview?.club_slug && (
-            <a href={`/club/${preview.club_slug}/plantel`} className="btn-primary mt-7">
-              Ir al panel →
-            </a>
-          )}
+          <a href="/club/acceder" className="btn-primary mt-7">
+            Ir al panel de club <ArrowRight className="size-4" />
+          </a>
         </Card>
       </Page>
     )
@@ -223,7 +244,7 @@ function UnirseInner() {
     return (
       <Page>
         <Card>
-          <div className="flex flex-col items-center py-8">
+          <div className="flex flex-col items-center py-10">
             <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
             <p className="mt-4 text-[13px] text-white/40">Procesando…</p>
           </div>
@@ -295,111 +316,124 @@ function UnirseInner() {
       <Page>
         <Card>
           {/* Club hero */}
-          <div className="w-full rounded-2xl bg-gradient-to-br from-[#72e0a0]/10 to-[#3db870]/5 px-5 py-5 text-center"
-               style={{ border: '1px solid rgba(114,224,160,0.15)' }}>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#72e0a0]/60">
+          <div
+            className="w-full rounded-2xl px-5 py-5 text-center"
+            style={{
+              background: 'linear-gradient(135deg, rgba(114,224,160,0.08) 0%, rgba(61,184,112,0.04) 100%)',
+              border: '1px solid rgba(114,224,160,0.15)',
+            }}
+          >
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#72e0a0]/55">
               Invitación al cuerpo técnico
             </p>
-            <p className="mt-2 text-[26px] font-black leading-tight text-white">
+            <p className="mt-2 text-[28px] font-black leading-tight text-white">
               {preview.club_name}
             </p>
           </div>
 
           {/* Info rows */}
-          <div className="mt-4 w-full divide-y divide-white/[0.06] rounded-2xl"
-               style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div
+            className="mt-4 w-full divide-y divide-white/[0.06] rounded-2xl"
+            style={{
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.07)',
+            }}
+          >
             <InfoRow label="Rol asignado" value={roleLabel ?? ''} highlight />
             {preview.invited_by_name && (
               <InfoRow label="Invitado por" value={preview.invited_by_name} />
             )}
           </div>
 
-          {/* CTA — sin sesión */}
-          {!session?.user ? (
-            authMode === null ? (
-              // Paso 1: botón principal
-              <div className="mt-5 w-full">
-                <button onClick={() => setAuthMode('signup')} className="btn-primary">
-                  Unirme al equipo <ArrowRight className="size-4" />
-                </button>
-              </div>
-            ) : (
-              // Paso 2: formulario email + contraseña
-              <div className="mt-5 w-full">
-                {/* Email read-only */}
-                <div className="mb-3 rounded-xl px-4 py-3"
-                     style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-white/30">
-                    {authMode === 'signup' ? 'Crear cuenta con' : 'Iniciar sesión con'}
-                  </p>
-                  <p className="mt-0.5 text-[14px] font-bold text-white/75">{preview.email}</p>
-                </div>
-
-                {/* Contraseña */}
-                <div className="relative mb-2">
-                  <input
-                    type={showPwd ? 'text' : 'password'}
-                    placeholder={authMode === 'signup' ? 'Elegí una contraseña' : 'Tu contraseña'}
-                    value={password}
-                    onChange={(e) => { setPassword(e.target.value); setAuthError(null) }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') authMode === 'signup' ? void handleSignUp() : void handleSignIn()
-                    }}
-                    className="w-full rounded-xl px-4 py-3 pr-11 text-[14px] text-white placeholder:text-white/25 focus:outline-none"
-                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}
-                    autoFocus
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPwd((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60"
-                  >
-                    {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                  </button>
-                </div>
-
-                {authError && (
-                  <p className="mb-2 rounded-lg px-3 py-2 text-[12px] text-[#f87171]"
-                     style={{ background: 'rgba(248,113,113,0.08)' }}>
-                    {authError}
-                  </p>
-                )}
-
-                <button
-                  onClick={() => void (authMode === 'signup' ? handleSignUp() : handleSignIn())}
-                  disabled={authLoading || !password}
-                  className="btn-primary"
-                >
-                  {authLoading ? (
-                    <><Loader2 className="size-4 animate-spin" /> {authMode === 'signup' ? 'Creando cuenta…' : 'Ingresando…'}</>
-                  ) : authMode === 'signup' ? (
-                    <>Crear cuenta y unirme <ArrowRight className="size-4" /></>
-                  ) : (
-                    <>Ingresar y unirme <ArrowRight className="size-4" /></>
-                  )}
-                </button>
-
-                <button
-                  onClick={() => {
-                    setAuthMode(authMode === 'signup' ? 'login' : 'signup')
-                    setAuthError(null)
-                    setPassword('')
-                  }}
-                  className="btn-ghost mt-2"
-                >
-                  {authMode === 'signup' ? '¿Ya tenés cuenta? Iniciar sesión' : 'Crear cuenta nueva'}
-                </button>
-              </div>
-            )
-          ) : (
-            // CTA — con sesión activa
-            <div className="mt-5 w-full">
-              <p className="mb-3 text-center text-[12px] text-white/35">
-                Vas a unirte con <strong className="text-white/60">{session.user.email}</strong>
-              </p>
-              <button onClick={() => void acceptInvitation()} className="btn-primary">
-                Aceptar invitación <ArrowRight className="size-4" />
+          {/* ── Sesión activa: auto-aceptar (spinner) ── */}
+          {session?.user ? (
+            <div className="mt-6 flex flex-col items-center">
+              <Loader2 className="size-6 animate-spin text-[#72e0a0]" />
+              <p className="mt-3 text-[13px] text-white/40">Procesando tu invitación…</p>
+            </div>
+          ) : !showForm ? (
+            /* ── Sin sesión, paso 1: botón principal ── */
+            <div className="mt-6 w-full">
+              <button onClick={() => setShowForm(true)} className="btn-primary">
+                Unirme al equipo <ArrowRight className="size-4" />
               </button>
+            </div>
+          ) : (
+            /* ── Sin sesión, paso 2: elegir contraseña ── */
+            <div className="mt-6 w-full">
+              {/* Divisor */}
+              <div className="mb-5 flex items-center gap-3">
+                <div className="h-px flex-1 bg-white/10" />
+                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/25">
+                  Creá tu acceso
+                </span>
+                <div className="h-px flex-1 bg-white/10" />
+              </div>
+
+              {/* Email chip */}
+              <div className="mb-4 flex items-center gap-2.5 rounded-xl px-3.5 py-2.5"
+                   style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#72e0a0]/15">
+                  <div className="size-2 rounded-full bg-[#72e0a0]" />
+                </div>
+                <span className="text-[13px] font-medium text-white/60">{preview.email}</span>
+              </div>
+
+              {/* Campo contraseña */}
+              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/30">
+                Elegí una contraseña
+              </label>
+              <div className="relative mb-1">
+                <input
+                  type={showPwd ? 'text' : 'password'}
+                  placeholder="Mínimo 6 caracteres"
+                  value={password}
+                  onChange={(e) => { setPassword(e.target.value); setJoinError(null) }}
+                  onKeyDown={(e) => e.key === 'Enter' && void handleJoin()}
+                  className="w-full rounded-xl px-4 py-3.5 pr-11 text-[15px] text-white placeholder:text-white/20 focus:outline-none"
+                  style={{
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                  }}
+                  autoFocus
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPwd((v) => !v)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60 transition-colors"
+                >
+                  {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
+
+              {/* Error */}
+              {joinError && (
+                <p
+                  className="mb-3 mt-2 rounded-xl px-3.5 py-2.5 text-[13px] leading-snug text-[#f87171]"
+                  style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.15)' }}
+                >
+                  {joinError}
+                </p>
+              )}
+
+              {/* Botón principal */}
+              <button
+                onClick={() => void handleJoin()}
+                disabled={joinLoading || password.length < 6}
+                className="btn-primary mt-3"
+              >
+                {joinLoading ? (
+                  <><Loader2 className="size-4 animate-spin" /> Accediendo…</>
+                ) : (
+                  <>Acceder al panel <ArrowRight className="size-4" /></>
+                )}
+              </button>
+
+              {/* Hint para usuarios con cuenta previa */}
+              <p className="mt-3 text-center text-[12px] leading-relaxed text-white/25">
+                ¿Ya tenés cuenta en BLOX? Ingresá tu contraseña actual.
+              </p>
             </div>
           )}
         </Card>
@@ -436,17 +470,15 @@ function Page({ children }: { children: React.ReactNode }) {
 function Card({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="w-full max-w-[380px] rounded-3xl px-6 py-7"
+      className="w-full max-w-[400px] rounded-3xl px-6 py-7"
       style={{
-        background:    'linear-gradient(160deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.025) 100%)',
-        border:        '1px solid rgba(255,255,255,0.09)',
-        boxShadow:     '0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
-        backdropFilter:'blur(20px)',
+        background:     'linear-gradient(160deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.025) 100%)',
+        border:         '1px solid rgba(255,255,255,0.09)',
+        boxShadow:      '0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
+        backdropFilter: 'blur(20px)',
       }}
     >
-      <div className="flex flex-col items-center">
-        {children}
-      </div>
+      <div className="flex flex-col items-center">{children}</div>
     </div>
   )
 }
@@ -464,8 +496,8 @@ function StateIcon({ children, variant }: { children: React.ReactNode; variant: 
 
 function InfoRow({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className="px-4 py-3.5">
-      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/35">{label}</p>
+    <div className="px-4 py-4">
+      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/30">{label}</p>
       <p className={`mt-0.5 text-[15px] font-bold ${highlight ? 'text-[#72e0a0]' : 'text-white/80'}`}>
         {value}
       </p>
@@ -488,10 +520,17 @@ function PageLoading() {
   return (
     <div style={BG} className="flex flex-col items-center justify-center px-4 py-10">
       <a href="https://getblox.io" className="mb-6 block">
-        <Image src="/logo-blox.svg" alt="Blox" width={80} height={37} priority className="h-auto opacity-90 brightness-0 invert" />
+        <Image
+          src="/logo-blox.svg"
+          alt="Blox"
+          width={80}
+          height={37}
+          priority
+          className="h-auto opacity-90 brightness-0 invert"
+        />
       </a>
       <div
-        className="flex w-full max-w-[380px] items-center justify-center rounded-3xl py-16"
+        className="flex w-full max-w-[400px] items-center justify-center rounded-3xl py-16"
         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
       >
         <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
@@ -507,9 +546,9 @@ function StyleOverrides() {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
+        gap: 8px;
         width: 100%;
-        padding: 13px 24px;
+        padding: 14px 24px;
         border-radius: 100px;
         background: linear-gradient(135deg, #3db870 0%, #2a6b4a 100%);
         color: #fff;
@@ -524,14 +563,14 @@ function StyleOverrides() {
         box-shadow: 0 4px 20px rgba(61,184,112,0.25);
       }
       .btn-primary:hover { opacity: 0.9; }
-      .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+      .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
       .btn-ghost {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
         width: 100%;
-        padding: 11px 24px;
+        padding: 12px 24px;
         border-radius: 100px;
         background: transparent;
         color: rgba(255,255,255,0.4);
@@ -541,6 +580,7 @@ function StyleOverrides() {
         border: 1px solid rgba(255,255,255,0.08);
         cursor: pointer;
         transition: background 0.15s, color 0.15s;
+        text-decoration: none;
       }
       .btn-ghost:hover { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.6); }
     `}</style>
