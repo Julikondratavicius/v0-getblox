@@ -260,31 +260,40 @@ function ProgressionEditor({
 
   return (
     <div className="border-t border-[#f5f5f3] bg-[#fafaf8] px-3 py-3">
-      {/* Header: título + toggle Fija/Progresiva */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+      {/* Header: título + toggle Fija/Progresiva + cerrar */}
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <TrendingUp className="size-3.5 text-[#2a6b4a]" aria-hidden="true" />
           <span className="text-[12px] font-bold text-[#302f2b]">Progresión semanal</span>
         </div>
-        <div className="flex items-center gap-0.5 rounded-lg bg-[#edece7] p-0.5">
+        <div className="flex flex-1 items-center justify-between gap-2">
+          <div className="flex items-center gap-0.5 rounded-lg bg-[#edece7] p-0.5">
+            <button
+              type="button"
+              onClick={disable}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                !enabled ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
+              }`}
+            >
+              Fija
+            </button>
+            <button
+              type="button"
+              onClick={enable}
+              disabled={!canProgressWeight}
+              className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                enabled ? 'bg-[#2a6b4a] text-white shadow-sm' : 'text-[#8f8e8b]'
+              }`}
+            >
+              Progresiva
+            </button>
+          </div>
           <button
             type="button"
-            onClick={disable}
-            className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-              !enabled ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
-            }`}
+            onClick={onClose}
+            className="text-[11px] font-semibold text-[#2a6b4a] hover:text-[#1e5438] active:opacity-70"
           >
-            Fija
-          </button>
-          <button
-            type="button"
-            onClick={enable}
-            disabled={!canProgressWeight}
-            className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-              enabled ? 'bg-[#2a6b4a] text-white shadow-sm' : 'text-[#8f8e8b]'
-            }`}
-          >
-            Progresiva
+            Listo
           </button>
         </div>
       </div>
