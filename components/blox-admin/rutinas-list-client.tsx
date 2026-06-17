@@ -358,7 +358,7 @@ function ArchiveConfirmModal({
           ) : null}
         </div>
         <p className="mt-2 text-[12px] text-[#c1c0bb]">
-          Podés restaurarla como borrador desde la sección de archivadas.
+          Podés restaurarla como borrador desde la sección de archivadas. Las rutinas archivadas se eliminan automáticamente a los 90 días.
         </p>
         <div className="mt-5 flex gap-3">
           <button

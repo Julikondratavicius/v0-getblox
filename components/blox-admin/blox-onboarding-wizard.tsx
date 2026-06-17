@@ -22,7 +22,7 @@ function getSteps(hasNegocio: boolean): TourStep[] {
     {
       icon: Users,
       title: 'Tus alumnos, en un solo lugar',
-      body: 'Cargá tus clientes con sus datos, historial y rutina asignada. Todo desde el celu, en segundos.',
+      body: 'Cargá tus clientes con sus datos, historial y rutina asignada. Siempre disponibles, en segundos.',
     },
     {
       icon: FileText,
@@ -177,7 +177,7 @@ export function BloxOnboardingWizard() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[80] flex items-end justify-center"
+          className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center"
           style={{ background: 'rgba(12,30,20,0.6)', ...FONT }}
           onClick={(e) => { if (e.target === e.currentTarget) handleDone() }}
         >
@@ -186,7 +186,7 @@ export function BloxOnboardingWizard() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-            className="w-full max-w-lg rounded-t-3xl bg-white p-6 pb-10 shadow-2xl"
+            className="w-full max-w-lg rounded-t-3xl bg-white p-6 pb-10 shadow-2xl sm:rounded-3xl sm:pb-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-[#f0faf4]">
@@ -226,7 +226,7 @@ export function BloxOnboardingWizard() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[80] flex items-end justify-center"
+          className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center"
           style={{ background: 'rgba(12,30,20,0.55)', ...FONT }}
           onClick={(e) => { if (e.target === e.currentTarget) handleSkip() }}
         >
@@ -235,11 +235,11 @@ export function BloxOnboardingWizard() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-            className="w-full max-w-lg rounded-t-3xl bg-white shadow-2xl"
+            className="w-full max-w-lg rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drag handle */}
-            <div className="flex justify-center pt-3 pb-1">
+            {/* Drag handle — solo en mobile */}
+            <div className="flex justify-center pt-3 pb-1 sm:hidden">
               <div className="h-1 w-10 rounded-full bg-[#e5e4df]" />
             </div>
 
@@ -285,7 +285,7 @@ export function BloxOnboardingWizard() {
             </AnimatePresence>
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-[#f0efea] px-6 py-4 pb-8">
+            <div className="flex items-center justify-between border-t border-[#f0efea] px-6 py-4 pb-8 sm:pb-4">
               <StepDots total={totalSteps} current={step - 1} />
               <div className="flex items-center gap-3">
                 <button
