@@ -42,20 +42,38 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Faltan campos obligatorios.' }, { status: 400 })
     }
 
-    // Verificar permiso: superadmin o can_edit_roster para este club
+    // Verificar permiso: superadmin, o rol con can_edit_roster en este club
+    const ROLES_WITH_EDIT = ['head_coach', 'club_admin']
+
     const { data: trainer } = await supabase
       .from('trainers').select('is_superadmin').eq('id', user.id).maybeSingle()
 
     if (!trainer?.is_superadmin) {
+      // workspace_memberships usa workspace_id (no club_id) y no tiene can_edit_roster;
+      // el permiso se infiere del rol (igual que el UI)
       const { data: membership } = await supabase
         .from('workspace_memberships')
-        .select('can_edit_roster')
+        .select('role')
         .eq('user_id', user.id)
-        .eq('club_id', club_id)
+        .eq('workspace_id', club_id)
+        .eq('workspace_type', 'club')
         .maybeSingle()
 
-      if (!membership?.can_edit_roster) {
-        return NextResponse.json({ error: 'Sin permiso para editar el plantel.' }, { status: 403 })
+      const roleOk = ROLES_WITH_EDIT.includes(membership?.role ?? '')
+
+      if (!roleOk) {
+        // Fallback: chequear squad_staff directamente (si el SQL seed ya se corrió)
+        const { data: staff } = await supabase
+          .from('squad_staff')
+          .select('can_edit_roster')
+          .eq('user_id', user.id)
+          .eq('can_edit_roster', true)
+          .limit(1)
+          .maybeSingle()
+
+        if (!staff) {
+          return NextResponse.json({ error: 'Sin permiso para editar el plantel.' }, { status: 403 })
+        }
       }
     }
 
