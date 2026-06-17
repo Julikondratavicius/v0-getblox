@@ -1263,6 +1263,8 @@ function AssignDrawer({
   shareLink,
   setShareLink,
   shareUrl,
+  startDate,
+  onStartDateChange,
 }: {
   open: boolean
   onClose: () => void
@@ -1279,8 +1281,12 @@ function AssignDrawer({
   shareLink: boolean
   setShareLink: (v: boolean) => void
   shareUrl: string
+  startDate: string
+  onStartDateChange: (d: string) => void
 }) {
   const [clientQuery, setClientQuery] = React.useState('')
+  const todayStr = new Date().toISOString().slice(0, 10)
+  const isFuture = startDate > todayStr
 
   const filtered = React.useMemo(() => {
     const q = clientQuery.trim().toLowerCase()
@@ -1339,6 +1345,24 @@ function AssignDrawer({
                 <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-[#8f8e8b]" />
               </div>
             </div>
+          </div>
+
+          {/* Fecha de inicio */}
+          <div>
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Fecha de inicio</p>
+            <input
+              type="date"
+              className="blox-input"
+              style={{ borderRadius: 10 }}
+              value={startDate}
+              min={todayStr}
+              onChange={(e) => onStartDateChange(e.target.value || todayStr)}
+            />
+            <p className={`mt-1.5 text-[11px] font-medium ${isFuture ? 'text-[#2a6b4a]' : 'text-[#8f8e8b]'}`}>
+              {isFuture
+                ? `Programada — el alumno recibe la rutina el ${new Date(startDate + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}`
+                : 'Se activa al momento de asignar'}
+            </p>
           </div>
 
           {/* Clientes */}
@@ -1546,6 +1570,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
 
   /* ─── Drawer de asignación ─── */
   const [assignOpen, setAssignOpen] = React.useState(false)
+  const [assignStartDate, setAssignStartDate] = React.useState(() => new Date().toISOString().slice(0, 10))
   const [selClients, setSelClients] = React.useState<Set<string>>(
     () => new Set(initialData?.assignedClientIds ?? []),
   )
@@ -1728,7 +1753,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
       name: n,
       description: null,
       durationWeeks: durWeeksApprox(),
-      startDateIso: new Date().toISOString(),
+      startDateIso: new Date(assignStartDate + 'T12:00:00').toISOString(),
       days: structuredClone(days),
       assignedClientIds: ids,
       status: 'active' as const,
@@ -1932,6 +1957,8 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
         shareLink={shareLink}
         setShareLink={setShareLink}
         shareUrl={shareUrl}
+        startDate={assignStartDate}
+        onStartDateChange={setAssignStartDate}
       />
 
       {/* Modal: periodización del programa */}
