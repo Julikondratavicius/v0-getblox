@@ -1,12 +1,14 @@
 /**
  * POST /api/club/signup
  *
- * Crea el usuario de forma server-side usando la service_role key,
- * con email_confirm: true. Así bypaseamos el "Confirm email" de Supabase.
- * El cliente luego hace signInWithPassword con la misma contraseña.
+ * Crea el usuario server-side con email_confirm:true (bypasea la verificación
+ * de Supabase). El cliente luego hace signInWithPassword.
  *
- * Si el usuario ya existe (cuenta previa), no hacemos nada — el cliente
- * intentará signInWithPassword con su contraseña actual.
+ * Casos:
+ * - Usuario nuevo         → createUser con password → { ok:true, is_coach:false }
+ * - Usuario magic-link    → updateUserById con password → { ok:true, is_coach:false }
+ * - Coach activo de BLOX  → NO tocar su contraseña → { ok:true, is_coach:true }
+ *   (el cliente le muestra un error claro si entró la contraseña equivocada)
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -30,7 +32,6 @@ export async function POST(req: NextRequest) {
 
     const supabase = getAdmin()
 
-    // Buscar la invitación para obtener el email
     const { data: inv } = await supabase
       .from('club_invitations')
       .select('email, status')
@@ -41,7 +42,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invitación inválida.' }, { status: 400 })
     }
 
-    // Crear usuario con email confirmado (sin enviar email de verificación)
     const { error: createErr } = await supabase.auth.admin.createUser({
       email:         inv.email,
       password,
@@ -52,11 +52,24 @@ export async function POST(req: NextRequest) {
       if (!createErr.message.toLowerCase().includes('already')) {
         return NextResponse.json({ error: createErr.message }, { status: 400 })
       }
-      // Usuario ya existía (quizás creado por magic link sin contraseña).
-      // Actualizamos su contraseña para que signInWithPassword funcione.
+
+      // Usuario ya existe — buscar por email
       const { data: { users } } = await supabase.auth.admin.listUsers({ perPage: 1000 })
       const existing = users.find(u => u.email?.toLowerCase() === inv.email.toLowerCase())
+
       if (existing) {
+        // ¿Es un coach activo de BLOX? → no tocar su contraseña
+        const { data: trainerRow } = await supabase
+          .from('trainers')
+          .select('id')
+          .eq('id', existing.id)
+          .maybeSingle()
+
+        if (trainerRow) {
+          return NextResponse.json({ ok: true, is_coach: true })
+        }
+
+        // Usuario sin contraseña (viejo magic-link) → actualizar contraseña
         const { error: updateErr } = await supabase.auth.admin.updateUserById(existing.id, {
           password,
           email_confirm: true,
@@ -67,7 +80,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, is_coach: false })
   } catch (err) {
     console.error('[club/signup]', err)
     return NextResponse.json({ error: 'Error interno.' }, { status: 500 })

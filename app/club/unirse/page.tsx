@@ -136,7 +136,7 @@ function UnirseInner() {
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ token, password }),
     })
-    const json = await res.json() as { ok?: boolean; error?: string }
+    const json = await res.json() as { ok?: boolean; error?: string; is_coach?: boolean }
 
     if (!res.ok || !json.ok) {
       setJoinLoading(false)
@@ -153,8 +153,11 @@ function UnirseInner() {
     setJoinLoading(false)
 
     if (signInErr) {
-      // El usuario ya existía con otra contraseña
-      setJoinError('Contraseña incorrecta para tu cuenta existente. Accedé desde el panel con tu contraseña actual.')
+      setJoinError(
+        json.is_coach
+          ? 'Esa no es tu contraseña de BLOX. Usá la misma con la que entrás al panel de entrenadores.'
+          : 'Contraseña incorrecta. Intentá de nuevo.',
+      )
       return
     }
 

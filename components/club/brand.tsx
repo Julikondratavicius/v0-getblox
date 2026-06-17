@@ -18,10 +18,10 @@ export const STATUS_CONFIG: Record<string, { label: string; color: string; bg: s
 }
 
 export const FED_STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  vigente:    { label: 'Ficha OK',      color: '#166534', bg: '#dcfce7' },
-  vencida:    { label: 'Ficha vencida', color: '#92400e', bg: '#fef3c7' },
-  tramite:    { label: 'En trámite',    color: '#1e40af', bg: '#dbeafe' },
-  sin_ficha:  { label: 'Sin ficha',     color: '#374151', bg: '#f3f4f6' },
+  vigente:   { label: 'Al día',      color: '#166534', bg: '#dcfce7' },
+  vencida:   { label: 'Vencida',     color: '#92400e', bg: '#fef3c7' },
+  tramite:   { label: 'En trámite',  color: '#1e40af', bg: '#dbeafe' },
+  sin_ficha: { label: 'No fichado',  color: '#6b7280', bg: '#f3f4f6' },
 }
 
 export function ClubTag() {
