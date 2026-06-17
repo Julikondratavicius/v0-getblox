@@ -192,7 +192,8 @@ function ClubRow({
     setInvErr(null)
     const { data, error } = await supabase.rpc('get_club_invitations', { p_club_id: club.id })
     if (error) {
-      setInvErr('No se pudieron cargar las invitaciones. ¿Corriste la migración 20260617140000?')
+      console.error('[get_club_invitations]', error.code, error.message, error.hint, error.details)
+      setInvErr(`Error ${error.code}: ${error.message}`)
       setInvitations([])
       return
     }
