@@ -107,12 +107,13 @@ export async function POST(req: NextRequest) {
 
     if (upsertErr) return NextResponse.json({ error: upsertErr.message }, { status: 500 })
 
-    // ── Link de aceptación — directo a nuestra página ────────────────────
-    // No usamos generateLink de Supabase para evitar pantallas intermedias
-    // y el problema de "ya tenés cuenta" por emails ya en auth.users.
-    // El usuario llega a /club/unirse?token=xxx y desde ahí pide su propio OTP.
-    const origin    = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
-    const acceptUrl = `${origin}/club/unirse?token=${inviteToken}`
+    // ── Link de aceptación — siempre usa getblox.io como base ──────────
+    // NUNCA usar NEXT_PUBLIC_APP_URL acá porque apunta a coach.getblox.io.
+    // El club panel vive en getblox.io/club/* (y en club.getblox.io una vez
+    // que se configure DNS + Vercel). Ajustar con NEXT_PUBLIC_CLUB_ORIGIN
+    // cuando el subdominio esté activo.
+    const clubOrigin = process.env.NEXT_PUBLIC_CLUB_ORIGIN ?? 'https://getblox.io'
+    const acceptUrl  = `${clubOrigin}/club/unirse?token=${inviteToken}`
 
     // ── Email via Resend ──────────────────────────────────────────────────
     if (process.env.RESEND_API_KEY) {

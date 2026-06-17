@@ -29,7 +29,7 @@ export default function ClubEntryPage() {
     const list = (data as Club[] | null) ?? []
     setClubs(list)
     if (list.length === 1) {
-      router.replace(`/club/${list[0].club_id}/plantel`)
+      router.replace(`/club/${list[0].club_slug}/plantel`)
     }
   }, [supabase, router])
 
@@ -68,7 +68,7 @@ export default function ClubEntryPage() {
         {clubs.map((c) => (
           <button
             key={c.club_id}
-            onClick={() => router.push(`/club/${c.club_id}/plantel`)}
+            onClick={() => router.push(`/club/${c.club_slug}/plantel`)}
             className="flex items-center gap-4 rounded-2xl border border-[#edece7] bg-white px-5 py-4 text-left transition-all hover:border-[#c8ecd8] hover:shadow-md"
           >
             <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[18px] font-black text-[#2a6b4a]">

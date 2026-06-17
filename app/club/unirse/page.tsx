@@ -88,6 +88,15 @@ function UnirseInner() {
     })
   }, [supabase, token])
 
+  // Si ya hay sesión activa cuando carga la invitación → auto-aceptar
+  useEffect(() => {
+    if (phase === 'preview' && ready && session?.user) {
+      void acceptInvitation()
+    }
+  // acceptInvitation se define antes de este effect; OK como closure
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, ready, session])
+
   // Acepta la invitación (el cliente supabase ya tiene sesión en este punto)
   async function acceptInvitation() {
     setPhase('accepting')
