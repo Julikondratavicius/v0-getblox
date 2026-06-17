@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Users, FileText, BarChart3, CheckCircle2, X, ChevronRight } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -120,17 +121,16 @@ export function BloxOnboardingWizard() {
           className="fixed inset-0 z-[80] flex flex-col items-center justify-center p-6"
           style={{ background: '#0c1e14', ...FONT }}
         >
-          {/* Logo mark */}
-          <div className="mb-8 flex flex-col items-center gap-3">
-            <div
-              className="flex size-16 items-center justify-center rounded-2xl text-[28px] font-black"
-              style={{ background: 'rgba(114,224,160,0.12)', color: '#72e0a0', letterSpacing: '-0.02em' }}
-            >
-              ✳
-            </div>
-            <span className="text-[22px] font-black tracking-tight" style={{ color: '#72e0a0' }}>
-              blox
-            </span>
+          {/* Logo oficial */}
+          <div className="mb-8 flex justify-center">
+            <Image
+              src="/logo-blox.svg"
+              alt="BLOX"
+              width={110}
+              height={52}
+              priority
+              className="brightness-0 invert"
+            />
           </div>
 
           {/* Copy */}
