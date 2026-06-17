@@ -57,12 +57,14 @@ export function ClubShell({
   function NavItem({ href, label, icon, active, soon }: typeof navItems[0]) {
     const cls = cn(
       'flex h-12 w-full items-center gap-3 rounded-full px-4 py-3 text-base font-medium transition-all duration-150',
-      active
-        ? 'bg-[#2a6b4a] text-[#faf9f6]'
-        : 'text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+      soon
+        ? 'cursor-default opacity-50'
+        : active
+          ? 'bg-[#2a6b4a] text-[#faf9f6]'
+          : 'text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
     )
-    return (
-      <Link href={href} className={cls}>
+    const inner = (
+      <>
         <span className={active ? 'text-[#faf9f6]' : 'text-[#c1c0bb]'}>{icon}</span>
         <span className="flex-1">{label}</span>
         {soon && (
@@ -70,8 +72,11 @@ export function ClubShell({
             Pronto
           </span>
         )}
-      </Link>
+      </>
     )
+    return soon
+      ? <div className={cls}>{inner}</div>
+      : <Link href={href} className={cls}>{inner}</Link>
   }
 
   return (
@@ -135,19 +140,21 @@ export function ClubShell({
           className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-[#f0efea] bg-white"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          {navItems.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={cn(
-                'flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors',
-                item.active ? 'text-[#2a6b4a]' : 'text-[#c1c0bb]',
-              )}
-            >
-              <span className={item.active ? 'text-[#2a6b4a]' : 'text-[#c1c0bb]'}>{item.icon}</span>
-              {item.label}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const tabCls = cn(
+              'flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors',
+              item.soon ? 'opacity-40' : item.active ? 'text-[#2a6b4a]' : 'text-[#c1c0bb]',
+            )
+            const tabInner = (
+              <>
+                <span className={item.active ? 'text-[#2a6b4a]' : 'text-[#c1c0bb]'}>{item.icon}</span>
+                {item.label}
+              </>
+            )
+            return item.soon
+              ? <div key={item.label} className={tabCls}>{tabInner}</div>
+              : <Link key={item.label} href={item.href} className={tabCls}>{tabInner}</Link>
+          })}
         </nav>
       </div>
     </div>
