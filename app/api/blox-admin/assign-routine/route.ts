@@ -38,10 +38,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Faltan datos' }, { status: 400 })
     }
 
-    // Verificar que la rutina pertenece al coach
+    // Verificar que la rutina pertenece al coach (también traemos start_date)
     const { data: routine, error: eRoutine } = await supabaseAdmin
       .from('routines')
-      .select('id, trainer_id')
+      .select('id, trainer_id, start_date')
       .eq('id', routineId)
       .eq('trainer_id', user.id)
       .maybeSingle()
@@ -70,6 +70,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404 })
     }
 
+    // Determinar si la rutina arranca en el futuro
+    const today = new Date().toISOString().slice(0, 10)
+    const startDate = (routine as { start_date?: string | null }).start_date ?? null
+    const isFutureStart = !!startDate && startDate > today
+
     // 1) Insertar en routine_assignments (service_role omite RLS)
     //    Si ya existe una asignación activa para este cliente+rutina, se omite el insert
     const { data: existing } = await supabaseAdmin
@@ -81,9 +86,13 @@ export async function POST(request: NextRequest) {
       .maybeSingle()
 
     if (!existing) {
+      // Si arranca hoy o sin fecha: marcar kickoff_sent_at ahora (el email va inmediato).
+      // Si arranca en el futuro: dejar kickoff_sent_at NULL; el cron lo manejará.
+      const kickoffSentAt = isFutureStart ? null : new Date().toISOString()
+
       const { error: eAssign } = await supabaseAdmin
         .from('routine_assignments')
-        .insert({ routine_id: routineId, client_id: clientId })
+        .insert({ routine_id: routineId, client_id: clientId, kickoff_sent_at: kickoffSentAt })
 
       if (eAssign) {
         console.error('[assign-routine] routine_assignments insert:', eAssign)
@@ -107,12 +116,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 3) Notificar al atleta: vincular cuenta + enviar email con el link a su rutina
-    void notifyAthleteRoutineAssigned(supabaseAdmin, {
-      trainerId: user.id,
-      clientId,
-      routineName: routineName ?? null,
-    })
+    // 3) Notificar al atleta: enviar email con el link a su rutina.
+    //    Si la rutina arranca en el futuro, el cron lo hará en la fecha indicada.
+    if (!isFutureStart) {
+      void notifyAthleteRoutineAssigned(supabaseAdmin, {
+        trainerId: user.id,
+        clientId,
+        routineName: routineName ?? null,
+      })
+    }
 
     return NextResponse.json({ ok: true })
   } catch (error) {

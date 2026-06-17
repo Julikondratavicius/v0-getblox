@@ -1420,16 +1420,6 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   const isEditMode = !!routineId
   const { setItems } = useBreadcrumb()
 
-  /* ─── Breadcrumb para el topbar ─── */
-  React.useEffect(() => {
-    setItems([
-      { label: 'Rutinas', href: '/blox/admin/rutinas' },
-      { label: name.trim() || (isEditMode ? 'Editar rutina' : 'Nueva rutina') },
-    ])
-    return () => setItems([])
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, isEditMode])
-
   /* ─── Estado del programa ─── */
   const [name, setName] = React.useState(() => initialData?.name ?? '')
   const [durAmt, setDurAmt] = React.useState(() => initialData?.durationWeeks ?? 4)
@@ -1444,6 +1434,16 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   const [draftSaved, setDraftSaved] = React.useState(false)
   const saveDraftTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const skipFirstSave = React.useRef(true)
+
+  /* ─── Breadcrumb para el topbar ─── */
+  React.useEffect(() => {
+    setItems([
+      { label: 'Rutinas', href: '/blox/admin/rutinas' },
+      { label: name.trim() || (isEditMode ? 'Editar rutina' : 'Nueva rutina') },
+    ])
+    return () => setItems([])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, isEditMode])
 
   // Detectar borrador al montar (solo en modo nueva rutina)
   React.useEffect(() => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertCircle, Bell, CheckCheck, Clock } from 'lucide-react'
+import { AlertCircle, Bell, CheckCheck, Clock, Zap } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import type { NotificationWithDetails } from '@/lib/supabase/notificationsRepo'
@@ -94,7 +94,9 @@ export function NotificationsDropdown({
           ) : (
             recent.map((n) => {
               const days = daysRemaining(n.end_date)
+              const isKickoff = n.type === 'routine_kickoff'
               const isWarning = n.severity === 'warning'
+              const accentColor = isKickoff ? '#3db870' : isWarning ? '#f59e0b' : '#dc2626'
               return (
                 <button
                   key={n.id}
@@ -104,18 +106,20 @@ export function NotificationsDropdown({
                     'flex w-full items-start gap-3 border-b border-[#f3f4f6] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[#fafaf8]',
                     n.status === 'unread' ? 'bg-[#f4f9f4]/60' : 'bg-white',
                   )}
-                  style={{ borderLeft: `3px solid ${isWarning ? '#f59e0b' : '#3db870'}` }}
+                  style={{ borderLeft: `3px solid ${accentColor}` }}
                 >
                   <div
                     className={cn(
                       'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full',
-                      isWarning ? 'bg-[#fffbeb]' : 'bg-[#f4f9f4]',
+                      isKickoff ? 'bg-[#f0faf4]' : isWarning ? 'bg-[#fffbeb]' : 'bg-[#fff1f1]',
                     )}
                   >
-                    {isWarning ? (
+                    {isKickoff ? (
+                      <Zap className="size-4 text-[#2a6b4a]" strokeWidth={2} />
+                    ) : isWarning ? (
                       <Clock className="size-4 text-[#f59e0b]" strokeWidth={2} />
                     ) : (
-                      <AlertCircle className="size-4 text-[#2a6b4a]" strokeWidth={2} />
+                      <AlertCircle className="size-4 text-[#dc2626]" strokeWidth={2} />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -123,19 +127,21 @@ export function NotificationsDropdown({
                       'text-[13px] leading-snug text-[#302f2b]',
                       n.status === 'unread' && 'font-semibold',
                     )}>
-                      {n.client_name}
+                      {isKickoff ? n.message : n.client_name}
                     </p>
-                    <p className="mt-0.5 truncate text-[12px] text-[#8f8e8b]">
-                      {n.routine_name}
-                      {days !== null && (
-                        <span className={cn(
-                          'ml-1.5 font-semibold',
-                          isWarning ? 'text-[#f59e0b]' : 'text-[#2a6b4a]',
-                        )}>
-                          · {days <= 0 ? 'Vencida' : `${days}d restantes`}
-                        </span>
-                      )}
-                    </p>
+                    {!isKickoff && (
+                      <p className="mt-0.5 truncate text-[12px] text-[#8f8e8b]">
+                        {n.routine_name}
+                        {days !== null && (
+                          <span className={cn(
+                            'ml-1.5 font-semibold',
+                            isWarning ? 'text-[#f59e0b]' : 'text-[#dc2626]',
+                          )}>
+                            · {days <= 0 ? 'Vencida' : `${days}d restantes`}
+                          </span>
+                        )}
+                      </p>
+                    )}
                     <p className="mt-0.5 text-[11px] text-[#c1c0bb]">
                       {formatRelativeDate(n.created_at)}
                     </p>

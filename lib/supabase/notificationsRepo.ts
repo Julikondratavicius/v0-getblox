@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
-export type NotificationType = 'routine_expiring' | 'routine_expired' | 'session_logged'
+export type NotificationType = 'routine_expiring' | 'routine_expired' | 'session_logged' | 'routine_kickoff'
 export type NotificationStatus = 'unread' | 'read'
 export type NotificationSeverity = 'warning' | 'danger' | 'info'
 

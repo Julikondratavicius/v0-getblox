@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X, Send, MessageSquare, Upload, ImageIcon } from 'lucide-react'
+import { CheckCircle2, X, Send, MessageSquare, Upload, ImageIcon } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 type Source = 'athlete' | 'coach'
@@ -92,7 +92,7 @@ export function FeedbackModal({
       const supabase = createBrowserSupabase()
       const { data: { user } } = await supabase.auth.getUser()
 
-      // Subir screenshot opcional
+      // Subir screenshot al bucket (desde el browser, no requiere service_role)
       let screenshotUrl: string | null = null
       if (file) {
         const ext = file.name.split('.').pop() ?? 'jpg'
@@ -103,15 +103,21 @@ export function FeedbackModal({
         screenshotUrl = supabase.storage.from('feedback').getPublicUrl(path).data.publicUrl
       }
 
-      const { error: dbErr } = await supabase.from('feedback').insert({
-        user_id: user?.id ?? null,
-        source,
-        category,
-        message: message.trim(),
-        screenshot_url: screenshotUrl,
-        page: typeof window !== 'undefined' ? window.location.pathname : null,
+      // Enviar al API route: guarda en DB + manda mail a getbloxapp@gmail.com
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category,
+          message: message.trim(),
+          source,
+          screenshotUrl,
+          page: typeof window !== 'undefined' ? window.location.pathname : null,
+          userEmail: user?.email ?? null,
+          userName: user?.user_metadata?.full_name ?? null,
+        }),
       })
-      if (dbErr) throw dbErr
+      if (!res.ok) throw new Error('server error')
       setSent(true)
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -130,11 +136,11 @@ export function FeedbackModal({
         {sent ? (
           <div className="px-6 py-12 text-center">
             <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-[#f0f9f4]">
-              <span className="text-3xl">🙌</span>
+              <CheckCircle2 className="size-8 text-[#2a6b4a]" strokeWidth={1.75} />
             </div>
             <p className="text-[19px] font-black text-[#302f2b]">¡Gracias!</p>
             <p className="mx-auto mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#8f8e8b]">
-              Tu opinión nos ayuda a hacer BLOX mejor. La leemos toda.
+              Tu opinión nos ayuda a hacer BLOX mejor.
             </p>
             <button
               onClick={onClose}

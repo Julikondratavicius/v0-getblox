@@ -8,7 +8,7 @@ import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  ChevronRight, Dumbbell, Flame,
+  CalendarClock, ChevronRight, Dumbbell, Flame,
   MessageCircle, Play, LayoutGrid,
 } from 'lucide-react'
 import { RpeQuickCard } from './rpe-quick-card'
@@ -42,6 +42,7 @@ type Routine = {
   id: string
   name: string
   duration_weeks: number | null
+  start_date: string | null
   days: RoutineDay[]
 }
 
@@ -244,7 +245,7 @@ async function fetchDashboardData(
     const routineId = (assignments[0] as { routine_id: string }).routine_id
     const { data: routineRow } = await supabase
       .from('routines')
-      .select('id, name, duration_weeks')
+      .select('id, name, duration_weeks, start_date')
       .eq('id', routineId)
       .neq('status', 'archived')
       .maybeSingle()
@@ -278,7 +279,7 @@ async function fetchDashboardData(
       })
 
       routine = {
-        ...(routineRow as { id: string; name: string; duration_weeks: number | null }),
+        ...(routineRow as { id: string; name: string; duration_weeks: number | null; start_date: string | null }),
         days: dayRows.map((d) => ({ ...d, sections: (secByDay.get(d.id) ?? []) as RoutineDay['sections'] })),
       }
     }
@@ -428,6 +429,8 @@ export function StudentDashboard({ token }: { token: string }) {
   const monthSessions    = sessionsThisMonth(sessions)
   const weekSessions     = sessionsThisWeek(sessions)
   const plannedDaysWeek  = parseTrainingDaysPerWeek(client.training_days)
+  const todayStr         = new Date().toISOString().slice(0, 10)
+  const isFutureStart    = !!(routine?.start_date && routine.start_date > todayStr)
 
   // Ejercicios del próximo día (preview: hasta 4)
   const previewExercises = nextDayResult
@@ -553,8 +556,33 @@ export function StudentDashboard({ token }: { token: string }) {
           />
         )}
 
+        {/* ── Rutina programada (start_date futuro) ─────────────────────── */}
+        {isFutureStart && routine && (
+          <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
+            <div
+              className="flex items-center gap-3 px-5 py-5"
+              style={{ background: 'linear-gradient(135deg, #1a3829 0%, #2a6b4a 100%)' }}
+            >
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                <CalendarClock className="size-5 text-[#72e0a0]" strokeWidth={1.75} />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#72e0a0]">Programada</p>
+                <h2 className="mt-0.5 text-[17px] font-black leading-tight text-white">{routine.name}</h2>
+                <p className="mt-0.5 text-[12px] text-white/60">
+                  Arranca el{' '}
+                  {new Date(routine.start_date + 'T12:00:00').toLocaleDateString('es-AR', {
+                    day: 'numeric',
+                    month: 'long',
+                  })}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* ── Próximo entrenamiento ──────────────────────────────────────── */}
-        {routine && nextDayResult ? (
+        {!isFutureStart && routine && nextDayResult ? (
           <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
             {/* Header del día */}
             <div
@@ -629,7 +657,7 @@ export function StudentDashboard({ token }: { token: string }) {
               </Link>
             </div>
           </div>
-        ) : (
+        ) : !routine ? (
           <>
             <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-8 text-center">
               <div
@@ -655,7 +683,7 @@ export function StudentDashboard({ token }: { token: string }) {
               </p>
             </div>
           </>
-        )}
+        ) : null}
 
         {/* ── Mensaje del coach ──────────────────────────────────────────── */}
         {features.mensajes && lastCoachMsg && (
