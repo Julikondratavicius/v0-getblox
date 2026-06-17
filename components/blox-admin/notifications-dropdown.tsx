@@ -49,10 +49,10 @@ export function NotificationsDropdown({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="relative flex size-6 items-center justify-center text-[#8f8e8b] transition-colors hover:text-[#5e5d5c]"
+          className="relative flex size-9 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#f5f5f3] hover:text-[#5e5d5c]"
           aria-label="Notificaciones"
         >
-          <Bell className="size-6" strokeWidth={2} />
+          <Bell className="size-5" strokeWidth={2} />
           {unreadCount > 0 && (
             <span className="absolute -right-1.5 -top-1.5 flex size-[18px] items-center justify-center rounded-full bg-[#3db870] text-[11px] font-bold leading-none text-white">
               {unreadCount > 9 ? '9+' : unreadCount}

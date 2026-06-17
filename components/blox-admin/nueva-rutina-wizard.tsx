@@ -473,35 +473,35 @@ function ExerciseRow({
         />
 
         {/* Acciones: siempre visibles en mobile */}
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-1">
           {!isTimeMode && (
             <button
               type="button"
               onClick={() => setShowProgression((v) => !v)}
               aria-label={hasProg ? 'Editar progresión semanal' : 'Agregar progresión semanal'}
               title={hasProg ? 'Progresión activa' : 'Progresión semanal'}
-              className={`rounded-lg p-1.5 transition-colors ${
-                hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#c1c0bb] hover:text-[#5e5d5c]'
+              className={`rounded-lg p-2 transition-colors ${
+                hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#c1c0bb] hover:bg-[#f5f5f3] hover:text-[#5e5d5c]'
               }`}
             >
-              <TrendingUp className="size-3.5" />
+              <TrendingUp className="size-4" />
             </button>
           )}
           <button
             type="button"
             onClick={() => setShowVideo((v) => !v)}
             aria-label={ex.videoUrl ? 'Editar link de video' : 'Agregar link de video'}
-            className={`rounded-lg p-1.5 transition-colors ${
-              ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#c1c0bb] hover:text-[#5e5d5c]'
+            className={`rounded-lg p-2 transition-colors ${
+              ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#c1c0bb] hover:bg-[#f5f5f3] hover:text-[#5e5d5c]'
             }`}
           >
-            <Link2 className="size-3.5" />
+            <Link2 className="size-4" />
           </button>
           <button
             type="button"
             onClick={onRemove}
             aria-label="Quitar ejercicio"
-            className="rounded-lg p-1.5 text-[#d1d0cb] transition-colors hover:bg-[#fff5f5] hover:text-[#f87171] active:text-[#ef4444]"
+            className="rounded-lg p-2 text-[#d1d0cb] transition-colors hover:bg-[#fff5f5] hover:text-[#f87171] active:text-[#ef4444]"
           >
             <Trash2 className="size-4" />
           </button>
@@ -588,13 +588,13 @@ function ExerciseRow({
           onClick={toggleTimeMode}
           aria-label={isTimeMode ? 'Cambiar a repeticiones' : 'Activar modo tiempo para ejercicios isométricos'}
           title={isTimeMode ? 'Cambiar a repeticiones' : 'Modo tiempo (isométrico)'}
-          className={`rounded-lg p-1.5 transition-colors ${
+          className={`rounded-lg p-2 transition-colors ${
             isTimeMode
               ? 'bg-[#e0f2fe] text-[#0891b2]'
               : 'text-[#c1c0bb] hover:bg-[#f5f5f3] hover:text-[#5e5d5c]'
           }`}
         >
-          <Timer className="size-3.5" />
+          <Timer className="size-4" />
         </button>
       </div>
 
@@ -627,7 +627,7 @@ function ExerciseRow({
         <button
           type="button"
           onClick={() => setShowProgression(true)}
-          className="flex w-full items-center gap-1.5 border-t border-[#f5f5f3] bg-[#f0faf4] px-3 py-1.5 text-left"
+          className="flex w-full items-center gap-1.5 border-t border-[#f5f5f3] bg-[#f0faf4] px-3 py-2.5 text-left"
         >
           <TrendingUp className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-[#2a6b4a]">
@@ -778,7 +778,7 @@ function InlineSearch({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Borrar búsqueda"
-                className="shrink-0 rounded-full p-0.5 text-[#8f8e8b] active:text-[#302f2b]"
+                className="shrink-0 rounded-full p-1.5 text-[#8f8e8b] active:text-[#302f2b]"
               >
                 <X className="size-4" />
               </button>
@@ -913,7 +913,7 @@ function SectionCard({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide transition-opacity hover:opacity-80"
+            className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide transition-opacity hover:opacity-80"
             style={{ background: accent.bg, color: accent.text, border: `1px solid ${accent.border}` }}
           >
             {section.name}
@@ -936,7 +936,7 @@ function SectionCard({
           <button
             type="button"
             onClick={onDuplicateSection}
-            className="rounded border border-[#edece7] px-2 py-0.5 text-[10px] font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+            className="rounded-lg border border-[#edece7] px-2.5 py-1.5 text-[11px] font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
             aria-label="Duplicar bloque"
           >
             Duplicar
@@ -944,7 +944,7 @@ function SectionCard({
           <button
             type="button"
             onClick={onRemoveSection}
-            className="text-[#c1c0bb] transition-colors hover:text-red-500"
+            className="rounded-lg p-1.5 text-[#c1c0bb] transition-colors hover:bg-[#fff5f5] hover:text-red-500"
             aria-label="Quitar bloque"
           >
             <X className="size-4" />

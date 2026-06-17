@@ -179,7 +179,7 @@ export function ClientAppShell({
                     <li key={href} className="flex flex-1">
                       <Link
                         href={href}
-                        className="relative flex flex-1 flex-col items-center justify-center gap-0.5 transition-transform duration-100 active:scale-90"
+                        className="relative flex flex-1 flex-col items-center justify-center gap-1 transition-transform duration-100 active:scale-90"
                         aria-current={active ? 'page' : undefined}
                       >
                         {/* Active pill bg */}
@@ -190,7 +190,7 @@ export function ClientAppShell({
                           />
                         )}
 
-                        <div className="relative z-10 flex flex-col items-center gap-0.5">
+                        <div className="relative z-10 flex flex-col items-center gap-1">
                           <div className="relative">
                             <Icon
                               className={cn(

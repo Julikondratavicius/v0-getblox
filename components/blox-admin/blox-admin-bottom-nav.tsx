@@ -58,7 +58,7 @@ export function BloxAdminBottomNav() {
           <Link
             key={href}
             href={targetHref}
-            className="flex flex-1 flex-col items-center gap-0.5 pb-2 pt-2 transition-all active:scale-90"
+            className="flex flex-1 flex-col items-center gap-1 pb-2 pt-2 transition-all active:scale-90"
           >
             <div
               className={`relative flex size-10 items-center justify-center rounded-[14px] transition-all duration-200 ${

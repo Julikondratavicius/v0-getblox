@@ -184,7 +184,7 @@ function ClientCard({
         <button
           type="button"
           onClick={(e) => onOpenMenu(e, client.id)}
-          className="flex size-8 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+          className="flex size-10 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
           aria-label="Más acciones"
         >
           <MoreVertical className="size-4" />
@@ -1042,7 +1042,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                         <button
                           type="button"
                           onClick={(e) => openMenu(e, client.id)}
-                          className="flex size-8 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+                          className="flex size-10 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
                           aria-label="Más acciones"
                         >
                           <MoreVertical className="size-4" />

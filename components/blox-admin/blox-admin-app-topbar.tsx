@@ -35,13 +35,13 @@ export function BloxAdminAppTopbar() {
       className="flex h-[52px] shrink-0 items-center justify-between bg-white px-4 py-2"
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
     >
-      <div className="flex items-center">
+      <div className="flex items-center gap-0.5">
         <button
           type="button"
           disabled={!canGoBack}
           className={cn(
-            'flex size-6 items-center justify-center text-[#8f8e8b] transition-colors',
-            canGoBack ? 'hover:text-[#5e5d5c]' : 'cursor-not-allowed opacity-35',
+            'flex size-9 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors',
+            canGoBack ? 'hover:bg-[#f5f5f3] hover:text-[#5e5d5c]' : 'cursor-not-allowed opacity-35',
           )}
           aria-label="Atrás"
           aria-disabled={!canGoBack}
@@ -49,14 +49,14 @@ export function BloxAdminAppTopbar() {
             if (canGoBack) goBack()
           }}
         >
-          <ChevronLeft className="size-6" strokeWidth={2} />
+          <ChevronLeft className="size-5" strokeWidth={2} />
         </button>
         <button
           type="button"
           disabled={!canGoForward}
           className={cn(
-            'flex size-6 items-center justify-center text-[#8f8e8b] transition-colors',
-            canGoForward ? 'hover:text-[#5e5d5c]' : 'cursor-not-allowed opacity-35',
+            'flex size-9 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors',
+            canGoForward ? 'hover:bg-[#f5f5f3] hover:text-[#5e5d5c]' : 'cursor-not-allowed opacity-35',
           )}
           aria-label="Adelante"
           aria-disabled={!canGoForward}
@@ -64,7 +64,7 @@ export function BloxAdminAppTopbar() {
             if (canGoForward) goForward()
           }}
         >
-          <ChevronRight className="size-6" strokeWidth={2} />
+          <ChevronRight className="size-5" strokeWidth={2} />
         </button>
       </div>
 
@@ -80,10 +80,10 @@ export function BloxAdminAppTopbar() {
         ) : (
           <button
             type="button"
-            className="flex size-6 items-center justify-center text-[#8f8e8b] transition-colors hover:text-[#5e5d5c]"
+            className="flex size-9 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#f5f5f3] hover:text-[#5e5d5c]"
             aria-label="Notificaciones"
           >
-            <Bell className="size-6" strokeWidth={2} />
+            <Bell className="size-5" strokeWidth={2} />
           </button>
         )}
         <div className="flex items-center gap-4">
