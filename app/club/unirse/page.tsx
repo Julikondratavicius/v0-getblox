@@ -9,9 +9,12 @@
  *  2. Si no hay sesión → muestra login prompt.
  *  3. Si hay sesión → botón "Aceptar invitación".
  *  4. Al aceptar → RPC accept_club_invitation → redirect a /club/[slug]/plantel.
+ *
+ * Nota: useSearchParams requiere Suspense en Next.js App Router.
+ * El default export envuelve UnirseInner en <Suspense>.
  */
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEquipoSession } from '@/components/equipo/use-equipo-session'
 import { CLUB_BG } from '@/components/club/brand'
@@ -48,7 +51,7 @@ type Phase =
   | 'error_email'
   | 'error_generic'
 
-export default function UnirseClubPage() {
+function UnirseInner() {
   const searchParams  = useSearchParams()
   const router        = useRouter()
   const { supabase, session, ready } = useEquipoSession()
@@ -265,6 +268,28 @@ export default function UnirseClubPage() {
   }
 
   return null
+}
+
+export default function UnirseClubPage() {
+  return (
+    <Suspense fallback={<ShellLoading />}>
+      <UnirseInner />
+    </Suspense>
+  )
+}
+
+function ShellLoading() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-5 py-12" style={CLUB_BG}>
+      <div
+        className="flex w-full max-w-sm items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04] px-6 py-16 backdrop-blur-sm"
+        style={{ boxShadow: '0 8px 40px rgba(0,0,0,.4)' }}
+      >
+        <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
+      </div>
+      <p className="mt-6 text-[12px] text-white/30">BLOX · Panel de Club</p>
+    </div>
+  )
 }
 
 // ── Sub-componentes ──────────────────────────────────────────────────────────
