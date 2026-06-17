@@ -204,8 +204,6 @@ function ClubRow({
     if (isExpanded) void loadInvitations()
   }, [isExpanded]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://getblox.io'
-
   return (
     <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
       {/* Header */}
@@ -232,7 +230,7 @@ function ClubRow({
         <div className="border-t border-[#f5f4f0] px-5 pb-5 pt-4">
 
           {/* URL del panel */}
-          <ClubUrlChip origin={origin} slug={club.slug} />
+          <ClubUrlChip slug={club.slug} />
 
           {/* Invitaciones existentes */}
           <div className="mt-4">
@@ -282,8 +280,8 @@ function ClubRow({
 
 // ── Chip de URL del panel ────────────────────────────────────────────────────
 
-function ClubUrlChip({ origin, slug }: { origin: string; slug: string }) {
-  const url = `${origin}/club/${slug}/plantel`
+function ClubUrlChip({ slug }: { slug: string }) {
+  const url = `https://club.getblox.io/${slug}/plantel`
   const [copied, setCopied] = React.useState(false)
 
   function copy() {

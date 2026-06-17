@@ -107,75 +107,49 @@ export async function POST(req: NextRequest) {
 
     if (upsertErr) return NextResponse.json({ error: upsertErr.message }, { status: 500 })
 
-    // ── Generar link de accept ────────────────────────────────────────────
+    // ── Link de aceptación — directo a nuestra página ────────────────────
+    // No usamos generateLink de Supabase para evitar pantallas intermedias
+    // y el problema de "ya tenés cuenta" por emails ya en auth.users.
+    // El usuario llega a /club/unirse?token=xxx y desde ahí pide su propio OTP.
     const origin    = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
-    const acceptUrl = `${origin}/club/unirse?token=${inviteToken}`  // → redirect final a /plantel
-
-    // Intentar invite (crea usuario si no existe) → si ya existe, magic link
-    const { data: inviteData, error: inviteErr } =
-      await supabase.auth.admin.generateLink({
-        type: 'invite',
-        email,
-        options: { redirectTo: acceptUrl, data: { club_invite_token: inviteToken } },
-      })
-
-    let actionLink = inviteData?.properties?.action_link ?? acceptUrl
-    let isNew = !inviteErr
-
-    if (inviteErr) {
-      // Usuario ya existe → magic link
-      isNew = false
-      const { data: magicData } = await supabase.auth.admin.generateLink({
-        type: 'magiclink',
-        email,
-        options: { redirectTo: acceptUrl },
-      })
-      actionLink = magicData?.properties?.action_link ?? acceptUrl
-    }
+    const acceptUrl = `${origin}/club/unirse?token=${inviteToken}`
 
     // ── Email via Resend ──────────────────────────────────────────────────
     if (process.env.RESEND_API_KEY) {
-      const resend    = new Resend(process.env.RESEND_API_KEY)
-      const clubName  = esc(club.name)
-      const roleLabel = esc(ROLE_LABELS[role] ?? role)
+      const resend      = new Resend(process.env.RESEND_API_KEY)
+      const clubName    = esc(club.name)
+      const roleLabel   = esc(ROLE_LABELS[role] ?? role)
       const inviterName = esc(trainer.name?.trim() || 'El equipo de BLOX')
-      const safeLink  = esc(actionLink)
-
-      const ctaLabel  = isNew ? 'Crear cuenta y unirme →' : 'Unirme al equipo →'
-      const bodyText  = isNew
-        ? `Primero necesitás crear tu cuenta en BLOX. Solo te lleva un minuto.`
-        : `Ya tenés cuenta en BLOX. Hacé clic para unirte directamente.`
-      const expireNote = isNew
-        ? `<p style="margin:12px 0 0;color:#9ca3af;font-size:12px;">Este link es válido por 24 horas.</p>`
-        : ''
+      const safeLink    = esc(acceptUrl)
 
       await resend.emails.send({
         from:    'Blox <noreply@getblox.io>',
         to:      [email],
-        subject: `Te invitaron como ${ROLE_LABELS[role] ?? role} de ${club.name} · BLOX`,
+        subject: `${inviterName} te invitó al cuerpo técnico de ${club.name} · BLOX`,
         html: `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
-<body style="margin:0;padding:0;background:#f5f5f0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f0;padding:40px 16px;">
+<body style="margin:0;padding:0;background:#f0f9f4;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f9f4;padding:40px 16px;">
   <tr><td align="center">
-    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.07);">
-      <tr><td style="background:linear-gradient(135deg,#1a3829,#2a6b4a);padding:32px 40px;">
-        <p style="margin:0;color:#72e0a0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;">BLOX · Panel de Club</p>
-        <h1 style="margin:8px 0 0;color:#fff;font-size:24px;font-weight:700;line-height:1.3;">¡Te sumaron al cuerpo técnico! 🏉</h1>
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #c8ecd8;">
+      <tr><td style="background:#0c1e14;padding:28px 40px;">
+        <p style="margin:0;color:#72e0a0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;">BLOX · Panel de Club</p>
+        <p style="margin:10px 0 0;color:#ffffff;font-size:22px;font-weight:800;line-height:1.3;">Invitación al cuerpo técnico</p>
       </td></tr>
       <tr><td style="padding:32px 40px;">
-        <p style="margin:0 0 8px;color:#302f2b;font-size:16px;line-height:1.6;">
+        <p style="margin:0 0 6px;color:#302f2b;font-size:16px;line-height:1.6;">
           <strong>${inviterName}</strong> te invitó como <strong>${roleLabel}</strong> de <strong>${clubName}</strong> en BLOX.
         </p>
-        <p style="margin:0 0 28px;color:#5e5d5c;font-size:15px;line-height:1.6;">${bodyText}</p>
-        <table cellpadding="0" cellspacing="0" style="margin-bottom:8px;">
+        <p style="margin:0 0 28px;color:#5e5d5c;font-size:14px;line-height:1.6;">
+          Hacé clic en el botón para ver los detalles y unirte al equipo.
+        </p>
+        <table cellpadding="0" cellspacing="0">
           <tr><td style="background:#2a6b4a;border-radius:12px;">
-            <a href="${safeLink}" style="display:inline-block;padding:14px 32px;color:#fff;font-size:15px;font-weight:700;text-decoration:none;">${ctaLabel}</a>
+            <a href="${safeLink}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Unirme al equipo &rarr;</a>
           </td></tr>
         </table>
-        ${expireNote}
       </td></tr>
-      <tr><td style="padding:16px 40px 28px;border-top:1px solid #f0efeb;">
-        <p style="margin:0;color:#9ca3af;font-size:12px;">Recibiste este mensaje porque ${inviterName} te agregó al panel del club en BLOX. Si no lo conocés, ignorá este email.</p>
+      <tr><td style="padding:16px 40px 24px;border-top:1px solid #f0f9f4;">
+        <p style="margin:0;color:#9ca3af;font-size:12px;">Recibiste este mensaje porque ${inviterName} te agregó al panel de ${clubName} en BLOX. Si no lo conocés, ignorá este email.</p>
       </td></tr>
     </table>
   </td></tr>
@@ -184,7 +158,7 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    return NextResponse.json({ success: true, is_new_user: isNew })
+    return NextResponse.json({ success: true })
   } catch (err) {
     console.error('[club/invitations POST]', err)
     return NextResponse.json({ error: 'Error interno' }, { status: 500 })

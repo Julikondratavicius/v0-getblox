@@ -11,7 +11,7 @@ import Image from 'next/image'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEquipoSession } from '@/components/equipo/use-equipo-session'
-import { CheckCircle, XCircle, Loader2, ArrowRight, LogOut, RotateCcw } from 'lucide-react'
+import { CheckCircle, XCircle, Loader2, ArrowRight, LogOut, RotateCcw, Mail } from 'lucide-react'
 
 // ── Constantes ───────────────────────────────────────────────────────────────
 
@@ -36,6 +36,7 @@ const ROLE_LABELS: Record<string, string> = {
 type Preview = {
   ok: boolean
   reason?: string
+  email?: string
   club_name?: string
   club_slug?: string
   role?: string
@@ -65,6 +66,8 @@ function UnirseInner() {
 
   const [preview, setPreview] = useState<Preview | null>(null)
   const [phase, setPhase]     = useState<Phase>('loading_preview')
+  const [otpSent, setOtpSent] = useState(false)
+  const [otpSending, setOtpSending] = useState(false)
 
   useEffect(() => {
     if (!token) { setPhase('invalid_token'); return }
@@ -89,6 +92,17 @@ function UnirseInner() {
     }
     setPhase('success')
     setTimeout(() => router.push(`/club/${result.club_slug}/plantel`), 1600)
+  }
+
+  async function sendOtp() {
+    if (!preview?.email) return
+    setOtpSending(true)
+    await supabase.auth.signInWithOtp({
+      email: preview.email,
+      options: { emailRedirectTo: `${window.location.origin}/club/unirse?token=${token}` },
+    })
+    setOtpSending(false)
+    setOtpSent(true)
   }
 
   // ── Loading ──────────────────────────────────────────────────────────────
@@ -180,14 +194,15 @@ function UnirseInner() {
           <StateIcon variant="error"><XCircle className="size-7 text-[#f87171]" /></StateIcon>
           <h1 className="mt-5 text-[22px] font-black text-white">Email incorrecto</h1>
           <p className="mt-2 text-center text-[14px] leading-relaxed text-white/50">
-            Esta invitación fue enviada a otro email. Iniciá sesión con{' '}
-            <strong className="text-white">el email correcto</strong> para aceptar.
+            Esta invitación es para{' '}
+            <strong className="text-white">{preview?.email}</strong>.{' '}
+            Cerrá sesión y volvé a acceder con ese email.
           </p>
           <button
             onClick={() => supabase.auth.signOut().then(() => router.push(`/club/unirse?token=${token}`))}
             className="btn-ghost mt-7"
           >
-            <LogOut className="size-4" /> Cerrar sesión y reintentar
+            <LogOut className="size-4" /> Cerrar sesión
           </button>
         </Card>
       </Page>
@@ -242,31 +257,47 @@ function UnirseInner() {
 
           {/* CTA */}
           {!session?.user ? (
-            <div className="mt-5 w-full">
-              <p className="mb-3 text-center text-[13px] text-white/40">
-                Necesitás iniciar sesión para aceptar la invitación.
-              </p>
-              <a
-                href={`/blox/admin/login?next=${encodeURIComponent(`/club/unirse?token=${token}`)}`}
-                className="btn-primary"
-              >
-                Iniciar sesión para unirse <ArrowRight className="size-4" />
-              </a>
-            </div>
+            !otpSent ? (
+              <div className="mt-5 w-full">
+                <div className="mb-4 rounded-xl px-4 py-3 text-center"
+                     style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                  <p className="text-[12px] text-white/40">Te mandamos un link de acceso a</p>
+                  <p className="mt-0.5 text-[14px] font-bold text-white/75">{preview.email}</p>
+                </div>
+                <button onClick={sendOtp} disabled={otpSending} className="btn-primary">
+                  {otpSending
+                    ? <><Loader2 className="size-4 animate-spin" /> Enviando…</>
+                    : <><Mail className="size-4" /> Enviar link de acceso</>
+                  }
+                </button>
+              </div>
+            ) : (
+              <div className="mt-5 w-full">
+                <div className="mb-4 rounded-xl px-4 py-4 text-center"
+                     style={{ background: 'rgba(114,224,160,0.05)', border: '1px solid rgba(114,224,160,0.15)' }}>
+                  <p className="text-[13px] font-bold text-[#72e0a0]">Link enviado</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-white/50">
+                    Revisá la casilla de <strong className="text-white/70">{preview.email}</strong> y hacé clic en el link para acceder.
+                  </p>
+                </div>
+                <button
+                  onClick={async () => { setOtpSent(false); await sendOtp() }}
+                  className="btn-ghost"
+                >
+                  <RotateCcw className="size-4" /> Reenviar link
+                </button>
+              </div>
+            )
           ) : (
             <div className="mt-5 w-full">
               <p className="mb-3 text-center text-[12px] text-white/35">
-                Vas a unirte como <strong className="text-white/60">{roleLabel}</strong> con{' '}
-                <strong className="text-white/60">{session.user.email}</strong>
+                Vas a unirte con <strong className="text-white/60">{session.user.email}</strong>
               </p>
               <button onClick={handleAccept} disabled={isAccepting} className="btn-primary">
                 {isAccepting
                   ? <><Loader2 className="size-4 animate-spin" /> Procesando…</>
                   : <>Aceptar invitación <ArrowRight className="size-4" /></>
                 }
-              </button>
-              <button onClick={() => supabase.auth.signOut()} className="btn-ghost mt-2">
-                <LogOut className="size-4" /> Usar otra cuenta
               </button>
             </div>
           )}
