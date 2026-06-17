@@ -112,8 +112,12 @@ export async function POST(req: NextRequest) {
     // El club panel vive en getblox.io/club/* (y en club.getblox.io una vez
     // que se configure DNS + Vercel). Ajustar con NEXT_PUBLIC_CLUB_ORIGIN
     // cuando el subdominio esté activo.
-    const clubOrigin = process.env.NEXT_PUBLIC_CLUB_ORIGIN ?? 'https://getblox.io'
-    const acceptUrl  = `${clubOrigin}/club/unirse?token=${inviteToken}`
+    // club.getblox.io → /unirse (sin /club/ porque el middleware lo agrega)
+    // getblox.io/club/unirse sería el fallback si el subdominio no está activo
+    const clubOrigin = process.env.NEXT_PUBLIC_CLUB_ORIGIN ?? 'https://club.getblox.io'
+    const acceptUrl  = clubOrigin.includes('club.getblox.io')
+      ? `${clubOrigin}/unirse?token=${inviteToken}`
+      : `${clubOrigin}/club/unirse?token=${inviteToken}`
 
     // ── Email via Resend ──────────────────────────────────────────────────
     if (process.env.RESEND_API_KEY) {

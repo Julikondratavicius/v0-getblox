@@ -281,9 +281,7 @@ function ClubRow({
 // ── Chip de URL del panel ────────────────────────────────────────────────────
 
 function ClubUrlChip({ slug }: { slug: string }) {
-  // Usar getblox.io hasta que club.getblox.io tenga DNS + Vercel configurado.
-  // Cuando el subdominio esté activo: https://club.getblox.io/${slug}/plantel
-  const url = `https://getblox.io/club/${slug}/plantel`
+  const url = `https://club.getblox.io/${slug}/plantel`
   const [copied, setCopied] = React.useState(false)
 
   function copy() {
