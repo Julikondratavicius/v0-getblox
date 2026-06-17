@@ -44,14 +44,13 @@ export function BloxAdminAppTopbar() {
           type="button"
           disabled={!canGoBack}
           className={cn(
-            'flex size-9 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors',
-            canGoBack ? 'hover:bg-[#f5f5f3] hover:text-[#5e5d5c]' : 'cursor-not-allowed opacity-35',
+            'flex size-9 items-center justify-center rounded-lg transition-colors',
+            canGoBack
+              ? 'text-[#302f2b] hover:bg-[#f5f5f3]'
+              : 'cursor-not-allowed text-[#c1c0bb]',
           )}
           aria-label="Atrás"
-          aria-disabled={!canGoBack}
-          onClick={() => {
-            if (canGoBack) goBack()
-          }}
+          onClick={goBack}
         >
           <ChevronLeft className="size-5" strokeWidth={2} />
         </button>
@@ -59,14 +58,13 @@ export function BloxAdminAppTopbar() {
           type="button"
           disabled={!canGoForward}
           className={cn(
-            'flex size-9 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors',
-            canGoForward ? 'hover:bg-[#f5f5f3] hover:text-[#5e5d5c]' : 'cursor-not-allowed opacity-35',
+            'flex size-9 items-center justify-center rounded-lg transition-colors',
+            canGoForward
+              ? 'text-[#302f2b] hover:bg-[#f5f5f3]'
+              : 'cursor-not-allowed text-[#c1c0bb]',
           )}
           aria-label="Adelante"
-          aria-disabled={!canGoForward}
-          onClick={() => {
-            if (canGoForward) goForward()
-          }}
+          onClick={goForward}
         >
           <ChevronRight className="size-5" strokeWidth={2} />
         </button>

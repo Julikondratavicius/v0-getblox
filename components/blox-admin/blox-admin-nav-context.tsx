@@ -64,39 +64,33 @@ export function BloxAdminNavProvider({ children }: { children: React.ReactNode }
   }, [pathname])
 
   const goBack = React.useCallback(() => {
-    setStack((s) => {
-      if (s.length >= 2) {
-        const current = s[s.length - 1]
-        const target = s[s.length - 2]
-        setForward((f) => [...f, current])
-        navReasonRef.current = 'back'
-        queueMicrotask(() => router.push(target))
-        return s.slice(0, -1)
-      }
+    if (stack.length >= 2) {
+      const current = stack[stack.length - 1]!
+      const target = stack[stack.length - 2]!
+      navReasonRef.current = 'back'
+      setStack((s) => s.slice(0, -1))
+      setForward((f) => [...f, current])
+      router.push(target)
+      return
+    }
 
-      const parent = getParentAdminPath(pathname)
-      if (parent) {
-        setForward((f) => [...f, pathname])
-        navReasonRef.current = 'back'
-        queueMicrotask(() => router.push(parent))
-        return [parent]
-      }
-
-      return s
-    })
-  }, [pathname, router])
+    const parent = getParentAdminPath(pathname)
+    if (parent) {
+      navReasonRef.current = 'back'
+      setStack([parent])
+      setForward((f) => [...f, pathname])
+      router.push(parent)
+    }
+  }, [stack, pathname, router])
 
   const goForward = React.useCallback(() => {
-    setForward((f) => {
-      if (f.length === 0) return f
-      const target = f[f.length - 1]
-      const rest = f.slice(0, -1)
-      setStack((s) => [...s, target])
-      navReasonRef.current = 'forward'
-      queueMicrotask(() => router.push(target))
-      return rest
-    })
-  }, [router])
+    if (forward.length === 0) return
+    const target = forward[forward.length - 1]!
+    navReasonRef.current = 'forward'
+    setForward((f) => f.slice(0, -1))
+    setStack((s) => [...s, target])
+    router.push(target)
+  }, [forward, router])
 
   const canGoBack = stack.length >= 2 || !!getParentAdminPath(pathname)
   const canGoForward = forward.length > 0

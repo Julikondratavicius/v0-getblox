@@ -6,6 +6,9 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  experimental: {
+    optimizePackageImports: ['framer-motion', 'lucide-react'],
+  },
 
   // ── Security headers ────────────────────────────────────────────────────────
   // Protección contra clickjacking, MIME sniffing, y leakage de Referer.
