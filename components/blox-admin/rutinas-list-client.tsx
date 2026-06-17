@@ -8,8 +8,9 @@ import { es } from 'date-fns/locale'
 import {
   Pencil, Plus, FileSpreadsheet, CopyPlus, Calendar, Loader2,
   LayoutTemplate, BookmarkPlus, BookmarkCheck, ArrowRight, X, Check,
-  Archive, MoreVertical, RotateCcw, ChevronDown, ChevronUp,
+  Archive, MoreVertical, RotateCcw, ChevronDown, ChevronUp, Lock,
 } from 'lucide-react'
+import { useFeatures } from '@/hooks/useFeatures'
 import { toast } from 'sonner'
 import {
   listRoutinesByTrainer,
@@ -58,12 +59,14 @@ function RutinaCard({
   onSaveAsTemplate,
   onArchive,
   duplicating,
+  hasPlantillas,
 }: {
   r: RoutineRow
   onDuplicate: (id: string) => void
   onSaveAsTemplate: (r: RoutineRow) => void
   onArchive: (r: RoutineRow) => void
   duplicating: boolean
+  hasPlantillas: boolean
 }) {
   const s = statusLabel(r.status)
 
@@ -120,14 +123,25 @@ function RutinaCard({
         </button>
 
         {!r.has_template && (
-          <button
-            type="button"
-            onClick={() => onSaveAsTemplate(r)}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-            title="Guardar como plantilla"
-          >
-            <BookmarkPlus className="size-3.5" />
-          </button>
+          hasPlantillas ? (
+            <button
+              type="button"
+              onClick={() => onSaveAsTemplate(r)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+              title="Guardar como plantilla"
+            >
+              <BookmarkPlus className="size-3.5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => toast.error('Plantillas disponibles en el plan Pro')}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#c1c0bb]"
+              title="Disponible en plan Pro"
+            >
+              <Lock className="size-3.5" />
+            </button>
+          )
         )}
 
         <button
@@ -666,6 +680,7 @@ function ModalFooter({ children }: { children: React.ReactNode }) {
 
 export function RutinasListClient() {
   const { trainerId, supabase } = useCoach()
+  const features = useFeatures()
   const router = useRouter()
   const [tab, setTab] = React.useState<'rutinas' | 'plantillas'>('rutinas')
   const [state, setState] = React.useState<UiState>({ kind: 'loading' })
@@ -807,13 +822,24 @@ export function RutinasListClient() {
         </button>
         <button
           type="button"
-          onClick={() => setTab('plantillas')}
+          onClick={() => {
+            if (!features.plantillas) {
+              toast.error('Plantillas disponibles en el plan Pro')
+              return
+            }
+            setTab('plantillas')
+          }}
           className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-semibold transition-colors ${
             tab === 'plantillas' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
           }`}
         >
-          <LayoutTemplate className="size-4" />
-          Plantillas{templateCount > 0 ? ` (${templateCount})` : ''}
+          {features.plantillas ? (
+            <LayoutTemplate className="size-4" />
+          ) : (
+            <Lock className="size-3.5" />
+          )}
+          Plantillas{features.plantillas && templateCount > 0 ? ` (${templateCount})` : ''}
+          {!features.plantillas && <span className="ml-0.5 rounded-full bg-[#f59e0b]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#b45309]">Pro</span>}
         </button>
       </div>
 
@@ -860,6 +886,7 @@ export function RutinasListClient() {
                   onSaveAsTemplate={setSaveTemplateFor}
                   onArchive={setArchiveTarget}
                   duplicating={duplicatingId === r.id}
+                  hasPlantillas={features.plantillas}
                 />
               ))}
             </div>

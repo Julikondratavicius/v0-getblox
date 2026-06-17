@@ -14,6 +14,7 @@ import {
   Copy,
   Dumbbell,
   Link2,
+  Lock,
   Plus,
   Search,
   Settings2,
@@ -37,6 +38,7 @@ import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as archiveRoutineRepo } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
+import { useFeatures } from '@/hooks/useFeatures'
 import type {
   BloxClient,
   LibraryExercise,
@@ -444,6 +446,7 @@ function ExerciseRow({
   const [showVideo, setShowVideo] = React.useState(!!ex.videoUrl)
   const [showProgression, setShowProgression] = React.useState(false)
   const hasProg = !!ex.progression?.weeks?.length
+  const { plantillas: hasPlantillas } = useFeatures()
 
   function toggleTimeMode() {
     if (isTimeMode) {
@@ -477,14 +480,18 @@ function ExerciseRow({
           {!isTimeMode && (
             <button
               type="button"
-              onClick={() => setShowProgression((v) => !v)}
+              onClick={() => {
+                if (!hasPlantillas) { toast.error('Progresión semanal disponible en el plan Pro'); return }
+                setShowProgression((v) => !v)
+              }}
               aria-label={hasProg ? 'Editar progresión semanal' : 'Agregar progresión semanal'}
-              title={hasProg ? 'Progresión activa' : 'Progresión semanal'}
+              title={hasPlantillas ? (hasProg ? 'Progresión activa' : 'Progresión semanal') : 'Progresión semanal — Plan Pro'}
               className={`rounded-lg p-2 transition-colors ${
+                !hasPlantillas ? 'text-[#c1c0bb]' :
                 hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#c1c0bb] hover:bg-[#f5f5f3] hover:text-[#5e5d5c]'
               }`}
             >
-              <TrendingUp className="size-4" />
+              {hasPlantillas ? <TrendingUp className="size-4" /> : <Lock className="size-4" />}
             </button>
           )}
           <button
@@ -1265,6 +1272,7 @@ function AssignDrawer({
   shareUrl,
   startDate,
   onStartDateChange,
+  hasPlantillas,
 }: {
   open: boolean
   onClose: () => void
@@ -1283,6 +1291,7 @@ function AssignDrawer({
   shareUrl: string
   startDate: string
   onStartDateChange: (d: string) => void
+  hasPlantillas: boolean
 }) {
   const [clientQuery, setClientQuery] = React.useState('')
   const todayStr = new Date().toISOString().slice(0, 10)
@@ -1348,22 +1357,36 @@ function AssignDrawer({
           </div>
 
           {/* Fecha de inicio */}
-          <div>
-            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Fecha de inicio</p>
-            <input
-              type="date"
-              className="blox-input"
-              style={{ borderRadius: 10 }}
-              value={startDate}
-              min={todayStr}
-              onChange={(e) => onStartDateChange(e.target.value || todayStr)}
-            />
-            <p className={`mt-1.5 text-[11px] font-medium ${isFuture ? 'text-[#2a6b4a]' : 'text-[#8f8e8b]'}`}>
-              {isFuture
-                ? `Programada — el alumno recibe la rutina el ${new Date(startDate + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}`
-                : 'Se activa al momento de asignar'}
-            </p>
-          </div>
+          {hasPlantillas ? (
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Fecha de inicio</p>
+              <input
+                type="date"
+                className="blox-input"
+                style={{ borderRadius: 10 }}
+                value={startDate}
+                min={todayStr}
+                onChange={(e) => onStartDateChange(e.target.value || todayStr)}
+              />
+              <p className={`mt-1.5 text-[11px] font-medium ${isFuture ? 'text-[#2a6b4a]' : 'text-[#8f8e8b]'}`}>
+                {isFuture
+                  ? `Programada — el alumno recibe la rutina el ${new Date(startDate + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}`
+                  : 'Se activa al momento de asignar'}
+              </p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 rounded-xl border border-dashed border-[#edece7] bg-[#fafaf8] px-4 py-3 text-left transition-colors hover:border-[#2a6b4a]/30"
+              onClick={() => toast('Desbloqueá programación con el plan Pro', { description: 'Asigná rutinas con fecha de inicio futura.' })}
+            >
+              <Lock className="size-4 shrink-0 text-[#8f8e8b]" />
+              <div>
+                <p className="text-[12px] font-semibold text-[#5e5d5c]">Programar fecha de inicio</p>
+                <p className="text-[11px] text-[#8f8e8b]">Disponible en el plan Pro</p>
+              </div>
+            </button>
+          )}
 
           {/* Clientes */}
           <div>
@@ -1441,6 +1464,7 @@ type Props = { initialData?: SavedRoutine; routineId?: string }
 export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   const router = useRouter()
   const { trainerId, supabase } = useCoach()
+  const { plantillas: hasPlantillas } = useFeatures()
   const isEditMode = !!routineId
   const { setItems } = useBreadcrumb()
 
@@ -1843,11 +1867,17 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
           </span>
           <button
             type="button"
-            onClick={() => setShowPeriodization(true)}
+            onClick={() => {
+              if (!hasPlantillas) {
+                toast('Desbloqueá Periodización con el plan Pro', { description: 'Visualizá la curva de carga de tu mesociclo.' })
+                return
+              }
+              setShowPeriodization(true)
+            }}
             disabled={!hasAnyExercise}
             className="flex items-center gap-1 text-[11px] font-semibold text-[#2a6b4a] transition-opacity hover:opacity-70 disabled:opacity-30"
           >
-            <BarChart3 className="size-3.5" />
+            {hasPlantillas ? <BarChart3 className="size-3.5" /> : <Lock className="size-3.5" />}
             Periodización
           </button>
           {draftSaved && !isEditMode && (
@@ -1959,6 +1989,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
         shareUrl={shareUrl}
         startDate={assignStartDate}
         onStartDateChange={setAssignStartDate}
+        hasPlantillas={hasPlantillas}
       />
 
       {/* Modal: periodización del programa */}

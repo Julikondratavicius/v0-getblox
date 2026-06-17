@@ -46,6 +46,11 @@ export type FeatureFlags = {
   // El PF invita colaboradores (head coach, kine) scopeados a un grupo.
   // Solo superadmin por ahora; más adelante se ata a studio+ (equipoCoaches).
   colaboradores:   boolean
+
+  // ── Rutinas avanzadas (Pro+) ──────────────────────────────────
+  // Templates de mesociclo, progresión semanal, periodización y
+  // asignaciones programadas con fecha futura.
+  plantillas:      boolean
 }
 
 // ── Defaults base (todo apagado salvo lo absolutamente básico) ──
@@ -66,6 +71,7 @@ const BASE: FeatureFlags = {
   rutinasGrupales: false,
   gruposClientes:  false,   // solo superadmin por ahora
   colaboradores:   false,   // solo superadmin por ahora
+  plantillas:      false,
 }
 
 // ── Feature bundles por plan ────────────────────────────────────
@@ -82,17 +88,18 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
   // PF independiente — el plan pago de entrada ($28 USD/mes)
   pro: {
     ...BASE,
-    misClientes:   true,
-    editarCliente: true,
-    rutinas:       true,
-    ejercicios:    true,
-    sesiones:      true,
-    mensajes:      true,
+    misClientes:    true,
+    editarCliente:  true,
+    rutinas:        true,
+    ejercicios:     true,
+    sesiones:       true,
+    mensajes:       true,
     notificaciones: true,
-    planesDePago:  true,
-    miNegocio:     true,
-    referidos:     true,
-    wods:          true,
+    planesDePago:   true,
+    miNegocio:      true,
+    referidos:      true,
+    wods:           true,
+    plantillas:     true,
   },
 
   // Estudio chico — todo pro + equipo de coaches y reportes
@@ -111,6 +118,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     wods:           true,
     equipoCoaches:  true,
     reportes:       true,
+    plantillas:     true,
   },
 
   // Dueño de gimnasio — gestión de equipo + reportes (precio custom)
@@ -128,6 +136,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     wods:           true,
     equipoCoaches:  true,
     reportes:       true,
+    plantillas:     true,
   },
 
   // Club deportivo — enfocado en clases grupales (precio custom)
@@ -143,6 +152,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     miNegocio:       true,
     reportes:        true,
     rutinasGrupales: true,
+    plantillas:      true,
     // wods: false          — el club no usa WODs individuales
     // planesDePago: false  — el club factura por su cuenta
     // referidos: false     — no aplica para clubs
