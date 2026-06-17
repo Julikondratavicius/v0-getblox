@@ -149,6 +149,23 @@ export function BloxAdminSidebar({
               />
               <span className="flex-1">Organizaciones</span>
             </Link>
+            <Link
+              href="/blox/admin/clubs"
+              onClick={onLinkClick}
+              className={cn(
+                'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
+                isActive('/blox/admin/clubs')
+                  ? 'rounded-full bg-[#2a6b4a] font-medium text-[#faf9f6]'
+                  : 'rounded-full text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+              )}
+            >
+              <Building2
+                className={cn('size-6 shrink-0', isActive('/blox/admin/clubs') ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')}
+                strokeWidth={2}
+                aria-hidden
+              />
+              <span className="flex-1">Clubs deportivos</span>
+            </Link>
           </div>
         )}
       </nav>

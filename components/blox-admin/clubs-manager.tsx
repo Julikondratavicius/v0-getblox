@@ -1,0 +1,549 @@
+'use client'
+
+/**
+ * ClubsManager — Panel de superadmin para gestionar clubs deportivos.
+ *
+ * Features:
+ *  - Listado de clubs con stats (staff, invitaciones, jugadores)
+ *  - Crear nuevo club (nombre, slug, deporte)
+ *  - Por cada club: expandir → ver invitaciones + invitar staff
+ *  - Invitar staff: email + rol + permisos preconfigurados por rol (editables)
+ */
+
+import * as React from 'react'
+import {
+  ChevronDown, ChevronUp, Loader2, Plus, Send, Check,
+  X, Users, ShieldCheck, Building2, Copy, CheckCheck,
+} from 'lucide-react'
+import { createBrowserSupabase } from '@/lib/supabase/browser'
+
+// ── Tipos ────────────────────────────────────────────────────────────────────
+
+type Club = {
+  id:         string
+  name:       string
+  slug:       string
+  sport:      string[]
+  created_at: string
+}
+
+type Invitation = {
+  id:          string
+  email:       string
+  role:        string
+  status:      string
+  created_at:  string
+  accepted_at: string | null
+}
+
+type StaffRole =
+  | 'head_coach' | 'assistant_coach' | 'strength_coach'
+  | 'physio' | 'nutritionist' | 'doctor' | 'club_admin'
+
+type Perms = {
+  can_view_medical:               boolean
+  can_view_tactical:              boolean
+  can_edit_roster:                boolean
+  can_invite_staff:               boolean
+  can_create_match_events:        boolean
+  can_create_training_events:     boolean
+  can_create_gym_events:          boolean
+  can_create_travel_events:       boolean
+  can_create_institutional_events:boolean
+}
+
+// ── Constantes ───────────────────────────────────────────────────────────────
+
+const ROLE_LABELS: Record<StaffRole, string> = {
+  head_coach:      'Head Coach',
+  assistant_coach: 'Entrenador Asistente',
+  strength_coach:  'Preparador Físico',
+  physio:          'Kinesiólogo',
+  nutritionist:    'Nutricionista',
+  doctor:          'Médico',
+  club_admin:      'Admin del Club',
+}
+
+const PERM_LABELS: Record<keyof Perms, string> = {
+  can_view_medical:               'Ver datos médicos',
+  can_view_tactical:              'Ver plantillas tácticas',
+  can_edit_roster:                'Editar plantel',
+  can_invite_staff:               'Invitar staff',
+  can_create_match_events:        'Crear partido',
+  can_create_training_events:     'Crear entrenamiento',
+  can_create_gym_events:          'Crear sesión gym',
+  can_create_travel_events:       'Crear viaje',
+  can_create_institutional_events:'Crear evento institucional',
+}
+
+const ROLE_DEFAULTS: Record<StaffRole, Perms> = {
+  head_coach:      { can_view_medical: true,  can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: false, can_create_travel_events: true,  can_create_institutional_events: true  },
+  assistant_coach: { can_view_medical: false, can_view_tactical: true,  can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  strength_coach:  { can_view_medical: false, can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: true,  can_create_travel_events: false, can_create_institutional_events: false },
+  physio:          { can_view_medical: true,  can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  nutritionist:    { can_view_medical: false, can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  doctor:          { can_view_medical: true,  can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  club_admin:      { can_view_medical: true,  can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: true,  can_create_travel_events: true,  can_create_institutional_events: true  },
+}
+
+const STATUS_BADGE: Record<string, { label: string; color: string; bg: string }> = {
+  pending:  { label: 'Pendiente', color: '#92400e', bg: '#fef3c7' },
+  accepted: { label: 'Aceptada',  color: '#166534', bg: '#dcfce7' },
+  revoked:  { label: 'Revocada',  color: '#9ca3af', bg: '#f3f4f6' },
+}
+
+const SPORTS = ['Rugby', 'Fútbol', 'Hockey', 'Básquet', 'Vóley', 'Natación', 'Atletismo', 'Otro']
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function slugify(s: string) {
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 30)
+}
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+// ── Manager principal ────────────────────────────────────────────────────────
+
+export function ClubsManager() {
+  const [supabase] = React.useState(() => createBrowserSupabase())
+  const [clubs, setClubs]         = React.useState<Club[] | null>(null)
+  const [showCreate, setShowCreate] = React.useState(false)
+  const [expanded, setExpanded]   = React.useState<string | null>(null)
+
+  async function load() {
+    const { data } = await supabase.from('clubs').select('id,name,slug,sport,created_at').order('created_at', { ascending: false })
+    setClubs((data as Club[] | null) ?? [])
+  }
+
+  React.useEffect(() => { void load() }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (clubs === null) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader2 className="size-7 animate-spin text-[#2a6b4a]" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-6">
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-[22px] font-black text-[#302f2b]">Clubs deportivos</h1>
+          <p className="mt-0.5 text-[13px] text-[#8f8e8b]">{clubs.length} {clubs.length === 1 ? 'club' : 'clubs'} registrados</p>
+        </div>
+        <button
+          onClick={() => setShowCreate(true)}
+          className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 py-2.5 text-[13px] font-bold text-white hover:bg-[#1a3829] transition-colors"
+        >
+          <Plus className="size-4" />
+          Nuevo club
+        </button>
+      </div>
+
+      {showCreate && (
+        <CreateClubForm
+          supabase={supabase}
+          onClose={() => setShowCreate(false)}
+          onCreated={() => { void load(); setShowCreate(false) }}
+        />
+      )}
+
+      {clubs.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[#c8ecd8] bg-[#f0f9f4] py-14 text-center">
+          <Building2 className="mx-auto mb-3 size-9 text-[#c8ecd8]" strokeWidth={1.5} />
+          <p className="font-bold text-[#2a6b4a]">Todavía no hay clubs</p>
+          <p className="mt-1 text-[13px] text-[#4b7a60]">Creá el primero con el botón de arriba.</p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {clubs.map((club) => (
+            <ClubRow
+              key={club.id}
+              club={club}
+              supabase={supabase}
+              isExpanded={expanded === club.id}
+              onToggle={() => setExpanded(expanded === club.id ? null : club.id)}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Fila de club expandible ──────────────────────────────────────────────────
+
+function ClubRow({
+  club, supabase, isExpanded, onToggle,
+}: {
+  club: Club
+  supabase: ReturnType<typeof createBrowserSupabase>
+  isExpanded: boolean
+  onToggle: () => void
+}) {
+  const [invitations, setInvitations] = React.useState<Invitation[] | null>(null)
+  const [showInvite, setShowInvite]   = React.useState(false)
+
+  async function loadInvitations() {
+    const { data } = await supabase.rpc('get_club_invitations', { p_club_id: club.id })
+    setInvitations((data as Invitation[] | null) ?? [])
+  }
+
+  React.useEffect(() => {
+    if (isExpanded) void loadInvitations()
+  }, [isExpanded]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://getblox.io'
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      {/* Header */}
+      <button
+        onClick={onToggle}
+        className="flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-[#fafaf8] transition-colors"
+      >
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
+          <Building2 className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-black text-[#302f2b]">{club.name}</p>
+          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+            /{club.slug} · {club.sport?.join(', ') ?? '—'} · creado {fmtDate(club.created_at)}
+          </p>
+        </div>
+        {isExpanded
+          ? <ChevronUp className="size-4 shrink-0 text-[#c1c0bb]" />
+          : <ChevronDown className="size-4 shrink-0 text-[#c1c0bb]" />}
+      </button>
+
+      {/* Expanded */}
+      {isExpanded && (
+        <div className="border-t border-[#f5f4f0] px-5 pb-5 pt-4">
+
+          {/* URL del panel */}
+          <ClubUrlChip origin={origin} slug={club.slug} />
+
+          {/* Invitaciones existentes */}
+          <div className="mt-4">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-[12px] font-bold uppercase tracking-wider text-[#c1c0bb]">Staff invitado</p>
+              <button
+                onClick={() => setShowInvite(!showInvite)}
+                className="flex items-center gap-1.5 rounded-lg bg-[#f0f9f4] px-3 py-1.5 text-[12px] font-bold text-[#2a6b4a] hover:bg-[#e8f5ee] transition-colors"
+              >
+                <Plus className="size-3.5" />
+                Invitar
+              </button>
+            </div>
+
+            {invitations === null ? (
+              <div className="py-4 text-center"><Loader2 className="mx-auto size-4 animate-spin text-[#c1c0bb]" /></div>
+            ) : invitations.length === 0 && !showInvite ? (
+              <div className="rounded-xl border border-dashed border-[#e5e7eb] bg-[#fafaf8] py-6 text-center">
+                <Users className="mx-auto mb-2 size-6 text-[#c1c0bb]" strokeWidth={1.5} />
+                <p className="text-[12px] text-[#c1c0bb]">Todavía no se invitó a nadie.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                {invitations.map((inv) => <InvitationRow key={inv.id} inv={inv} />)}
+              </div>
+            )}
+          </div>
+
+          {/* Form de invitar */}
+          {showInvite && (
+            <InviteStaffForm
+              clubId={club.id}
+              supabase={supabase}
+              onClose={() => setShowInvite(false)}
+              onSent={() => { setShowInvite(false); void loadInvitations() }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Chip de URL del panel ────────────────────────────────────────────────────
+
+function ClubUrlChip({ origin, slug }: { origin: string; slug: string }) {
+  const url = `${origin}/club/${slug}/plantel`
+  const [copied, setCopied] = React.useState(false)
+
+  function copy() {
+    void navigator.clipboard.writeText(url)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+
+  return (
+    <button
+      onClick={copy}
+      title="Copiar link del panel"
+      className="flex w-full items-center gap-2 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] px-4 py-2.5 text-left text-[12px] font-mono text-[#2a6b4a] hover:bg-[#e8f5ee] transition-colors"
+    >
+      {copied ? <CheckCheck className="size-3.5 shrink-0 text-[#2a6b4a]" /> : <Copy className="size-3.5 shrink-0 text-[#72e0a0]" />}
+      <span className="flex-1 truncate">{url}</span>
+    </button>
+  )
+}
+
+// ── Fila de invitación ────────────────────────────────────────────────────────
+
+function InvitationRow({ inv }: { inv: Invitation }) {
+  const cfg = STATUS_BADGE[inv.status] ?? STATUS_BADGE.pending
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-2.5">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13px] font-bold text-[#302f2b]">{inv.email}</p>
+        <p className="text-[11px] text-[#8f8e8b]">
+          {ROLE_LABELS[inv.role as StaffRole] ?? inv.role} · {fmtDate(inv.created_at)}
+          {inv.accepted_at ? ` · aceptada ${fmtDate(inv.accepted_at)}` : ''}
+        </p>
+      </div>
+      <span
+        className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+        style={{ color: cfg.color, background: cfg.bg }}
+      >
+        {cfg.label}
+      </span>
+    </div>
+  )
+}
+
+// ── Form: invitar staff ───────────────────────────────────────────────────────
+
+function InviteStaffForm({
+  clubId, supabase, onClose, onSent,
+}: {
+  clubId: string
+  supabase: ReturnType<typeof createBrowserSupabase>
+  onClose: () => void
+  onSent: () => void
+}) {
+  const [email, setEmail]   = React.useState('')
+  const [role, setRole]     = React.useState<StaffRole>('assistant_coach')
+  const [perms, setPerms]   = React.useState<Perms>(ROLE_DEFAULTS.assistant_coach)
+  const [status, setStatus] = React.useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [errMsg, setErrMsg] = React.useState('')
+
+  function handleRoleChange(r: StaffRole) {
+    setRole(r)
+    setPerms(ROLE_DEFAULTS[r])
+  }
+
+  function togglePerm(key: keyof Perms) {
+    setPerms((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  async function handleSend() {
+    const trimmed = email.trim().toLowerCase()
+    if (!trimmed || !trimmed.includes('@')) { setErrMsg('Email inválido.'); return }
+    setStatus('sending')
+    setErrMsg('')
+
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token ?? ''
+
+    const res = await fetch('/api/club/invitations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ club_id: clubId, email: trimmed, role, permissions: perms }),
+    })
+    const json = (await res.json()) as { success?: boolean; error?: string }
+
+    if (!res.ok || !json.success) {
+      setErrMsg(json.error ?? 'Error al enviar.')
+      setStatus('error')
+      return
+    }
+
+    setStatus('sent')
+    setTimeout(() => { onSent() }, 900)
+  }
+
+  if (status === 'sent') {
+    return (
+      <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] px-4 py-3">
+        <Check className="size-4 text-[#2a6b4a]" />
+        <p className="text-[13px] font-semibold text-[#2a6b4a]">Invitación enviada a {email}</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-4 rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-[13px] font-black text-[#302f2b]">Invitar al cuerpo técnico</p>
+        <button onClick={onClose} className="text-[#c1c0bb] hover:text-[#8f8e8b]"><X className="size-4" /></button>
+      </div>
+
+      {/* Email */}
+      <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Email</label>
+      <input
+        type="email"
+        placeholder="staff@clubejemplo.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="mb-3 w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+      />
+
+      {/* Rol */}
+      <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Rol</label>
+      <select
+        value={role}
+        onChange={(e) => handleRoleChange(e.target.value as StaffRole)}
+        className="mb-4 w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[13px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
+      >
+        {(Object.keys(ROLE_LABELS) as StaffRole[]).map((r) => (
+          <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+        ))}
+      </select>
+
+      {/* Permisos */}
+      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Permisos</label>
+      <div className="mb-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {(Object.keys(PERM_LABELS) as (keyof Perms)[]).map((key) => (
+          <label
+            key={key}
+            className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#edece7] bg-white px-3 py-2 text-[12px] text-[#302f2b] hover:bg-[#f0f9f4] transition-colors"
+          >
+            <input
+              type="checkbox"
+              checked={perms[key]}
+              onChange={() => togglePerm(key)}
+              className="accent-[#2a6b4a]"
+            />
+            <span>{PERM_LABELS[key]}</span>
+          </label>
+        ))}
+      </div>
+
+      {errMsg && <p className="mb-3 rounded-lg bg-[#fee2e2] px-3 py-2 text-[12px] text-[#991b1b]">{errMsg}</p>}
+
+      <button
+        onClick={handleSend}
+        disabled={status === 'sending'}
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] py-2.5 text-[13px] font-bold text-white hover:bg-[#1a3829] transition-colors disabled:opacity-60"
+      >
+        {status === 'sending' ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+        {status === 'sending' ? 'Enviando…' : 'Enviar invitación'}
+      </button>
+    </div>
+  )
+}
+
+// ── Form: crear club ──────────────────────────────────────────────────────────
+
+function CreateClubForm({
+  supabase, onClose, onCreated,
+}: {
+  supabase: ReturnType<typeof createBrowserSupabase>
+  onClose: () => void
+  onCreated: () => void
+}) {
+  const [name, setName]     = React.useState('')
+  const [slug, setSlug]     = React.useState('')
+  const [sport, setSport]   = React.useState('Rugby')
+  const [saving, setSaving] = React.useState(false)
+  const [err, setErr]       = React.useState('')
+
+  function handleNameChange(v: string) {
+    setName(v)
+    setSlug(slugify(v))
+  }
+
+  async function handleCreate() {
+    const n = name.trim()
+    const s = slug.trim()
+    if (!n) { setErr('El nombre del club es obligatorio.'); return }
+    if (!s) { setErr('El slug es obligatorio.'); return }
+    if (!/^[a-z0-9]+$/.test(s)) { setErr('El slug solo puede contener letras minúsculas y números, sin espacios.'); return }
+
+    setSaving(true)
+    setErr('')
+
+    const { error } = await supabase
+      .from('clubs')
+      .insert({ name: n, slug: s, sport: [sport] })
+
+    if (error) {
+      setErr(error.code === '23505' ? 'Ese slug ya está en uso. Elegí otro.' : error.message)
+      setSaving(false)
+      return
+    }
+
+    onCreated()
+  }
+
+  return (
+    <div className="mb-4 rounded-2xl border border-[#c8ecd8] bg-[#f0f9f4] p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+          <p className="text-[14px] font-black text-[#302f2b]">Nuevo club deportivo</p>
+        </div>
+        <button onClick={onClose} className="text-[#c1c0bb] hover:text-[#8f8e8b]"><X className="size-4" /></button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Nombre del club</label>
+          <input
+            type="text"
+            placeholder="Los Caranchos"
+            value={name}
+            onChange={(e) => handleNameChange(e.target.value)}
+            className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Slug (URL)</label>
+          <div className="flex items-center overflow-hidden rounded-xl border border-[#edece7] bg-white focus-within:border-[#2a6b4a]">
+            <span className="border-r border-[#edece7] bg-[#f5f4f0] px-3 py-2.5 text-[12px] text-[#c1c0bb]">/club/</span>
+            <input
+              type="text"
+              placeholder="loscaranchos"
+              value={slug}
+              onChange={(e) => setSlug(slugify(e.target.value))}
+              className="flex-1 bg-transparent px-3 py-2.5 text-[13px] text-[#302f2b] focus:outline-none"
+            />
+          </div>
+        </div>
+        <div className="sm:col-span-2">
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Deporte principal</label>
+          <select
+            value={sport}
+            onChange={(e) => setSport(e.target.value)}
+            className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[13px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
+          >
+            {SPORTS.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {err && <p className="mt-3 rounded-lg bg-[#fee2e2] px-3 py-2 text-[12px] text-[#991b1b]">{err}</p>}
+
+      <div className="mt-4 flex gap-2">
+        <button
+          onClick={handleCreate}
+          disabled={saving}
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] py-2.5 text-[13px] font-bold text-white hover:bg-[#1a3829] transition-colors disabled:opacity-60"
+        >
+          {saving ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+          {saving ? 'Creando…' : 'Crear club'}
+        </button>
+        <button
+          onClick={onClose}
+          className="rounded-xl border border-[#edece7] px-4 py-2.5 text-[13px] font-semibold text-[#8f8e8b] hover:bg-[#f5f4f0] transition-colors"
+        >
+          Cancelar
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -6,9 +6,11 @@ import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
 // ── Constantes de routing ────────────────────────────────────────────────────
 const COACH_HOST    = 'coach.getblox.io'
 const ATHLETES_HOST = 'athletes.getblox.io'
+const CLUB_HOST     = 'club.getblox.io'
 const MAIN_HOST     = 'getblox.io'
 const ADMIN_BASE    = '/blox/admin'
 const ATHLETES_BASE = '/athletes'
+const CLUB_BASE     = '/club'
 
 /** Rutas de athletes que requieren sesión activa */
 function isAthletesProtected(pathname: string): boolean {
@@ -39,9 +41,30 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const host = request.headers.get('host') ?? ''
 
-  const isCoachSubdomain    = host === COACH_HOST || host.startsWith(`${COACH_HOST}:`)
+  const isCoachSubdomain    = host === COACH_HOST    || host.startsWith(`${COACH_HOST}:`)
   const isAthletesSubdomain = host === ATHLETES_HOST || host.startsWith(`${ATHLETES_HOST}:`)
+  const isClubSubdomain     = host === CLUB_HOST     || host.startsWith(`${CLUB_HOST}:`)
   const isMainDomain        = host === MAIN_HOST || host === `www.${MAIN_HOST}` || host.startsWith(`${MAIN_HOST}:`)
+
+  // ── club.getblox.io — panel del cuerpo técnico ──────────────────────────
+  // Reescribe /loscaranchos/plantel → /club/loscaranchos/plantel internamente.
+  // Para activar: agregar club.getblox.io como dominio en Vercel.
+  if (isClubSubdomain) {
+    if (isPassThrough(pathname)) return NextResponse.next()
+
+    // Evitar doble prefijo si la URL ya viene con /club/
+    if (pathname.startsWith(CLUB_BASE)) {
+      const clean = pathname.slice(CLUB_BASE.length) || '/'
+      const url = request.nextUrl.clone()
+      url.pathname = clean
+      return NextResponse.redirect(url, { status: 301 })
+    }
+
+    const target = pathname === '/' ? CLUB_BASE : `${CLUB_BASE}${pathname}`
+    const url = request.nextUrl.clone()
+    url.pathname = target
+    return NextResponse.rewrite(url)
+  }
 
   // ── coach.getblox.io — todo el admin vive acá ────────────────────────────
   if (isCoachSubdomain) {
