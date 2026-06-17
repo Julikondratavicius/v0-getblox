@@ -67,7 +67,7 @@ export const metadata: Metadata = {
   icons: {
     icon: '/favicon.svg',
     shortcut: '/favicon.svg',
-    apple: '/favicon.svg',
+    apple: [{ url: '/pwa-icon?size=180', sizes: '180x180', type: 'image/png' }],
   },
   manifest: '/manifest.webmanifest',
   category: 'technology',

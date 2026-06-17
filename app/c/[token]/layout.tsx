@@ -13,6 +13,9 @@ export async function generateMetadata({
     description: 'Tu rutina personalizada y seguimiento de progreso.',
     robots: { index: false, follow: false },
     manifest: `/c/${token}/manifest.webmanifest`,
+    icons: {
+      apple: [{ url: '/pwa-icon?size=180', sizes: '180x180', type: 'image/png' }],
+    },
     appleWebApp: {
       capable: true,
       statusBarStyle: 'black-translucent',
