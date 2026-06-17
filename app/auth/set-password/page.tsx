@@ -138,9 +138,26 @@ function SetPasswordInner() {
     setSaving(true)
     setError(null)
 
+    // Verificar que la sesión sigue activa antes de intentar updateUser
+    const { data: { session: currentSession } } = await supabase.auth.getSession()
+    if (!currentSession) {
+      setError('Tu sesión venció. Pedile a tu entrenador que reenvíe la invitación.')
+      setSaving(false)
+      return
+    }
+
     const { error: updateError } = await supabase.auth.updateUser({ password })
     if (updateError) {
-      setError('No se pudo guardar la contraseña. Intentá de nuevo.')
+      console.error('[set-password] updateUser error:', updateError.message, updateError)
+      if (
+        updateError.message.toLowerCase().includes('session') ||
+        updateError.message.toLowerCase().includes('token') ||
+        updateError.message.toLowerCase().includes('expired')
+      ) {
+        setError('Tu sesión venció. Pedile a tu entrenador que reenvíe la invitación.')
+      } else {
+        setError(`No se pudo guardar la contraseña: ${updateError.message}`)
+      }
       setSaving(false)
       return
     }
