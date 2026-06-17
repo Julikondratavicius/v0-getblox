@@ -26,9 +26,13 @@ type Squad = { id: string; name: string }
 type ClubInfo = {
   ok: boolean
   reason?: string
-  club?: { id: string; name: string; slug: string; sport: string[] }
-  staff?: { role: string; can_view_medical: boolean; can_edit_roster: boolean }
+  club?:       { id: string; name: string; slug: string; sport: string[] }
+  membership?: { role: string }
+  staff?:      { role: string; can_view_medical: boolean; can_edit_roster: boolean }
 }
+
+// Roles que siempre tienen permiso de editar el plantel (igual que ROLE_DEFAULTS en el API)
+const ROLES_WITH_EDIT_ROSTER = ['head_coach', 'club_admin']
 
 type StatusFilter = 'todos' | 'disponible' | 'lesionado' | 'recuperacion' | 'ficha_vencida'
 
@@ -444,6 +448,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
   }, [roster])
 
   const canEdit = !!clubInfo?.staff?.can_edit_roster
+    || ROLES_WITH_EDIT_ROSTER.includes(clubInfo?.membership?.role ?? '')
 
   if (clubInfo === null || roster === null) {
     return (
