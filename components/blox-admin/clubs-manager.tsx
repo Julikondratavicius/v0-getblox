@@ -185,10 +185,17 @@ function ClubRow({
   onToggle: () => void
 }) {
   const [invitations, setInvitations] = React.useState<Invitation[] | null>(null)
+  const [invErr, setInvErr]           = React.useState<string | null>(null)
   const [showInvite, setShowInvite]   = React.useState(false)
 
   async function loadInvitations() {
-    const { data } = await supabase.rpc('get_club_invitations', { p_club_id: club.id })
+    setInvErr(null)
+    const { data, error } = await supabase.rpc('get_club_invitations', { p_club_id: club.id })
+    if (error) {
+      setInvErr('No se pudieron cargar las invitaciones. ¿Corriste la migración 20260617140000?')
+      setInvitations([])
+      return
+    }
     setInvitations((data as Invitation[] | null) ?? [])
   }
 
@@ -239,7 +246,11 @@ function ClubRow({
               </button>
             </div>
 
-            {invitations === null ? (
+            {invErr ? (
+              <div className="rounded-xl border border-[#fecaca] bg-[#fff5f5] px-4 py-3 text-[12px] text-[#991b1b]">
+                {invErr}
+              </div>
+            ) : invitations === null ? (
               <div className="py-4 text-center"><Loader2 className="mx-auto size-4 animate-spin text-[#c1c0bb]" /></div>
             ) : invitations.length === 0 && !showInvite ? (
               <div className="rounded-xl border border-dashed border-[#e5e7eb] bg-[#fafaf8] py-6 text-center">
