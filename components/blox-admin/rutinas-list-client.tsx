@@ -6,16 +6,20 @@ import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
-  Pencil, Plus, FileSpreadsheet, CopyPlus, Users, Calendar, Loader2,
-  LayoutTemplate, BookmarkPlus, ArrowRight, X, Check,
+  Pencil, Plus, FileSpreadsheet, CopyPlus, Calendar, Loader2,
+  LayoutTemplate, BookmarkPlus, BookmarkCheck, ArrowRight, X, Check,
+  Archive, MoreVertical, RotateCcw, ChevronDown, ChevronUp,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   listRoutinesByTrainer,
   listTemplatesByTrainer,
+  listArchivedByTrainer,
   duplicateRoutine,
   saveAsTemplate,
   applyTemplate,
+  archiveRoutine,
+  unarchiveRoutine,
   type RoutineRow,
 } from '@/lib/supabase/routinesRepo'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
@@ -52,11 +56,13 @@ function RutinaCard({
   r,
   onDuplicate,
   onSaveAsTemplate,
+  onArchive,
   duplicating,
 }: {
   r: RoutineRow
   onDuplicate: (id: string) => void
   onSaveAsTemplate: (r: RoutineRow) => void
+  onArchive: (r: RoutineRow) => void
   duplicating: boolean
 }) {
   const s = statusLabel(r.status)
@@ -83,8 +89,13 @@ function RutinaCard({
         </span>
         {r.created_at && (
           <span className="flex items-center gap-1">
-            <Users className="size-3.5" strokeWidth={1.75} />
             {format(new Date(r.created_at), 'd MMM yyyy', { locale: es })}
+          </span>
+        )}
+        {r.has_template && (
+          <span className="flex items-center gap-1 text-[#2a6b4a]">
+            <BookmarkCheck className="size-3.5" strokeWidth={2} />
+            Guardada como plantilla
           </span>
         )}
       </div>
@@ -108,13 +119,24 @@ function RutinaCard({
           {duplicating ? <Loader2 className="size-3.5 animate-spin" /> : <CopyPlus className="size-3.5" />}
         </button>
 
+        {!r.has_template && (
+          <button
+            type="button"
+            onClick={() => onSaveAsTemplate(r)}
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+            title="Guardar como plantilla"
+          >
+            <BookmarkPlus className="size-3.5" />
+          </button>
+        )}
+
         <button
           type="button"
-          onClick={() => onSaveAsTemplate(r)}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-          title="Guardar como plantilla"
+          onClick={() => onArchive(r)}
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#fecaca] hover:bg-[#fff8f8] hover:text-[#dc2626]"
+          title="Archivar"
         >
-          <BookmarkPlus className="size-3.5" />
+          <Archive className="size-3.5" />
         </button>
       </div>
     </div>
@@ -123,7 +145,29 @@ function RutinaCard({
 
 // ── Card de plantilla ───────────────────────────────────────────────────────────
 
-function TemplateCard({ r, onUse }: { r: RoutineRow; onUse: (r: RoutineRow) => void }) {
+function TemplateCard({
+  r,
+  onUse,
+  onArchive,
+}: {
+  r: RoutineRow
+  onUse: (r: RoutineRow) => void
+  onArchive: (r: RoutineRow) => void
+}) {
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  const menuRef = React.useRef<HTMLDivElement>(null)
+
+  React.useEffect(() => {
+    if (!menuOpen) return
+    function handler(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [menuOpen])
+
   return (
     <div
       className="flex flex-col gap-3 rounded-2xl border border-[#e3eee8] bg-gradient-to-b from-[#f6fbf8] to-white p-4 transition-shadow hover:shadow-sm"
@@ -138,7 +182,33 @@ function TemplateCard({ r, onUse }: { r: RoutineRow; onUse: (r: RoutineRow) => v
             </span>
           )}
         </div>
-        <LayoutTemplate className="size-4 shrink-0 text-[#2a6b4a]" />
+        <div className="flex shrink-0 items-center gap-0.5">
+          <LayoutTemplate className="size-4 text-[#2a6b4a]" />
+          {!r.is_global && (
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((o) => !o)}
+                className="flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#f0efea] hover:text-[#302f2b]"
+                aria-label="Más opciones"
+              >
+                <MoreVertical className="size-4" />
+              </button>
+              {menuOpen && (
+                <div className="absolute right-0 top-full z-20 mt-1 min-w-[160px] overflow-hidden rounded-xl border border-[#edece7] bg-white shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => { setMenuOpen(false); onArchive(r) }}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-[13px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fff8f8]"
+                  >
+                    <Archive className="size-3.5" />
+                    Archivar plantilla
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-3 text-[12px] text-[#8f8e8b]">
@@ -171,6 +241,143 @@ function TemplateCard({ r, onUse }: { r: RoutineRow; onUse: (r: RoutineRow) => v
             <Pencil className="size-3.5" />
           </Link>
         )}
+      </div>
+    </div>
+  )
+}
+
+// ── Card de archivada ─────────────────────────────────────────────────────────────
+
+function ArchivedCard({
+  r,
+  onRestore,
+  restoring,
+}: {
+  r: RoutineRow
+  onRestore: (id: string) => void
+  restoring: boolean
+}) {
+  return (
+    <div
+      className="flex items-center gap-3 rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-3"
+      style={FONT}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-[14px] font-semibold text-[#8f8e8b]">{r.name}</p>
+        {r.updated_at && (
+          <p className="text-[11px] text-[#c1c0bb]">
+            {format(new Date(r.updated_at), 'd MMM yyyy', { locale: es })}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        disabled={restoring}
+        onClick={() => onRestore(r.id)}
+        className="shrink-0 flex items-center gap-1.5 rounded-xl border border-[#edece7] bg-white px-3 py-2 text-[12px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a] disabled:opacity-50"
+      >
+        {restoring ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
+        Restaurar
+      </button>
+    </div>
+  )
+}
+
+// ── Modal: confirmar archivado ───────────────────────────────────────────────────
+
+function ArchiveConfirmModal({
+  routine,
+  onClose,
+  onArchived,
+}: {
+  routine: RoutineRow
+  onClose: () => void
+  onArchived: () => void
+}) {
+  const { supabase } = useCoach()
+  const [affectedCount, setAffectedCount] = React.useState<number | null>(null)
+  const [confirming, setConfirming] = React.useState(false)
+
+  React.useEffect(() => {
+    let cancelled = false
+    void supabase
+      .from('routine_assignments')
+      .select('*', { count: 'exact', head: true })
+      .eq('routine_id', routine.id)
+      .is('unassigned_at', null)
+      .then(({ count }) => {
+        if (!cancelled) setAffectedCount(count ?? 0)
+      })
+    return () => { cancelled = true }
+  }, [supabase, routine.id])
+
+  async function handleConfirm() {
+    setConfirming(true)
+    try {
+      await archiveRoutine(supabase, routine.id)
+      toast.success(`"${routine.name}" archivada`)
+      onArchived()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'No se pudo archivar')
+      setConfirming(false)
+    }
+  }
+
+  return (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.45)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#fff7ed]">
+          <Archive className="size-6 text-[#d97706]" />
+        </div>
+        <h3 className="text-[17px] font-bold text-[#302f2b]">
+          ¿Archivar &ldquo;{routine.name}&rdquo;?
+        </h3>
+        <div className="mt-2 space-y-1 text-[13px] leading-relaxed text-[#8f8e8b]">
+          <p>
+            Esta {routine.is_template ? 'plantilla' : 'rutina'} dejará de estar disponible para todos los alumnos que la tienen asignada.
+          </p>
+          {affectedCount === null ? (
+            <div className="flex items-center gap-1.5 text-[#8f8e8b]">
+              <Loader2 className="size-3 animate-spin" />
+              <span>Verificando alumnos afectados…</span>
+            </div>
+          ) : affectedCount > 0 ? (
+            <p className="font-semibold text-[#d97706]">
+              Afecta a {affectedCount} alumno{affectedCount !== 1 ? 's' : ''}.
+            </p>
+          ) : null}
+        </div>
+        <p className="mt-2 text-[12px] text-[#c1c0bb]">
+          Podés restaurarla como borrador desde la sección de archivadas.
+        </p>
+        <div className="mt-5 flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={confirming}
+            className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleConfirm()}
+            disabled={confirming}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#d97706] py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#b45309] disabled:opacity-50"
+          >
+            {confirming ? <Loader2 className="size-4 animate-spin" /> : 'Sí, archivar'}
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -467,6 +674,18 @@ export function RutinasListClient() {
   const [duplicatingId, setDuplicatingId] = React.useState<string | null>(null)
   const [saveTemplateFor, setSaveTemplateFor] = React.useState<RoutineRow | null>(null)
   const [useTemplate, setUseTemplate] = React.useState<RoutineRow | null>(null)
+  const [archiveTarget, setArchiveTarget] = React.useState<RoutineRow | null>(null)
+
+  // ── Archivadas ─────────────────────────────────────────────────────────────
+  const [archived, setArchived] = React.useState<RoutineRow[] | null>(null)
+  const [archivedLoading, setArchivedLoading] = React.useState(false)
+  const [showArchived, setShowArchived] = React.useState(false)
+  const [restoringId, setRestoringId] = React.useState<string | null>(null)
+
+  const archivedForTab = React.useMemo(() => {
+    if (!archived) return []
+    return archived.filter((r) => tab === 'plantillas' ? r.is_template : !r.is_template)
+  }, [archived, tab])
 
   function handleImport(days: RoutineDay[]) {
     try {
@@ -507,6 +726,44 @@ export function RutinasListClient() {
       setTemplates({ kind: 'error', msg: err instanceof Error ? err.message : 'Error desconocido' })
     }
   }, [supabase, trainerId])
+
+  async function loadArchived() {
+    if (archived !== null) return
+    setArchivedLoading(true)
+    try {
+      const rows = await listArchivedByTrainer(supabase, trainerId)
+      setArchived(rows)
+    } catch {
+      setArchived([])
+    } finally {
+      setArchivedLoading(false)
+    }
+  }
+
+  function toggleArchived() {
+    if (!showArchived) void loadArchived()
+    setShowArchived((s) => !s)
+  }
+
+  async function handleRestore(id: string) {
+    setRestoringId(id)
+    try {
+      await unarchiveRoutine(supabase, id)
+      toast.success('Restaurada como borrador')
+      setArchived(null) // fuerza recarga la próxima vez
+      void Promise.all([loadRoutines(), loadTemplates()])
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Error al restaurar')
+    } finally {
+      setRestoringId(null)
+    }
+  }
+
+  function handleArchived() {
+    setArchiveTarget(null)
+    setArchived(null) // fuerza recarga
+    void Promise.all([loadRoutines(), loadTemplates()])
+  }
 
   React.useEffect(() => { void loadRoutines() }, [loadRoutines])
   React.useEffect(() => { void loadTemplates() }, [loadTemplates])
@@ -601,11 +858,44 @@ export function RutinasListClient() {
                   r={r}
                   onDuplicate={handleDuplicate}
                   onSaveAsTemplate={setSaveTemplateFor}
+                  onArchive={setArchiveTarget}
                   duplicating={duplicatingId === r.id}
                 />
               ))}
             </div>
           )}
+
+          {/* Archivadas toggle */}
+          <div className="mt-6">
+            <button
+              type="button"
+              onClick={toggleArchived}
+              className="flex items-center gap-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+            >
+              {showArchived ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+              Archivadas{archived && archivedForTab.length > 0 ? ` (${archivedForTab.length})` : ''}
+            </button>
+            {showArchived && (
+              <div className="mt-3 space-y-2">
+                {archivedLoading && (
+                  <div className="flex justify-center py-6">
+                    <Loader2 className="size-5 animate-spin text-[#8f8e8b]" />
+                  </div>
+                )}
+                {!archivedLoading && archivedForTab.length === 0 && (
+                  <p className="py-4 text-center text-[13px] text-[#c1c0bb]">Sin rutinas archivadas.</p>
+                )}
+                {!archivedLoading && archivedForTab.map((r) => (
+                  <ArchivedCard
+                    key={r.id}
+                    r={r}
+                    onRestore={handleRestore}
+                    restoring={restoringId === r.id}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </>
       )}
 
@@ -640,19 +930,67 @@ export function RutinasListClient() {
           {templates.kind === 'ready' && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {templates.rows.map((r) => (
-                <TemplateCard key={r.id} r={r} onUse={setUseTemplate} />
+                <TemplateCard
+                  key={r.id}
+                  r={r}
+                  onUse={setUseTemplate}
+                  onArchive={setArchiveTarget}
+                />
               ))}
             </div>
           )}
+
+          {/* Archivadas toggle */}
+          <div className="mt-6">
+            <button
+              type="button"
+              onClick={toggleArchived}
+              className="flex items-center gap-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+            >
+              {showArchived ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+              Archivadas{archived && archivedForTab.length > 0 ? ` (${archivedForTab.length})` : ''}
+            </button>
+            {showArchived && (
+              <div className="mt-3 space-y-2">
+                {archivedLoading && (
+                  <div className="flex justify-center py-6">
+                    <Loader2 className="size-5 animate-spin text-[#8f8e8b]" />
+                  </div>
+                )}
+                {!archivedLoading && archivedForTab.length === 0 && (
+                  <p className="py-4 text-center text-[13px] text-[#c1c0bb]">Sin plantillas archivadas.</p>
+                )}
+                {!archivedLoading && archivedForTab.map((r) => (
+                  <ArchivedCard
+                    key={r.id}
+                    r={r}
+                    onRestore={handleRestore}
+                    restoring={restoringId === r.id}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </>
       )}
 
       {/* Modales */}
+      {archiveTarget && (
+        <ArchiveConfirmModal
+          routine={archiveTarget}
+          onClose={() => setArchiveTarget(null)}
+          onArchived={handleArchived}
+        />
+      )}
       {saveTemplateFor && (
         <SaveAsTemplateModal
           routine={saveTemplateFor}
           onClose={() => setSaveTemplateFor(null)}
-          onSaved={() => { setSaveTemplateFor(null); setTab('plantillas'); void loadTemplates() }}
+          onSaved={() => {
+            setSaveTemplateFor(null)
+            setTab('plantillas')
+            void Promise.all([loadTemplates(), loadRoutines()])
+          }}
         />
       )}
       {useTemplate && (

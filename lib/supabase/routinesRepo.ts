@@ -17,6 +17,7 @@ export type RoutineRow = {
   is_template: boolean
   template_category: string | null
   is_global: boolean
+  has_template: boolean
   created_at: string
   updated_at: string
 }
@@ -609,7 +610,7 @@ export async function saveAsTemplate(
   const full = await getFullRoutine(supabase, routineId)
   if (!full) throw new Error('Rutina no encontrada')
 
-  return saveRoutine(supabase, {
+  const template = await saveRoutine(supabase, {
     trainerId,
     name: opts?.name?.trim() || full.routine.name,
     description: full.routine.description,
@@ -622,6 +623,15 @@ export async function saveAsTemplate(
     assignedClientIds: [],
     days: fullRoutineDaysToLocal(full),
   })
+
+  // Marca la rutina origen para que la UI sepa que ya fue guardada como plantilla
+  const { error: markErr } = await supabase
+    .from('routines')
+    .update({ has_template: true })
+    .eq('id', routineId)
+  if (markErr) throw supabaseErr('saveAsTemplate:markSource', markErr)
+
+  return template
 }
 
 /**
@@ -797,17 +807,58 @@ export async function listRoutinesForClient(
 // DELETE: archivar o borrar una rutina
 // ──────────────────────────────────────────────────────────────
 
-export async function archiveRoutine(supabase: SupabaseClient, routineId: string): Promise<void> {
+export async function archiveRoutine(
+  supabase: SupabaseClient,
+  routineId: string,
+): Promise<{ archivedCount: number }> {
+  // Contar assignments activos antes de archivar
+  const { count } = await supabase
+    .from('routine_assignments')
+    .select('*', { count: 'exact', head: true })
+    .eq('routine_id', routineId)
+    .is('unassigned_at', null)
+
+  const archivedCount = count ?? 0
+
+  // Desasignar todos los assignments activos
+  if (archivedCount > 0) {
+    const { error: unassignErr } = await supabase
+      .from('routine_assignments')
+      .update({ unassigned_at: new Date().toISOString() })
+      .eq('routine_id', routineId)
+      .is('unassigned_at', null)
+    if (unassignErr) throw supabaseErr('archiveRoutine:unassign', unassignErr)
+  }
+
   const { error } = await supabase
     .from('routines')
     .update({ status: 'archived' })
     .eq('id', routineId)
   if (error) throw supabaseErr('archiveRoutine', error)
+
+  return { archivedCount }
 }
 
-export async function deleteRoutine(supabase: SupabaseClient, routineId: string): Promise<void> {
-  const { error } = await supabase.from('routines').delete().eq('id', routineId)
-  if (error) throw supabaseErr('deleteRoutine', error)
+export async function unarchiveRoutine(supabase: SupabaseClient, routineId: string): Promise<void> {
+  const { error } = await supabase
+    .from('routines')
+    .update({ status: 'draft' })
+    .eq('id', routineId)
+  if (error) throw supabaseErr('unarchiveRoutine', error)
+}
+
+export async function listArchivedByTrainer(
+  supabase: SupabaseClient,
+  trainerId: string,
+): Promise<RoutineRow[]> {
+  const { data, error } = await supabase
+    .from('routines')
+    .select('*')
+    .eq('trainer_id', trainerId)
+    .eq('status', 'archived')
+    .order('updated_at', { ascending: false })
+  if (error) throw supabaseErr('listArchivedByTrainer', error)
+  return (data ?? []) as RoutineRow[]
 }
 
 // ──────────────────────────────────────────────────────────────

@@ -7,7 +7,7 @@ import {
   Camera, Check, ChevronDown, ChevronRight,
   Users, Dumbbell, Zap, Award,
   User, Phone, Mail, Calendar, FileText,
-  Shield, Loader2, MessageSquareHeart,
+  Shield, Loader2, MessageSquareHeart, PlayCircle,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -581,6 +581,25 @@ export function BloxAdminPerfilClient() {
       </button>
 
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} source="coach" />
+
+      {/* ── Ver tutorial de nuevo ──────────────────────────────────────────── */}
+      <button
+        type="button"
+        onClick={() => {
+          localStorage.setItem('blox_onboarding_v1', JSON.stringify({ status: 'pending' }))
+          window.dispatchEvent(new CustomEvent('blox:onboarding-reset'))
+        }}
+        className="flex w-full items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2]"
+      >
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
+          <PlayCircle className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[14px] font-semibold text-[#302f2b]">Ver tutorial de nuevo</p>
+          <p className="text-[12px] text-[#8f8e8b]">Recorrido por las funciones principales de BLOX</p>
+        </div>
+        <ChevronRight className="size-4 shrink-0 text-[#c0bfbc]" />
+      </button>
 
     </div>
   )

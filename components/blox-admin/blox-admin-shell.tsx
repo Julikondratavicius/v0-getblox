@@ -10,6 +10,7 @@ import { BloxAdminSidebar } from '@/components/blox-admin/blox-admin-sidebar'
 import { BloxAdminBottomNav } from '@/components/blox-admin/blox-admin-bottom-nav'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { BloxOnboardingWizard } from '@/components/blox-admin/blox-onboarding-wizard'
 
 // Mapa de rutas → títulos para el topbar mobile
 const PAGE_TITLES: Record<string, string> = {
@@ -139,6 +140,9 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
+
+      {/* ── Wizard de onboarding (se auto-oculta si no corresponde) ─────── */}
+      <BloxOnboardingWizard />
 
     </BloxAdminNavProvider>
   )

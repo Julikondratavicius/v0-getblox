@@ -35,7 +35,7 @@ import {
 import type { ExerciseProgression, WeekOverride } from '@/lib/blox-admin/types'
 import { loadClients, saveClients } from '@/lib/blox-admin/storage'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
-import { saveRoutine as saveRoutineToSupabase, updateRoutine } from '@/lib/supabase/routinesRepo'
+import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as archiveRoutineRepo } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import type {
   BloxClient,
@@ -1547,17 +1547,25 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   const [saving, setSaving] = React.useState(false)
   const [showArchiveConfirm, setShowArchiveConfirm] = React.useState(false)
   const [archiving, setArchiving] = React.useState(false)
+  const [archiveAffectedCount, setArchiveAffectedCount] = React.useState(0)
   const [showPeriodization, setShowPeriodization] = React.useState(false)
+
+  async function handleShowArchiveModal() {
+    if (!routineId) return
+    const { count } = await supabase
+      .from('routine_assignments')
+      .select('*', { count: 'exact', head: true })
+      .eq('routine_id', routineId)
+      .is('unassigned_at', null)
+    setArchiveAffectedCount(count ?? 0)
+    setShowArchiveConfirm(true)
+  }
 
   async function handleArchiveRoutine() {
     if (!routineId) return
     setArchiving(true)
     try {
-      const { error } = await supabase
-        .from('routines')
-        .update({ status: 'archived' })
-        .eq('id', routineId)
-      if (error) throw error
+      await archiveRoutineRepo(supabase, routineId)
       toast.success('Rutina archivada')
       router.push('/blox/admin/rutinas')
       router.refresh()
@@ -1776,7 +1784,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
           {isEditMode && (
             <button
               type="button"
-              onClick={() => setShowArchiveConfirm(true)}
+              onClick={() => void handleShowArchiveModal()}
               title="Archivar rutina"
               className="shrink-0 flex items-center justify-center rounded-xl border border-[#edece7] p-2 text-[#8f8e8b] transition-colors hover:border-[#fecaca] hover:bg-[#fff8f8] hover:text-[#dc2626]"
             >
@@ -2036,8 +2044,16 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
               <Archive className="size-6 text-[#d97706]" />
             </div>
             <h3 className="text-[17px] font-bold text-[#302f2b]">¿Archivar &ldquo;{name}&rdquo;?</h3>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
-              La rutina dejará de aparecer en tu biblioteca pero los clientes que la tienen asignada pueden seguir viéndola.
+            <div className="mt-2 space-y-1 text-[13px] leading-relaxed text-[#8f8e8b]">
+              <p>Esta rutina dejará de estar disponible para todos los alumnos que la tienen asignada.</p>
+              {archiveAffectedCount > 0 && (
+                <p className="font-semibold text-[#d97706]">
+                  Afecta a {archiveAffectedCount} alumno{archiveAffectedCount !== 1 ? 's' : ''}.
+                </p>
+              )}
+            </div>
+            <p className="mt-1.5 text-[12px] text-[#c1c0bb]">
+              Podés restaurarla como borrador desde la sección de archivadas.
             </p>
             <div className="mt-5 flex gap-3">
               <button
