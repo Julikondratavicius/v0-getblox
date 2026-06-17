@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, Share, X, MoreVertical } from 'lucide-react'
+import { Download, X, MoreVertical } from 'lucide-react'
 
 type InstallState = 'checking' | 'installed' | 'ios' | 'installable' | 'android-manual' | 'unsupported'
 
@@ -131,36 +131,9 @@ export function PwaInstallPrompt({
   }
 
   if (state === 'ios') {
-    return (
-      <div className="relative rounded-2xl border border-[#edece7] bg-white px-4 py-4">
-        <button
-          onClick={handleDismiss}
-          className="absolute right-3 top-3 flex size-6 items-center justify-center rounded-full text-[#c1c0bb] hover:bg-[#f5f5f3]"
-        >
-          <X className="size-3.5" />
-        </button>
-        <div className="flex items-start gap-3">
-          <div
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-[18px]"
-            style={{ background: '#f0f9f4' }}
-          >
-            📲
-          </div>
-          <div className="min-w-0 pr-4">
-            <p className="text-[13px] font-bold text-[#302f2b]">Instalá BLOX en tu iPhone</p>
-            <p className="mt-1 text-[12px] leading-relaxed text-[#8f8e8b]">
-              Tocá{' '}
-              <span className="inline-flex items-center gap-0.5 font-semibold text-[#302f2b]">
-                <Share className="inline size-3" />
-                {' '}Compartir
-              </span>
-              {' '}en Safari y elegí{' '}
-              <span className="font-semibold text-[#302f2b]">"Agregar a pantalla de inicio"</span>
-            </p>
-          </div>
-        </div>
-      </div>
-    )
+    // iOS no soporta start_url del manifest — instalar redirige a la home en lugar
+    // de la URL del atleta. Ocultamos el prompt hasta resolver el scope del manifest.
+    return null
   }
 
   if (state === 'android-manual') {
