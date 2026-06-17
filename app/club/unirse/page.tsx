@@ -4,21 +4,22 @@
  * /club/unirse?token=xxx — Página de aceptación de invitación al club.
  *
  * Vive FUERA del (panel) layout porque el usuario puede llegar sin sesión activa.
- * Flow:
- *  1. Carga preview del invite (RPC sin auth requerida).
- *  2. Si no hay sesión → muestra login prompt.
- *  3. Si hay sesión → botón "Aceptar invitación".
- *  4. Al aceptar → RPC accept_club_invitation → redirect a /club/[slug]/plantel.
- *
- * Nota: useSearchParams requiere Suspense en Next.js App Router.
- * El default export envuelve UnirseInner en <Suspense>.
+ * useSearchParams requiere Suspense en Next.js App Router.
  */
 
+import Image from 'next/image'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEquipoSession } from '@/components/equipo/use-equipo-session'
-import { CLUB_BG } from '@/components/club/brand'
-import { CheckCircle, XCircle, Loader2, ShieldCheck } from 'lucide-react'
+import { CheckCircle, XCircle, Loader2, ArrowRight, LogOut, RotateCcw } from 'lucide-react'
+
+// ── Constantes ───────────────────────────────────────────────────────────────
+
+const BG: React.CSSProperties = {
+  background: 'linear-gradient(160deg, #061209 0%, #0c1e14 45%, #122819 100%)',
+  fontFamily: "'DM Sans', system-ui, sans-serif",
+  minHeight: '100svh',
+}
 
 const ROLE_LABELS: Record<string, string> = {
   head_coach:      'Head Coach',
@@ -29,6 +30,8 @@ const ROLE_LABELS: Record<string, string> = {
   doctor:          'Médico',
   club_admin:      'Admin del Club',
 }
+
+// ── Tipos ────────────────────────────────────────────────────────────────────
 
 type Preview = {
   ok: boolean
@@ -51,9 +54,11 @@ type Phase =
   | 'error_email'
   | 'error_generic'
 
+// ── Componente principal ─────────────────────────────────────────────────────
+
 function UnirseInner() {
-  const searchParams  = useSearchParams()
-  const router        = useRouter()
+  const searchParams = useSearchParams()
+  const router       = useRouter()
   const { supabase, session, ready } = useEquipoSession()
 
   const token = searchParams.get('token') ?? ''
@@ -61,15 +66,13 @@ function UnirseInner() {
   const [preview, setPreview] = useState<Preview | null>(null)
   const [phase, setPhase]     = useState<Phase>('loading_preview')
 
-  // Cargar preview apenas tengamos el supabase client (no necesita sesión)
   useEffect(() => {
     if (!token) { setPhase('invalid_token'); return }
-
     supabase.rpc('get_club_invite_preview', { p_token: token }).then(({ data }) => {
       const p = data as Preview | null
-      if (!p?.ok) { setPhase('invalid_token'); return }
-      if (p.status === 'accepted') { setPhase('already_accepted'); setPreview(p); return }
-      if (p.status === 'revoked')  { setPhase('revoked');          setPreview(p); return }
+      if (!p?.ok)                    { setPhase('invalid_token');    return }
+      if (p.status === 'accepted')   { setPhase('already_accepted'); setPreview(p); return }
+      if (p.status === 'revoked')    { setPhase('revoked');          setPreview(p); return }
       setPreview(p)
       setPhase('preview')
     })
@@ -78,243 +81,343 @@ function UnirseInner() {
   async function handleAccept() {
     if (!session?.user) return
     setPhase('accepting')
-
     const { data } = await supabase.rpc('accept_club_invitation', { p_token: token })
     const result = data as { ok: boolean; reason?: string; club_slug?: string } | null
-
     if (!result?.ok) {
-      if (result?.reason === 'email_mismatch') { setPhase('error_email'); return }
-      setPhase('error_generic'); return
+      setPhase(result?.reason === 'email_mismatch' ? 'error_email' : 'error_generic')
+      return
     }
-
     setPhase('success')
-    setTimeout(() => {
-      router.push(`/club/${result.club_slug}/plantel`)
-    }, 1600)
+    setTimeout(() => router.push(`/club/${result.club_slug}/plantel`), 1600)
   }
 
-  // ── Skeleton mientras carga la preview ──────────────────────────────────
+  // ── Loading ──────────────────────────────────────────────────────────────
   if (phase === 'loading_preview' || !ready) {
     return (
-      <Shell>
-        <div className="flex h-20 items-center justify-center">
-          <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
-        </div>
-      </Shell>
+      <Page>
+        <Card>
+          <div className="flex flex-col items-center py-8">
+            <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
+            <p className="mt-4 text-[13px] text-white/40">Cargando invitación…</p>
+          </div>
+        </Card>
+      </Page>
     )
   }
 
   // ── Token inválido ───────────────────────────────────────────────────────
   if (phase === 'invalid_token') {
     return (
-      <Shell>
-        <Icon variant="error"><XCircle className="size-8 text-[#f87171]" /></Icon>
-        <h1 className="mt-4 text-[20px] font-black text-white">Link inválido</h1>
-        <p className="mt-2 text-center text-[14px] leading-relaxed text-white/60">
-          Este link de invitación no existe o ya expiró.
-        </p>
-        <a href="/club" className="mt-6 inline-block rounded-full bg-[#72e0a0] px-6 py-2.5 text-[14px] font-bold text-[#0c1e14]">
-          Ir al panel de club
-        </a>
-      </Shell>
+      <Page>
+        <Card>
+          <StateIcon variant="error"><XCircle className="size-7 text-[#f87171]" /></StateIcon>
+          <h1 className="mt-5 text-[22px] font-black text-white">Link inválido</h1>
+          <p className="mt-2 text-center text-[14px] leading-relaxed text-white/50">
+            Este link de invitación no existe o ya expiró.
+          </p>
+          <a href="/club" className="btn-primary mt-7">
+            Ir al panel de club
+          </a>
+        </Card>
+      </Page>
     )
   }
 
   // ── Ya aceptado ──────────────────────────────────────────────────────────
   if (phase === 'already_accepted') {
     return (
-      <Shell>
-        <Icon variant="ok"><CheckCircle className="size-8 text-[#72e0a0]" /></Icon>
-        <h1 className="mt-4 text-[20px] font-black text-white">Invitación ya aceptada</h1>
-        <p className="mt-2 text-center text-[14px] leading-relaxed text-white/60">
-          Ya sos parte de <strong className="text-white">{preview?.club_name}</strong>.
-        </p>
-        {preview?.club_slug && (
-          <a href={`/club/${preview.club_slug}/plantel`} className="mt-6 inline-block rounded-full bg-[#72e0a0] px-6 py-2.5 text-[14px] font-bold text-[#0c1e14]">
-            Ir al panel →
-          </a>
-        )}
-      </Shell>
+      <Page>
+        <Card>
+          <StateIcon variant="ok"><CheckCircle className="size-7 text-[#72e0a0]" /></StateIcon>
+          <h1 className="mt-5 text-[22px] font-black text-white">Ya sos parte del equipo</h1>
+          <p className="mt-2 text-center text-[14px] text-white/50">
+            Ya aceptaste la invitación a <strong className="text-white">{preview?.club_name}</strong>.
+          </p>
+          {preview?.club_slug && (
+            <a href={`/club/${preview.club_slug}/plantel`} className="btn-primary mt-7">
+              Ir al panel →
+            </a>
+          )}
+        </Card>
+      </Page>
     )
   }
 
   // ── Revocada ─────────────────────────────────────────────────────────────
   if (phase === 'revoked') {
     return (
-      <Shell>
-        <Icon variant="error"><XCircle className="size-8 text-[#f87171]" /></Icon>
-        <h1 className="mt-4 text-[20px] font-black text-white">Invitación revocada</h1>
-        <p className="mt-2 text-center text-[14px] leading-relaxed text-white/60">
-          Esta invitación fue cancelada. Pedí que te reenvíen una nueva.
-        </p>
-      </Shell>
+      <Page>
+        <Card>
+          <StateIcon variant="error"><XCircle className="size-7 text-[#f87171]" /></StateIcon>
+          <h1 className="mt-5 text-[22px] font-black text-white">Invitación revocada</h1>
+          <p className="mt-2 text-center text-[14px] text-white/50">
+            Esta invitación fue cancelada. Pedile al admin que te envíe una nueva.
+          </p>
+        </Card>
+      </Page>
     )
   }
 
   // ── Éxito ────────────────────────────────────────────────────────────────
   if (phase === 'success') {
     return (
-      <Shell>
-        <Icon variant="ok"><CheckCircle className="size-8 text-[#72e0a0]" /></Icon>
-        <h1 className="mt-4 text-[20px] font-black text-white">¡Bienvenido al equipo!</h1>
-        <p className="mt-2 text-center text-[14px] text-white/60">Redirigiendo al panel…</p>
-        <Loader2 className="mt-4 size-5 animate-spin text-[#72e0a0]" />
-      </Shell>
+      <Page>
+        <Card>
+          <StateIcon variant="ok"><CheckCircle className="size-7 text-[#72e0a0]" /></StateIcon>
+          <h1 className="mt-5 text-[22px] font-black text-white">¡Bienvenido al equipo!</h1>
+          <p className="mt-2 text-center text-[14px] text-white/50">Redirigiendo al panel…</p>
+          <Loader2 className="mt-5 size-5 animate-spin text-[#72e0a0]" />
+        </Card>
+      </Page>
     )
   }
 
   // ── Error email mismatch ─────────────────────────────────────────────────
   if (phase === 'error_email') {
     return (
-      <Shell>
-        <Icon variant="error"><XCircle className="size-8 text-[#f87171]" /></Icon>
-        <h1 className="mt-4 text-[20px] font-black text-white">Email incorrecto</h1>
-        <p className="mt-2 text-center text-[14px] leading-relaxed text-white/60">
-          Esta invitación fue enviada a otro email. Iniciá sesión con{' '}
-          <strong className="text-white">el email correcto</strong> para aceptar.
-        </p>
-        <button
-          onClick={() => supabase.auth.signOut().then(() => router.push(`/club/unirse?token=${token}`))}
-          className="mt-6 inline-block rounded-full border border-white/20 px-6 py-2.5 text-[14px] font-semibold text-white/80 hover:bg-white/10"
-        >
-          Cerrar sesión y reintentar
-        </button>
-      </Shell>
+      <Page>
+        <Card>
+          <StateIcon variant="error"><XCircle className="size-7 text-[#f87171]" /></StateIcon>
+          <h1 className="mt-5 text-[22px] font-black text-white">Email incorrecto</h1>
+          <p className="mt-2 text-center text-[14px] leading-relaxed text-white/50">
+            Esta invitación fue enviada a otro email. Iniciá sesión con{' '}
+            <strong className="text-white">el email correcto</strong> para aceptar.
+          </p>
+          <button
+            onClick={() => supabase.auth.signOut().then(() => router.push(`/club/unirse?token=${token}`))}
+            className="btn-ghost mt-7"
+          >
+            <LogOut className="size-4" /> Cerrar sesión y reintentar
+          </button>
+        </Card>
+      </Page>
     )
   }
 
   // ── Error genérico ───────────────────────────────────────────────────────
   if (phase === 'error_generic') {
     return (
-      <Shell>
-        <Icon variant="error"><XCircle className="size-8 text-[#f87171]" /></Icon>
-        <h1 className="mt-4 text-[20px] font-black text-white">Algo salió mal</h1>
-        <p className="mt-2 text-center text-[14px] text-white/60">Intentalo de nuevo o contactá al admin del club.</p>
-        <button
-          onClick={() => setPhase('preview')}
-          className="mt-6 rounded-full bg-[#72e0a0] px-6 py-2.5 text-[14px] font-bold text-[#0c1e14]"
-        >
-          Reintentar
-        </button>
-      </Shell>
+      <Page>
+        <Card>
+          <StateIcon variant="error"><XCircle className="size-7 text-[#f87171]" /></StateIcon>
+          <h1 className="mt-5 text-[22px] font-black text-white">Algo salió mal</h1>
+          <p className="mt-2 text-center text-[14px] text-white/50">
+            Intentalo de nuevo o contactá al admin del club.
+          </p>
+          <button onClick={() => setPhase('preview')} className="btn-ghost mt-7">
+            <RotateCcw className="size-4" /> Reintentar
+          </button>
+        </Card>
+      </Page>
     )
   }
 
   // ── Preview principal ────────────────────────────────────────────────────
   if ((phase as string) === 'preview' && preview) {
     const isAccepting = (phase as string) === 'accepting'
-    const roleLabel = ROLE_LABELS[preview.role ?? ''] ?? preview.role
+    const roleLabel   = ROLE_LABELS[preview.role ?? ''] ?? preview.role
 
     return (
-      <Shell>
-        <div className="flex size-14 items-center justify-center rounded-2xl bg-[#72e0a0]/10">
-          <ShieldCheck className="size-7 text-[#72e0a0]" strokeWidth={1.75} />
-        </div>
-
-        <h1 className="mt-4 text-center text-[22px] font-black leading-tight text-white">
-          Invitación al cuerpo técnico
-        </h1>
-
-        <div className="mt-5 w-full rounded-2xl border border-white/10 bg-white/5 p-5">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-[#72e0a0]/70">Club</p>
-          <p className="mt-0.5 text-[18px] font-black text-white">{preview.club_name}</p>
-          <div className="mt-3 border-t border-white/10 pt-3">
-            <p className="text-[12px] font-semibold uppercase tracking-wider text-[#72e0a0]/70">Rol asignado</p>
-            <p className="mt-0.5 text-[16px] font-bold text-white">{roleLabel}</p>
+      <Page>
+        <Card>
+          {/* Club hero */}
+          <div className="w-full rounded-2xl bg-gradient-to-br from-[#72e0a0]/10 to-[#3db870]/5 px-5 py-5 text-center"
+               style={{ border: '1px solid rgba(114,224,160,0.15)' }}>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#72e0a0]/60">
+              Invitación al cuerpo técnico
+            </p>
+            <p className="mt-2 text-[26px] font-black leading-tight text-white">
+              {preview.club_name}
+            </p>
           </div>
-          {preview.invited_by_name && (
-            <div className="mt-3 border-t border-white/10 pt-3">
-              <p className="text-[12px] font-semibold uppercase tracking-wider text-[#72e0a0]/70">Invitado por</p>
-              <p className="mt-0.5 text-[14px] text-white/80">{preview.invited_by_name}</p>
+
+          {/* Info rows */}
+          <div className="mt-4 w-full divide-y divide-white/[0.06] rounded-2xl"
+               style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+            <InfoRow label="Rol asignado" value={roleLabel} highlight />
+            {preview.invited_by_name && (
+              <InfoRow label="Invitado por" value={preview.invited_by_name} />
+            )}
+          </div>
+
+          {/* CTA */}
+          {!session?.user ? (
+            <div className="mt-5 w-full">
+              <p className="mb-3 text-center text-[13px] text-white/40">
+                Necesitás iniciar sesión para aceptar la invitación.
+              </p>
+              <a
+                href={`/blox/admin/login?next=${encodeURIComponent(`/club/unirse?token=${token}`)}`}
+                className="btn-primary"
+              >
+                Iniciar sesión para unirse <ArrowRight className="size-4" />
+              </a>
+            </div>
+          ) : (
+            <div className="mt-5 w-full">
+              <p className="mb-3 text-center text-[12px] text-white/35">
+                Vas a unirte como <strong className="text-white/60">{roleLabel}</strong> con{' '}
+                <strong className="text-white/60">{session.user.email}</strong>
+              </p>
+              <button onClick={handleAccept} disabled={isAccepting} className="btn-primary">
+                {isAccepting
+                  ? <><Loader2 className="size-4 animate-spin" /> Procesando…</>
+                  : <>Aceptar invitación <ArrowRight className="size-4" /></>
+                }
+              </button>
+              <button onClick={() => supabase.auth.signOut()} className="btn-ghost mt-2">
+                <LogOut className="size-4" /> Usar otra cuenta
+              </button>
             </div>
           )}
-        </div>
-
-        {!session?.user ? (
-          // Sin sesión: login prompt
-          <div className="mt-6 w-full text-center">
-            <p className="mb-3 text-[14px] text-white/60">Necesitás iniciar sesión para aceptar la invitación.</p>
-            <a
-              href={`/blox/admin/login?next=${encodeURIComponent(`/club/unirse?token=${token}`)}`}
-              className="inline-block w-full rounded-full bg-[#72e0a0] py-3 text-center text-[15px] font-bold text-[#0c1e14] transition-opacity hover:opacity-90"
-            >
-              Iniciar sesión para unirse →
-            </a>
-          </div>
-        ) : (
-          // Con sesión: botón de aceptar
-          <div className="mt-6 w-full">
-            <p className="mb-3 text-center text-[13px] text-white/50">
-              Vas a unirte como <strong className="text-white/80">{roleLabel}</strong> con el email{' '}
-              <strong className="text-white/80">{session.user.email}</strong>
-            </p>
-            <button
-              onClick={handleAccept}
-              className="w-full rounded-full bg-[#72e0a0] py-3 text-[15px] font-bold text-[#0c1e14] transition-opacity hover:opacity-90 disabled:opacity-60"
-              disabled={isAccepting}
-            >
-              Aceptar invitación →
-            </button>
-            <button
-              onClick={() => supabase.auth.signOut()}
-              className="mt-3 w-full rounded-full border border-white/10 py-2.5 text-[13px] text-white/50 hover:bg-white/5"
-            >
-              Usar otra cuenta
-            </button>
-          </div>
-        )}
-      </Shell>
+        </Card>
+      </Page>
     )
   }
 
   return null
 }
 
+// ── Layout pieces ────────────────────────────────────────────────────────────
+
+function Page({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={BG} className="flex flex-col items-center justify-center px-4 py-10">
+      {/* Logo */}
+      <a href="https://getblox.io" className="mb-6 block">
+        <Image
+          src="/logo-blox.svg"
+          alt="Blox"
+          width={80}
+          height={37}
+          priority
+          className="h-auto opacity-90 brightness-0 invert"
+        />
+      </a>
+
+      {children}
+
+      <p className="mt-8 text-[11px] font-medium tracking-wide text-white/20">
+        BLOX · Panel de Club
+      </p>
+    </div>
+  )
+}
+
+function Card({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      className="w-full max-w-[380px] rounded-3xl px-6 py-7"
+      style={{
+        background: 'linear-gradient(160deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.025) 100%)',
+        border:     '1px solid rgba(255,255,255,0.09)',
+        boxShadow:  '0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
+        backdropFilter: 'blur(20px)',
+      }}
+    >
+      <div className="flex flex-col items-center">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function StateIcon({ children, variant }: { children: React.ReactNode; variant: 'ok' | 'error' }) {
+  const colors = variant === 'ok'
+    ? 'bg-[#72e0a0]/10 ring-[#72e0a0]/20'
+    : 'bg-[#f87171]/10 ring-[#f87171]/20'
+  return (
+    <div className={`flex size-14 items-center justify-center rounded-2xl ring-4 ${colors}`}>
+      {children}
+    </div>
+  )
+}
+
+function InfoRow({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+  return (
+    <div className="px-4 py-3.5">
+      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/35">{label}</p>
+      <p className={`mt-0.5 text-[15px] font-bold ${highlight ? 'text-[#72e0a0]' : 'text-white/80'}`}>
+        {value}
+      </p>
+    </div>
+  )
+}
+
+// ── Estilos globales de botones (en Tailwind no se pueden usar @apply en .tsx) ──
+// Nota: btn-primary y btn-ghost están definidos en globals.css o como clases inline
+// Los definimos como componentes inline para no depender de globals.
+
+// ── Exports ──────────────────────────────────────────────────────────────────
+
 export default function UnirseClubPage() {
   return (
-    <Suspense fallback={<ShellLoading />}>
+    <Suspense fallback={<PageLoading />}>
+      <StyleOverrides />
       <UnirseInner />
     </Suspense>
   )
 }
 
-function ShellLoading() {
+function PageLoading() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-5 py-12" style={CLUB_BG}>
+    <div style={BG} className="flex flex-col items-center justify-center px-4 py-10">
+      <a href="https://getblox.io" className="mb-6 block">
+        <Image src="/logo-blox.svg" alt="Blox" width={80} height={37} priority className="h-auto opacity-90 brightness-0 invert" />
+      </a>
       <div
-        className="flex w-full max-w-sm items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04] px-6 py-16 backdrop-blur-sm"
-        style={{ boxShadow: '0 8px 40px rgba(0,0,0,.4)' }}
+        className="flex w-full max-w-[380px] items-center justify-center rounded-3xl py-16"
+        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
       >
         <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
       </div>
-      <p className="mt-6 text-[12px] text-white/30">BLOX · Panel de Club</p>
     </div>
   )
 }
 
-// ── Sub-componentes ──────────────────────────────────────────────────────────
-
-function Shell({ children }: { children: React.ReactNode }) {
+function StyleOverrides() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-5 py-12" style={CLUB_BG}>
-      <div
-        className="w-full max-w-sm rounded-3xl border border-white/10 bg-white/[0.04] px-6 py-8 backdrop-blur-sm"
-        style={{ boxShadow: '0 8px 40px rgba(0,0,0,.4)' }}
-      >
-        <div className="flex flex-col items-center">
-          {children}
-        </div>
-      </div>
-      <p className="mt-6 text-[12px] text-white/30">BLOX · Panel de Club</p>
-    </div>
-  )
-}
-
-function Icon({ children, variant }: { children: React.ReactNode; variant: 'ok' | 'error' }) {
-  const bg = variant === 'ok' ? 'bg-[#72e0a0]/10' : 'bg-[#f87171]/10'
-  return (
-    <div className={`flex size-14 items-center justify-center rounded-2xl ${bg}`}>
-      {children}
-    </div>
+    <style>{`
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        padding: 13px 24px;
+        border-radius: 100px;
+        background: linear-gradient(135deg, #3db870 0%, #2a6b4a 100%);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        font-family: 'DM Sans', system-ui, sans-serif;
+        letter-spacing: -0.01em;
+        border: none;
+        cursor: pointer;
+        transition: opacity 0.15s;
+        text-decoration: none;
+        box-shadow: 0 4px 20px rgba(61,184,112,0.25);
+      }
+      .btn-primary:hover { opacity: 0.9; }
+      .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+      .btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        padding: 11px 24px;
+        border-radius: 100px;
+        background: transparent;
+        color: rgba(255,255,255,0.4);
+        font-size: 13px;
+        font-weight: 600;
+        font-family: 'DM Sans', system-ui, sans-serif;
+        border: 1px solid rgba(255,255,255,0.08);
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s;
+      }
+      .btn-ghost:hover { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.6); }
+    `}</style>
   )
 }
