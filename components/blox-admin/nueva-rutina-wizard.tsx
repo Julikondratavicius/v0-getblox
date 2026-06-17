@@ -291,7 +291,7 @@ function ProgressionEditor({
           <button
             type="button"
             onClick={onClose}
-            className="text-[11px] font-semibold text-[#2a6b4a] hover:text-[#1e5438] active:opacity-70"
+            className="rounded-lg px-3 py-2 text-[11px] font-semibold text-[#2a6b4a] hover:bg-[#f0faf4] active:opacity-70"
           >
             Listo
           </button>
@@ -898,119 +898,242 @@ function SectionCard({
   onRemoveExercise: (exIdx: number) => void
 }) {
   const [searching, setSearching] = React.useState(false)
+  const [confirmDelete, setConfirmDelete] = React.useState(false)
+  const [confirmDuplicate, setConfirmDuplicate] = React.useState(false)
+  const [neverAskDuplicate, setNeverAskDuplicate] = React.useState(false)
+  const [mounted, setMounted] = React.useState(false)
   const accent = getSectionAccent(section.name)
+
+  React.useEffect(() => { setMounted(true) }, [])
 
   function handlePick(lib: LibraryExercise) {
     onAddExercise(exFromLibrary(lib))
     setSearching(false)
   }
 
+  function handleDuplicateClick() {
+    const skip = typeof window !== 'undefined' && localStorage.getItem('blox_skip_dup_section') === '1'
+    if (skip) { onDuplicateSection(); return }
+    setNeverAskDuplicate(false)
+    setConfirmDuplicate(true)
+  }
+
+  function handleConfirmDuplicate() {
+    if (neverAskDuplicate) localStorage.setItem('blox_skip_dup_section', '1')
+    setConfirmDuplicate(false)
+    onDuplicateSection()
+  }
+
+  const MODAL_BG = 'rgba(0,0,0,0.45)'
+  const MODAL_FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
+
   return (
-    <div className="rounded-2xl border border-[#edece7] bg-white">
-      {/* Header de sección */}
-      <div className="flex items-center justify-between px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide transition-opacity hover:opacity-80"
-            style={{ background: accent.bg, color: accent.text, border: `1px solid ${accent.border}` }}
-          >
-            {section.name}
-            {section.collapsed ? <ChevronDown className="size-3" /> : <ChevronUp className="size-3" />}
-            {section.collapsed && section.exercises.length > 0 && (
-              <span className="ml-0.5 opacity-60">({section.exercises.length})</span>
+    <>
+      <div className="rounded-2xl border border-[#edece7] bg-white">
+        {/* Header de sección */}
+        <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide transition-opacity hover:opacity-80"
+              style={{ background: accent.bg, color: accent.text, border: `1px solid ${accent.border}` }}
+            >
+              {section.name}
+              {section.collapsed ? <ChevronDown className="size-3" /> : <ChevronUp className="size-3" />}
+              {section.collapsed && section.exercises.length > 0 && (
+                <span className="ml-0.5 opacity-60">({section.exercises.length})</span>
+              )}
+            </button>
+
+            {/* Editar nombre */}
+            <input
+              className="min-w-0 flex-1 bg-transparent text-[12px] text-[#8f8e8b] outline-none placeholder:text-[#c1c0bb] hover:text-[#5e5d5c] focus:text-[#302f2b]"
+              value={section.name}
+              onChange={(e) => onUpdate({ name: e.target.value })}
+              placeholder="Nombre del bloque"
+            />
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={handleDuplicateClick}
+              className="rounded-lg border border-[#edece7] px-2.5 py-1.5 text-[11px] font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+              aria-label="Duplicar bloque"
+            >
+              Duplicar
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="rounded-lg p-2 text-[#c1c0bb] transition-colors hover:bg-[#fff5f5] hover:text-red-500"
+              aria-label="Quitar bloque"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Contenido de la sección */}
+        {!section.collapsed && (
+          <>
+            {section.exercises.length === 0 && !searching ? (
+              /* Empty state */
+              <div className="flex flex-col items-center gap-2 border-t border-[#f0efe9] py-6 text-center">
+                <Dumbbell className="size-6 text-[#d1d0cb]" />
+                <p className="text-[12px] text-[#8f8e8b]">Sin ejercicios todavía</p>
+                <button
+                  type="button"
+                  onClick={() => setSearching(true)}
+                  className="flex items-center gap-1.5 rounded-lg bg-[#f0faf4] px-3 py-1.5 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#e0f5eb]"
+                >
+                  <Plus className="size-3.5" />
+                  Agregar ejercicio
+                </button>
+              </div>
+            ) : (
+              <>
+                {/* Lista de ejercicios */}
+                {section.exercises.length > 0 && (
+                  <div className="border-t border-[#f0efe9]">
+                    {section.exercises.map((ex, exIdx) => (
+                      <ExerciseRow
+                        key={ex.id}
+                        ex={ex}
+                        index={exIdx}
+                        totalWeeks={totalWeeks}
+                        onUpdate={(p) => onUpdateExercise(exIdx, p)}
+                        onRemove={() => onRemoveExercise(exIdx)}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {/* Búsqueda inline o botón agregar */}
+                {searching ? (
+                  <InlineSearch
+                    exercises={exercises}
+                    onPick={handlePick}
+                    onClose={() => setSearching(false)}
+                  />
+                ) : (
+                  <div className="border-t border-[#f0efe9] px-3 py-2">
+                    <button
+                      type="button"
+                      onClick={() => setSearching(true)}
+                      className="flex items-center gap-1.5 text-[12px] font-semibold text-[#5e5d5c] transition-colors hover:text-[#2a6b4a]"
+                    >
+                      <Plus className="size-3.5" />
+                      Ejercicio
+                    </button>
+                  </div>
+                )}
+              </>
             )}
-          </button>
-
-          {/* Editar nombre */}
-          <input
-            className="min-w-0 flex-1 bg-transparent text-[12px] text-[#8f8e8b] outline-none placeholder:text-[#c1c0bb] hover:text-[#5e5d5c] focus:text-[#302f2b]"
-            value={section.name}
-            onChange={(e) => onUpdate({ name: e.target.value })}
-            placeholder="Nombre del bloque"
-          />
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
-            onClick={onDuplicateSection}
-            className="rounded-lg border border-[#edece7] px-2.5 py-1.5 text-[11px] font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-            aria-label="Duplicar bloque"
-          >
-            Duplicar
-          </button>
-          <button
-            type="button"
-            onClick={onRemoveSection}
-            className="rounded-lg p-1.5 text-[#c1c0bb] transition-colors hover:bg-[#fff5f5] hover:text-red-500"
-            aria-label="Quitar bloque"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
+          </>
+        )}
       </div>
 
-      {/* Contenido de la sección */}
-      {!section.collapsed && (
-        <>
-          {section.exercises.length === 0 && !searching ? (
-            /* Empty state */
-            <div className="flex flex-col items-center gap-2 border-t border-[#f0efe9] py-6 text-center">
-              <Dumbbell className="size-6 text-[#d1d0cb]" />
-              <p className="text-[12px] text-[#8f8e8b]">Sin ejercicios todavía</p>
+      {/* ── Modal: confirmar eliminación ── */}
+      {mounted && confirmDelete && createPortal(
+        <div
+          role="presentation"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+          style={{ background: MODAL_BG, ...MODAL_FONT }}
+          onClick={() => setConfirmDelete(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dlg-delete-title"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#fff1f2]">
+              <Trash2 className="size-6 text-[#dc2626]" />
+            </div>
+            <h3 id="dlg-delete-title" className="text-[17px] font-bold text-[#302f2b]">
+              ¿Eliminar &ldquo;{section.name}&rdquo;?
+            </h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
+              Se borran todos los ejercicios del bloque. Esta acción no se puede deshacer.
+            </p>
+            <div className="mt-5 flex gap-3">
               <button
                 type="button"
-                onClick={() => setSearching(true)}
-                className="flex items-center gap-1.5 rounded-lg bg-[#f0faf4] px-3 py-1.5 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#e0f5eb]"
+                onClick={() => setConfirmDelete(false)}
+                className="flex-1 rounded-xl border border-[#edece7] py-3 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
               >
-                <Plus className="size-3.5" />
-                Agregar ejercicio
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => { setConfirmDelete(false); onRemoveSection() }}
+                className="flex-1 rounded-xl bg-[#dc2626] py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#b91c1c]"
+              >
+                Eliminar
               </button>
             </div>
-          ) : (
-            <>
-              {/* Lista de ejercicios */}
-              {section.exercises.length > 0 && (
-                <div className="border-t border-[#f0efe9]">
-                  {section.exercises.map((ex, exIdx) => (
-                    <ExerciseRow
-                      key={ex.id}
-                      ex={ex}
-                      index={exIdx}
-                      totalWeeks={totalWeeks}
-                      onUpdate={(p) => onUpdateExercise(exIdx, p)}
-                      onRemove={() => onRemoveExercise(exIdx)}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Búsqueda inline o botón agregar */}
-              {searching ? (
-                <InlineSearch
-                  exercises={exercises}
-                  onPick={handlePick}
-                  onClose={() => setSearching(false)}
-                />
-              ) : (
-                <div className="border-t border-[#f0efe9] px-3 py-2">
-                  <button
-                    type="button"
-                    onClick={() => setSearching(true)}
-                    className="flex items-center gap-1.5 text-[12px] font-semibold text-[#5e5d5c] transition-colors hover:text-[#2a6b4a]"
-                  >
-                    <Plus className="size-3.5" />
-                    Ejercicio
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </>
+          </div>
+        </div>,
+        document.body,
       )}
-    </div>
+
+      {/* ── Modal: confirmar duplicar ── */}
+      {mounted && confirmDuplicate && createPortal(
+        <div
+          role="presentation"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+          style={{ background: MODAL_BG, ...MODAL_FONT }}
+          onClick={() => setConfirmDuplicate(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dlg-dup-title"
+            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#f0faf4]">
+              <Copy className="size-6 text-[#2a6b4a]" />
+            </div>
+            <h3 id="dlg-dup-title" className="text-[17px] font-bold text-[#302f2b]">
+              ¿Duplicar &ldquo;{section.name}&rdquo;?
+            </h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
+              Se va a crear una copia del bloque con todos sus ejercicios.
+            </p>
+            <label className="mt-4 flex cursor-pointer items-center gap-2.5">
+              <input
+                type="checkbox"
+                checked={neverAskDuplicate}
+                onChange={(e) => setNeverAskDuplicate(e.target.checked)}
+                className="size-4 rounded accent-[#2a6b4a]"
+              />
+              <span className="text-[13px] text-[#5e5d5c]">No volver a preguntar</span>
+            </label>
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmDuplicate(false)}
+                className="flex-1 rounded-xl border border-[#edece7] py-3 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDuplicate}
+                className="flex-1 rounded-xl bg-[#2a6b4a] py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+              >
+                Duplicar
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
   )
 }
 

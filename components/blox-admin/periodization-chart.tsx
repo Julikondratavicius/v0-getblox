@@ -1,110 +1,139 @@
 'use client'
 
 import * as React from 'react'
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+  LabelList,
+} from 'recharts'
 import { formatTonnage, type PeriodizationSummary } from '@/lib/blox-admin/periodization'
 
-/* ─── Chart de periodización ───────────────────────────────────────────────
-   SVG hecho a mano (sin libs) con la paleta Blox. Muestra la "onda" de carga
-   del mesociclo: una barra por semana, con el deload resaltado en ámbar. */
-
-const GREEN = '#2a6b4a'
-const GREEN_LIGHT = '#3a8b60'
+const GREEN = '#3a8b60'
 const AMBER = '#d97706'
-const AMBER_LIGHT = '#f59e0b'
-const TRACK = '#edece7'
+
+/* ── Tooltip personalizado ── */
+function PeriodTooltip({
+  active,
+  payload,
+  primaryMetric,
+}: {
+  active?: boolean
+  payload?: { payload: ChartRow }[]
+  primaryMetric: 'tonnage' | 'sets'
+}) {
+  if (!active || !payload?.length) return null
+  const d = payload[0].payload
+  return (
+    <div
+      className="rounded-xl border border-[#edece7] bg-white px-3 py-2.5 shadow-lg"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
+      <p className="text-[12px] font-bold text-[#302f2b]">Semana {d.week}</p>
+      {d.isDeload && (
+        <p className="text-[11px] font-semibold text-[#d97706]">↓ Deload</p>
+      )}
+      <p className="mt-0.5 text-[12px] text-[#5e5d5c]">
+        {primaryMetric === 'tonnage'
+          ? `${formatTonnage(d.rawValue)} kg`
+          : `${d.rawValue} series`}
+      </p>
+    </div>
+  )
+}
+
+/* ── Label encima de cada barra ── */
+function BarLabel(props: {
+  x?: number; y?: number; width?: number; value?: string; isDeload?: boolean
+}) {
+  const { x = 0, y = 0, width = 0, value, isDeload } = props
+  if (!value || value === '—') return null
+  return (
+    <text
+      x={x + width / 2}
+      y={y - 5}
+      textAnchor="middle"
+      fontSize={10}
+      fontWeight={700}
+      fill={isDeload ? AMBER : '#302f2b'}
+    >
+      {value}
+    </text>
+  )
+}
+
+type ChartRow = {
+  week: number
+  value: number
+  rawValue: number
+  label: string
+  isDeload: boolean
+  xLabel: string
+}
 
 export function PeriodizationChart({ summary }: { summary: PeriodizationSummary }) {
-  const { weeks, primaryMetric, maxTonnage, maxSets } = summary
-  const max = primaryMetric === 'tonnage' ? maxTonnage : maxSets
-  const valueOf = (w: PeriodizationSummary['weeks'][number]) =>
-    primaryMetric === 'tonnage' ? w.tonnage : w.totalSets
-  const labelOf = (v: number) =>
-    primaryMetric === 'tonnage' ? formatTonnage(v) : String(v)
+  const { weeks, primaryMetric } = summary
 
-  // Layout en coordenadas SVG; el viewBox lo escala al ancho del contenedor.
-  const H = 150
-  const TOP = 22       // espacio para la etiqueta de valor
-  const BOTTOM = 22    // espacio para "S1, S2…"
-  const COL = 46       // ancho por semana
-  const BAR_W = 26
-  const W = Math.max(weeks.length * COL, COL)
-  const plotH = H - TOP - BOTTOM
-  const safeMax = max > 0 ? max : 1
+  const data: ChartRow[] = weeks.map((w) => {
+    const raw = primaryMetric === 'tonnage' ? w.tonnage : w.totalSets
+    return {
+      week: w.week,
+      value: raw,
+      rawValue: raw,
+      label: raw > 0 ? (primaryMetric === 'tonnage' ? formatTonnage(raw) : String(raw)) : '—',
+      isDeload: w.isDeload,
+      xLabel: w.isDeload ? `S${w.week}↓` : `S${w.week}`,
+    }
+  })
 
   return (
-    <div className="w-full">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        width="100%"
-        preserveAspectRatio="xMidYMid meet"
-        role="img"
-        aria-label="Curva de carga del programa por semana"
-        style={{ display: 'block' }}
-      >
-        <defs>
-          <linearGradient id="bloxGreenBar" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={GREEN_LIGHT} />
-            <stop offset="100%" stopColor={GREEN} />
-          </linearGradient>
-          <linearGradient id="bloxAmberBar" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={AMBER_LIGHT} />
-            <stop offset="100%" stopColor={AMBER} />
-          </linearGradient>
-        </defs>
-
-        {/* Línea base */}
-        <line x1={0} y1={TOP + plotH} x2={W} y2={TOP + plotH} stroke={TRACK} strokeWidth={1} />
-
-        {weeks.map((w, i) => {
-          const v = valueOf(w)
-          const barH = Math.max((v / safeMax) * plotH, v > 0 ? 4 : 0)
-          const x = i * COL + (COL - BAR_W) / 2
-          const y = TOP + plotH - barH
-          const cx = i * COL + COL / 2
-          return (
-            <g key={w.week}>
-              {/* Track tenue de la barra */}
-              <rect x={x} y={TOP} width={BAR_W} height={plotH} rx={6} fill={TRACK} opacity={0.35} />
-              {/* Barra */}
-              {barH > 0 && (
-                <rect
-                  x={x}
-                  y={y}
-                  width={BAR_W}
-                  height={barH}
-                  rx={6}
-                  fill={w.isDeload ? 'url(#bloxAmberBar)' : 'url(#bloxGreenBar)'}
-                />
-              )}
-              {/* Valor arriba */}
-              <text
-                x={cx}
-                y={y - 6}
-                textAnchor="middle"
-                fontSize={11}
-                fontWeight={700}
-                fill={w.isDeload ? AMBER : '#302f2b'}
-              >
-                {v > 0 ? labelOf(v) : '—'}
-              </text>
-              {/* Etiqueta de semana */}
-              <text
-                x={cx}
-                y={H - 7}
-                textAnchor="middle"
-                fontSize={10}
-                fontWeight={600}
-                fill={w.isDeload ? AMBER : '#8f8e8b'}
-              >
-                {w.isDeload ? `S${w.week}↓` : `S${w.week}`}
-              </text>
-            </g>
-          )
-        })}
-      </svg>
+    <div className="w-full" role="img" aria-label="Curva de carga del programa por semana">
+      <ResponsiveContainer width="100%" height={160}>
+        <BarChart data={data} barSize={22} margin={{ top: 22, right: 8, left: 8, bottom: 0 }}>
+          <XAxis
+            dataKey="xLabel"
+            tick={{ fontSize: 10, fontWeight: 600, fill: '#8f8e8b' }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            content={(props) => (
+              <PeriodTooltip
+                active={props.active}
+                payload={props.payload as { payload: ChartRow }[]}
+                primaryMetric={primaryMetric}
+              />
+            )}
+            cursor={{ fill: '#f5f5f3', radius: 6 }}
+          />
+          <Bar dataKey="value" radius={[6, 6, 3, 3]} isAnimationActive={false}>
+            <LabelList
+              content={(props) => {
+                const idx = typeof props.index === 'number' ? props.index : -1
+                const row = data[idx]
+                return (
+                  <BarLabel
+                    x={Number(props.x)}
+                    y={Number(props.y)}
+                    width={Number(props.width)}
+                    value={row?.label}
+                    isDeload={row?.isDeload}
+                  />
+                )
+              }}
+            />
+            {data.map((row, idx) => (
+              <Cell key={idx} fill={row.isDeload ? AMBER : GREEN} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
 
       {/* Leyenda */}
-      <div className="mt-2 flex items-center justify-center gap-4 text-[11px] text-[#8f8e8b]">
+      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] text-[#8f8e8b]">
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm" style={{ background: GREEN }} />
           {primaryMetric === 'tonnage' ? 'Tonelaje (kg×reps)' : 'Series totales'}
