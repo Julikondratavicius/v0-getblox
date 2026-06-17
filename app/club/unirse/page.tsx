@@ -430,10 +430,6 @@ function UnirseInner() {
                 )}
               </button>
 
-              {/* Hint para usuarios con cuenta previa */}
-              <p className="mt-3 text-center text-[12px] leading-relaxed text-white/25">
-                ¿Ya tenés cuenta en BLOX? Ingresá tu contraseña actual.
-              </p>
             </div>
           )}
         </Card>
