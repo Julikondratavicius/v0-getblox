@@ -7,21 +7,20 @@
 
 DO $$
 DECLARE
-  v_club_id      uuid;
-  v_plantel_id   uuid;
-  v_primera_id   uuid;
-  v_reserva_id   uuid;
+  v_club_id    uuid;
+  v_sport      text[];
+  v_plantel_id uuid;
 BEGIN
 
-  -- Obtener el club_id de Los Caranchos
-  SELECT id INTO v_club_id FROM public.clubs WHERE slug = 'loscaranchos';
+  -- Obtener el club_id y sport de Los Caranchos
+  SELECT id, sport INTO v_club_id, v_sport FROM public.clubs WHERE slug = 'loscaranchos';
   IF v_club_id IS NULL THEN
     RAISE EXCEPTION 'Club loscaranchos no encontrado — verificar que la migración 20260617130000 fue aplicada.';
   END IF;
 
   -- ── Plantel Superior (top-level, sin parent) ────────────────────────────────
-  INSERT INTO public.squads (club_id, name, parent_squad_id)
-  VALUES (v_club_id, 'Plantel', NULL)
+  INSERT INTO public.squads (club_id, name, sport, parent_squad_id)
+  VALUES (v_club_id, 'Plantel', v_sport, NULL)
   ON CONFLICT DO NOTHING
   RETURNING id INTO v_plantel_id;
 
@@ -33,10 +32,10 @@ BEGIN
   END IF;
 
   -- ── Sub-squads ──────────────────────────────────────────────────────────────
-  INSERT INTO public.squads (club_id, name, parent_squad_id) VALUES
-    (v_club_id, 'Primera',   v_plantel_id),
-    (v_club_id, 'Reserva',   v_plantel_id),
-    (v_club_id, 'Pre-reserva', v_plantel_id)
+  INSERT INTO public.squads (club_id, name, sport, parent_squad_id) VALUES
+    (v_club_id, 'Primera',     v_sport, v_plantel_id),
+    (v_club_id, 'Reserva',     v_sport, v_plantel_id),
+    (v_club_id, 'Pre-reserva', v_sport, v_plantel_id)
   ON CONFLICT DO NOTHING;
 
   -- ── squad_staff retroactivo para todos los que ya aceptaron invitación ──────
