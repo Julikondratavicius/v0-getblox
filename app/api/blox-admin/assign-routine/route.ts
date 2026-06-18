@@ -172,70 +172,10 @@ async function notifyAthleteRoutineAssigned(
     const firstName    = clientName.split(' ')[0] ?? clientName
     const routineLabel = opts.routineName ?? 'una nueva rutina'
 
-    // a) Determinar si es nuevo o retornante.
-    //    Se basa en clients.user_id (NOT en si generateLink falla):
-    //    - user_id IS NULL → nunca usó la app → necesita crear contraseña
-    //    - user_id IS SET  → usuario activo → ir directo a la app
-    const hasLinkedAccount = !!clientUserId
-    const setPasswordUrl = `${appOrigin}/auth/set-password?next=${encodeURIComponent(`/c/${clientToken}`)}`
-    const directAppUrl   = `${appOrigin}/c/${clientToken}`
+    // Link permanente — nunca expira. La app detecta si es nuevo o retornante.
+    const directAppUrl = `${appOrigin}/c/${clientToken}`
+    const isNewUser    = !clientUserId
 
-    let actionLink: string | null = null
-    let isNewUser: boolean
-
-    if (hasLinkedAccount) {
-      // Retornante: magic link directo a la app
-      isNewUser = false
-      const { data: magicData, error: magicErr } = await supabaseAdmin.auth.admin.generateLink({
-        type: 'magiclink',
-        email: emailLower,
-        options: { redirectTo: directAppUrl },
-      })
-      if (magicErr) console.error('[assign-routine] magiclink error (retornante):', magicErr.message)
-      actionLink = magicData?.properties?.action_link ?? directAppUrl
-    } else {
-      // Nuevo / sin contraseña: siempre mandar a set-password
-      isNewUser = true
-
-      // Intento 1: invite (crea el usuario si no existe)
-      const { data: inviteData, error: inviteErr } =
-        await supabaseAdmin.auth.admin.generateLink({
-          type: 'invite',
-          email: emailLower,
-          options: {
-            redirectTo: setPasswordUrl,
-            data: { client_token: clientToken, full_name: clientName },
-          },
-        })
-
-      if (!inviteErr && inviteData?.properties?.action_link) {
-        actionLink = inviteData.properties.action_link as string
-      } else {
-        // Intento 2: el email ya existe en auth.users (invite anterior, nunca completó)
-        // → magic link SIEMPRE a set-password, no a la app
-        console.log('[assign-routine] invite falló (usuario existe):', inviteErr?.message, '— usando magiclink → set-password')
-        const { data: magicData, error: magicErr } = await supabaseAdmin.auth.admin.generateLink({
-          type: 'magiclink',
-          email: emailLower,
-          options: { redirectTo: setPasswordUrl },
-        })
-        if (magicErr) console.error('[assign-routine] magiclink error (nuevo sin contraseña):', magicErr.message)
-        actionLink = magicData?.properties?.action_link ?? setPasswordUrl
-      }
-    }
-
-    // Fallback si no se pudo generar link (poco probable pero seguro)
-    if (!actionLink) {
-      actionLink = isNewUser ? setPasswordUrl : directAppUrl
-    }
-
-    // b) Vincular la cuenta si ya existe en auth.users
-    await supabaseAdmin.rpc('link_client_by_email_and_token', {
-      p_email: emailLower,
-      p_token: clientToken,
-    })
-
-    // c) Enviar email con el link correcto
     if (!process.env.RESEND_API_KEY) return
 
     const resend = new Resend(process.env.RESEND_API_KEY)
@@ -247,7 +187,7 @@ async function notifyAthleteRoutineAssigned(
         firstName,
         trainerName,
         routineLabel,
-        actionLink,
+        actionLink: directAppUrl,
         isNewUser,
       }),
     })
@@ -274,13 +214,11 @@ function buildRoutineAssignedEmail({
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#x27;')
 
-  const ctaLabel   = isNewUser ? 'Crear mi cuenta y ver la rutina →' : 'Ver mi rutina →'
-  const bodyText   = isNewUser
-    ? `Para ver tu plan de entrenamiento, primero creá tu cuenta. Solo te lleva un minuto.`
+  const ctaLabel = isNewUser ? 'Crear mi contraseña y ver la rutina →' : 'Ver mi rutina →'
+  const bodyText = isNewUser
+    ? `Para ver tu plan de entrenamiento, creá tu contraseña. Solo te lleva un minuto. El link no expira — podés usarlo siempre.`
     : `Ya tenés cuenta en BLOX. Hacé clic para ver tu rutina directamente.`
-  const expireNote = isNewUser
-    ? `<p style="margin:16px 0 0;color:#9ca3af;font-size:12px;">Este link es válido por 24 horas. Si venció, pedile a ${f(trainerName)} que te reenvíe la invitación.</p>`
-    : ``
+  const expireNote = ``
 
   return `<!DOCTYPE html>
 <html lang="es">
