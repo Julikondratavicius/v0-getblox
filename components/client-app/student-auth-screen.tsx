@@ -1,11 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
 
-type Screen = 'welcome' | 'login' | 'register' | 'otp' | 'forgot' | 'forgot-sent'
+type Screen = 'checking' | 'setup' | 'welcome' | 'login' | 'register' | 'otp' | 'forgot' | 'forgot-sent'
 
 type Props = {
   token?: string
@@ -30,7 +30,7 @@ function GoogleG() {
 }
 
 export function StudentAuthScreen({ token, onSuccess }: Props) {
-  const [screen, setScreen] = useState<Screen>('welcome')
+  const [screen, setScreen] = useState<Screen>(token ? 'checking' : 'welcome')
   const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm]   = useState('')
@@ -43,6 +43,22 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   const otpRefs = useRef<Array<HTMLInputElement | null>>([null, null, null, null, null, null])
   const supabase = createBrowserSupabase()
 
+  // Cuando hay token: detectar si el cliente ya tiene cuenta o es primera vez
+  useEffect(() => {
+    if (!token) return
+    void (async () => {
+      try {
+        const res = await fetch(`/api/client/check?token=${encodeURIComponent(token)}`)
+        if (!res.ok) { setScreen('welcome'); return }
+        const data = await res.json() as { has_account: boolean; email: string | null }
+        if (data.email) setEmail(data.email)
+        setScreen(data.has_account ? 'login' : 'setup')
+      } catch {
+        setScreen('welcome')
+      }
+    })()
+  }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
+
   function getRedirectTo() {
     if (typeof window === 'undefined') return '/auth/confirm'
     const next = token ? `/c/${token}` : window.location.pathname
@@ -50,6 +66,52 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   }
 
   function go(s: Screen) { setError(null); setScreen(s) }
+
+  // ── Setup (primer acceso con token) ─────────────────────────────────────────
+
+  async function handleSetup(e: React.FormEvent) {
+    e.preventDefault()
+    if (password.length < 6) { setError('La contraseña debe tener al menos 6 caracteres'); return }
+    if (password !== confirm) { setError('Las contraseñas no coinciden'); return }
+    setLoading(true); setError(null)
+
+    const res = await fetch('/api/client/setup-account', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_token: token, password }),
+    })
+    const data = await res.json() as { ok?: boolean; error?: string; email?: string; already_exists?: boolean }
+
+    if (!res.ok || data.error) {
+      setError(data.error ?? 'No se pudo crear la cuenta. Intentá de nuevo.')
+      setLoading(false)
+      return
+    }
+
+    // Iniciar sesión con el email y contraseña recién creados
+    const loginEmail = data.email ?? email
+    const { error: signInErr } = await supabase.auth.signInWithPassword({
+      email: loginEmail.trim().toLowerCase(),
+      password,
+    })
+
+    if (signInErr) {
+      if (data.already_exists) {
+        // La cuenta existía, pedir que inicie sesión manualmente
+        setError('Ya tenés cuenta con este email. Ingresá tu contraseña.')
+        setPassword(''); setConfirm('')
+        setScreen('login')
+      } else {
+        setError('Cuenta creada, pero no se pudo iniciar sesión. Intentá con "Iniciar sesión".')
+        setScreen('login')
+      }
+      setLoading(false)
+      return
+    }
+
+    if (token) await supabase.rpc('claim_client_by_token', { p_token: token })
+    onSuccess()
+  }
 
   // ── Google OAuth ─────────────────────────────────────────────────────────────
 
@@ -242,6 +304,109 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
         className="flex size-9 items-center justify-center rounded-xl text-white/60 transition-colors active:bg-white/10">
         <ArrowLeft className="size-4" />
       </button>
+    )
+  }
+
+  // ── Screen: checking ─────────────────────────────────────────────────────────
+
+  if (screen === 'checking') {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4"
+        style={{ background: BG, ...FONT }}>
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/20 border-t-[#72e0a0]" />
+        <p className="text-[13px] font-semibold text-white/40">Verificando tu acceso…</p>
+      </div>
+    )
+  }
+
+  // ── Screen: setup (primer acceso) ────────────────────────────────────────────
+
+  if (screen === 'setup') {
+    return (
+      <div
+        className="flex min-h-screen flex-col items-center justify-center px-4 pb-10 pt-12"
+        style={{ background: BG, ...FONT }}
+      >
+        <div className="w-full max-w-sm">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <div className="mb-4 flex h-[72px] w-[72px] items-center justify-center rounded-[22px]"
+              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
+              <span className="text-[34px] font-black leading-none tracking-tighter text-white">B</span>
+            </div>
+            <p className="text-[26px] font-bold text-white">Bienvenido a BLOX</p>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-white/50">
+              Creá tu contraseña para acceder a tu plan de entrenamiento.
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm">
+            {/* Email de solo lectura */}
+            {email && (
+              <div className="mb-4 rounded-xl bg-[#f5f5f2] px-4 py-2.5">
+                <p className="text-[11px] font-semibold text-[#8f8e8b]">Tu email</p>
+                <p className="text-[14px] font-semibold text-[#302f2b]">{email}</p>
+              </div>
+            )}
+
+            <form onSubmit={handleSetup} className="flex flex-col gap-3">
+              <div>
+                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
+                  Contraseña
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPass ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => { setPassword(e.target.value); setError(null) }}
+                    placeholder="Mínimo 6 caracteres"
+                    autoComplete="new-password"
+                    className={`${inputCls} pr-11`}
+                  />
+                  <button type="button" tabIndex={-1} onClick={() => setShowPass(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
+                  Confirmar contraseña
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirm ? 'text' : 'password'}
+                    value={confirm}
+                    onChange={e => { setConfirm(e.target.value); setError(null) }}
+                    placeholder="Repetí la contraseña"
+                    autoComplete="new-password"
+                    className={`${inputCls} pr-11`}
+                  />
+                  <button type="button" tabIndex={-1} onClick={() => setShowConfirm(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </div>
+              {renderError()}
+              <button
+                type="submit"
+                disabled={loading || !password || !confirm}
+                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity disabled:opacity-60"
+              >
+                {loading ? renderSpinner() : 'Crear contraseña y entrar →'}
+              </button>
+            </form>
+          </div>
+
+          <p className="mt-5 text-center text-[13px] text-white/40">
+            ¿Ya tenés cuenta?{' '}
+            <button onClick={() => { setPassword(''); setConfirm(''); go('login') }}
+              className="font-bold text-[#72e0a0]">
+              Iniciá sesión
+            </button>
+          </p>
+        </div>
+      </div>
     )
   }
 
