@@ -1,7 +1,11 @@
 -- Extiende get_club_invitations para retornar también los permisos
 -- (necesario para el modal de editar staff en el panel superadmin)
+-- DROP primero porque cambia la firma de retorno (Postgres no permite
+-- CREATE OR REPLACE cuando cambia el tipo devuelto)
 
-CREATE OR REPLACE FUNCTION public.get_club_invitations(p_club_id uuid)
+DROP FUNCTION IF EXISTS public.get_club_invitations(uuid);
+
+CREATE FUNCTION public.get_club_invitations(p_club_id uuid)
 RETURNS TABLE (
   id                              uuid,
   email                           text,
