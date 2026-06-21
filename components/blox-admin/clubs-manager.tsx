@@ -14,6 +14,7 @@ import * as React from 'react'
 import {
   ChevronDown, ChevronUp, Loader2, Plus, Send, Check,
   X, Users, ShieldCheck, Building2, Copy, CheckCheck,
+  Pencil, Trash2, AlertTriangle,
 } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
@@ -34,6 +35,15 @@ type Invitation = {
   status:      string
   created_at:  string
   accepted_at: string | null
+  can_view_medical:               boolean
+  can_view_tactical:              boolean
+  can_edit_roster:                boolean
+  can_invite_staff:               boolean
+  can_create_match_events:        boolean
+  can_create_training_events:     boolean
+  can_create_gym_events:          boolean
+  can_create_travel_events:       boolean
+  can_create_institutional_events:boolean
 }
 
 type StaffRole =
@@ -187,6 +197,7 @@ function ClubRow({
   const [invitations, setInvitations] = React.useState<Invitation[] | null>(null)
   const [invErr, setInvErr]           = React.useState<string | null>(null)
   const [showInvite, setShowInvite]   = React.useState(false)
+  const [editingInv, setEditingInv]   = React.useState<Invitation | null>(null)
 
   async function loadInvitations() {
     setInvErr(null)
@@ -258,7 +269,13 @@ function ClubRow({
               </div>
             ) : (
               <div className="flex flex-col gap-1.5">
-                {invitations.map((inv) => <InvitationRow key={inv.id} inv={inv} />)}
+                {invitations.map((inv) => (
+                  <InvitationRow
+                    key={inv.id}
+                    inv={inv}
+                    onEdit={() => setEditingInv(inv)}
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -273,6 +290,16 @@ function ClubRow({
             />
           )}
         </div>
+      )}
+
+      {/* Modal de editar staff */}
+      {editingInv && (
+        <EditStaffModal
+          inv={editingInv}
+          supabase={supabase}
+          onClose={() => setEditingInv(null)}
+          onSaved={() => { setEditingInv(null); void loadInvitations() }}
+        />
       )}
     </div>
   )
@@ -304,7 +331,7 @@ function ClubUrlChip({ slug }: { slug: string }) {
 
 // ── Fila de invitación ────────────────────────────────────────────────────────
 
-function InvitationRow({ inv }: { inv: Invitation }) {
+function InvitationRow({ inv, onEdit }: { inv: Invitation; onEdit: () => void }) {
   const cfg = STATUS_BADGE[inv.status] ?? STATUS_BADGE.pending
   return (
     <div className="flex items-center gap-3 rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-2.5">
@@ -321,6 +348,200 @@ function InvitationRow({ inv }: { inv: Invitation }) {
       >
         {cfg.label}
       </span>
+      <button
+        onClick={onEdit}
+        title="Editar o eliminar"
+        className="shrink-0 rounded-lg p-1.5 text-[#c1c0bb] transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a]"
+      >
+        <Pencil className="size-3.5" />
+      </button>
+    </div>
+  )
+}
+
+// ── Modal: editar staff ───────────────────────────────────────────────────────
+
+function EditStaffModal({
+  inv, supabase, onClose, onSaved,
+}: {
+  inv: Invitation
+  supabase: ReturnType<typeof createBrowserSupabase>
+  onClose: () => void
+  onSaved: () => void
+}) {
+  const [role, setRole]     = React.useState<StaffRole>(inv.role as StaffRole)
+  const [perms, setPerms]   = React.useState<Perms>({
+    can_view_medical:               inv.can_view_medical,
+    can_view_tactical:              inv.can_view_tactical,
+    can_edit_roster:                inv.can_edit_roster,
+    can_invite_staff:               inv.can_invite_staff,
+    can_create_match_events:        inv.can_create_match_events,
+    can_create_training_events:     inv.can_create_training_events,
+    can_create_gym_events:          inv.can_create_gym_events,
+    can_create_travel_events:       inv.can_create_travel_events,
+    can_create_institutional_events:inv.can_create_institutional_events,
+  })
+  const [status, setStatus]   = React.useState<'idle' | 'saving' | 'revoking' | 'done'>('idle')
+  const [confirmRevoke, setConfirmRevoke] = React.useState(false)
+  const [err, setErr]         = React.useState('')
+
+  function handleRoleChange(r: StaffRole) {
+    setRole(r)
+    setPerms(ROLE_DEFAULTS[r])
+  }
+
+  function togglePerm(key: keyof Perms) {
+    setPerms((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  async function handleSave() {
+    setStatus('saving')
+    setErr('')
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token ?? ''
+
+    const res = await fetch('/api/club/invitations', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ invitation_id: inv.id, role, permissions: perms }),
+    })
+    const json = (await res.json()) as { success?: boolean; error?: string }
+    if (!res.ok || !json.success) {
+      setErr(json.error ?? 'Error al guardar.')
+      setStatus('idle')
+      return
+    }
+    onSaved()
+  }
+
+  async function handleRevoke() {
+    setStatus('revoking')
+    setErr('')
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token ?? ''
+
+    const res = await fetch('/api/club/invitations', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ invitation_id: inv.id }),
+    })
+    const json = (await res.json()) as { success?: boolean; error?: string }
+    if (!res.ok || !json.success) {
+      setErr(json.error ?? 'Error al revocar.')
+      setStatus('idle')
+      setConfirmRevoke(false)
+      return
+    }
+    onSaved()
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }}>
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[#f5f4f0] px-5 py-4">
+          <div>
+            <p className="text-[15px] font-black text-[#302f2b]">Editar miembro del staff</p>
+            <p className="text-[12px] text-[#8f8e8b]">{inv.email}</p>
+          </div>
+          <button onClick={onClose} className="text-[#c1c0bb] hover:text-[#8f8e8b]">
+            <X className="size-5" />
+          </button>
+        </div>
+
+        <div className="max-h-[70vh] overflow-y-auto px-5 py-4">
+          {/* Rol */}
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Rol</label>
+          <select
+            value={role}
+            onChange={(e) => handleRoleChange(e.target.value as StaffRole)}
+            className="mb-4 w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[13px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
+          >
+            {(Object.keys(ROLE_LABELS) as StaffRole[]).map((r) => (
+              <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+            ))}
+          </select>
+
+          {/* Permisos */}
+          <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Permisos</label>
+          <div className="mb-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {(Object.keys(PERM_LABELS) as (keyof Perms)[]).map((key) => (
+              <label
+                key={key}
+                className="flex cursor-pointer items-center gap-2 rounded-lg border border-[#edece7] bg-white px-3 py-2 text-[12px] text-[#302f2b] hover:bg-[#f0f9f4] transition-colors"
+              >
+                <input
+                  type="checkbox"
+                  checked={perms[key]}
+                  onChange={() => togglePerm(key)}
+                  className="accent-[#2a6b4a]"
+                />
+                <span>{PERM_LABELS[key]}</span>
+              </label>
+            ))}
+          </div>
+
+          {err && <p className="mb-3 rounded-lg bg-[#fee2e2] px-3 py-2 text-[12px] text-[#991b1b]">{err}</p>}
+
+          {/* Confirmar revocación */}
+          {confirmRevoke && (
+            <div className="mb-4 rounded-xl border border-[#fecaca] bg-[#fff5f5] p-3">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#dc2626]" />
+                <div>
+                  <p className="text-[12px] font-bold text-[#991b1b]">
+                    {inv.status === 'accepted'
+                      ? '¿Eliminar a este miembro del club? Se le quitará el acceso.'
+                      : '¿Revocar esta invitación? El link dejará de funcionar.'}
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <button
+                      onClick={handleRevoke}
+                      disabled={status === 'revoking'}
+                      className="rounded-lg bg-[#dc2626] px-3 py-1.5 text-[12px] font-bold text-white disabled:opacity-60 hover:bg-[#b91c1c]"
+                    >
+                      {status === 'revoking' ? 'Eliminando…' : 'Sí, eliminar'}
+                    </button>
+                    <button
+                      onClick={() => setConfirmRevoke(false)}
+                      className="rounded-lg border border-[#edece7] px-3 py-1.5 text-[12px] font-semibold text-[#8f8e8b] hover:bg-[#fafaf8]"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center gap-2 border-t border-[#f5f4f0] px-5 py-4">
+          <button
+            onClick={() => setConfirmRevoke(true)}
+            disabled={status !== 'idle' || confirmRevoke}
+            className="flex items-center gap-1.5 rounded-xl border border-[#fecaca] bg-white px-3 py-2.5 text-[12px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fff5f5] disabled:opacity-50"
+          >
+            <Trash2 className="size-3.5" />
+            {inv.status === 'accepted' ? 'Eliminar del club' : 'Revocar invitación'}
+          </button>
+          <div className="flex-1" />
+          <button
+            onClick={onClose}
+            className="rounded-xl border border-[#edece7] px-4 py-2.5 text-[13px] font-semibold text-[#8f8e8b] hover:bg-[#fafaf8]"
+          >
+            Cancelar
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={status === 'saving'}
+            className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 py-2.5 text-[13px] font-bold text-white hover:bg-[#1a3829] disabled:opacity-60"
+          >
+            {status === 'saving' ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+            Guardar cambios
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

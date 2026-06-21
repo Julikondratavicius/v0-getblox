@@ -1,12 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, use } from 'react'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { STATUS_CONFIG, FED_STATUS_CONFIG } from '@/components/club/brand'
 import {
   Search, Users, HeartPulse, AlertTriangle, ShieldAlert,
   X, Plus, Loader2, ChevronDown,
+  FileText, Stethoscope, ChevronRight,
 } from 'lucide-react'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -35,6 +37,15 @@ type ClubInfo = {
 }
 
 type StatusFilter = 'todos' | 'disponible' | 'lesionado' | 'recuperacion' | 'ficha_vencida'
+
+type MedicalRecord = {
+  id: string
+  record_type: string
+  description: string
+  status: string | null
+  date: string
+  estimated_return: string | null
+}
 
 type AddForm = {
   full_name: string
@@ -103,7 +114,7 @@ function FedBadge({ status }: { status: string | null }) {
 
 // ── Player card ───────────────────────────────────────────────────────────────
 
-function PlayerCard({ player }: { player: Player }) {
+function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }) {
   const level = alertLevel(player)
   const borderColor =
     level === 'alert' ? '#fecaca' : level === 'warn' ? '#fde68a' : '#edece7'
@@ -111,8 +122,10 @@ function PlayerCard({ player }: { player: Player }) {
     level === 'alert' ? '#fff5f5' : level === 'warn' ? '#fffcf0' : '#ffffff'
 
   return (
-    <div
-      className="flex items-center gap-4 rounded-2xl border px-5 py-4 transition-all hover:shadow-sm"
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left transition-all hover:shadow-sm active:scale-[0.99]"
       style={{ borderColor, background: bgColor }}
     >
       {/* Avatar / número */}
@@ -148,7 +161,210 @@ function PlayerCard({ player }: { player: Player }) {
         <StatusBadge status={player.player_status} />
         <FedBadge status={player.federation_status} />
       </div>
-    </div>
+      <ChevronRight className="size-4 shrink-0 text-[#c1c0bb]" />
+    </button>
+  )
+}
+
+// ── Panel de perfil del jugador ───────────────────────────────────────────────
+
+const MEDICAL_TYPE_LABELS: Record<string, string> = {
+  lesion:        'Lesión',
+  apto_fisico:   'Apto físico',
+  alergia:       'Alergia',
+  medicacion:    'Medicación',
+  nota_clinica:  'Nota clínica',
+}
+
+const MEDICAL_STATUS_COLORS: Record<string, { text: string; bg: string } | undefined> = {
+  activo:      { text: '#991b1b', bg: '#fee2e2' },
+  en_curso:    { text: '#92400e', bg: '#fef3c7' },
+  resuelto:    { text: '#166534', bg: '#dcfce7' },
+  vigente:     { text: '#166534', bg: '#dcfce7' },
+  vencido:     { text: '#92400e', bg: '#fef3c7' },
+}
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+function PlayerProfilePanel({
+  player,
+  canViewMedical,
+  supabase,
+  onClose,
+}: {
+  player: Player
+  canViewMedical: boolean
+  supabase: SupabaseClient
+  onClose: () => void
+}) {
+  const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[] | null>(null)
+
+  useEffect(() => {
+    if (!canViewMedical) return
+    supabase
+      .from('player_medical_records')
+      .select('id, record_type, description, status, date, estimated_return')
+      .eq('player_id', player.player_id)
+      .order('date', { ascending: false })
+      .then(({ data }) => setMedicalRecords((data as MedicalRecord[] | null) ?? []))
+  }, [player.player_id, canViewMedical, supabase])
+
+  const statusCfg = STATUS_CONFIG[player.player_status] ?? STATUS_CONFIG.disponible
+  const fedCfg = player.federation_status ? FED_STATUS_CONFIG[player.federation_status] : null
+
+  return (
+    <>
+      {/* Overlay */}
+      <div
+        className="fixed inset-0 z-40 bg-black/40"
+        onClick={onClose}
+      />
+      {/* Panel */}
+      <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-white shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[#f5f4f0] px-5 py-4">
+          <p className="text-[15px] font-black text-[#302f2b]">Perfil del jugador</p>
+          <button onClick={onClose} className="text-[#c1c0bb] hover:text-[#8f8e8b]">
+            <X className="size-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+          {/* Avatar + nombre */}
+          <div className="flex items-center gap-4">
+            <div
+              className="flex size-16 shrink-0 items-center justify-center rounded-2xl"
+              style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}
+            >
+              {player.jersey_number != null
+                ? <span className="text-[22px] font-black text-[#1a3829]">{player.jersey_number}</span>
+                : <span className="text-[18px] font-black text-[#2a6b4a]">{initials(player.full_name)}</span>}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[18px] font-black text-[#302f2b]">{player.full_name}</p>
+              {player.playing_position && (
+                <p className="text-[13px] text-[#8f8e8b]">{player.playing_position}</p>
+              )}
+            </div>
+          </div>
+
+          {/* Info general */}
+          <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Información general</p>
+
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] text-[#8f8e8b]">Estado</span>
+              <span
+                className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                style={{ color: statusCfg.color, background: statusCfg.bg }}
+              >
+                {statusCfg.label}
+              </span>
+            </div>
+
+            {player.current_squad_name && (
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] text-[#8f8e8b]">División</span>
+                <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6b7280]">
+                  {player.current_squad_name}
+                </span>
+              </div>
+            )}
+
+            {player.jersey_number != null && (
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] text-[#8f8e8b]">Número</span>
+                <span className="text-[13px] font-bold text-[#302f2b]">#{player.jersey_number}</span>
+              </div>
+            )}
+
+            {player.federation_status && (
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] text-[#8f8e8b]">Ficha</span>
+                {fedCfg
+                  ? (
+                    <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ color: fedCfg.color, background: fedCfg.bg }}>
+                      {fedCfg.label}
+                    </span>
+                  )
+                  : <span className="text-[13px] text-[#8f8e8b]">{player.federation_status}</span>}
+              </div>
+            )}
+
+            {player.federation_expiry && (
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] text-[#8f8e8b]">Vencimiento</span>
+                <span className="text-[13px] text-[#302f2b]">{fmtDate(player.federation_expiry)}</span>
+              </div>
+            )}
+
+            {player.position_group_names.length > 0 && (
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-[13px] text-[#8f8e8b]">Grupos</span>
+                <div className="flex flex-wrap justify-end gap-1">
+                  {player.position_group_names.map((g) => (
+                    <span key={g} className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-semibold text-[#2a6b4a]">{g}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Datos médicos */}
+          {canViewMedical && (
+            <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+              <div className="mb-3 flex items-center gap-2">
+                <Stethoscope className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Datos médicos</p>
+              </div>
+
+              {medicalRecords === null ? (
+                <div className="flex justify-center py-4">
+                  <Loader2 className="size-5 animate-spin text-[#c1c0bb]" />
+                </div>
+              ) : medicalRecords.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#edece7] py-6 text-center">
+                  <FileText className="mx-auto mb-2 size-5 text-[#c1c0bb]" strokeWidth={1.5} />
+                  <p className="text-[12px] text-[#c1c0bb]">Sin registros médicos</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {medicalRecords.map((rec) => {
+                    const statusStyle = rec.status ? MEDICAL_STATUS_COLORS[rec.status] : undefined
+                    return (
+                      <div key={rec.id} className="rounded-xl border border-[#f3f4f2] bg-[#fafaf8] p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-[12px] font-bold text-[#302f2b]">
+                            {MEDICAL_TYPE_LABELS[rec.record_type] ?? rec.record_type}
+                          </p>
+                          {rec.status && statusStyle && (
+                            <span
+                              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                              style={{ color: statusStyle.text, background: statusStyle.bg }}
+                            >
+                              {rec.status}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-[12px] text-[#5e5d5c]">{rec.description}</p>
+                        <p className="mt-1 text-[10px] text-[#c1c0bb]">{fmtDate(rec.date)}</p>
+                        {rec.estimated_return && (
+                          <p className="mt-0.5 text-[10px] text-[#8f8e8b]">
+                            Retorno estimado: {fmtDate(rec.estimated_return)}
+                          </p>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -337,6 +553,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
   const [search, setSearch]     = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos')
   const [showAdd, setShowAdd]   = useState(false)
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null)
 
   const load = useCallback(async () => {
     const { data: clubRow } = await supabase
@@ -485,12 +702,14 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-1 lg:grid-cols-2">
-            {filtered.map((p) => <PlayerCard key={p.player_id} player={p} />)}
+            {filtered.map((p) => (
+              <PlayerCard key={p.player_id} player={p} onClick={() => setSelectedPlayer(p)} />
+            ))}
           </div>
         )}
       </div>
 
-      {/* Drawer */}
+      {/* Drawer de alta */}
       <AddPlayerDrawer
         open={showAdd}
         clubId={clubInfo.club?.id ?? ''}
@@ -499,6 +718,16 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         onClose={() => setShowAdd(false)}
         onAdded={() => { setShowAdd(false); void load() }}
       />
+
+      {/* Panel de perfil del jugador */}
+      {selectedPlayer && (
+        <PlayerProfilePanel
+          player={selectedPlayer}
+          canViewMedical={!!clubInfo?.staff?.can_view_medical}
+          supabase={supabase}
+          onClose={() => setSelectedPlayer(null)}
+        />
+      )}
     </div>
   )
 }

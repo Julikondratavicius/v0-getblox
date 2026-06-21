@@ -70,6 +70,13 @@ function formatAssignedAgo(iso: string): string {
   return `Asignada hace ${weeks} semana${weeks > 1 ? 's' : ''}`
 }
 
+function formatDuration(min: number): string {
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m > 0 ? `${h}h ${m}m` : `${h}h`
+}
+
 /** Genera los últimos N días como strings YYYY-MM-DD (más antiguo primero) */
 function lastNDays(n: number): string[] {
   const days: string[] = []
@@ -688,7 +695,15 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                       <p className="text-[13px] font-semibold text-[#302f2b]">
                         {formatRelative(s.logged_at)}
                       </p>
-                      <p className="text-[11px] text-[#8f8e8b]">{formatFullDate(s.logged_at)}</p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                        <p className="text-[11px] text-[#8f8e8b]">{formatFullDate(s.logged_at)}</p>
+                        {s.duration_minutes != null && s.duration_minutes > 0 && (
+                          <span className="flex items-center gap-1 text-[11px] text-[#8f8e8b]">
+                            <Clock className="size-3" strokeWidth={1.75} />
+                            {formatDuration(s.duration_minutes)}
+                          </span>
+                        )}
+                      </div>
                       {s.comments && (
                         <p className="mt-0.5 truncate text-[12px] text-[#5e5d5c]">
                           &ldquo;{s.comments}&rdquo;

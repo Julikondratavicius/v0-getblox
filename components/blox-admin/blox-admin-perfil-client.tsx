@@ -7,7 +7,7 @@ import {
   Camera, Check, ChevronDown, ChevronRight,
   Users, Dumbbell, Zap, Award,
   User, Phone, Mail, Calendar, FileText,
-  Shield, Loader2, MessageSquareHeart, PlayCircle,
+  Shield, Loader2, MessageSquareHeart, PlayCircle, LogOut,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -154,7 +154,7 @@ function QuickLink({
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export function BloxAdminPerfilClient() {
-  const { trainerId, supabase, plan } = useCoach()
+  const { trainerId, supabase, plan, signOut } = useCoach()
   const planMeta = PLAN_META[plan] ?? PLAN_META.free
 
   const [form, setForm] = useState<FormValues>(EMPTY_FORM)
@@ -169,6 +169,7 @@ export function BloxAdminPerfilClient() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // ── Carga inicial ──────────────────────────────────────────────────────────
@@ -600,6 +601,52 @@ export function BloxAdminPerfilClient() {
         </div>
         <ChevronRight className="size-4 shrink-0 text-[#c0bfbc]" />
       </button>
+
+      {/* ── Cerrar sesión ──────────────────────────────────────────────────── */}
+      <button
+        type="button"
+        onClick={() => setConfirmSignOut(true)}
+        className="flex w-full items-center gap-3 rounded-2xl border border-[#fde8e8] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fff5f5] active:bg-[#fee2e2]"
+      >
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#fff0f0]">
+          <LogOut className="size-5 text-[#dc2626]" strokeWidth={1.75} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[14px] font-semibold text-[#dc2626]">Cerrar sesión</p>
+          <p className="text-[12px] text-[#8f8e8b]">Salir de tu cuenta de BLOX</p>
+        </div>
+      </button>
+
+      {/* ── Modal de confirmación sign-out ─────────────────────────────────── */}
+      {confirmSignOut && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }}>
+          <div className="w-full max-w-sm rounded-2xl border border-[#edece7] bg-white p-6 shadow-xl">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-[#fff0f0] mx-auto">
+              <LogOut className="size-6 text-[#dc2626]" strokeWidth={1.75} />
+            </div>
+            <p className="mt-4 text-center text-[17px] font-black text-[#302f2b]">¿Cerrar sesión?</p>
+            <p className="mt-1 text-center text-[13px] text-[#8f8e8b]">
+              Vas a salir de tu cuenta de BLOX en este dispositivo.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmSignOut(false)}
+                className="flex-1 rounded-xl border border-[#edece7] bg-white py-3 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => { setConfirmSignOut(false); void signOut() }}
+                className="flex-1 rounded-xl bg-[#dc2626] py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#b91c1c]"
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   )
