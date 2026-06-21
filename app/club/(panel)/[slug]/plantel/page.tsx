@@ -237,15 +237,20 @@ function PlayerProfilePanel({
   onClose: () => void
 }) {
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[] | null>(null)
-  const [details, setDetails] = useState<PlayerDetails | null>(null)
+  const [details, setDetails]         = useState<PlayerDetails | null>(null)
+  const [detailsLoaded, setDetailsLoaded] = useState(false)
 
   useEffect(() => {
+    setDetailsLoaded(false)
     void supabase
       .from('players')
       .select('email, whatsapp, training_days_per_week, notes, goal')
       .eq('id', player.player_id)
       .single()
-      .then(({ data }) => setDetails(data as PlayerDetails | null))
+      .then(({ data }) => {
+        setDetails(data as PlayerDetails | null)
+        setDetailsLoaded(true)
+      })
   }, [player.player_id, supabase])
 
   useEffect(() => {
@@ -292,50 +297,47 @@ function PlayerProfilePanel({
             </div>
           </div>
 
-          {/* Contacto */}
-          {(details?.email || details?.whatsapp) && (
+          {/* Contacto — siempre visible, — cuando no hay dato */}
+          {detailsLoaded && (
             <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Contacto</p>
-              {details.email && (
-                <div className="flex items-center gap-2.5">
-                  <Mail className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
-                  <a href={`mailto:${details.email}`}
-                     className="text-[13px] text-[#302f2b] hover:underline truncate">
-                    {details.email}
-                  </a>
-                </div>
-              )}
-              {details.whatsapp && (
-                <div className="flex items-center gap-2.5">
-                  <Phone className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
-                  <span className="text-[13px] text-[#302f2b]">{details.whatsapp}</span>
-                </div>
-              )}
+              <div className="flex items-center gap-2.5">
+                <Mail className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
+                {details?.email
+                  ? <a href={`mailto:${details.email}`} className="text-[13px] text-[#302f2b] hover:underline truncate">{details.email}</a>
+                  : <span className="text-[13px] text-[#c1c0bb]">Sin email</span>}
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Phone className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
+                {details?.whatsapp
+                  ? <span className="text-[13px] text-[#302f2b]">{details.whatsapp}</span>
+                  : <span className="text-[13px] text-[#c1c0bb]">Sin teléfono</span>}
+              </div>
             </div>
           )}
 
-          {/* Perfil de entrenamiento */}
-          {(details?.training_days_per_week || details?.goal) && (
+          {/* Perfil de entrenamiento — siempre visible */}
+          {detailsLoaded && (
             <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Perfil de entrenamiento</p>
-              {details.training_days_per_week && (
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Dumbbell className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
-                    <span className="text-[13px] text-[#8f8e8b]">Días por semana</span>
-                  </div>
-                  <span className="text-[13px] font-bold text-[#302f2b]">{details.training_days_per_week}</span>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Dumbbell className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
+                  <span className="text-[13px] text-[#8f8e8b]">Días por semana</span>
                 </div>
-              )}
-              {details.goal && (
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Target className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
-                    <span className="text-[13px] text-[#8f8e8b]">Objetivo</span>
-                  </div>
-                  <span className="text-[13px] font-semibold text-[#302f2b]">{details.goal}</span>
+                {details?.training_days_per_week
+                  ? <span className="text-[13px] font-bold text-[#302f2b]">{details.training_days_per_week}</span>
+                  : <span className="text-[13px] text-[#c1c0bb]">—</span>}
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Target className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
+                  <span className="text-[13px] text-[#8f8e8b]">Objetivo</span>
                 </div>
-              )}
+                {details?.goal
+                  ? <span className="text-[13px] font-semibold text-[#302f2b]">{details.goal}</span>
+                  : <span className="text-[13px] text-[#c1c0bb]">—</span>}
+              </div>
             </div>
           )}
 
