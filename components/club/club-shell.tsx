@@ -31,6 +31,8 @@ export function ClubShell({
   const clubId = typeof params?.slug === 'string' ? params.slug : null
   const email = session.user.email ?? ''
 
+  const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false)
+
   const plantelHref = clubId ? `/club/${clubId}/plantel` : '/club'
   const plantelActive = pathname.includes('/plantel')
 
@@ -103,7 +105,7 @@ export function ClubShell({
               <p className="min-w-0 flex-1 truncate text-[12px] text-[#8f8e8b]">{email}</p>
             </div>
             <button
-              onClick={logout}
+              onClick={() => setShowLogoutConfirm(true)}
               className="mt-1 flex h-11 w-full items-center gap-3 rounded-full px-4 text-[14px] font-semibold text-[#c1c0bb] transition-colors hover:bg-[#fafaf8] hover:text-[#8f8e8b]"
             >
               <LogOut className="size-4 shrink-0" strokeWidth={2} /> Salir
@@ -127,7 +129,7 @@ export function ClubShell({
             <ClubTag />
           </div>
           <button
-            onClick={logout}
+            onClick={() => setShowLogoutConfirm(true)}
             className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
           >
             <LogOut className="size-4" /> Salir
@@ -157,6 +159,43 @@ export function ClubShell({
           })}
         </nav>
       </div>
+
+      {/* ── MODAL CONFIRMACIÓN CIERRE DE SESIÓN ───────────────────────── */}
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center px-4"
+          style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(4px)' }}
+          onClick={() => setShowLogoutConfirm(false)}
+        >
+          <div
+            className="w-full max-w-[320px] rounded-2xl bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-1 flex size-10 items-center justify-center rounded-full bg-[#f0f9f4]">
+              <LogOut className="size-5 text-[#2a6b4a]" strokeWidth={2} />
+            </div>
+            <h2 className="mt-3 text-[17px] font-black text-[#302f2b]">¿Salir del panel?</h2>
+            <p className="mt-1 text-[13px] leading-snug text-[#8f8e8b]">
+              Vas a cerrar tu sesión en el panel de club de BLOX.
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                onClick={() => void logout()}
+                className="w-full rounded-full py-2.5 text-[14px] font-bold text-white transition-opacity hover:opacity-90"
+                style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1e4f37 100%)' }}
+              >
+                Sí, salir
+              </button>
+              <button
+                onClick={() => setShowLogoutConfirm(false)}
+                className="w-full rounded-full py-2.5 text-[14px] font-semibold text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
