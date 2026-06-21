@@ -3,11 +3,10 @@
 /**
  * /club/acceder — Login del staff del club (email + contraseña).
  *
- * Separado de /blox/admin/login (que es para coaches con plan free/pro).
- * Después del login redirige a ?next= o a /club.
- *
- * Incluye flujo de recuperación de contraseña vía OTP:
- * forgot → enviar código OTP al email → ingresar código + nueva contraseña
+ * Flujo de recuperación de contraseña:
+ * forgot → POST /api/club/reset-password { action:'send' } → OTP 6 dígitos por Resend
+ * reset  → POST /api/club/reset-password { action:'verify' } → actualiza contraseña server-side
+ * Sin depender de la config de email de Supabase Auth.
  */
 
 import Image from 'next/image'
@@ -48,12 +47,12 @@ function AccederInner() {
 
   const next = searchParams.get('next') ?? '/club'
 
-  // ── Login state ──────────────────────────────────────────────────────
+  // ── Login ────────────────────────────────────────────────────────────
   const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
   const [showPwd,  setShowPwd]  = useState(false)
 
-  // ── Recovery state ───────────────────────────────────────────────────
+  // ── Recovery ─────────────────────────────────────────────────────────
   const [view,        setView]        = useState<View>('login')
   const [resetEmail,  setResetEmail]  = useState('')
   const [otpCode,     setOtpCode]     = useState('')
@@ -65,11 +64,8 @@ function AccederInner() {
   const [error,   setError]   = useState<string | null>(null)
   const [info,    setInfo]    = useState<string | null>(null)
 
-  // Si ya hay sesión activa → redirigir directo
   useEffect(() => {
-    if (ready && session?.user) {
-      router.replace(next)
-    }
+    if (ready && session?.user) router.replace(next)
   }, [ready, session, router, next])
 
   // ── Handlers ─────────────────────────────────────────────────────────
@@ -79,10 +75,7 @@ function AccederInner() {
     if (!trimmed || !password) return
     setLoading(true)
     setError(null)
-    const { error: authErr } = await supabase.auth.signInWithPassword({
-      email:    trimmed,
-      password,
-    })
+    const { error: authErr } = await supabase.auth.signInWithPassword({ email: trimmed, password })
     setLoading(false)
     if (authErr) {
       setError('Email o contraseña incorrectos. Revisalos e intentá de nuevo.')
@@ -96,46 +89,54 @@ function AccederInner() {
     if (!trimmed) return
     setLoading(true)
     setError(null)
-    setInfo(null)
-    // shouldCreateUser: false — solo enviar OTP a cuentas existentes
-    await supabase.auth.signInWithOtp({
-      email:   trimmed,
-      options: { shouldCreateUser: false },
+    const res  = await fetch('/api/club/reset-password', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ action: 'send', email: trimmed }),
     })
+    const json = await res.json() as { ok?: boolean; error?: string }
     setLoading(false)
-    // Siempre avanzar (no revelar si el email existe o no)
+    if (!res.ok || !json.ok) {
+      setError(json.error ?? 'No se pudo enviar el código. Intentá de nuevo.')
+      return
+    }
     setView('reset')
-    setInfo('Si el email está registrado, vas a recibir un código en tu casilla.')
+    setInfo('Si el email está registrado, vas a recibir un código en tu casilla en instantes.')
   }
 
-  async function handleResetPassword() {
+  async function handleVerifyOtp() {
     if (otpCode.trim().length < 6 || newPassword.length < 6) return
     setLoading(true)
     setError(null)
-    setInfo(null)
-
-    const { error: verifyErr } = await supabase.auth.verifyOtp({
-      email: resetEmail.trim().toLowerCase(),
-      token: otpCode.trim(),
-      type:  'email',
+    const res  = await fetch('/api/club/reset-password', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({
+        action:       'verify',
+        email:        resetEmail.trim().toLowerCase(),
+        token:        otpCode.trim(),
+        new_password: newPassword,
+      }),
     })
-
-    if (verifyErr) {
-      setLoading(false)
-      setError('Código incorrecto o vencido. Revisá el email e intentá de nuevo.')
-      return
-    }
-
-    const { error: updateErr } = await supabase.auth.updateUser({ password: newPassword })
+    const json = await res.json() as { ok?: boolean; error?: string }
     setLoading(false)
-
-    if (updateErr) {
-      setError('No se pudo actualizar la contraseña: ' + updateErr.message)
+    if (!res.ok || !json.ok) {
+      setError(json.error ?? 'Código incorrecto o vencido. Revisá el email e intentá de nuevo.')
       return
     }
+    // Contraseña actualizada — volver al login con mensaje de éxito
+    setView('login')
+    setInfo('¡Listo! Tu contraseña fue actualizada. Ya podés ingresar.')
+    setOtpCode('')
+    setNewPassword('')
+    setResetEmail('')
+  }
 
-    // Contraseña actualizada y sesión activa → redirigir al panel
-    router.replace(next)
+  function goToForgot() {
+    setView('forgot')
+    setResetEmail(email.trim())
+    setError(null)
+    setInfo(null)
   }
 
   function goBack() {
@@ -156,105 +157,81 @@ function AccederInner() {
     )
   }
 
-  // ── Render ────────────────────────────────────────────────────────────
   return (
     <div style={BG} className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
       {/* Logo */}
       <a href="https://getblox.io" className="mb-6 block">
-        <Image
-          src="/logo-blox.svg"
-          alt="Blox"
-          width={80}
-          height={37}
-          priority
-          className="h-auto opacity-90 brightness-0 invert"
-        />
+        <Image src="/logo-blox.svg" alt="Blox" width={80} height={37} priority
+          className="h-auto opacity-90 brightness-0 invert" />
       </a>
 
-      {/* Card */}
       <div className="w-full max-w-[380px] rounded-3xl px-6 py-7" style={CARD}>
 
-        {/* ── VIEW: LOGIN ─────────────────────────────────────────────── */}
+        {/* ── LOGIN ───────────────────────────────────────────────────── */}
         {view === 'login' && (
           <>
             <h1 className="mb-1 text-[22px] font-black text-white">Acceder al panel</h1>
-            <p className="mb-6 text-[13px] text-white/40">Panel de club · BLOX</p>
+            <p className="mb-5 text-[13px] text-white/40">Panel de club · BLOX</p>
+
+            {info && (
+              <p className="mb-4 rounded-lg px-3 py-2.5 text-[12px] text-[#72e0a0]"
+                 style={{ background: 'rgba(114,224,160,0.1)', border: '1px solid rgba(114,224,160,0.2)' }}>
+                {info}
+              </p>
+            )}
 
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/35">
               Email
             </label>
-            <input
-              type="email"
-              placeholder="tu@email.com"
-              value={email}
+            <input type="email" placeholder="tu@email.com" value={email}
               onChange={(e) => { setEmail(e.target.value); setError(null) }}
               onKeyDown={(e) => e.key === 'Enter' && void handleLogin()}
               className="mb-3 w-full rounded-xl px-4 py-3 text-[14px] text-white placeholder:text-white/25 focus:outline-none"
-              style={INPUT_STYLE}
-              autoFocus
-              autoComplete="email"
-            />
+              style={INPUT_STYLE} autoFocus autoComplete="email" />
 
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/35">
               Contraseña
             </label>
             <div className="relative mb-1">
-              <input
-                type={showPwd ? 'text' : 'password'}
-                placeholder="Tu contraseña"
-                value={password}
+              <input type={showPwd ? 'text' : 'password'} placeholder="Tu contraseña" value={password}
                 onChange={(e) => { setPassword(e.target.value); setError(null) }}
                 onKeyDown={(e) => e.key === 'Enter' && void handleLogin()}
                 className="w-full rounded-xl px-4 py-3 pr-11 text-[14px] text-white placeholder:text-white/25 focus:outline-none"
-                style={INPUT_STYLE}
-                autoComplete="current-password"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPwd((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60"
-              >
+                style={INPUT_STYLE} autoComplete="current-password" />
+              <button type="button" onClick={() => setShowPwd((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60">
                 {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => { setView('forgot'); setResetEmail(email.trim()); setError(null) }}
-              className="mb-4 block text-right text-[12px] font-semibold text-[#72e0a0]/70 hover:text-[#72e0a0] transition-colors"
-            >
+            <button type="button" onClick={goToForgot}
+              className="mb-4 block text-right text-[12px] font-semibold text-[#72e0a0]/60 hover:text-[#72e0a0] transition-colors">
               ¿Olvidaste tu contraseña?
             </button>
 
             {error && (
               <p className="mb-3 rounded-lg px-3 py-2 text-[12px] text-[#f87171]"
-                 style={{ background: 'rgba(248,113,113,0.08)' }}>
-                {error}
-              </p>
+                 style={{ background: 'rgba(248,113,113,0.08)' }}>{error}</p>
             )}
 
-            <button
-              onClick={() => void handleLogin()}
+            <button onClick={() => void handleLogin()}
               disabled={loading || !email || !password}
               className="w-full rounded-full py-3.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-              style={BTN_STYLE}
-            >
+              style={BTN_STYLE}>
               {loading ? <Loader2 className="mx-auto size-5 animate-spin" /> : 'Ingresar al panel'}
             </button>
           </>
         )}
 
-        {/* ── VIEW: FORGOT — ingresar email ────────────────────────────── */}
+        {/* ── FORGOT ──────────────────────────────────────────────────── */}
         {view === 'forgot' && (
           <>
-            <button
-              onClick={goBack}
-              className="mb-4 flex items-center gap-1.5 text-[12px] font-semibold text-white/40 hover:text-white/70 transition-colors"
-            >
+            <button onClick={goBack}
+              className="mb-4 flex items-center gap-1.5 text-[12px] font-semibold text-white/40 hover:text-white/70 transition-colors">
               <ArrowLeft className="size-3.5" /> Volver al login
             </button>
 
-            <h1 className="mb-1 text-[22px] font-black text-white">Recuperar contraseña</h1>
+            <h1 className="mb-1 text-[22px] font-black text-white">Recuperar acceso</h1>
             <p className="mb-6 text-[13px] text-white/40">
               Ingresá tu email y te enviamos un código de 6 dígitos.
             </p>
@@ -262,43 +239,31 @@ function AccederInner() {
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/35">
               Email
             </label>
-            <input
-              type="email"
-              placeholder="tu@email.com"
-              value={resetEmail}
+            <input type="email" placeholder="tu@email.com" value={resetEmail}
               onChange={(e) => { setResetEmail(e.target.value); setError(null) }}
               onKeyDown={(e) => e.key === 'Enter' && void handleSendOtp()}
               className="mb-4 w-full rounded-xl px-4 py-3 text-[14px] text-white placeholder:text-white/25 focus:outline-none"
-              style={INPUT_STYLE}
-              autoFocus
-              autoComplete="email"
-            />
+              style={INPUT_STYLE} autoFocus autoComplete="email" />
 
             {error && (
               <p className="mb-3 rounded-lg px-3 py-2 text-[12px] text-[#f87171]"
-                 style={{ background: 'rgba(248,113,113,0.08)' }}>
-                {error}
-              </p>
+                 style={{ background: 'rgba(248,113,113,0.08)' }}>{error}</p>
             )}
 
-            <button
-              onClick={() => void handleSendOtp()}
+            <button onClick={() => void handleSendOtp()}
               disabled={loading || !resetEmail.trim()}
               className="w-full rounded-full py-3.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-              style={BTN_STYLE}
-            >
+              style={BTN_STYLE}>
               {loading ? <Loader2 className="mx-auto size-5 animate-spin" /> : 'Enviar código'}
             </button>
           </>
         )}
 
-        {/* ── VIEW: RESET — ingresar OTP + nueva contraseña ────────────── */}
+        {/* ── RESET — OTP + nueva contraseña ──────────────────────────── */}
         {view === 'reset' && (
           <>
-            <button
-              onClick={() => { setView('forgot'); setError(null); setInfo(null) }}
-              className="mb-4 flex items-center gap-1.5 text-[12px] font-semibold text-white/40 hover:text-white/70 transition-colors"
-            >
+            <button onClick={() => { setView('forgot'); setError(null); setInfo(null) }}
+              className="mb-4 flex items-center gap-1.5 text-[12px] font-semibold text-white/40 hover:text-white/70 transition-colors">
               <ArrowLeft className="size-3.5" /> Cambiar email
             </button>
 
@@ -306,13 +271,13 @@ function AccederInner() {
             <p className="mb-1 text-[13px] text-white/40">
               Revisá tu casilla y copiá el código de 6 dígitos.
             </p>
-            <p className="mb-5 text-[12px] font-semibold text-[#72e0a0]/80">
+            <p className="mb-5 truncate text-[12px] font-semibold text-[#72e0a0]/80">
               {resetEmail}
             </p>
 
             {info && (
-              <p className="mb-4 rounded-lg px-3 py-2 text-[12px] text-[#72e0a0]"
-                 style={{ background: 'rgba(114,224,160,0.08)' }}>
+              <p className="mb-4 rounded-lg px-3 py-2.5 text-[12px] text-[#72e0a0]"
+                 style={{ background: 'rgba(114,224,160,0.08)', border: '1px solid rgba(114,224,160,0.15)' }}>
                 {info}
               </p>
             )}
@@ -321,63 +286,42 @@ function AccederInner() {
               Código OTP
             </label>
             <input
-              type="text"
-              inputMode="numeric"
-              placeholder="123456"
-              maxLength={6}
+              type="text" inputMode="numeric" placeholder="123456" maxLength={6}
               value={otpCode}
               onChange={(e) => { setOtpCode(e.target.value.replace(/\D/g, '')); setError(null) }}
-              className="mb-3 w-full rounded-xl px-4 py-3 text-center text-[22px] font-black tracking-[0.3em] text-white placeholder:text-white/20 focus:outline-none"
-              style={INPUT_STYLE}
-              autoFocus
-              autoComplete="one-time-code"
-            />
+              className="mb-3 w-full rounded-xl px-4 py-3 text-center text-[28px] font-black tracking-[0.35em] text-white placeholder:text-white/20 focus:outline-none"
+              style={INPUT_STYLE} autoFocus autoComplete="one-time-code" />
 
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/35">
               Nueva contraseña
             </label>
             <div className="relative mb-4">
-              <input
-                type={showNewPwd ? 'text' : 'password'}
-                placeholder="Mínimo 6 caracteres"
+              <input type={showNewPwd ? 'text' : 'password'} placeholder="Mínimo 6 caracteres"
                 value={newPassword}
                 onChange={(e) => { setNewPassword(e.target.value); setError(null) }}
-                onKeyDown={(e) => e.key === 'Enter' && void handleResetPassword()}
+                onKeyDown={(e) => e.key === 'Enter' && void handleVerifyOtp()}
                 className="w-full rounded-xl px-4 py-3 pr-11 text-[14px] text-white placeholder:text-white/25 focus:outline-none"
-                style={INPUT_STYLE}
-                autoComplete="new-password"
-              />
-              <button
-                type="button"
-                onClick={() => setShowNewPwd((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60"
-              >
+                style={INPUT_STYLE} autoComplete="new-password" />
+              <button type="button" onClick={() => setShowNewPwd((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60">
                 {showNewPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               </button>
             </div>
 
             {error && (
               <p className="mb-3 rounded-lg px-3 py-2 text-[12px] text-[#f87171]"
-                 style={{ background: 'rgba(248,113,113,0.08)' }}>
-                {error}
-              </p>
+                 style={{ background: 'rgba(248,113,113,0.08)' }}>{error}</p>
             )}
 
-            <button
-              onClick={() => void handleResetPassword()}
+            <button onClick={() => void handleVerifyOtp()}
               disabled={loading || otpCode.length < 6 || newPassword.length < 6}
               className="w-full rounded-full py-3.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-              style={BTN_STYLE}
-            >
+              style={BTN_STYLE}>
               {loading ? <Loader2 className="mx-auto size-5 animate-spin" /> : 'Establecer contraseña'}
             </button>
 
-            <button
-              type="button"
-              onClick={() => void handleSendOtp()}
-              disabled={loading}
-              className="mt-3 w-full text-center text-[12px] font-semibold text-white/30 hover:text-white/60 transition-colors disabled:opacity-40"
-            >
+            <button type="button" onClick={() => void handleSendOtp()} disabled={loading}
+              className="mt-3 w-full text-center text-[12px] font-semibold text-white/30 hover:text-white/60 transition-colors disabled:opacity-40">
               ¿No recibiste el código? Reenviar
             </button>
           </>
