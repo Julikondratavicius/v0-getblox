@@ -15,4 +15,7 @@ CREATE TABLE IF NOT EXISTS public.password_reset_tokens (
 CREATE INDEX IF NOT EXISTS password_reset_tokens_email_idx
   ON public.password_reset_tokens (email);
 
--- Sin RLS: acceso solo vía service_role desde el API route del server.
+-- RLS habilitado SIN políticas = tabla bloqueada para anon/authenticated.
+-- El service_role key (usado en el API route) bypasea RLS por diseño de Supabase.
+-- NUNCA agregar políticas SELECT/INSERT/UPDATE/DELETE públicas a esta tabla.
+ALTER TABLE public.password_reset_tokens ENABLE ROW LEVEL SECURITY;
