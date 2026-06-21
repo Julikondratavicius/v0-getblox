@@ -9,6 +9,7 @@ import {
   Search, Users, HeartPulse, AlertTriangle, ShieldAlert,
   X, Plus, Loader2, ChevronDown,
   FileText, Stethoscope, ChevronRight,
+  Mail, Phone, Dumbbell, Target,
 } from 'lucide-react'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -47,22 +48,58 @@ type MedicalRecord = {
   estimated_return: string | null
 }
 
+type PlayerDetails = {
+  email: string | null
+  whatsapp: string | null
+  training_days_per_week: number | null
+  notes: string | null
+  goal: string | null
+}
+
 type AddForm = {
   full_name: string
+  email: string
+  country_code: string
+  phone: string
+  training_days: number
+  goal: string
+  notes: string
+  current_squad_id: string
   jersey_number: string
   playing_position: string
-  current_squad_id: string
   player_status: string
   federation_status: string
 }
 
 const ROLES_WITH_EDIT_ROSTER = ['head_coach', 'club_admin']
 
+const COUNTRY_CODES = [
+  { code: '+54', flag: '🇦🇷', label: 'AR +54' },
+  { code: '+52', flag: '🇲🇽', label: 'MX +52' },
+  { code: '+57', flag: '🇨🇴', label: 'CO +57' },
+  { code: '+56', flag: '🇨🇱', label: 'CL +56' },
+  { code: '+598', flag: '🇺🇾', label: 'UY +598' },
+  { code: '+51', flag: '🇵🇪', label: 'PE +51' },
+  { code: '+55', flag: '🇧🇷', label: 'BR +55' },
+  { code: '+1', flag: '🇺🇸', label: 'US +1' },
+  { code: '+34', flag: '🇪🇸', label: 'ES +34' },
+]
+
+const OBJECTIVES = ['Fuerza', 'Hipertrofia', 'Pérdida de peso', 'Resistencia', 'Rehabilitación', 'Wellness']
+
+const TRAINING_DAYS = [1, 2, 3, 4, 5, 6, 7]
+
 const DEFAULT_FORM: AddForm = {
   full_name: '',
+  email: '',
+  country_code: '+54',
+  phone: '',
+  training_days: 3,
+  goal: '',
+  notes: '',
+  current_squad_id: '',
   jersey_number: '',
   playing_position: '',
-  current_squad_id: '',
   player_status: 'disponible',
   federation_status: 'sin_ficha',
 }
@@ -200,10 +237,20 @@ function PlayerProfilePanel({
   onClose: () => void
 }) {
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[] | null>(null)
+  const [details, setDetails] = useState<PlayerDetails | null>(null)
+
+  useEffect(() => {
+    void supabase
+      .from('players')
+      .select('email, whatsapp, training_days_per_week, notes, goal')
+      .eq('id', player.player_id)
+      .single()
+      .then(({ data }) => setDetails(data as PlayerDetails | null))
+  }, [player.player_id, supabase])
 
   useEffect(() => {
     if (!canViewMedical) return
-    supabase
+    void supabase
       .from('player_medical_records')
       .select('id, record_type, description, status, date, estimated_return')
       .eq('player_id', player.player_id)
@@ -216,12 +263,7 @@ function PlayerProfilePanel({
 
   return (
     <>
-      {/* Overlay */}
-      <div
-        className="fixed inset-0 z-40 bg-black/40"
-        onClick={onClose}
-      />
-      {/* Panel */}
+      <div className="fixed inset-0 z-40 bg-black/40" onClick={onClose} />
       <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#f5f4f0] px-5 py-4">
@@ -231,7 +273,7 @@ function PlayerProfilePanel({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
           {/* Avatar + nombre */}
           <div className="flex items-center gap-4">
             <div
@@ -250,9 +292,56 @@ function PlayerProfilePanel({
             </div>
           </div>
 
-          {/* Info general */}
+          {/* Contacto */}
+          {(details?.email || details?.whatsapp) && (
+            <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Contacto</p>
+              {details.email && (
+                <div className="flex items-center gap-2.5">
+                  <Mail className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
+                  <a href={`mailto:${details.email}`}
+                     className="text-[13px] text-[#302f2b] hover:underline truncate">
+                    {details.email}
+                  </a>
+                </div>
+              )}
+              {details.whatsapp && (
+                <div className="flex items-center gap-2.5">
+                  <Phone className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
+                  <span className="text-[13px] text-[#302f2b]">{details.whatsapp}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Perfil de entrenamiento */}
+          {(details?.training_days_per_week || details?.goal) && (
+            <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Perfil de entrenamiento</p>
+              {details.training_days_per_week && (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Dumbbell className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
+                    <span className="text-[13px] text-[#8f8e8b]">Días por semana</span>
+                  </div>
+                  <span className="text-[13px] font-bold text-[#302f2b]">{details.training_days_per_week}</span>
+                </div>
+              )}
+              {details.goal && (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Target className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
+                    <span className="text-[13px] text-[#8f8e8b]">Objetivo</span>
+                  </div>
+                  <span className="text-[13px] font-semibold text-[#302f2b]">{details.goal}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Info del plantel */}
           <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Información general</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Info del plantel</p>
 
             <div className="flex items-center justify-between">
               <span className="text-[13px] text-[#8f8e8b]">Estado</span>
@@ -280,16 +369,12 @@ function PlayerProfilePanel({
               </div>
             )}
 
-            {player.federation_status && (
+            {player.federation_status && fedCfg && (
               <div className="flex items-center justify-between">
                 <span className="text-[13px] text-[#8f8e8b]">Ficha</span>
-                {fedCfg
-                  ? (
-                    <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ color: fedCfg.color, background: fedCfg.bg }}>
-                      {fedCfg.label}
-                    </span>
-                  )
-                  : <span className="text-[13px] text-[#8f8e8b]">{player.federation_status}</span>}
+                <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ color: fedCfg.color, background: fedCfg.bg }}>
+                  {fedCfg.label}
+                </span>
               </div>
             )}
 
@@ -311,6 +396,14 @@ function PlayerProfilePanel({
               </div>
             )}
           </div>
+
+          {/* Notas */}
+          {details?.notes && (
+            <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Notas</p>
+              <p className="text-[13px] leading-relaxed text-[#5e5d5c] whitespace-pre-line">{details.notes}</p>
+            </div>
+          )}
 
           {/* Datos médicos */}
           {canViewMedical && (
@@ -368,7 +461,7 @@ function PlayerProfilePanel({
   )
 }
 
-// ── Drawer de alta ────────────────────────────────────────────────────────────
+// ── Drawer de alta (modal centrado, mismo diseño que Nuevo Cliente) ───────────
 
 function AddPlayerDrawer({
   open, clubId, squads, token, onClose, onAdded,
@@ -379,21 +472,26 @@ function AddPlayerDrawer({
   const [form, setForm]       = useState<AddForm>(DEFAULT_FORM)
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState<string | null>(null)
-  const [showPwd, setShowPwd] = useState(false) // reutilizo para mostrar/ocultar campos opcionales
+  const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    if (open && squads.length > 0 && !form.current_squad_id) {
-      setForm((f) => ({ ...f, current_squad_id: squads[0].id }))
+    if (open) {
+      setVisible(true)
+      if (squads.length > 0 && !form.current_squad_id) {
+        setForm((f) => ({ ...f, current_squad_id: squads[0].id }))
+      }
+    } else {
+      const t = setTimeout(() => setVisible(false), 180)
+      return () => clearTimeout(t)
     }
   }, [open, squads]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function reset() { setForm(DEFAULT_FORM); setError(null); setLoading(false) }
   function handleClose() { reset(); onClose() }
-  function set(field: keyof AddForm) {
-    return (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-      setForm((f) => ({ ...f, [field]: e.target.value }))
-      setError(null)
-    }
+
+  function upd<K extends keyof AddForm>(field: K, value: AddForm[K]) {
+    setForm((f) => ({ ...f, [field]: value }))
+    setError(null)
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -402,17 +500,24 @@ function AddPlayerDrawer({
     setLoading(true)
     setError(null)
 
+    const whatsapp = form.phone.trim() ? `${form.country_code} ${form.phone.trim()}` : ''
+
     const res = await fetch('/api/club/players', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
-        club_id:           clubId,
-        full_name:         form.full_name,
-        jersey_number:     form.jersey_number ? Number(form.jersey_number) : null,
-        playing_position:  form.playing_position || null,
-        current_squad_id:  form.current_squad_id,
-        player_status:     form.player_status,
-        federation_status: form.federation_status,
+        club_id:                clubId,
+        full_name:              form.full_name,
+        email:                  form.email || null,
+        whatsapp:               whatsapp || null,
+        training_days_per_week: form.training_days,
+        goal:                   form.goal || null,
+        notes:                  form.notes || null,
+        jersey_number:          form.jersey_number ? Number(form.jersey_number) : null,
+        playing_position:       form.playing_position || null,
+        current_squad_id:       form.current_squad_id,
+        player_status:          form.player_status,
+        federation_status:      form.federation_status,
       }),
     })
 
@@ -423,77 +528,222 @@ function AddPlayerDrawer({
     onAdded()
   }
 
-  if (!open) return null
+  if (!visible && !open) return null
+  const isShowing = open && visible
 
   return (
-    <>
-      <div className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[2px]" onClick={handleClose} />
-      <div className="fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-[420px] flex-col bg-white shadow-2xl"
-           style={{ borderLeft: '1px solid #f0efea' }}>
-
+    <div
+      role="presentation"
+      onClick={(e) => { if (e.target === e.currentTarget) handleClose() }}
+      className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+      style={{ background: 'rgba(0,0,0,0.45)', transition: 'opacity 180ms ease', opacity: isShowing ? 1 : 0 }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          transition: 'opacity 180ms ease, transform 180ms ease',
+          opacity: isShowing ? 1 : 0,
+          transform: isShowing ? 'translateY(0)' : 'translateY(16px)',
+        }}
+        className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto rounded-2xl bg-white shadow-2xl"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#f0efea] px-6 py-5">
-          <div>
-            <h2 className="text-[18px] font-black text-[#302f2b]">Agregar jugador</h2>
-            <p className="text-[12px] text-[#8f8e8b]">Nuevo integrante del plantel</p>
+        <div className="sticky top-0 z-10 rounded-t-2xl border-b border-[#f0efeb] bg-white px-8 pb-4 pt-8">
+          <div className="flex items-start justify-between">
+            <div>
+              <h2 className="text-[20px] font-semibold text-[#1a1a1a]">Agregar jugador</h2>
+              <p className="mt-0.5 text-[13px] text-[#6b7280]">Nuevo integrante del plantel</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="ml-4 flex size-8 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+            >
+              <X className="size-4" strokeWidth={2} />
+            </button>
           </div>
-          <button onClick={handleClose}
-                  className="flex size-8 items-center justify-center rounded-full text-[#c1c0bb] hover:bg-[#f5f5f3] hover:text-[#302f2b] transition-colors">
-            <X className="size-4" />
-          </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-1 flex-col overflow-y-auto">
-          <div className="flex flex-col gap-5 px-6 py-6">
+        <form onSubmit={(e) => void handleSubmit(e)}>
+          <div className="flex flex-col gap-6 px-8 pt-6 pb-2">
 
-            <Field label="Nombre completo" required>
-              <input type="text" placeholder="Ej: Juan Pérez" value={form.full_name}
-                     onChange={set('full_name')} className={INPUT} autoFocus autoComplete="off" />
-            </Field>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="N° de camiseta">
-                <input type="number" min={1} max={99} placeholder="Ej: 10"
-                       value={form.jersey_number} onChange={set('jersey_number')} className={INPUT} />
-              </Field>
-              <Field label="Posición">
-                <input type="text" placeholder="Ej: Apertura" value={form.playing_position}
-                       onChange={set('playing_position')} className={INPUT} autoComplete="off" />
-              </Field>
+            {/* Nombre completo */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                Nombre completo <span className="text-[#e04a6b]">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={form.full_name}
+                onChange={(e) => upd('full_name', e.target.value)}
+                placeholder="Ej: Juan Pérez"
+                autoFocus
+                maxLength={100}
+                className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+              />
             </div>
 
-            <Field label="División" required>
-              <SelectWrap>
-                <select value={form.current_squad_id} onChange={set('current_squad_id')}
-                        className={SELECT} required>
-                  <option value="" disabled>Seleccioná una división</option>
-                  {squads.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              </SelectWrap>
-            </Field>
+            {/* Email */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                Email{' '}
+                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
+                  — se envía invitación al portal del atleta
+                </span>
+              </label>
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => upd('email', e.target.value)}
+                placeholder="Ej: juan@gmail.com"
+                className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+              />
+            </div>
 
-            <Field label="Disponibilidad">
-              <SelectWrap>
-                <select value={form.player_status} onChange={set('player_status')} className={SELECT}>
-                  <option value="disponible">Disponible</option>
-                  <option value="lesionado">Lesionado</option>
-                  <option value="recuperacion">Recuperación</option>
-                  <option value="suspendido">Suspendido</option>
-                  <option value="licencia">Licencia</option>
+            {/* WhatsApp */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                WhatsApp{' '}
+                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">— opcional</span>
+              </label>
+              <div className="flex gap-2">
+                <select
+                  value={form.country_code}
+                  onChange={(e) => upd('country_code', e.target.value)}
+                  className="h-11 rounded-xl border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                >
+                  {COUNTRY_CODES.map((c) => (
+                    <option key={c.code} value={c.code}>{c.flag} {c.label}</option>
+                  ))}
                 </select>
-              </SelectWrap>
-            </Field>
+                <input
+                  type="tel"
+                  value={form.phone}
+                  onChange={(e) => upd('phone', e.target.value)}
+                  placeholder="Número sin código"
+                  className="h-11 flex-1 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                />
+              </div>
+            </div>
 
-            <Field label="Fichaje">
-              <SelectWrap>
-                <select value={form.federation_status} onChange={set('federation_status')} className={SELECT}>
-                  <option value="sin_ficha">No fichado</option>
-                  <option value="vigente">Al día</option>
-                  <option value="tramite">En trámite</option>
-                  <option value="vencida">Vencida</option>
-                </select>
-              </SelectWrap>
-            </Field>
+            {/* Días de entrenamiento */}
+            <div className="flex flex-col gap-2">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                Días de entrenamiento por semana
+              </label>
+              <div className="flex gap-2">
+                {TRAINING_DAYS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => upd('training_days', d)}
+                    className={`h-10 w-10 rounded-xl text-[15px] font-semibold transition-colors ${
+                      form.training_days === d
+                        ? 'bg-[#2a6b4a] text-white shadow-sm'
+                        : 'border border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+                    }`}
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Objetivo */}
+            <div className="flex flex-col gap-2">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                Objetivo principal{' '}
+                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">— opcional</span>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {OBJECTIVES.map((obj) => (
+                  <button
+                    key={obj}
+                    type="button"
+                    onClick={() => upd('goal', form.goal === obj ? '' : obj)}
+                    className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                      form.goal === obj
+                        ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
+                        : 'border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+                    }`}
+                  >
+                    {obj}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Notas */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                Notas{' '}
+                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">— contexto, preferencias</span>
+              </label>
+              <textarea
+                value={form.notes}
+                onChange={(e) => upd('notes', e.target.value)}
+                placeholder="Ej: Juega de apertura. Viene de una lesión en el hombro."
+                rows={3}
+                maxLength={500}
+                className="resize-none rounded-xl border border-[#d1d5db] bg-white px-4 py-3 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+              />
+            </div>
+
+            {/* Datos del plantel */}
+            <div>
+              <p className="mb-4 text-[11px] font-bold uppercase tracking-wider text-[#9ca3af]">Datos del plantel</p>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                    División <span className="text-[#e04a6b]">*</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={form.current_squad_id}
+                      onChange={(e) => upd('current_squad_id', e.target.value)}
+                      required
+                      className="h-11 w-full appearance-none rounded-xl border border-[#d1d5db] bg-white pl-4 pr-9 text-[15px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                    >
+                      <option value="" disabled>Seleccioná una división</option>
+                      {squads.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#9ca3af]" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                      N° camiseta
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={form.jersey_number}
+                      onChange={(e) => upd('jersey_number', e.target.value)}
+                      placeholder="Ej: 10"
+                      className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                      Posición
+                    </label>
+                    <input
+                      type="text"
+                      value={form.playing_position}
+                      onChange={(e) => upd('playing_position', e.target.value)}
+                      placeholder="Ej: Apertura"
+                      className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
 
             {error && (
               <p className="rounded-xl border border-[#fecaca] bg-[#fff5f5] px-4 py-3 text-[13px] text-[#dc2626]">
@@ -502,41 +752,26 @@ function AddPlayerDrawer({
             )}
           </div>
 
-          <div className="mt-auto border-t border-[#f0efea] px-6 py-5">
-            <button type="submit"
-                    disabled={loading || !form.full_name.trim() || !form.current_squad_id}
-                    className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-                    style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}>
-              {loading
-                ? <><Loader2 className="size-4 animate-spin" /> Guardando…</>
-                : <><Plus className="size-4" /> Agregar jugador</>}
+          {/* Footer */}
+          <div className="flex items-center justify-end gap-3 px-8 py-6">
+            <button
+              type="button"
+              onClick={handleClose}
+              disabled={loading}
+              className="rounded-xl px-6 py-2.5 text-[15px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={loading || !form.full_name.trim() || !form.current_squad_id}
+              className="rounded-xl bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+            >
+              {loading ? 'Agregando…' : 'Agregar jugador'}
             </button>
           </div>
         </form>
       </div>
-    </>
-  )
-}
-
-const INPUT  = 'h-10 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:bg-white focus:outline-none transition-colors'
-const SELECT = 'h-10 w-full appearance-none rounded-xl border border-[#edece7] bg-[#fafaf8] pl-3 pr-8 text-[14px] text-[#302f2b] focus:border-[#2a6b4a] focus:bg-white focus:outline-none transition-colors'
-
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-[12px] font-bold text-[#8f8e8b]">
-        {label}{required && <span className="ml-0.5 text-[#dc2626]">*</span>}
-      </label>
-      {children}
-    </div>
-  )
-}
-
-function SelectWrap({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="relative">
-      {children}
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#c1c0bb]" />
     </div>
   )
 }

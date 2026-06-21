@@ -3,10 +3,14 @@
  *
  * Requiere que el usuario tenga can_edit_roster:true en workspace_memberships
  * para el club indicado, o que sea superadmin.
+ *
+ * Si se provee email, genera un invite link vía Supabase Auth y lo envía
+ * con Resend para que el jugador cree su contraseña y acceda al club.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { Resend } from 'resend'
 
 function getAdmin() {
   return createClient(
@@ -14,6 +18,10 @@ function getAdmin() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } },
   )
+}
+
+function esc(s: string) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
 export async function POST(req: NextRequest) {
@@ -28,13 +36,18 @@ export async function POST(req: NextRequest) {
     if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const body = await req.json() as {
-      club_id:          string
-      full_name:        string
-      jersey_number?:   number | null
-      playing_position?: string | null
-      current_squad_id: string
-      player_status?:   string
-      federation_status?: string
+      club_id:                  string
+      full_name:                string
+      email?:                   string | null
+      whatsapp?:                string | null
+      training_days_per_week?:  number | null
+      goal?:                    string | null
+      notes?:                   string | null
+      jersey_number?:           number | null
+      playing_position?:        string | null
+      current_squad_id:         string
+      player_status?:           string
+      federation_status?:       string
     }
 
     const { club_id, full_name, current_squad_id } = body
@@ -49,8 +62,6 @@ export async function POST(req: NextRequest) {
       .from('trainers').select('is_superadmin').eq('id', user.id).maybeSingle()
 
     if (!trainer?.is_superadmin) {
-      // workspace_memberships usa workspace_id (no club_id) y no tiene can_edit_roster;
-      // el permiso se infiere del rol (igual que el UI)
       const { data: membership } = await supabase
         .from('workspace_memberships')
         .select('role')
@@ -62,7 +73,6 @@ export async function POST(req: NextRequest) {
       const roleOk = ROLES_WITH_EDIT.includes(membership?.role ?? '')
 
       if (!roleOk) {
-        // Fallback: chequear squad_staff directamente (si el SQL seed ya se corrió)
         const { data: staff } = await supabase
           .from('squad_staff')
           .select('can_edit_roster')
@@ -77,21 +87,96 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const email = body.email?.trim().toLowerCase() || null
+
     const { data: player, error: insertErr } = await supabase
       .from('players')
       .insert({
         club_id,
-        full_name:        full_name.trim(),
-        jersey_number:    body.jersey_number ?? null,
-        playing_position: body.playing_position?.trim() || null,
+        full_name:               full_name.trim(),
+        email,
+        whatsapp:                body.whatsapp?.trim() || null,
+        training_days_per_week:  body.training_days_per_week ?? null,
+        goal:                    body.goal?.trim() || null,
+        notes:                   body.notes?.trim() || null,
+        jersey_number:           body.jersey_number ?? null,
+        playing_position:        body.playing_position?.trim() || null,
         current_squad_id,
-        player_status:    body.player_status    ?? 'disponible',
-        federation_status: body.federation_status ?? 'sin_ficha',
+        player_status:           body.player_status    ?? 'disponible',
+        federation_status:       body.federation_status ?? 'sin_ficha',
       })
       .select()
       .single()
 
     if (insertErr) return NextResponse.json({ error: insertErr.message }, { status: 500 })
+
+    // ── Invitación al portal del atleta ───────────────────────────────────
+    if (email && process.env.RESEND_API_KEY) {
+      try {
+        const { data: club } = await supabase
+          .from('clubs').select('name, slug').eq('id', club_id).maybeSingle()
+
+        const clubOrigin = process.env.NEXT_PUBLIC_CLUB_ORIGIN ?? 'https://club.getblox.io'
+        const redirectTo = clubOrigin.includes('club.getblox.io')
+          ? `${clubOrigin}/${club?.slug ?? ''}`
+          : `${clubOrigin}/club/${club?.slug ?? ''}`
+
+        // Crea cuenta (si no existe) y genera link de setup de contraseña
+        const { data: linkData } = await supabase.auth.admin.generateLink({
+          type: 'invite',
+          email,
+          options: { redirectTo },
+        })
+
+        const actionLink = linkData?.properties?.action_link
+
+        if (actionLink) {
+          const resend   = new Resend(process.env.RESEND_API_KEY)
+          const clubName = esc(club?.name ?? 'tu club')
+          const safeLink = esc(actionLink)
+          const safeName = esc(full_name.trim())
+
+          await resend.emails.send({
+            from:    'Blox <noreply@getblox.io>',
+            to:      [email],
+            subject: `${full_name.trim()}, fuiste agregado al plantel de ${club?.name ?? 'tu club'} · BLOX`,
+            html: `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
+<body style="margin:0;padding:0;background:#f0f9f4;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f9f4;padding:40px 16px;">
+  <tr><td align="center">
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #c8ecd8;">
+      <tr><td style="background:#0c1e14;padding:28px 40px;">
+        <p style="margin:0;color:#72e0a0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;">BLOX · Portal del Atleta</p>
+        <p style="margin:10px 0 0;color:#ffffff;font-size:22px;font-weight:800;line-height:1.3;">Bienvenido al plantel</p>
+      </td></tr>
+      <tr><td style="padding:32px 40px;">
+        <p style="margin:0 0 6px;color:#302f2b;font-size:16px;line-height:1.6;">
+          Hola <strong>${safeName}</strong>,
+        </p>
+        <p style="margin:0 0 16px;color:#5e5d5c;font-size:14px;line-height:1.6;">
+          Te agregaron al plantel de <strong>${clubName}</strong> en BLOX. Creá tu contraseña para acceder al portal del atleta y ver toda tu información.
+        </p>
+        <table cellpadding="0" cellspacing="0">
+          <tr><td style="background:#2a6b4a;border-radius:12px;">
+            <a href="${safeLink}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Crear mi contraseña &rarr;</a>
+          </td></tr>
+        </table>
+        <p style="margin:20px 0 0;color:#9ca3af;font-size:12px;">Si el botón no funciona, copiá este link en tu navegador.</p>
+      </td></tr>
+      <tr><td style="padding:16px 40px 24px;border-top:1px solid #f0f9f4;">
+        <p style="margin:0;color:#9ca3af;font-size:12px;">Recibiste este mensaje porque fuiste agregado al plantel de ${clubName} en BLOX.</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`,
+          })
+        }
+      } catch (emailErr) {
+        // El jugador fue creado; solo falló el email. No romper el response.
+        console.error('[club/players] invite email error:', emailErr)
+      }
+    }
 
     return NextResponse.json({ ok: true, player })
   } catch (err) {
