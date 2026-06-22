@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 
 function getAdmin() {
   return createClient(
@@ -16,6 +17,29 @@ function getAdmin() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } },
   )
+}
+
+async function ensureTrainerProfile(
+  supabase: ReturnType<typeof getAdmin>,
+  user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> },
+) {
+  const displayName =
+    typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name :
+    typeof user.user_metadata?.name === 'string' ? user.user_metadata.name :
+    user.email?.split('@')[0] ||
+    'Coach'
+
+  const { error } = await supabase
+    .from('trainers')
+    .upsert({
+      id: user.id,
+      name: displayName,
+      email: user.email ?? '',
+      role: 'coach_solo',
+      plan: 'free',
+    }, { onConflict: 'id', ignoreDuplicates: true })
+
+  return error
 }
 
 export async function GET(req: NextRequest) {
@@ -36,7 +60,7 @@ export async function GET(req: NextRequest) {
     // Traer player con club_id para verificar acceso
     const { data: player, error: playerErr } = await supabase
       .from('players')
-      .select('id, club_id, full_name, jersey_number, playing_position, player_status, federation_status, current_squad_id, client_id')
+      .select('id, club_id, full_name, email, whatsapp, training_days_per_week, notes, jersey_number, playing_position, player_status, federation_status, current_squad_id, client_id')
       .eq('id', playerId)
       .maybeSingle()
 
@@ -64,11 +88,37 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    if (!player.client_id) {
-      return NextResponse.json({ player, client: null, sessions: [], assignment: null, totalSessions: 0 })
-    }
+    let clientId = typeof player.client_id === 'string' ? player.client_id : null
 
-    const clientId = player.client_id
+    if (!clientId) {
+      const trainerProfileErr = await ensureTrainerProfile(supabase, user)
+      if (trainerProfileErr) {
+        console.error('[club/player-profile] ensure trainer profile:', trainerProfileErr)
+        return NextResponse.json({ error: trainerProfileErr.message }, { status: 500 })
+      }
+
+      const { data: newClientRows, error: clientErr } = await insertClientAdaptive(supabase, {
+        name: player.full_name,
+        email: player.email ?? null,
+        trainer_id: user.id,
+        whatsapp: player.whatsapp ?? null,
+        training_days_per_week: player.training_days_per_week ?? null,
+        training_days: player.training_days_per_week != null ? String(player.training_days_per_week) : null,
+        notes: player.notes ?? null,
+      })
+
+      const newClient = Array.isArray(newClientRows) ? newClientRows[0] : null
+      if (clientErr || !newClient || typeof newClient !== 'object' || !('id' in newClient)) {
+        console.error('[club/player-profile] create linked client:', clientErr)
+        return NextResponse.json({ player, client: null, sessions: [], assignment: null, totalSessions: 0 })
+      }
+
+      clientId = String((newClient as { id: unknown }).id)
+      await supabase
+        .from('players')
+        .update({ client_id: clientId })
+        .eq('id', player.id)
+    }
 
     // Client
     const { data: client } = await supabase

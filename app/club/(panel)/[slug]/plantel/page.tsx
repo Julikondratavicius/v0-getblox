@@ -238,7 +238,7 @@ function fmtRelative(iso: string) {
 }
 
 type ProfileData = {
-  player: { id: string; full_name: string; jersey_number: number | null; playing_position: string | null; player_status: string; federation_status: string | null; current_squad_id: string; client_id: string | null }
+  player: { id: string; full_name: string; jersey_number: number | null; playing_position: string | null; player_status: string; federation_status: string | null; current_squad_id: string; client_id: string | null; email: string | null; whatsapp: string | null; training_days_per_week: number | null; notes: string | null; goal: string | null }
   client: { id: string; name: string; email: string | null; whatsapp: string | null; training_days_per_week: number | null; created_at: string; current_routine_name?: string | null; notes: string | null; health_data?: unknown } | null
   sessions: { id: string; logged_at: string; rpe: number | null; duration_minutes: number | null; comments: string | null }[]
   assignment: { routine_id: string; assigned_at: string; routine_name: string } | null
@@ -331,600 +331,378 @@ function PlayerProfilePanel({
       .then(({ data }) => setMedicalRecords((data as MedicalRecord[] | null) ?? []))
   }, [player.player_id, canViewMedical, supabase])
 
-  const statusCfg = STATUS_CONFIG[player.player_status] ?? STATUS_CONFIG.disponible
-  const fedCfg = player.federation_status ? FED_STATUS_CONFIG[player.federation_status] : null
+  // Datos de entrenamiento — solo cuando hay cliente vinculado
+  const pd = profileData
+  const client = pd?.client ?? null
+  const sessions = pd?.sessions ?? []
+  const assignment = pd?.assignment ?? null
+  const totalSessions = pd?.totalSessions ?? 0
 
-  // ── Métricas de entrenamiento ─────────────────────────────────────────────
-  const clientStats = (() => {
-    const pd = profileData
-    if (!pd?.client) return null
-    const sessions = pd.sessions
-    const trainingDays = pd.client.training_days_per_week ?? 3
+  // Contacto y notas del jugador (desde la tabla players, disponible siempre)
+  const playerEmail    = pd?.player?.email    ?? null
+  const playerWhatsapp = pd?.player?.whatsapp ?? null
+  const playerNotes    = pd?.player?.notes    ?? null
+  const trainingDays   = client?.training_days_per_week ?? pd?.player?.training_days_per_week ?? 3
 
-    const last28 = new Set(lastNDays(28))
-    const sessionDays = new Set(sessions.map((s) => s.logged_at.slice(0, 10)))
-    const sessionsIn28 = [...last28].filter((d) => sessionDays.has(d)).length
-    const expected28 = trainingDays * 4
-    const adherencia = expected28 > 0
-      ? Math.min(100, Math.round((sessionsIn28 / expected28) * 100))
-      : null
+  const whatsappLink = (client?.whatsapp ?? playerWhatsapp)
+    ? `https://wa.me/${(client?.whatsapp ?? playerWhatsapp ?? '').replace(/\D/g, '')}`
+    : null
 
-    const sessionsWithRpe = sessions.filter((s) => s.rpe != null).slice(0, 10)
-    const avgRpe = sessionsWithRpe.length > 0
-      ? (sessionsWithRpe.reduce((a, s) => a + (s.rpe ?? 0), 0) / sessionsWithRpe.length).toFixed(1)
-      : null
+  // Métricas de entrenamiento (requiere cliente)
+  const last28      = lastNDays(28)
+  const last84      = lastNDays(84)
+  const sessionDays = new Set(sessions.map((s) => s.logged_at.slice(0, 10)))
 
-    const last84 = lastNDays(84)
-    const startDow = getDow(last84[0])
-    const padded: (string | null)[] = Array(startDow).fill(null).concat(last84 as (string | null)[])
-    const weeks: (string | null)[][] = []
-    for (let i = 0; i < padded.length; i += 7) weeks.push(padded.slice(i, i + 7))
-    const lw = weeks[weeks.length - 1]
-    if (lw && lw.length < 7) while (lw.length < 7) lw.push(null)
+  const sessionsIn28  = last28.filter((d) => sessionDays.has(d)).length
+  const expected28    = trainingDays * 4
+  const adherencia    = client && expected28 > 0
+    ? Math.min(100, Math.round((sessionsIn28 / expected28) * 100))
+    : null
+  const adherenciaColor =
+    adherencia == null ? '#8f8e8b'
+    : adherencia >= 80 ? '#2a6b4a'
+    : adherencia >= 50 ? '#d97706'
+    : '#dc2626'
+  const lastSession = sessions[0] ?? null
+  const sessionsWithRpe = sessions.filter((s) => s.rpe != null).slice(0, 10)
+  const avgRpe = sessionsWithRpe.length > 0
+    ? (sessionsWithRpe.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / sessionsWithRpe.length).toFixed(1)
+    : null
 
-    const adherenciaColor = adherencia == null ? '#8f8e8b' : adherencia >= 80 ? '#2a6b4a' : adherencia >= 50 ? '#d97706' : '#dc2626'
+  // Heatmap
+  const startDow    = getDow(last84[0])
+  const paddedDays  = (Array(startDow).fill(null) as (string | null)[]).concat(last84)
+  const heatmapWeeks: (string | null)[][] = []
+  for (let i = 0; i < paddedDays.length; i += 7) heatmapWeeks.push(paddedDays.slice(i, i + 7))
+  const lastHeatWeek = heatmapWeeks[heatmapWeeks.length - 1]
+  if (lastHeatWeek && lastHeatWeek.length < 7) while (lastHeatWeek.length < 7) lastHeatWeek.push(null)
 
-    return { adherencia, adherenciaColor, avgRpe, sessionDays, weeks, lastSession: sessions[0] ?? null }
-  })()
+  // Salud (solo si hay cliente)
+  const health = parseHealthData(client?.health_data)
+  const healthCount =
+    health.lesiones.filter((l) => l.activa).length +
+    health.condiciones.length +
+    health.medicacion.length +
+    (health.observaciones.trim() ? 1 : 0)
 
-  if (!profileLoading && profileData?.client && clientStats) {
-    const client = profileData.client
-    const sessions = profileData.sessions
-    const health = parseHealthData(client.health_data)
-    const healthCount =
-      health.lesiones.filter((l) => l.activa).length +
-      health.condiciones.length +
-      health.medicacion.length +
-      (health.observaciones.trim() ? 1 : 0)
-    const whatsappLink = client.whatsapp
-      ? `https://wa.me/${client.whatsapp.replace(/\D/g, '')}`
-      : null
-
+  if (profileLoading) {
     return (
-      <div
-        role="presentation"
-        className="fixed inset-0 z-50 overflow-y-auto bg-[#fbfaf7]"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
-      >
-        <div className="sticky top-0 z-20 flex items-center justify-between border-b border-[#edece7] bg-white/95 px-5 py-3 backdrop-blur">
-          <p className="text-[15px] font-bold text-[#302f2b]">Perfil del jugador</p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex size-9 items-center justify-center rounded-xl text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151] active:scale-[0.97]"
-            aria-label="Cerrar"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-
-        <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
-            <div className="h-2 bg-gradient-to-r from-[#2a6b4a] via-[#3db870] to-[#72e0a0]" />
-            <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-              <div className="flex min-w-0 items-center gap-5">
-                <div className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e8f5ee] to-[#c8ecd8] sm:size-24">
-                  <span className="text-[24px] font-black text-[#2a6b4a] sm:text-[30px]">
-                    {player.jersey_number != null ? player.jersey_number : initials(client.name)}
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <h2 className="truncate text-[28px] font-black leading-tight text-[#111827] sm:text-[34px]">
-                    {client.name}
-                  </h2>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-[#8f8e8b]">
-                    {client.email && <span className="inline-flex items-center gap-1.5"><Mail className="size-4" />{client.email}</span>}
-                    {client.whatsapp && <span className="inline-flex items-center gap-1.5"><Phone className="size-4" />{client.whatsapp}</span>}
-                    <span className="inline-flex items-center gap-1.5"><Dumbbell className="size-4" />{client.training_days_per_week ?? 3} días/semana</span>
-                    <span className="inline-flex items-center gap-1.5"><Calendar className="size-4" />Desde {fmtDate(client.created_at)}</span>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <StatusBadge status={player.player_status} />
-                    <FedBadge status={player.federation_status} />
-                    {player.current_squad_name && (
-                      <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6b7280]">
-                        {player.current_squad_name}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {whatsappLink && (
-                <a
-                  href={whatsappLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#22c55e] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#16a34a] active:scale-[0.97]"
-                >
-                  <MessageCircle className="size-4" />
-                  WhatsApp
-                </a>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <ProfileStat icon={<TrendingUp className="size-5 text-[#8f8e8b]" />} label="Adherencia" value={clientStats.adherencia != null ? `${clientStats.adherencia}%` : '—'} valueColor={clientStats.adherenciaColor} hint="últimas 4 sem." />
-            <ProfileStat icon={<Clock className="size-5 text-[#8f8e8b]" />} label="Última sesión" value={clientStats.lastSession ? fmtRelative(clientStats.lastSession.logged_at) : '—'} hint={clientStats.lastSession ? fmtDate(clientStats.lastSession.logged_at) : 'Sin registros'} />
-            <ProfileStat icon={<Dumbbell className="size-5 text-[#8f8e8b]" />} label="Sesiones" value={String(profileData.totalSessions)} hint="totales registradas" />
-            <ProfileStat icon={<Zap className="size-5 text-[#8f8e8b]" />} label="RPE prom." value={clientStats.avgRpe ?? '—'} valueColor="#2a6b4a" hint="últ. 10 sesiones" />
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.95fr)]">
-            <div className="flex flex-col gap-5">
-              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <p className="text-[15px] font-bold text-[#302f2b]">Actividad — últimas 12 semanas</p>
-                  <div className="flex items-center gap-3 text-[12px] text-[#8f8e8b]">
-                    <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-full bg-[#2a6b4a]" />Entrenó</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded-full bg-[#eeecea]" />Sin registro</span>
-                  </div>
-                </div>
-                <div className="overflow-x-auto pb-1">
-                  <div className="flex min-w-max gap-2">
-                    <div className="flex flex-col gap-[6px] pt-[24px]">
-                      {DOW_LABELS.map((d) => <span key={d} className="h-5 text-center text-[11px] font-semibold text-[#b0b0a8]">{d}</span>)}
-                    </div>
-                    <div className="flex gap-[6px]">
-                      {clientStats.weeks.map((week, wi) => (
-                        <div key={wi} className="flex flex-col gap-[6px]">
-                          {week.map((day, di) => (
-                            <div
-                              key={`${wi}-${di}`}
-                              title={day ?? ''}
-                              className="size-5 rounded-[5px]"
-                              style={{ background: !day ? 'transparent' : clientStats.sessionDays.has(day) ? '#2a6b4a' : '#eeecea' }}
-                            />
-                          ))}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                <p className="mb-4 text-[15px] font-bold text-[#302f2b]">
-                  Historial de sesiones <span className="font-normal text-[#8f8e8b]">({sessions.length} cargadas)</span>
-                </p>
-                {sessions.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-10 text-center">
-                    <Clock className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
-                    <p className="mt-2 text-[13px] text-[#8f8e8b]">Sin sesiones registradas todavía</p>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {sessions.slice(0, 12).map((s) => (
-                      <div key={s.id} className="flex items-center justify-between gap-3 rounded-2xl border border-[#f3f4f6] px-4 py-3">
-                        <div className="min-w-0">
-                          <p className="text-[14px] font-bold text-[#302f2b]">{fmtRelative(s.logged_at)}</p>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-[#8f8e8b]">
-                            <span>{fmtDate(s.logged_at)}</span>
-                            {s.duration_minutes != null && s.duration_minutes > 0 && <span>{formatDuration(s.duration_minutes)}</span>}
-                          </div>
-                          {s.comments && <p className="mt-1 truncate text-[13px] text-[#5e5d5c]">“{s.comments}”</p>}
-                        </div>
-                        {s.rpe != null && (
-                          <div className="shrink-0 rounded-2xl px-4 py-2 text-center" style={{ background: rpeBg(s.rpe) }}>
-                            <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: rpeColor(s.rpe) }}>RPE</p>
-                            <p className="text-[20px] font-black leading-tight" style={{ color: rpeColor(s.rpe) }}>{s.rpe}</p>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-5">
-              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                <p className="mb-4 text-[15px] font-bold text-[#302f2b]">Rutina actual</p>
-                {profileData.assignment ? (
-                  <div className="flex flex-col gap-3">
-                    <div className="rounded-2xl border border-[#e8f5ee] bg-[#f5fbf7] px-5 py-4">
-                      <p className="text-[17px] font-bold text-[#1a3829]">{profileData.assignment.routine_name}</p>
-                      <p className="mt-1 text-[13px] text-[#2a6b4a]">{formatAssignedAgo(profileData.assignment.assigned_at)}</p>
-                    </div>
-                    <a
-                      href={profileData.assignment.routine_id ? `/blox/admin/rutinas/${profileData.assignment.routine_id}` : '#'}
-                      className="inline-flex h-11 items-center justify-center rounded-xl border border-[#edece7] text-[14px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
-                    >
-                      Ver detalle →
-                    </a>
-                  </div>
-                ) : (
-                  <div className="py-8 text-center">
-                    <Dumbbell className="mx-auto size-8 text-[#c1c0bb]" />
-                    <p className="mt-2 text-[14px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                <p className="mb-3 text-[15px] font-bold text-[#302f2b]">Datos del cliente</p>
-                <div className="flex flex-col gap-2">
-                  {[
-                    { label: 'Email', value: client.email || '—' },
-                    { label: 'WhatsApp', value: client.whatsapp || '—' },
-                    { label: 'Días/semana', value: `${client.training_days_per_week ?? 3} días` },
-                    { label: 'Cliente desde', value: fmtDate(client.created_at) },
-                    { label: 'División', value: player.current_squad_name || '—' },
-                    { label: 'Posición', value: player.playing_position || '—' },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="flex items-baseline justify-between gap-2 border-b border-[#f5f5f3] py-2 last:border-0">
-                      <span className="shrink-0 text-[13px] text-[#8f8e8b]">{label}</span>
-                      <span className="truncate text-right text-[14px] font-semibold text-[#302f2b]">{value}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                <p className="mb-3 text-[15px] font-bold text-[#302f2b]">Notas del coach</p>
-                {client.notes ? (
-                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#5e5d5c]">{client.notes}</p>
-                ) : (
-                  <p className="text-[13px] italic text-[#c1c0bb]">Sin notas. Escribí objetivos, preferencias, contexto...</p>
-                )}
-              </div>
-
-              <div className="rounded-2xl border border-[#edece7] bg-white">
-                <div className="flex items-center gap-3 border-b border-[#f0efeb] px-5 py-4">
-                  <div className="flex size-9 items-center justify-center rounded-xl bg-[#f0f9f4]">
-                    <HeartPulse className="size-4 text-[#2a6b4a]" />
-                  </div>
-                  <div>
-                    <p className="text-[15px] font-bold text-[#302f2b]">Datos de salud</p>
-                    <p className="text-[12px] text-[#8f8e8b]">
-                      {isHealthDataEmpty(health) ? 'Sin datos cargados' : `${healthCount} registro${healthCount === 1 ? '' : 's'}`}
-                    </p>
-                  </div>
-                </div>
-                <div className="px-5 py-4">
-                  {isHealthDataEmpty(health) ? (
-                    <div className="rounded-xl border border-dashed border-[#edece7] py-8 text-center">
-                      <FileText className="mx-auto mb-2 size-5 text-[#c1c0bb]" />
-                      <p className="text-[13px] text-[#c1c0bb]">Sin datos de salud registrados</p>
-                    </div>
-                  ) : (
-                    <HealthSummary health={health} />
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#fbfaf7]">
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
       </div>
     )
   }
 
   return (
-    <>
-      <div className="fixed inset-0 z-40 bg-black/40" onClick={onClose} />
-      <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-white shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#f5f4f0] px-5 py-4">
-          <p className="text-[15px] font-black text-[#302f2b]">Perfil del jugador</p>
-          <button onClick={onClose} className="text-[#c1c0bb] hover:text-[#8f8e8b]">
-            <X className="size-5" />
-          </button>
-        </div>
+    <div
+      role="presentation"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[#fbfaf7]"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        className="fixed right-4 top-4 z-20 flex size-10 items-center justify-center rounded-full border border-[#edece7] bg-white/95 text-[#9ca3af] shadow-sm backdrop-blur transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+        aria-label="Cerrar"
+      >
+        <X className="size-5" />
+      </button>
 
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
+      <div className="mx-auto flex w-full max-w-[1464px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
 
-          {/* ── Hero ────────────────────────────────────────────────────────── */}
-          <div className="flex items-center gap-4">
-            <div
-              className="flex size-16 shrink-0 items-center justify-center rounded-2xl"
-              style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}
-            >
-              {player.jersey_number != null
-                ? <span className="text-[22px] font-black text-[#1a3829]">{player.jersey_number}</span>
-                : <span className="text-[18px] font-black text-[#2a6b4a]">{initials(player.full_name)}</span>}
-            </div>
-            <div className="min-w-0">
-              <p className="text-[18px] font-black text-[#302f2b]">{player.full_name}</p>
-              {player.playing_position && (
-                <p className="text-[13px] text-[#8f8e8b]">{player.playing_position}</p>
-              )}
-              <div className="mt-1 flex flex-wrap gap-1">
-                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ color: statusCfg.color, background: statusCfg.bg }}>
-                  {statusCfg.label}
-                </span>
-                {fedCfg && (
-                  <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ color: fedCfg.color, background: fedCfg.bg }}>
-                    {fedCfg.label}
+        {/* ── Hero ───────────────────────────────────────────────────────── */}
+        <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
+          <div className="h-2 bg-gradient-to-r from-[#2a6b4a] via-[#3db870] to-[#72e0a0]" />
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e8f5ee] to-[#c8ecd8] text-[24px] font-black text-[#2a6b4a]">
+                {player.jersey_number != null ? player.jersey_number : initials(player.full_name)}
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-[22px] font-black leading-tight text-[#302f2b] sm:text-[26px]">
+                  {player.full_name}
+                </h2>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-[#8f8e8b]">
+                  {(client?.email ?? playerEmail) && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Mail className="size-3.5" />{client?.email ?? playerEmail}
+                    </span>
+                  )}
+                  {(client?.whatsapp ?? playerWhatsapp) && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Phone className="size-3.5" />{client?.whatsapp ?? playerWhatsapp}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5">
+                    <Dumbbell className="size-3.5" />{trainingDays} días/semana
                   </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* ── Loading perfil ───────────────────────────────────────────────── */}
-          {profileLoading && (
-            <div className="flex justify-center py-6">
-              <Loader2 className="size-5 animate-spin text-[#c1c0bb]" />
-            </div>
-          )}
-
-          {/* ── CON CLIENTE VINCULADO: vista rica ────────────────────────────── */}
-          {!profileLoading && profileData?.client && clientStats && (
-            <>
-              {/* Stats 2×2 */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-[#edece7] bg-white p-4 text-center">
-                  <p className="text-[22px] font-black" style={{ color: clientStats.adherenciaColor }}>
-                    {clientStats.adherencia != null ? `${clientStats.adherencia}%` : '—'}
-                  </p>
-                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c1c0bb]">Adherencia</p>
+                  {client?.created_at && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="size-3.5" />Desde {fmtDate(client.created_at)}
+                    </span>
+                  )}
                 </div>
-                <div className="rounded-2xl border border-[#edece7] bg-white p-4 text-center">
-                  <p className="text-[22px] font-black text-[#302f2b]">
-                    {profileData.totalSessions}
-                  </p>
-                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c1c0bb]">Sesiones</p>
-                </div>
-                <div className="rounded-2xl border border-[#edece7] bg-white p-4 text-center">
-                  <p className="text-[13px] font-bold text-[#302f2b]">
-                    {clientStats.lastSession ? fmtRelative(clientStats.lastSession.logged_at) : '—'}
-                  </p>
-                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c1c0bb]">Última sesión</p>
-                </div>
-                <div className="rounded-2xl border border-[#edece7] bg-white p-4 text-center">
-                  <p className="text-[22px] font-black text-[#302f2b]">
-                    {clientStats.avgRpe ?? '—'}
-                  </p>
-                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c1c0bb]">RPE prom.</p>
-                </div>
-              </div>
-
-              {/* Heatmap 12 semanas */}
-              <div className="rounded-2xl border border-[#edece7] bg-white p-4">
-                <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Actividad — 12 semanas</p>
-                <div className="flex gap-[3px]">
-                  {clientStats.weeks.map((week, wi) => (
-                    <div key={wi} className="flex flex-col gap-[3px]">
-                      {week.map((day, di) => (
-                        <div
-                          key={di}
-                          title={day ?? ''}
-                          style={{
-                            width: 18, height: 8, borderRadius: 2,
-                            background: !day ? 'transparent'
-                              : clientStats.sessionDays.has(day) ? '#2a6b4a'
-                              : '#eeecea',
-                          }}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Rutina actual */}
-              <div className="rounded-2xl border border-[#edece7] bg-white p-4">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Rutina actual</p>
-                {profileData.assignment ? (
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-[#f0f9f4]">
-                      <Dumbbell className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-[14px] font-bold text-[#302f2b]">
-                        {profileData.assignment.routine_name}
-                      </p>
-                      <p className="text-[11px] text-[#c1c0bb]">
-                        Desde {fmtDate(profileData.assignment.assigned_at)}
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-[13px] text-[#c1c0bb]">Sin rutina asignada</p>
-                )}
-              </div>
-
-              {/* Contacto */}
-              <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Contacto</p>
-                <div className="flex items-center gap-2.5">
-                  <Mail className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
-                  {profileData.client.email
-                    ? <a href={`mailto:${profileData.client.email}`} className="text-[13px] text-[#302f2b] hover:underline truncate">{profileData.client.email}</a>
-                    : <span className="text-[13px] text-[#c1c0bb]">Sin email</span>}
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Phone className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
-                  {profileData.client.whatsapp
-                    ? <a href={`https://wa.me/${profileData.client.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-[13px] text-[#302f2b] hover:underline">{profileData.client.whatsapp}</a>
-                    : <span className="text-[13px] text-[#c1c0bb]">Sin teléfono</span>}
-                </div>
-              </div>
-
-              {/* Datos del jugador */}
-              <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Info del plantel</p>
-
-                {player.current_squad_name && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] text-[#8f8e8b]">División</span>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <StatusBadge status={player.player_status} />
+                  <FedBadge status={player.federation_status} />
+                  {player.current_squad_name && (
                     <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6b7280]">
                       {player.current_squad_name}
                     </span>
-                  </div>
-                )}
-                {player.jersey_number != null && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] text-[#8f8e8b]">Número</span>
-                    <span className="text-[13px] font-bold text-[#302f2b]">#{player.jersey_number}</span>
-                  </div>
-                )}
-                {profileData.client.training_days_per_week && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] text-[#8f8e8b]">Días/semana</span>
-                    <span className="text-[13px] font-bold text-[#302f2b]">{profileData.client.training_days_per_week}</span>
-                  </div>
-                )}
-                {player.position_group_names.length > 0 && (
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="text-[13px] text-[#8f8e8b]">Grupos</span>
-                    <div className="flex flex-wrap justify-end gap-1">
-                      {player.position_group_names.map((g) => (
-                        <span key={g} className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-semibold text-[#2a6b4a]">{g}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] text-[#8f8e8b]">Cliente desde</span>
-                  <span className="text-[13px] text-[#302f2b]">{fmtDate(profileData.client.created_at)}</span>
-                </div>
-              </div>
-
-              {/* Notas */}
-              {profileData.client.notes && (
-                <div className="rounded-2xl border border-[#edece7] bg-white p-4">
-                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Notas</p>
-                  <p className="text-[13px] leading-relaxed text-[#5e5d5c] whitespace-pre-line">{profileData.client.notes}</p>
-                </div>
-              )}
-
-              {/* Historial de sesiones (últimas 5) */}
-              {profileData.sessions.length > 0 && (
-                <div className="rounded-2xl border border-[#edece7] bg-white p-4">
-                  <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Últimas sesiones</p>
-                  <div className="space-y-2">
-                    {profileData.sessions.slice(0, 5).map((s) => (
-                      <div key={s.id} className="flex items-center justify-between rounded-xl bg-[#fafaf8] px-3 py-2.5">
-                        <span className="text-[12px] text-[#5e5d5c]">{fmtDate(s.logged_at)}</span>
-                        {s.rpe != null && (
-                          <span className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
-                            RPE {s.rpe}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* ── SIN CLIENTE VINCULADO: vista básica ──────────────────────────── */}
-          {!profileLoading && !profileData?.client && (
-            <>
-              {/* Contacto */}
-              <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Contacto</p>
-                <div className="flex items-center gap-2.5">
-                  <Mail className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
-                  {profileData?.player?.client_id === null ? (
-                    <span className="text-[13px] text-[#c1c0bb]">Sin perfil vinculado</span>
-                  ) : (
-                    <span className="text-[13px] text-[#c1c0bb]">Sin email</span>
+                  )}
+                  {player.playing_position && (
+                    <span className="rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#2a6b4a]">
+                      {player.playing_position}
+                    </span>
                   )}
                 </div>
               </div>
+            </div>
+            {whatsappLink && (
+              <a
+                href={whatsappLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#22c55e] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#16a34a]"
+              >
+                <MessageCircle className="size-4" />WhatsApp
+              </a>
+            )}
+          </div>
+        </div>
 
-              {/* Info del plantel */}
-              <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Info del plantel</p>
-                {player.current_squad_name && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] text-[#8f8e8b]">División</span>
-                    <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6b7280]">
-                      {player.current_squad_name}
-                    </span>
-                  </div>
-                )}
-                {player.jersey_number != null && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] text-[#8f8e8b]">Número</span>
-                    <span className="text-[13px] font-bold text-[#302f2b]">#{player.jersey_number}</span>
-                  </div>
-                )}
-                {player.position_group_names.length > 0 && (
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="text-[13px] text-[#8f8e8b]">Grupos</span>
-                    <div className="flex flex-wrap justify-end gap-1">
-                      {player.position_group_names.map((g) => (
-                        <span key={g} className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-semibold text-[#2a6b4a]">{g}</span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {player.federation_status && fedCfg && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] text-[#8f8e8b]">Ficha</span>
-                    <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ color: fedCfg.color, background: fedCfg.bg }}>
-                      {fedCfg.label}
-                    </span>
-                  </div>
-                )}
-                {player.federation_expiry && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] text-[#8f8e8b]">Vencimiento</span>
-                    <span className="text-[13px] text-[#302f2b]">{fmtDate(player.federation_expiry)}</span>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
+        {/* ── 4 métricas ─────────────────────────────────────────────────── */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <ProfileStat icon={<TrendingUp className="size-4 text-[#8f8e8b]" />} label="Adherencia" value={adherencia != null ? `${adherencia}%` : '—'} valueColor={adherenciaColor} hint="últimas 4 sem." />
+          <ProfileStat icon={<Clock className="size-4 text-[#8f8e8b]" />} label="Última sesión" value={lastSession ? fmtRelative(lastSession.logged_at) : '—'} hint={lastSession ? fmtDate(lastSession.logged_at) : 'Sin registros'} />
+          <ProfileStat icon={<Dumbbell className="size-4 text-[#8f8e8b]" />} label="Sesiones" value={String(totalSessions)} hint="totales registradas" />
+          <ProfileStat icon={<Zap className="size-4 text-[#8f8e8b]" />} label="RPE prom." value={avgRpe ?? '—'} valueColor={avgRpe ? rpeColor(parseFloat(avgRpe)) : '#c1c0bb'} hint="últ. 10 sesiones" />
+        </div>
 
-          {/* ── Datos médicos (siempre al final si tiene permiso) ─────────────── */}
-          {canViewMedical && (
-            <div className="rounded-2xl border border-[#edece7] bg-white p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <Stethoscope className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Datos médicos</p>
-              </div>
+        {/* ── Contenido principal ─────────────────────────────────────────── */}
+        <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
 
-              {medicalRecords === null ? (
-                <div className="flex justify-center py-4">
-                  <Loader2 className="size-5 animate-spin text-[#c1c0bb]" />
+          {/* Columna izquierda */}
+          <div className="flex flex-col gap-4">
+
+            {/* Heatmap */}
+            <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <p className="text-[13px] font-bold text-[#302f2b]">Actividad — últimas 12 semanas</p>
+                <div className="flex items-center gap-3 text-[11px] text-[#8f8e8b]">
+                  <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[#2a6b4a]" />Entrenó</span>
+                  <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[#eeecea]" />Sin registro</span>
                 </div>
-              ) : medicalRecords.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#edece7] py-6 text-center">
-                  <FileText className="mx-auto mb-2 size-5 text-[#c1c0bb]" strokeWidth={1.5} />
-                  <p className="text-[12px] text-[#c1c0bb]">Sin registros médicos</p>
+              </div>
+              {!client ? (
+                <div className="flex flex-col items-center justify-center py-10 text-center">
+                  <TrendingUp className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+                  <p className="mt-2 text-[13px] text-[#8f8e8b]">Sin perfil de atleta vinculado todavía</p>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {medicalRecords.map((rec) => {
-                    const statusStyle = rec.status ? MEDICAL_STATUS_COLORS[rec.status] : undefined
-                    return (
-                      <div key={rec.id} className="rounded-xl border border-[#f3f4f2] bg-[#fafaf8] p-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-[12px] font-bold text-[#302f2b]">
-                            {MEDICAL_TYPE_LABELS[rec.record_type] ?? rec.record_type}
-                          </p>
-                          {rec.status && statusStyle && (
-                            <span
-                              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
-                              style={{ color: statusStyle.text, background: statusStyle.bg }}
-                            >
-                              {rec.status}
+                <>
+                  <div className="flex gap-1.5">
+                    {DOW_LABELS.map((label) => (
+                      <div key={label} className="w-[18px] text-center text-[10px] font-semibold text-[#c1c0bb]">{label}</div>
+                    ))}
+                  </div>
+                  <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
+                    {heatmapWeeks.map((week, wi) => (
+                      <div key={wi} className="flex flex-col gap-1.5">
+                        {week.map((day, di) => (
+                          <div
+                            key={`${wi}-${di}`}
+                            title={day ?? undefined}
+                            className="size-[18px] rounded-[3px]"
+                            style={{ background: !day ? 'transparent' : sessionDays.has(day) ? '#2a6b4a' : '#eeecea' }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Historial de sesiones */}
+            <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+              <p className="mb-4 text-[13px] font-bold text-[#302f2b]">
+                Historial de sesiones
+                {sessions.length > 0 && (
+                  <span className="ml-2 text-[12px] font-normal text-[#8f8e8b]">({sessions.length} cargadas)</span>
+                )}
+              </p>
+              {sessions.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <Clock className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+                  <p className="mt-2 text-[13px] text-[#8f8e8b]">Sin sesiones registradas todavía</p>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {sessions.slice(0, 12).map((s) => (
+                    <div key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#f3f4f6] px-4 py-3 transition-colors hover:border-[#e5e5e0]">
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-[#302f2b]">{fmtRelative(s.logged_at)}</p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                          <p className="text-[11px] text-[#8f8e8b]">{fmtDate(s.logged_at)}</p>
+                          {s.duration_minutes != null && s.duration_minutes > 0 && (
+                            <span className="flex items-center gap-1 text-[11px] text-[#8f8e8b]">
+                              <Clock className="size-3" strokeWidth={1.75} />{formatDuration(s.duration_minutes)}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-[12px] text-[#5e5d5c]">{rec.description}</p>
-                        <p className="mt-1 text-[10px] text-[#c1c0bb]">{fmtDate(rec.date)}</p>
-                        {rec.estimated_return && (
-                          <p className="mt-0.5 text-[10px] text-[#8f8e8b]">
-                            Retorno estimado: {fmtDate(rec.estimated_return)}
-                          </p>
+                        {s.comments && (
+                          <p className="mt-0.5 truncate text-[12px] text-[#5e5d5c]">&ldquo;{s.comments}&rdquo;</p>
                         )}
                       </div>
-                    )
-                  })}
+                      {s.rpe != null && (
+                        <div className="shrink-0 rounded-xl px-3 py-1.5 text-center" style={{ background: rpeBg(s.rpe) }}>
+                          <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: rpeColor(s.rpe) }}>RPE</p>
+                          <p className="text-[17px] font-black leading-tight" style={{ color: rpeColor(s.rpe) }}>{s.rpe}</p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
-          )}
+          </div>
+
+          {/* Columna derecha */}
+          <div className="flex flex-col gap-4">
+
+            {/* Rutina actual */}
+            <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+              <p className="mb-4 text-[13px] font-bold text-[#302f2b]">Rutina actual</p>
+              {assignment ? (
+                <div className="flex flex-col gap-3">
+                  <div className="rounded-xl border border-[#e8f5ee] bg-[#f5fbf7] px-4 py-3">
+                    <p className="text-[15px] font-bold text-[#1a3829]">{assignment.routine_name}</p>
+                    <p className="mt-0.5 text-[12px] text-[#2a6b4a]">{formatAssignedAgo(assignment.assigned_at)}</p>
+                  </div>
+                  {assignment.routine_id && (
+                    <a
+                      href={`/blox/admin/rutinas/${assignment.routine_id}`}
+                      className="inline-flex items-center justify-center rounded-xl border border-[#edece7] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                    >
+                      Ver detalle →
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-6 text-center">
+                  <Dumbbell className="mx-auto size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+                  <p className="mt-3 text-[14px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
+                </div>
+              )}
+            </div>
+
+            {/* Datos del cliente */}
+            <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+              <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Datos del jugador</p>
+              <div className="flex flex-col gap-2">
+                {[
+                  { label: 'Email',       value: client?.email       ?? playerEmail       ?? '—' },
+                  { label: 'WhatsApp',    value: client?.whatsapp    ?? playerWhatsapp    ?? '—' },
+                  { label: 'Días/semana', value: `${trainingDays} días` },
+                  { label: 'División',    value: player.current_squad_name || '—' },
+                  { label: 'Posición',    value: player.playing_position   || '—' },
+                  { label: 'N° camiseta', value: player.jersey_number != null ? `#${player.jersey_number}` : '—' },
+                ].map(({ label, value }) => (
+                  <div key={label} className="flex items-baseline justify-between gap-2 border-b border-[#f5f5f3] py-1.5 last:border-0">
+                    <span className="shrink-0 text-[12px] text-[#8f8e8b]">{label}</span>
+                    <span className="truncate text-right text-[13px] font-semibold text-[#302f2b]">{value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Notas */}
+            <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+              <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Notas</p>
+              {(client?.notes ?? playerNotes) ? (
+                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#5e5d5c]">
+                  {client?.notes ?? playerNotes}
+                </p>
+              ) : (
+                <p className="text-[13px] italic text-[#c1c0bb]">Sin notas registradas</p>
+              )}
+            </div>
+
+            {/* Salud */}
+            <div className="rounded-2xl border border-[#edece7] bg-white">
+              <div className="flex items-center gap-3 border-b border-[#f0efeb] px-5 py-4">
+                <div className="flex size-9 items-center justify-center rounded-xl bg-[#f0f9f4]">
+                  <HeartPulse className="size-4 text-[#2a6b4a]" />
+                </div>
+                <div>
+                  <p className="text-[15px] font-bold text-[#302f2b]">Datos de salud</p>
+                  <p className="text-[12px] text-[#8f8e8b]">
+                    {!client ? 'Sin perfil vinculado' : isHealthDataEmpty(health) ? 'Sin datos cargados' : `${healthCount} registro${healthCount === 1 ? '' : 's'}`}
+                  </p>
+                </div>
+              </div>
+              <div className="px-5 py-4">
+                {!client || isHealthDataEmpty(health) ? (
+                  <div className="rounded-xl border border-dashed border-[#edece7] py-8 text-center">
+                    <FileText className="mx-auto mb-2 size-5 text-[#c1c0bb]" />
+                    <p className="text-[13px] text-[#c1c0bb]">Sin datos de salud registrados</p>
+                  </div>
+                ) : (
+                  <HealthSummary health={health} />
+                )}
+              </div>
+            </div>
+
+            {/* Datos médicos del plantel */}
+            {canViewMedical && (
+              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+                <div className="mb-3 flex items-center gap-2">
+                  <Stethoscope className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
+                  <p className="text-[13px] font-bold text-[#302f2b]">Historial médico del plantel</p>
+                </div>
+                {medicalRecords === null ? (
+                  <div className="flex justify-center py-4">
+                    <Loader2 className="size-5 animate-spin text-[#c1c0bb]" />
+                  </div>
+                ) : medicalRecords.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#edece7] py-6 text-center">
+                    <FileText className="mx-auto mb-2 size-5 text-[#c1c0bb]" strokeWidth={1.5} />
+                    <p className="text-[12px] text-[#c1c0bb]">Sin registros médicos</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {medicalRecords.map((rec) => {
+                      const statusStyle = rec.status ? MEDICAL_STATUS_COLORS[rec.status] : undefined
+                      return (
+                        <div key={rec.id} className="rounded-xl border border-[#f3f4f2] bg-[#fafaf8] p-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-[12px] font-bold text-[#302f2b]">
+                              {MEDICAL_TYPE_LABELS[rec.record_type] ?? rec.record_type}
+                            </p>
+                            {rec.status && statusStyle && (
+                              <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ color: statusStyle.text, background: statusStyle.bg }}>
+                                {rec.status}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1 text-[12px] text-[#5e5d5c]">{rec.description}</p>
+                          <p className="mt-1 text-[10px] text-[#c1c0bb]">{fmtDate(rec.date)}</p>
+                          {rec.estimated_return && (
+                            <p className="mt-0.5 text-[10px] text-[#8f8e8b]">Retorno estimado: {fmtDate(rec.estimated_return)}</p>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+          </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }
 
