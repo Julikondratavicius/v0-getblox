@@ -1,0 +1,311 @@
+/**
+ * GET  /api/club/events?club_id=xxx[&from=ISO&to=ISO&squad_id=xxx&type=partido]
+ *   Devuelve los eventos visibles para el usuario autenticado, filtrados por rango.
+ *   Para staff: todos los eventos del club.
+ *   Para jugadores (user_id en players): solo los visibles según get_visible_events.
+ *
+ * POST /api/club/events
+ *   Crea un evento nuevo. Valida que el usuario tenga el permiso correspondiente
+ *   (can_create_match_events, can_create_training_events, etc.) según el type.
+ *
+ * PATCH /api/club/events?event_id=xxx
+ *   Actualiza un evento existente. Mismo check de permisos que POST.
+ *
+ * DELETE /api/club/events?event_id=xxx
+ *   Elimina un evento. Solo staff con permiso de creación del tipo o superadmin.
+ */
+
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+
+function getAdmin() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } },
+  )
+}
+
+async function getAuthUser(req: NextRequest) {
+  const supabase = getAdmin()
+  const token = req.headers.get('Authorization')?.replace('Bearer ', '')
+  if (!token) return { user: null, supabase }
+  const { data: { user } } = await supabase.auth.getUser(token)
+  return { user, supabase }
+}
+
+// Mapea tipo de evento al permiso requerido en squad_staff
+const EVENT_TYPE_PERMISSION: Record<string, string> = {
+  partido:        'can_create_match_events',
+  entrenamiento:  'can_create_training_events',
+  gimnasio:       'can_create_gym_events',
+  viaje:          'can_create_travel_events',
+  fisio:          'can_create_training_events', // kine usa el mismo flag por ahora
+  institucional:  'can_create_institutional_events',
+}
+
+async function checkStaffPermission(
+  supabase: ReturnType<typeof getAdmin>,
+  userId: string,
+  clubId: string,
+  eventType: string,
+) {
+  // Superadmin bypasea todo
+  const { data: trainer } = await supabase
+    .from('trainers').select('is_superadmin').eq('id', userId).maybeSingle()
+  if (trainer?.is_superadmin) return true
+
+  const permColumn = EVENT_TYPE_PERMISSION[eventType]
+  if (!permColumn) return false
+
+  const { data } = await supabase
+    .from('squad_staff')
+    .select(`id, ${permColumn}`)
+    .eq('user_id', userId)
+    .eq(permColumn, true)
+    .limit(1)
+    .maybeSingle()
+
+  // Verificamos que pertenezca al mismo club
+  if (!data) return false
+
+  // Obtener squad del staff y verificar club_id
+  const { data: ss } = await supabase
+    .from('squad_staff')
+    .select('squad_id, squads!inner(club_id)')
+    .eq('user_id', userId)
+    .eq(permColumn, true)
+    .limit(1)
+    .maybeSingle()
+
+  const squadClubId = (ss as { squads: { club_id: string } } | null)?.squads?.club_id
+  return squadClubId === clubId
+}
+
+// ── GET ─────────────────────────────────────────────────────────────────────
+export async function GET(req: NextRequest) {
+  try {
+    const { user, supabase } = await getAuthUser(req)
+    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const sp = req.nextUrl.searchParams
+    const clubId   = sp.get('club_id')
+    const from     = sp.get('from')   // ISO date string
+    const to       = sp.get('to')     // ISO date string
+    const squadId  = sp.get('squad_id')
+    const typeFilter = sp.get('type')
+
+    if (!clubId) return NextResponse.json({ error: 'club_id requerido' }, { status: 400 })
+
+    // Verificar membresía al club
+    const { data: trainer } = await supabase
+      .from('trainers').select('is_superadmin').eq('id', user.id).maybeSingle()
+    const isSuperadmin = trainer?.is_superadmin === true
+
+    if (!isSuperadmin) {
+      const { data: membership } = await supabase
+        .from('workspace_memberships')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('workspace_type', 'club')
+        .eq('workspace_id', clubId)
+        .maybeSingle()
+      if (!membership) return NextResponse.json({ error: 'Sin acceso a este club' }, { status: 403 })
+    }
+
+    // Usar get_visible_events para respetar visibilidad por rol
+    const { data: events, error } = await supabase
+      .rpc('get_visible_events', { p_user_id: user.id, p_club_id: clubId })
+
+    if (error) {
+      console.error('[club/events GET] rpc error:', error)
+      return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    let filtered = (events ?? []) as Record<string, unknown>[]
+
+    // Filtros opcionales
+    if (from) filtered = filtered.filter((e) => new Date(e.starts_at as string) >= new Date(from))
+    if (to)   filtered = filtered.filter((e) => new Date(e.starts_at as string) <= new Date(to))
+    if (squadId) filtered = filtered.filter((e) => e.squad_id === squadId || e.squad_id === null)
+    if (typeFilter) filtered = filtered.filter((e) => e.type === typeFilter)
+
+    // Ordenar cronológicamente
+    filtered.sort((a, b) =>
+      new Date(a.starts_at as string).getTime() - new Date(b.starts_at as string).getTime()
+    )
+
+    // Para cada evento tipo partido, traer resumen de call_ups
+    const partidoIds = filtered
+      .filter((e) => e.type === 'partido')
+      .map((e) => e.id as string)
+
+    let callUpSummary: Record<string, { convocados: number; confirmados: number; sin_responder: number }> = {}
+
+    if (partidoIds.length > 0) {
+      const { data: callUps } = await supabase
+        .from('event_call_ups')
+        .select('event_id, call_up_status, status')
+        .in('event_id', partidoIds)
+
+      for (const cu of (callUps ?? []) as { event_id: string; call_up_status: string; status: string | null }[]) {
+        if (cu.call_up_status !== 'convocado') continue
+        const s = callUpSummary[cu.event_id] ?? { convocados: 0, confirmados: 0, sin_responder: 0 }
+        s.convocados++
+        if (cu.status === 'confirmado') s.confirmados++
+        else s.sin_responder++
+        callUpSummary[cu.event_id] = s
+      }
+    }
+
+    const result = filtered.map((e) => ({
+      ...e,
+      call_up_summary: callUpSummary[e.id as string] ?? null,
+    }))
+
+    return NextResponse.json({ events: result })
+  } catch (err) {
+    console.error('[club/events GET]', err)
+    return NextResponse.json({ error: 'Error interno' }, { status: 500 })
+  }
+}
+
+// ── POST ────────────────────────────────────────────────────────────────────
+export async function POST(req: NextRequest) {
+  try {
+    const { user, supabase } = await getAuthUser(req)
+    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const body = await req.json() as {
+      club_id:    string
+      squad_id?:  string | null
+      type:       string
+      title:      string
+      starts_at:  string
+      ends_at?:   string | null
+      location?:  string | null
+      // partido
+      opponent?:       string | null
+      is_home?:        boolean | null
+      venue_address?:  string | null
+      competition?:    string | null
+      // viaje
+      departure_time?:    string | null
+      return_time?:       string | null
+      transport_details?: string | null
+      // disponibilidad
+      availability_window_days?: number
+    }
+
+    const { club_id, type, title, starts_at } = body
+    if (!club_id || !type || !title?.trim() || !starts_at) {
+      return NextResponse.json({ error: 'Faltan campos obligatorios' }, { status: 400 })
+    }
+
+    const hasPermission = await checkStaffPermission(supabase, user.id, club_id, type)
+    if (!hasPermission) {
+      return NextResponse.json({ error: 'Sin permiso para crear este tipo de evento' }, { status: 403 })
+    }
+
+    const { data: event, error } = await supabase
+      .from('club_events')
+      .insert({
+        club_id,
+        squad_id:   body.squad_id   ?? null,
+        type,
+        title:      title.trim(),
+        starts_at,
+        ends_at:    body.ends_at    ?? null,
+        location:   body.location   ?? null,
+        opponent:   body.opponent   ?? null,
+        is_home:    body.is_home    ?? null,
+        venue_address:  body.venue_address  ?? null,
+        competition:    body.competition    ?? null,
+        departure_time:    body.departure_time    ?? null,
+        return_time:       body.return_time       ?? null,
+        transport_details: body.transport_details ?? null,
+        availability_window_days: body.availability_window_days ?? 4,
+        created_by: user.id,
+      })
+      .select()
+      .single()
+
+    if (error) {
+      console.error('[club/events POST]', error)
+      return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    return NextResponse.json({ ok: true, event })
+  } catch (err) {
+    console.error('[club/events POST]', err)
+    return NextResponse.json({ error: 'Error interno' }, { status: 500 })
+  }
+}
+
+// ── PATCH ───────────────────────────────────────────────────────────────────
+export async function PATCH(req: NextRequest) {
+  try {
+    const { user, supabase } = await getAuthUser(req)
+    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const eventId = req.nextUrl.searchParams.get('event_id')
+    if (!eventId) return NextResponse.json({ error: 'event_id requerido' }, { status: 400 })
+
+    const { data: existing } = await supabase
+      .from('club_events').select('club_id, type').eq('id', eventId).maybeSingle()
+    if (!existing) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
+
+    const hasPermission = await checkStaffPermission(
+      supabase, user.id, existing.club_id as string, existing.type as string
+    )
+    if (!hasPermission) {
+      return NextResponse.json({ error: 'Sin permiso para editar este evento' }, { status: 403 })
+    }
+
+    const body = await req.json() as Record<string, unknown>
+    // No permitir cambiar club_id ni created_by desde el cliente
+    delete body.club_id
+    delete body.created_by
+    delete body.id
+
+    const { data: event, error } = await supabase
+      .from('club_events').update(body).eq('id', eventId).select().single()
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    return NextResponse.json({ ok: true, event })
+  } catch (err) {
+    console.error('[club/events PATCH]', err)
+    return NextResponse.json({ error: 'Error interno' }, { status: 500 })
+  }
+}
+
+// ── DELETE ───────────────────────────────────────────────────────────────────
+export async function DELETE(req: NextRequest) {
+  try {
+    const { user, supabase } = await getAuthUser(req)
+    if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const eventId = req.nextUrl.searchParams.get('event_id')
+    if (!eventId) return NextResponse.json({ error: 'event_id requerido' }, { status: 400 })
+
+    const { data: existing } = await supabase
+      .from('club_events').select('club_id, type').eq('id', eventId).maybeSingle()
+    if (!existing) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
+
+    const hasPermission = await checkStaffPermission(
+      supabase, user.id, existing.club_id as string, existing.type as string
+    )
+    if (!hasPermission) {
+      return NextResponse.json({ error: 'Sin permiso para eliminar este evento' }, { status: 403 })
+    }
+
+    const { error } = await supabase.from('club_events').delete().eq('id', eventId)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('[club/events DELETE]', err)
+    return NextResponse.json({ error: 'Error interno' }, { status: 500 })
+  }
+}

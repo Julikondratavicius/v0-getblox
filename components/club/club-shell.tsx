@@ -52,7 +52,6 @@ export function ClubShell({
       label: 'Calendario',
       icon: <CalendarDays className="size-6 shrink-0" strokeWidth={2} />,
       active: pathname.includes('/calendario'),
-      soon: true,
     },
   ]
 
