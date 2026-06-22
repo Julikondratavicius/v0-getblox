@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { X, Trophy, Dumbbell, Zap, Stethoscope, Plane, Building2 } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { X, Trophy, Dumbbell, Zap, Stethoscope, Plane, Building2, CalendarPlus } from 'lucide-react'
 import type { EventType, ClubEvent } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_LABEL } from '@/lib/club/calendar-types'
 
@@ -71,6 +71,13 @@ export function CreateEventModal({
 
   const isPartido = type === 'partido'
 
+  // Cerrar con Escape (heurística: control y libertad del usuario)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim() || !startsAt) return
@@ -120,9 +127,19 @@ export function CreateEventModal({
         className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white sm:max-w-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Drag handle (mobile) */}
+        <div className="flex justify-center pt-2.5 sm:hidden">
+          <div className="h-1 w-10 rounded-full bg-[#e5e4df]" />
+        </div>
+
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#f0efea] px-5 py-4">
-          <h2 className="text-[17px] font-black text-[#302f2b]">Nuevo evento</h2>
+          <div className="flex items-center gap-3">
+            <span className="flex size-9 items-center justify-center rounded-full bg-[#f0f9f4]">
+              <CalendarPlus className="size-[18px] text-[#2a6b4a]" strokeWidth={2} />
+            </span>
+            <h2 className="text-[17px] font-black text-[#302f2b]">Nuevo evento</h2>
+          </div>
           <button
             type="button" onClick={onClose}
             className="flex size-8 items-center justify-center rounded-full text-[#8f8e8b] transition-colors hover:bg-[#f0efea]"
@@ -169,7 +186,7 @@ export function CreateEventModal({
           </div>
 
           {/* Fecha y hora */}
-          <div className="mb-4 grid grid-cols-2 gap-3">
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">
                 Inicio <span className="text-[#dc2626]">*</span>

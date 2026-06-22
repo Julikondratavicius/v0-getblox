@@ -76,11 +76,16 @@ export const EVENT_TYPE_LABEL: Record<EventType, string> = {
   institucional: 'Institucional',
 }
 
+// Color del chip de tipo (acento). El partido se renderiza aparte con el
+// gradiente oscuro del brand — acá su color es el verde BLOX para el chip.
 export const EVENT_TYPE_COLOR: Record<EventType, { bg: string; text: string; border: string }> = {
   entrenamiento: { bg: '#f0f9f4', text: '#2a6b4a', border: '#c8ecd8' },
-  partido:       { bg: '#1e3a5f', text: '#ffffff', border: '#2d5a8e' },
+  partido:       { bg: '#0c1e14', text: '#72e0a0', border: '#1a3829' },
   gimnasio:      { bg: '#fef3c7', text: '#92400e', border: '#fde68a' },
   fisio:         { bg: '#fce7f3', text: '#9d174d', border: '#fbcfe8' },
   viaje:         { bg: '#ede9fe', text: '#5b21b6', border: '#ddd6fe' },
   institucional: { bg: '#f3f4f6', text: '#374151', border: '#e5e7eb' },
 }
+
+// Gradiente oscuro del brand para la card destacada de partido.
+export const PARTIDO_GRADIENT = 'linear-gradient(150deg, #0c1e14 0%, #1a3829 58%, #22503c 100%)'
