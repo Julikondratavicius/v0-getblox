@@ -13,7 +13,7 @@ import {
   X, Plus, Loader2, ChevronDown,
   FileText, Stethoscope, ChevronRight,
   Mail, Phone, Dumbbell, Calendar, Clock, TrendingUp, Zap, MessageCircle,
-  Upload, FileSpreadsheet, Check,
+  Upload, FileSpreadsheet, Check, MoreVertical,
 } from 'lucide-react'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ type ClubInfo = {
   staff?:      { role: string; can_view_medical: boolean; can_edit_roster: boolean }
 }
 
-type StatusFilter = 'todos' | 'disponible' | 'lesionado' | 'recuperacion' | 'ficha_vencida'
+type StatusFilter = 'todos' | 'riesgo' | 'sin_ficha' | 'disponible' | 'lesionado' | 'recuperacion' | 'ficha_vencida'
 
 type MedicalRecord = {
   id: string
@@ -120,9 +120,30 @@ function alertLevel(p: Player): 'ok' | 'warn' | 'alert' {
   return 'ok'
 }
 
+function playerSearchText(p: Player): string {
+  return [
+    p.full_name,
+    p.playing_position,
+    p.current_squad_name,
+    p.jersey_number != null ? String(p.jersey_number) : '',
+    ...p.position_group_names,
+  ].filter(Boolean).join(' ').toLowerCase()
+}
+
+function isPlayerAtRisk(p: Player): boolean {
+  return p.player_status !== 'disponible' || p.federation_status === 'vencida'
+}
+
+function isPlayerWithoutFederation(p: Player): boolean {
+  return !p.federation_status || p.federation_status === 'sin_ficha'
+}
+
 function matches(p: Player, filter: StatusFilter, search: string): boolean {
-  if (!p.full_name.toLowerCase().includes(search.toLowerCase())) return false
+  const normalizedSearch = search.trim().toLowerCase()
+  if (normalizedSearch && !playerSearchText(p).includes(normalizedSearch)) return false
   if (filter === 'todos') return true
+  if (filter === 'riesgo') return isPlayerAtRisk(p)
+  if (filter === 'sin_ficha') return isPlayerWithoutFederation(p)
   if (filter === 'ficha_vencida') return p.federation_status === 'vencida'
   return p.player_status === filter
 }
@@ -1907,14 +1928,15 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     const all = roster ?? []
     return {
       total:         all.length,
-      disponibles:   all.filter((p) => p.player_status === 'disponible').length,
-      noDisponibles: all.filter((p) => p.player_status !== 'disponible').length,
-      fichaVencida:  all.filter((p) => p.federation_status === 'vencida').length,
     }
   }, [roster])
 
   const canEdit = !!clubInfo?.staff?.can_edit_roster
     || ROLES_WITH_EDIT_ROSTER.includes(clubInfo?.membership?.role ?? '')
+
+  function openPlayer(player: Player) {
+    setSelectedPlayer(player)
+  }
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (clubInfo === null || roster === null) {
@@ -1958,8 +1980,8 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     <div className="flex min-h-full flex-col">
       {/* Header con botón Agregar */}
       <ClubPageHeader
-        title={clubInfo.club?.name ?? 'Club'}
-        subtitle={`Plantel · ${stats.total} ${stats.total === 1 ? 'jugador' : 'jugadores'}`}
+        title="Plantel"
+        subtitle={clubInfo.club?.name ?? 'Club'}
         action={canEdit ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
@@ -1973,35 +1995,16 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
               className="flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold text-white transition-opacity hover:opacity-90 sm:px-5"
               style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
             >
-              <Plus className="size-4" /> Agregar
+              <Plus className="size-4" /> Nuevo jugador
             </button>
           </div>
         ) : undefined}
       />
 
       <div className="flex-1 px-6 py-6">
-
-        {/* ── Métricas ──────────────────────────────────────────────────────── */}
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            icon={<Users className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />}
-            value={stats.total} label="En plantel"
-          />
-          <StatCard
-            icon={<HeartPulse className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />}
-            value={stats.disponibles} label="Disponibles"
-          />
-          <StatCard
-            icon={<AlertTriangle className={`size-5 ${stats.noDisponibles > 0 ? 'text-[#dc2626]' : 'text-[#c1c0bb]'}`} strokeWidth={1.75} />}
-            value={stats.noDisponibles} label="No disponibles"
-            highlight={stats.noDisponibles > 0}
-          />
-          <StatCard
-            icon={<ShieldAlert className={`size-5 ${stats.fichaVencida > 0 ? 'text-[#d97706]' : 'text-[#c1c0bb]'}`} strokeWidth={1.75} />}
-            value={stats.fichaVencida} label="Ficha vencida"
-            highlight={stats.fichaVencida > 0}
-          />
-        </div>
+        <p className="mb-5 text-[14px] text-[#9ca3af]">
+          {stats.total} {stats.total === 1 ? 'jugador' : 'jugadores'}
+        </p>
 
         {/* ── Controles ─────────────────────────────────────────────────────── */}
         <div className="mb-5 flex gap-3">
@@ -2009,7 +2012,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
             <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#c1c0bb]" strokeWidth={2} />
             <input
               type="text"
-              placeholder="Buscar jugador…"
+              placeholder="Buscar por nombre, posición o división"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-10 w-full rounded-xl border border-[#edece7] bg-white pl-10 pr-4 text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
@@ -2047,11 +2050,116 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
             <p className="mt-1 text-[13px] text-[#8f8e8b]">Probá con otro nombre o cambiá el filtro.</p>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-1 lg:grid-cols-2">
-            {filtered.map((p) => (
-              <PlayerCard key={p.player_id} player={p} onClick={() => setSelectedPlayer(p)} />
-            ))}
+          <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-left">
+                <thead>
+                  <tr className="border-b border-[#e5e7eb] bg-white">
+                    {['Jugador', 'Estado', 'División', 'Posición', 'Ficha', 'Acciones'].map((header) => (
+                      <th
+                        key={header}
+                        className="px-5 py-3.5 text-[13px] font-medium text-[#6b7280]"
+                      >
+                        {header}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((p) => (
+                    <tr
+                      key={p.player_id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openPlayer(p)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          openPlayer(p)
+                        }
+                      }}
+                      className="cursor-pointer border-b border-[#f3f4f6] transition-colors last:border-b-0 hover:bg-[#fafafa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2a6b4a]"
+                    >
+                      <td className="px-5 py-3.5 align-middle">
+                        <div className="flex items-center gap-3">
+                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#eef8f2] text-[12px] font-bold text-[#2a6b4a]">
+                            {p.jersey_number != null ? p.jersey_number : initials(p.full_name)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[15px] font-medium leading-5 text-[#111827]">
+                              {p.full_name}
+                            </p>
+                            <p className="text-[13px] leading-5 text-[#9ca3af]">
+                              {p.client_id ? 'Perfil vinculado' : 'Sin perfil vinculado'}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 align-middle">
+                        <StatusBadge status={p.player_status} />
+                      </td>
+                      <td className="px-5 py-3.5 align-middle">
+                        <span className="text-[14px] font-medium text-[#302f2b]">
+                          {p.current_squad_name || '—'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 align-middle">
+                        <span className="text-[14px] text-[#374151]">
+                          {p.playing_position || '—'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 align-middle">
+                        {p.federation_status === 'vigente' ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf3] px-2.5 py-1 text-[12px] font-semibold text-[#1f7a4d]">
+                            <span className="size-1.5 rounded-full bg-[#22c55e]" />
+                            Vigente
+                          </span>
+                        ) : p.federation_status === 'vencida' ? (
+                          <FedBadge status={p.federation_status} />
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f4f6] px-2.5 py-1 text-[12px] font-semibold text-[#6b7280]">
+                            <span className="size-1.5 rounded-full bg-[#d1d5db]" />
+                            No fichado
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 align-middle">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              openPlayer(p)
+                            }}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2a6b4a] px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                          >
+                            <Users className="size-3.5" strokeWidth={2} />
+                            Ver perfil
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              openPlayer(p)
+                            }}
+                            className="flex size-10 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+                            aria-label="Más acciones"
+                          >
+                            <MoreVertical className="size-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
+        )}
+        {roster.length > 0 && (
+          <p className="mt-3 text-right text-[13px] text-[#9ca3af]">
+            {filtered.length} de {roster.length} jugadores
+          </p>
         )}
       </div>
 
@@ -2074,24 +2182,6 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         onImported={() => { void load() }}
       />
 
-    </div>
-  )
-}
-
-// ── Stat card ──────────────────────────────────────────────────────────────────
-
-function StatCard({ icon, value, label, highlight = false }: {
-  icon: React.ReactNode; value: number; label: string; highlight?: boolean
-}) {
-  return (
-    <div className={`flex flex-col gap-4 rounded-2xl border p-5 ${
-      highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#edece7] bg-white'
-    }`}>
-      {icon}
-      <div>
-        <p className="text-[32px] font-black leading-none text-[#302f2b]">{value}</p>
-        <p className="mt-1.5 text-[11px] font-bold uppercase tracking-wider text-[#b0b0a8]">{label}</p>
-      </div>
     </div>
   )
 }

@@ -872,7 +872,16 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                 filtered.map((client) => (
                   <tr
                     key={client.id}
-                    className="border-b border-[#f3f4f6] transition-colors last:border-b-0 hover:bg-[#fafafa]"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => router.push(`/blox/admin/clientes/${client.id}`)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        router.push(`/blox/admin/clientes/${client.id}`)
+                      }
+                    }}
+                    className="cursor-pointer border-b border-[#f3f4f6] transition-colors last:border-b-0 hover:bg-[#fafafa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2a6b4a]"
                   >
                     {/* Cliente */}
                     <td className="px-5 py-3.5 align-middle">
@@ -891,12 +900,9 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                           )
                         })()}
                         <div className="min-w-0">
-                          <Link
-                            href={`/blox/admin/clientes/${client.id}`}
-                            className="text-[15px] font-medium leading-5 text-[#111827] hover:text-[#2a6b4a] hover:underline"
-                          >
+                          <span className="text-[15px] font-medium leading-5 text-[#111827]">
                             {client.name}
-                          </Link>
+                          </span>
                           <p className="text-[13px] leading-5 text-[#9ca3af]">
                             {client.email || (client.whatsapp ? `📱 ${client.whatsapp}` : '—')}
                           </p>
@@ -995,7 +1001,10 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                           if (cta.kind === 'assign') return (
                             <button
                               type="button"
-                              onClick={() => openAssignModal(client)}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openAssignModal(client)
+                              }}
                               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
                             >
                               <BookOpen className="size-3.5" strokeWidth={2} />
@@ -1008,6 +1017,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                               href={cta.url}
                               target="_blank"
                               rel="noopener noreferrer"
+                              onClick={(event) => event.stopPropagation()}
                               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2a6b4a] px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                             >
                               <BookOpen className="size-3.5" strokeWidth={2} />
@@ -1018,7 +1028,10 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                           if (cta.kind === 'expiring') return (
                             <button
                               type="button"
-                              onClick={() => openAssignModal(client)}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openAssignModal(client)
+                              }}
                               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#d97706] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#b45309]"
                             >
                               ⚠ {cta.daysLeft}d · Renovar
@@ -1028,7 +1041,10 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                           if (cta.kind === 'expired') return (
                             <button
                               type="button"
-                              onClick={() => openAssignModal(client)}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                openAssignModal(client)
+                              }}
                               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#dc2626] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#b91c1c]"
                             >
                               Vencida · Asignar nueva
