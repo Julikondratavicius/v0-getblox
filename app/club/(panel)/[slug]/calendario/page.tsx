@@ -12,6 +12,7 @@ import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { EventCard } from '@/components/club/event-card'
 import { CreateEventModal } from '@/components/club/create-event-modal'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
 
 // ── Tipos locales ────────────────────────────────────────────────────────────
@@ -104,6 +105,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   const [deletingEvent, setDeletingEvent] = useState<ClubEvent | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [eventsError, setEventsError] = useState('')
   const [myPlayerId, setMyPlayerId] = useState<string | null>(null)
 
   const isStaff = !!clubInfo?.staff
@@ -111,45 +113,57 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
 
   const load = useCallback(async () => {
     setLoading(true)
+    setEventsError('')
     try {
       const { data: clubRow } = await supabase
         .from('clubs').select('id').eq('slug', slug).maybeSingle()
       if (!clubRow) { setClubInfo({ ok: false, reason: 'not_found' }); setLoading(false); return }
 
       const clubId = clubRow.id as string
+      const from = startOfMonth(currentMonth).toISOString()
+      const to   = endOfMonth(currentMonth).toISOString()
 
-      const [{ data: info }, { data: squadsData }] = await Promise.all([
+      const [infoResult, squadsResult, eventsResult, myPlayerResult] = await Promise.all([
         supabase.rpc('get_club_info', { p_club_id: clubId }),
         supabase.from('squads').select('id, name').eq('club_id', clubId).order('name'),
+        fetch(
+          `/api/club/events?club_id=${clubId}&from=${from}&to=${to}`,
+          { headers: { Authorization: `Bearer ${session.access_token}` } },
+        ),
+        supabase
+          .from('players').select('id')
+          .eq('club_id', clubId).eq('user_id', session.user.id).maybeSingle(),
       ])
 
-      setClubInfo((info as ClubInfo | null) ?? { ok: false })
-      setSquads((squadsData as Squad[] | null) ?? [])
+      const info = (infoResult.data as ClubInfo | null) ?? { ok: false }
+      const squadsData = squadsResult.data as Squad[] | null
+      const myPlayer = myPlayerResult.data as { id: string } | null
 
-      // Eventos del mes visible (vía API: respeta get_visible_events)
-      const from = format(startOfMonth(currentMonth), 'yyyy-MM-dd')
-      const to   = format(endOfMonth(currentMonth), 'yyyy-MM-dd')
-      const evRes = await fetch(
-        `/api/club/events?club_id=${clubId}&from=${from}&to=${to}`,
-        { headers: { Authorization: `Bearer ${session.access_token}` } },
-      )
-      if (evRes.ok) {
-        const evData = await evRes.json() as { events: ClubEvent[] }
+      setClubInfo(info)
+      setSquads(squadsData ?? [])
+
+      if (eventsResult.ok) {
+        const evData = await eventsResult.json() as { events: ClubEvent[] }
         setEvents(evData.events ?? [])
+      } else {
+        const data = await eventsResult.json().catch(() => ({})) as { error?: string }
+        setEvents([])
+        setEventsError(data.error ?? 'No se pudieron cargar los eventos.')
       }
 
-      // ¿El usuario es jugador de este club?
-      const { data: myPlayer } = await supabase
-        .from('players').select('id')
-        .eq('club_id', clubId).eq('user_id', session.user.id).maybeSingle()
-      const pid = myPlayer ? (myPlayer as { id: string }).id : null
+      const pid = myPlayer?.id ?? null
       setMyPlayerId(pid)
 
-      if (pid) {
+      if (pid && !info.staff) {
         const { data: cuData } = await supabase
           .from('event_call_ups').select('*').eq('player_id', pid)
         setCallUps((cuData as CallUp[] | null) ?? [])
+      } else {
+        setCallUps([])
       }
+    } catch {
+      setEvents([])
+      setEventsError('Sin conexión. Probá de nuevo.')
     } finally {
       setLoading(false)
     }
@@ -247,9 +261,10 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
 
   if (loading && !clubInfo) {
     return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-[#8f8e8b]" />
-      </div>
+      <>
+        <ClubPageHeader title="Calendario" />
+        <CalendarPageSkeleton />
+      </>
     )
   }
 
@@ -285,8 +300,9 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
             <button
               type="button"
               onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
+              disabled={loading}
               aria-label="Mes anterior"
-              className="flex size-9 items-center justify-center rounded-full border border-[#edece7] bg-white text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
+              className="flex size-9 items-center justify-center rounded-full border border-[#edece7] bg-white text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -296,8 +312,9 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
             <button
               type="button"
               onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
+              disabled={loading}
               aria-label="Mes siguiente"
-              className="flex size-9 items-center justify-center rounded-full border border-[#edece7] bg-white text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
+              className="flex size-9 items-center justify-center rounded-full border border-[#edece7] bg-white text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -307,7 +324,8 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
             <button
               type="button"
               onClick={() => setCurrentMonth(new Date())}
-              className="rounded-full border border-[#edece7] bg-white px-3.5 py-2 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+              disabled={loading}
+              className="rounded-full border border-[#edece7] bg-white px-3.5 py-2 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-50"
             >
               Hoy
             </button>
@@ -316,8 +334,23 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
 
         {/* Agenda */}
         {loading ? (
-          <div className="flex h-40 items-center justify-center">
-            <Loader2 className="size-5 animate-spin text-[#c1c0bb]" />
+          <CalendarAgendaSkeleton />
+        ) : eventsError ? (
+          <div className="rounded-2xl border border-[#fecaca] bg-[#fff7f7] px-5 py-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="mt-0.5 size-5 shrink-0 text-[#dc2626]" />
+              <div>
+                <p className="text-[14px] font-black text-[#302f2b]">No se pudo cargar el calendario</p>
+                <p className="mt-1 text-[13px] text-[#8f8e8b]">{eventsError}</p>
+                <button
+                  type="button"
+                  onClick={() => { void load() }}
+                  className="mt-3 rounded-full border border-[#fecaca] bg-white px-4 py-2 text-[12px] font-bold text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
+                >
+                  Reintentar
+                </button>
+              </div>
+            </div>
           </div>
         ) : grouped.length === 0 ? (
           <EmptyState canCreate={canCreateAny} onCreate={() => setShowCreate(true)} />
@@ -421,6 +454,79 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
         />
       )}
     </>
+  )
+}
+
+function CalendarPageSkeleton() {
+  return (
+    <div className="flex flex-col gap-5 px-4 py-5 md:px-6">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-9 rounded-full bg-[#edece7]" />
+          <Skeleton className="h-5 w-36 rounded-full bg-[#edece7]" />
+          <Skeleton className="size-9 rounded-full bg-[#edece7]" />
+        </div>
+        <Skeleton className="h-9 w-16 rounded-full bg-[#edece7]" />
+      </div>
+      <CalendarAgendaSkeleton />
+    </div>
+  )
+}
+
+function CalendarAgendaSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-label="Cargando calendario">
+      {[0, 1, 2].map((section) => (
+        <section key={section}>
+          <div className="mb-3 flex items-center gap-2">
+            <Skeleton className="h-4 w-28 rounded-full bg-[#edece7]" />
+            <Skeleton className="size-5 rounded-full bg-[#edece7]" />
+          </div>
+          <div className="flex flex-col gap-3">
+            <EventCardSkeleton variant={section === 0 ? 'match' : 'default'} />
+            <EventCardSkeleton />
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function EventCardSkeleton({ variant = 'default' }: { variant?: 'default' | 'match' }) {
+  if (variant === 'match') {
+    return (
+      <div className="overflow-hidden rounded-2xl bg-[#0c1e14]">
+        <div className="h-1 w-full bg-[#72e0a0]/70" />
+        <div className="space-y-4 p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex gap-2">
+              <Skeleton className="h-6 w-20 rounded-full bg-white/10" />
+              <Skeleton className="h-6 w-16 rounded-full bg-white/10" />
+            </div>
+            <Skeleton className="h-5 w-12 rounded bg-white/10" />
+          </div>
+          <div>
+            <Skeleton className="h-6 w-48 rounded bg-white/10" />
+            <Skeleton className="mt-2 h-3 w-28 rounded bg-white/10" />
+          </div>
+          <Skeleton className="h-10 w-full rounded-xl bg-white/10" />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-2xl border border-[#edece7] bg-white p-3.5 sm:p-4">
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-5 w-12 rounded bg-[#edece7]" />
+        <Skeleton className="h-10 w-1 rounded-full bg-[#d8d7d2]" />
+        <Skeleton className="size-8 rounded-lg bg-[#edece7]" />
+        <div className="min-w-0 flex-1">
+          <Skeleton className="h-4 w-44 max-w-full rounded bg-[#edece7]" />
+          <Skeleton className="mt-2 h-3 w-32 rounded bg-[#f0efea]" />
+        </div>
+      </div>
+    </div>
   )
 }
 

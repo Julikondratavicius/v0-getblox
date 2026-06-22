@@ -152,9 +152,16 @@ export async function GET(req: NextRequest) {
       if (!membership) return NextResponse.json({ error: 'Sin acceso a este club' }, { status: 403 })
     }
 
-    // Usar get_visible_events para respetar visibilidad por rol
+    // Filtrar en Postgres evita traer todo el historial del club por cada mes.
     const { data: events, error } = await supabase
-      .rpc('get_visible_events', { p_user_id: user.id, p_club_id: clubId })
+      .rpc('get_visible_events_range', {
+        p_user_id: user.id,
+        p_club_id: clubId,
+        p_from: from || null,
+        p_to: to || null,
+        p_squad_id: squadId || null,
+        p_type: typeFilter || null,
+      })
 
     if (error) {
       console.error('[club/events GET] rpc error:', error)
