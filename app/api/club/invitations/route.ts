@@ -37,11 +37,26 @@ function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+// Service role para operaciones directas en tablas (bypasa RLS)
 function getAdmin() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } },
+  )
+}
+
+// Cliente con JWT del usuario: los RPCs que usan auth.uid() necesitan este contexto.
+// El service role NO propaga auth.uid(), por eso update_club_staff/revoke_club_staff
+// siempre devolvían access_denied cuando se llamaban desde el route handler.
+function getUserClient(userToken: string) {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: `Bearer ${userToken}` } },
+    },
   )
 }
 
@@ -198,18 +213,19 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'Faltan datos' }, { status: 400 })
     }
 
-    const { data, error } = await supabase.rpc('update_club_staff', {
-      p_invitation_id:                  body.invitation_id,
-      p_role:                           body.role,
-      p_can_view_medical:               body.permissions.can_view_medical               ?? false,
-      p_can_view_tactical:              body.permissions.can_view_tactical              ?? false,
-      p_can_edit_roster:                body.permissions.can_edit_roster                ?? false,
-      p_can_invite_staff:               body.permissions.can_invite_staff               ?? false,
-      p_can_create_match_events:        body.permissions.can_create_match_events        ?? false,
-      p_can_create_training_events:     body.permissions.can_create_training_events     ?? false,
-      p_can_create_gym_events:          body.permissions.can_create_gym_events          ?? false,
-      p_can_create_travel_events:       body.permissions.can_create_travel_events       ?? false,
-      p_can_create_institutional_events:body.permissions.can_create_institutional_events ?? false,
+    const userClient = getUserClient(token)
+    const { data, error } = await userClient.rpc('update_club_staff', {
+      p_invitation_id:                   body.invitation_id,
+      p_role:                            body.role,
+      p_can_view_medical:                body.permissions.can_view_medical                ?? false,
+      p_can_view_tactical:               body.permissions.can_view_tactical               ?? false,
+      p_can_edit_roster:                 body.permissions.can_edit_roster                 ?? false,
+      p_can_invite_staff:                body.permissions.can_invite_staff                ?? false,
+      p_can_create_match_events:         body.permissions.can_create_match_events         ?? false,
+      p_can_create_training_events:      body.permissions.can_create_training_events      ?? false,
+      p_can_create_gym_events:           body.permissions.can_create_gym_events           ?? false,
+      p_can_create_travel_events:        body.permissions.can_create_travel_events        ?? false,
+      p_can_create_institutional_events: body.permissions.can_create_institutional_events ?? false,
     })
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -240,7 +256,8 @@ export async function DELETE(req: NextRequest) {
     const body = await req.json() as { invitation_id: string }
     if (!body.invitation_id) return NextResponse.json({ error: 'Falta invitation_id' }, { status: 400 })
 
-    const { data, error } = await supabase.rpc('revoke_club_staff', {
+    const userClient = getUserClient(token)
+    const { data, error } = await userClient.rpc('revoke_club_staff', {
       p_invitation_id: body.invitation_id,
     })
 
