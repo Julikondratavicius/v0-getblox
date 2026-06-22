@@ -171,7 +171,7 @@ export function CreateEventModal({
                 {editing ? 'Editar evento' : 'Nuevo evento'}
               </h2>
               <p className="text-[12px] text-[#8f8e8b]">
-                {editing ? 'Ajusta la planificacion y los datos visibles.' : 'Crea una planificacion clara para el plantel.'}
+                {editing ? 'Ajustá la planificación y los datos visibles.' : 'Creá una planificación clara para el plantel.'}
               </p>
             </div>
           </div>
@@ -207,19 +207,19 @@ export function CreateEventModal({
 
           <div className="mb-4">
             <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">
-              Titulo <span className="text-[#dc2626]">*</span>
+              Título <span className="text-[#dc2626]">*</span>
             </label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={isPartido ? 'vs. San Ignacio' : 'Ej: Entrenamiento tactico'}
+              placeholder={isPartido ? 'vs. San Ignacio' : 'Ej: Entrenamiento táctico'}
               required
               className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
             />
           </div>
 
           <div className="mb-4">
-            <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Descripcion</label>
+            <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Descripción</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -254,7 +254,7 @@ export function CreateEventModal({
           </div>
 
           <div className="mb-4">
-            <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Ubicacion</label>
+            <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Ubicación</label>
             <input
               value={location}
               onChange={(e) => setLocation(e.target.value)}
@@ -280,7 +280,7 @@ export function CreateEventModal({
             <div className="mb-5 rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[12px] font-black uppercase tracking-widest text-[#2a6b4a]">Planificacion</p>
+                  <p className="text-[12px] font-black uppercase tracking-widest text-[#2a6b4a]">Planificación</p>
                   <p className="mt-1 text-[12px] leading-5 text-[#8f8e8b]">
                     Bloques tipo planilla: tiempo, actividad, grupo y notas.
                   </p>
@@ -341,7 +341,7 @@ export function CreateEventModal({
                 </div>
               </div>
               <div className="mb-4 flex flex-wrap items-center gap-3">
-                <span className="text-[12px] font-bold text-[#302f2b]">Condicion</span>
+                <span className="text-[12px] font-bold text-[#302f2b]">Condición</span>
                 {[{ v: true, l: 'Local' }, { v: false, l: 'Visitante' }].map(({ v, l }) => (
                   <button
                     key={l}
@@ -358,7 +358,7 @@ export function CreateEventModal({
               </div>
               <div className="mb-4">
                 <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">
-                  Abrir disponibilidad (dias antes)
+                  Abrir disponibilidad (días antes)
                 </label>
                 <input
                   type="number"

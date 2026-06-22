@@ -212,21 +212,24 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   }
 
   async function confirmDelete() {
-    if (!deletingEvent) return
+    if (!deletingEvent || deleteLoading) return
+    const eventToDelete = deletingEvent
     setDeleteLoading(true)
     setDeleteError('')
     try {
-      const res = await fetch(`/api/club/events?event_id=${deletingEvent.id}`, {
+      const res = await fetch(`/api/club/events?event_id=${eventToDelete.id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${session.access_token}` },
       })
-      const data = await res.json() as { error?: string }
+      const data = await res.json().catch(() => ({})) as { error?: string }
       if (!res.ok) {
         setDeleteError(data.error ?? 'No se pudo eliminar el evento')
         return
       }
-      setEvents((prev) => prev.filter((event) => event.id !== deletingEvent.id))
+      setEvents((prev) => prev.filter((event) => event.id !== eventToDelete.id))
       setDeletingEvent(null)
+    } catch {
+      setDeleteError('Sin conexión. Probá de nuevo.')
     } finally {
       setDeleteLoading(false)
     }
@@ -457,16 +460,30 @@ function DeleteEventDialog({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !loading) onCancel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [loading, onCancel])
+
+  const handleCancel = () => {
+    if (!loading) onCancel()
+  }
+
   return (
     <div
       role="presentation"
       className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
-      onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
+      onClick={(e) => { if (e.target === e.currentTarget) handleCancel() }}
     >
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby="delete-event-title"
+        aria-describedby="delete-event-description"
         className="w-full rounded-t-3xl bg-white p-5 sm:max-w-md sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -476,17 +493,21 @@ function DeleteEventDialog({
               <Trash2 className="size-5" />
             </span>
             <div>
-              <p className="text-[17px] font-black text-[#302f2b]">Eliminar evento</p>
-              <p className="mt-1 text-[13px] leading-5 text-[#8f8e8b]">
-                Vas a eliminar "{event.title}" del calendario del plantel.
+              <p id="delete-event-title" className="text-[17px] font-black text-[#302f2b]">Eliminar evento</p>
+              <p id="delete-event-description" className="mt-1 text-[13px] leading-5 text-[#8f8e8b]">
+                Vas a eliminar <span className="font-bold text-[#302f2b]">"{event.title}"</span> del calendario del plantel.
+              </p>
+              <p className="mt-2 text-[12px] leading-5 text-[#dc2626]">
+                Esta acción no se puede deshacer.
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={onCancel}
+            onClick={handleCancel}
+            disabled={loading}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-[#8f8e8b] transition-colors hover:bg-[#f0efea]"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-[#8f8e8b] transition-colors hover:bg-[#f0efea] disabled:opacity-50"
           >
             <X className="size-4" />
           </button>
@@ -499,7 +520,7 @@ function DeleteEventDialog({
         <div className="flex gap-3">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={handleCancel}
             disabled={loading}
             className="min-h-[44px] flex-1 rounded-full border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-60"
           >
@@ -513,7 +534,7 @@ function DeleteEventDialog({
           >
             {loading
               ? <Loader2 className="size-4 animate-spin" />
-              : 'Eliminar'}
+              : 'Sí, eliminar'}
           </button>
         </div>
       </div>
