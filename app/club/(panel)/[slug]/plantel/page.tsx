@@ -14,7 +14,7 @@ import {
   X, Plus, Loader2, ChevronDown,
   FileText, Stethoscope, ChevronRight,
   Mail, Phone, Dumbbell, Calendar, Clock, TrendingUp, Zap, MessageCircle,
-  Upload, FileSpreadsheet, Check, MoreVertical,
+  Upload, FileSpreadsheet, Check, MoreVertical, Pencil,
 } from 'lucide-react'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -192,8 +192,7 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
     >
       {/* Avatar / número */}
       <div
-        className="flex size-12 shrink-0 items-center justify-center rounded-xl"
-        style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}
+        className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#e8f5ee]"
       >
         {player.jersey_number != null
           ? <span className="text-[17px] font-black text-[#1a3829]">{player.jersey_number}</span>
@@ -261,12 +260,59 @@ function fmtRelative(iso: string) {
 }
 
 type ProfileData = {
-  player: { id: string; full_name: string; jersey_number: number | null; playing_position: string | null; player_status: string; federation_status: string | null; current_squad_id: string; client_id: string | null; email: string | null; whatsapp: string | null; training_days_per_week: number | null; notes: string | null; goal: string | null }
+  player: {
+    id: string
+    full_name: string
+    jersey_number: number | null
+    playing_position: string | null
+    player_status: string
+    federation_status: string | null
+    current_squad_id: string
+    client_id: string | null
+    email: string | null
+    whatsapp: string | null
+    training_days_per_week: number | null
+    notes: string | null
+    goal: string | null
+    document_type?: string | null
+    document_number?: string | null
+    identification_number?: string | null
+  }
   client: { id: string; name: string; email: string | null; whatsapp: string | null; training_days_per_week: number | null; created_at: string; current_routine_name?: string | null; notes: string | null; health_data?: unknown } | null
   sessions: { id: string; logged_at: string; rpe: number | null; duration_minutes: number | null; comments: string | null }[]
   assignment: { routine_id: string; assigned_at: string; routine_name: string } | null
   totalSessions: number
 } | null
+
+type PersonalForm = {
+  full_name: string
+  email: string
+  whatsapp: string
+  training_days_per_week: string
+  document_type: string
+  document_number: string
+  jersey_number: string
+  playing_position: string
+  notes: string
+  goal: string
+}
+
+function buildPersonalForm(data: NonNullable<ProfileData>, fallback: Player): PersonalForm {
+  const p = data.player
+  const c = data.client
+  return {
+    full_name:              p.full_name ?? fallback.full_name,
+    email:                  c?.email ?? p.email ?? '',
+    whatsapp:               c?.whatsapp ?? p.whatsapp ?? '',
+    training_days_per_week: String(c?.training_days_per_week ?? p.training_days_per_week ?? 3),
+    document_type:          p.document_type ?? 'DNI',
+    document_number:        p.document_number ?? '',
+    jersey_number:          p.jersey_number != null ? String(p.jersey_number) : '',
+    playing_position:       p.playing_position ?? '',
+    notes:                  c?.notes ?? p.notes ?? '',
+    goal:                   p.goal ?? '',
+  }
+}
 
 function lastNDays(n: number): string[] {
   const days: string[] = []
@@ -319,18 +365,18 @@ function formatAssignedAgo(iso: string): string {
 function PlayerProfilePanel({
   player,
   canViewMedical,
+  canEditPersonal,
   supabase,
   token,
-  clubName,
   routineBasePath,
   onClose,
   onDelete,
 }: {
   player: Player
   canViewMedical: boolean
+  canEditPersonal: boolean
   supabase: SupabaseClient
   token: string
-  clubName: string
   routineBasePath: string
   onClose: () => void
   onDelete: () => void
@@ -342,6 +388,9 @@ function PlayerProfilePanel({
   const [deleting, setDeleting] = useState(false)
   const [healthDraft, setHealthDraft] = useState<HealthData>(emptyHealthData())
   const [savingHealth, setSavingHealth] = useState(false)
+  const [showEditPersonal, setShowEditPersonal] = useState(false)
+  const [personalForm, setPersonalForm] = useState<PersonalForm | null>(null)
+  const [savingPersonal, setSavingPersonal] = useState(false)
 
   useEffect(() => {
     setProfileData(null)
@@ -370,12 +419,19 @@ function PlayerProfilePanel({
   const sessions = pd?.sessions ?? []
   const assignment = pd?.assignment ?? null
   const totalSessions = pd?.totalSessions ?? 0
+  const profilePlayer = pd?.player ?? null
+  const displayName = profilePlayer?.full_name ?? player.full_name
+  const displayJersey = profilePlayer?.jersey_number ?? player.jersey_number
+  const displayPosition = profilePlayer?.playing_position ?? player.playing_position
+  const displayFederationStatus = profilePlayer?.federation_status ?? player.federation_status
+  const displayPlayerStatus = profilePlayer?.player_status ?? player.player_status
 
   // Contacto y notas del jugador (desde la tabla players, disponible siempre)
-  const playerEmail    = pd?.player?.email    ?? null
-  const playerWhatsapp = pd?.player?.whatsapp ?? null
-  const playerNotes    = pd?.player?.notes    ?? null
-  const trainingDays   = client?.training_days_per_week ?? pd?.player?.training_days_per_week ?? 3
+  const playerEmail    = profilePlayer?.email    ?? null
+  const playerWhatsapp = profilePlayer?.whatsapp ?? null
+  const playerNotes    = profilePlayer?.notes    ?? null
+  const playerGoal     = profilePlayer?.goal     ?? null
+  const trainingDays   = client?.training_days_per_week ?? profilePlayer?.training_days_per_week ?? 3
 
   const whatsappLink = (client?.whatsapp ?? playerWhatsapp)
     ? `https://wa.me/${(client?.whatsapp ?? playerWhatsapp ?? '').replace(/\D/g, '')}`
@@ -413,6 +469,70 @@ function PlayerProfilePanel({
   useEffect(() => {
     setHealthDraft(parseHealthData(client?.health_data))
   }, [client?.id, client?.health_data])
+
+  function openPersonalEditor() {
+    if (!pd) return
+    setPersonalForm(buildPersonalForm(pd, player))
+    setShowEditPersonal(true)
+  }
+
+  function updatePersonal<K extends keyof PersonalForm>(field: K, value: PersonalForm[K]) {
+    setPersonalForm((prev) => prev ? { ...prev, [field]: value } : prev)
+  }
+
+  async function savePersonalData() {
+    if (!personalForm || !personalForm.full_name.trim()) {
+      toast.error('El nombre es obligatorio.')
+      return
+    }
+
+    setSavingPersonal(true)
+    try {
+      const res = await fetch(`/api/club/player-profile?player_id=${player.player_id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          profile: {
+            full_name:              personalForm.full_name.trim(),
+            email:                  personalForm.email.trim() || null,
+            whatsapp:               personalForm.whatsapp.trim() || null,
+            training_days_per_week: Number(personalForm.training_days_per_week) || null,
+            document_type:          personalForm.document_type.trim() || null,
+            document_number:        personalForm.document_number.trim() || null,
+            jersey_number:          personalForm.jersey_number ? Number(personalForm.jersey_number) : null,
+            playing_position:       personalForm.playing_position.trim() || null,
+            notes:                  personalForm.notes.trim() || null,
+            goal:                   personalForm.goal.trim() || null,
+          },
+        }),
+      })
+      const json = await res.json().catch(() => null) as {
+        error?: string
+        player?: NonNullable<ProfileData>['player']
+        client?: NonNullable<ProfileData>['client']
+      } | null
+
+      if (!res.ok || !json?.player) {
+        toast.error(json?.error ?? 'No se pudieron guardar los datos del jugador.')
+        return
+      }
+
+      setProfileData((prev) => prev ? {
+        ...prev,
+        player: json.player ?? prev.player,
+        client: json.client ?? prev.client,
+      } : prev)
+      setShowEditPersonal(false)
+      toast.success('Datos del jugador actualizados.')
+    } catch {
+      toast.error('Error de red al guardar datos.')
+    } finally {
+      setSavingPersonal(false)
+    }
+  }
 
   async function saveHealthData() {
     setSavingHealth(true)
@@ -474,10 +594,10 @@ function PlayerProfilePanel({
         </button>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-[22px] font-black text-[#302f2b]">{player.full_name}</h1>
-            {(player.playing_position ?? player.current_squad_name) && (
+            <h1 className="truncate text-[22px] font-black text-[#302f2b]">{displayName}</h1>
+            {(displayPosition ?? player.current_squad_name) && (
               <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
-                {player.playing_position ?? player.current_squad_name}
+                {displayPosition ?? player.current_squad_name}
               </p>
             )}
           </div>
@@ -486,7 +606,7 @@ function PlayerProfilePanel({
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#22c55e] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#16a34a]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#22c55e] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#16a34a]"
             >
               <MessageCircle className="size-4" />WhatsApp
             </a>
@@ -504,15 +624,15 @@ function PlayerProfilePanel({
 
           {/* ── Hero ─────────────────────────────────────────────────── */}
           <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
-            <div className="h-1.5 bg-gradient-to-r from-[#2a6b4a] to-[#72e0a0]" />
+            <div className="h-1.5 bg-[#2a6b4a]" />
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div className="flex min-w-0 items-center gap-4">
                 <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-[#e8f5ee] text-[20px] font-black text-[#2a6b4a]">
-                  {player.jersey_number != null ? player.jersey_number : initials(player.full_name)}
+                  {displayJersey != null ? displayJersey : initials(displayName)}
                 </div>
                 <div className="min-w-0">
                   <h2 className="truncate text-[20px] font-black leading-tight text-[#302f2b]">
-                    {player.full_name}
+                    {displayName}
                   </h2>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#8f8e8b]">
                     {(client?.email ?? playerEmail) && (
@@ -535,16 +655,16 @@ function PlayerProfilePanel({
                     )}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <StatusBadge status={player.player_status} />
-                    <FedBadge status={player.federation_status} />
+                    <StatusBadge status={displayPlayerStatus} />
+                    <FedBadge status={displayFederationStatus} />
                     {player.current_squad_name && (
                       <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6b7280]">
                         {player.current_squad_name}
                       </span>
                     )}
-                    {player.playing_position && (
+                    {displayPosition && (
                       <span className="rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#2a6b4a]">
-                        {player.playing_position}
+                        {displayPosition}
                       </span>
                     )}
                   </div>
@@ -665,7 +785,7 @@ function PlayerProfilePanel({
                     {assignment.routine_id && (
                       <a
                         href={`${routineBasePath}/${assignment.routine_id}`}
-                        className="inline-flex items-center justify-center rounded-xl border border-[#edece7] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                        className="inline-flex items-center justify-center rounded-lg border border-[#edece7] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                       >
                         Ver detalle →
                       </a>
@@ -681,15 +801,34 @@ function PlayerProfilePanel({
 
               {/* Datos del jugador */}
               <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Datos del jugador</p>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <p className="text-[13px] font-bold text-[#302f2b]">Datos del jugador</p>
+                  {canEditPersonal && (
+                    <button
+                      type="button"
+                      onClick={openPersonalEditor}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#f0f9f4] active:scale-[0.98]"
+                    >
+                      <Pencil className="size-3.5" />
+                      Editar
+                    </button>
+                  )}
+                </div>
                 <div className="flex flex-col gap-2">
                   {[
                     { label: 'Email',       value: client?.email       ?? playerEmail       ?? '—' },
                     { label: 'WhatsApp',    value: client?.whatsapp    ?? playerWhatsapp    ?? '—' },
                     { label: 'Días/semana', value: `${trainingDays} días` },
+                    {
+                      label: 'Documento',
+                      value: profilePlayer?.document_number
+                        ? `${profilePlayer.document_type ?? 'DNI'} ${profilePlayer.document_number}`
+                        : profilePlayer?.identification_number ?? '—',
+                    },
                     { label: 'División',    value: player.current_squad_name || '—' },
-                    { label: 'Posición',    value: player.playing_position   || '—' },
-                    { label: 'N° camiseta', value: player.jersey_number != null ? `#${player.jersey_number}` : '—' },
+                    { label: 'Posición',    value: displayPosition || '—' },
+                    { label: 'N° camiseta', value: displayJersey != null ? `#${displayJersey}` : '—' },
+                    { label: 'Objetivo',    value: playerGoal || '—' },
                   ].map(({ label, value }) => (
                     <div key={label} className="flex items-baseline justify-between gap-2 border-b border-[#f5f5f3] py-1.5 last:border-0">
                       <span className="shrink-0 text-[12px] text-[#8f8e8b]">{label}</span>
@@ -728,7 +867,7 @@ function PlayerProfilePanel({
                     type="button"
                     onClick={saveHealthData}
                     disabled={savingHealth}
-                    className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] disabled:opacity-50"
+                    className="inline-flex h-10 items-center justify-center rounded-lg bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] disabled:opacity-50"
                   >
                     {savingHealth ? 'Guardando...' : 'Guardar salud'}
                   </button>
@@ -789,13 +928,191 @@ function PlayerProfilePanel({
                 <button
                   type="button"
                   onClick={() => setShowDeleteConfirm(true)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
                 >
                   <AlertTriangle className="size-4" />
                   Dar de baja del plantel
                 </button>
               </div>
 
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal edición de datos personales */}
+      {showEditPersonal && personalForm && (
+        <div
+          role="presentation"
+          className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+          style={{ background: 'rgba(0,0,0,0.45)' }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !savingPersonal) setShowEditPersonal(false)
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-player-title"
+            className="max-h-[92dvh] w-full overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-w-2xl sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between border-b border-[#f0efeb] px-5 py-4 sm:px-6">
+              <div>
+                <h3 id="edit-player-title" className="text-[18px] font-black text-[#302f2b]">
+                  Editar datos del jugador
+                </h3>
+                <p className="mt-1 text-[13px] text-[#8f8e8b]">
+                  Estos datos se sincronizan con el perfil de atleta.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEditPersonal(false)}
+                disabled={savingPersonal}
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#f0efea] disabled:opacity-50"
+                aria-label="Cerrar"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[calc(92dvh-142px)] overflow-y-auto px-5 py-5 sm:px-6">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="sm:col-span-2">
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+                    Nombre completo <span className="text-[#dc2626]">*</span>
+                  </span>
+                  <input
+                    value={personalForm.full_name}
+                    onChange={(e) => updatePersonal('full_name', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    placeholder="Ej: Sofía Martínez"
+                  />
+                </label>
+
+                <label>
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Email</span>
+                  <input
+                    type="email"
+                    value={personalForm.email}
+                    onChange={(e) => updatePersonal('email', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    placeholder="Ej: atleta@gmail.com"
+                  />
+                </label>
+
+                <label>
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">WhatsApp</span>
+                  <input
+                    value={personalForm.whatsapp}
+                    onChange={(e) => updatePersonal('whatsapp', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    placeholder="+54 9 341 1234567"
+                  />
+                </label>
+
+                <label>
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Días por semana</span>
+                  <select
+                    value={personalForm.training_days_per_week}
+                    onChange={(e) => updatePersonal('training_days_per_week', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                  >
+                    {TRAINING_DAYS.map((day) => (
+                      <option key={day} value={String(day)}>{day} {day === 1 ? 'día' : 'días'}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="grid grid-cols-[112px_1fr] gap-2">
+                  <label>
+                    <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Tipo</span>
+                    <select
+                      value={personalForm.document_type}
+                      onChange={(e) => updatePersonal('document_type', e.target.value)}
+                      className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-3 text-[16px] text-[#111827] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    >
+                      <option value="DNI">DNI</option>
+                      <option value="Pasaporte">Pasaporte</option>
+                      <option value="CI">CI</option>
+                      <option value="Otro">Otro</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Número</span>
+                    <input
+                      value={personalForm.document_number}
+                      onChange={(e) => updatePersonal('document_number', e.target.value)}
+                      className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                      placeholder="Ej: 40123456"
+                    />
+                  </label>
+                </div>
+
+                <label>
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">N° camiseta</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={personalForm.jersey_number}
+                    onChange={(e) => updatePersonal('jersey_number', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    placeholder="Ej: 10"
+                  />
+                </label>
+
+                <label>
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Posición</span>
+                  <input
+                    value={personalForm.playing_position}
+                    onChange={(e) => updatePersonal('playing_position', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    placeholder="Ej: Apertura"
+                  />
+                </label>
+
+                <label>
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Objetivo</span>
+                  <input
+                    value={personalForm.goal}
+                    onChange={(e) => updatePersonal('goal', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    placeholder="Ej: Fuerza, vuelta a competir..."
+                  />
+                </label>
+
+                <label className="sm:col-span-2">
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Notas</span>
+                  <textarea
+                    value={personalForm.notes}
+                    onChange={(e) => updatePersonal('notes', e.target.value)}
+                    rows={4}
+                    className="w-full resize-none rounded-xl border border-[#d1d5db] bg-white px-4 py-3 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    placeholder="Contexto, preferencias o datos útiles para el cuerpo técnico."
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="flex flex-col-reverse gap-2 border-t border-[#f0efeb] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+              <button
+                type="button"
+                onClick={() => setShowEditPersonal(false)}
+                disabled={savingPersonal}
+                className="min-h-[44px] rounded-lg px-5 text-[14px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => void savePersonalData()}
+                disabled={savingPersonal || !personalForm.full_name.trim()}
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+              >
+                {savingPersonal ? <Loader2 className="size-4 animate-spin" /> : null}
+                Guardar cambios
+              </button>
             </div>
           </div>
         </div>
@@ -818,7 +1135,7 @@ function PlayerProfilePanel({
             <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#fee2e2]">
               <AlertTriangle className="size-6 text-[#dc2626]" />
             </div>
-            <h3 className="text-[17px] font-bold text-[#302f2b]">¿Dar de baja a {player.full_name}?</h3>
+            <h3 className="text-[17px] font-bold text-[#302f2b]">¿Dar de baja a {displayName}?</h3>
             <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
               Se eliminará del plantel. Sus sesiones y datos de salud quedan guardados en el sistema.
             </p>
@@ -827,7 +1144,7 @@ function PlayerProfilePanel({
                 type="button"
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={deleting}
-                className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
+                className="flex-1 rounded-lg border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -835,7 +1152,7 @@ function PlayerProfilePanel({
                 type="button"
                 onClick={() => void deletePlayer()}
                 disabled={deleting}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#dc2626] py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#b91c1c] disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#dc2626] py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#b91c1c] disabled:opacity-50"
               >
                 {deleting ? (
                   <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -1382,7 +1699,7 @@ function ImportPlayerRosterModal({
                   <button
                     type="button"
                     onClick={downloadRosterTemplate}
-                    className="w-full shrink-0 rounded-xl border border-[#d1d5db] px-3 py-2 text-[13px] font-semibold text-[#2a6b4a] hover:bg-[#f0f9f4] sm:w-auto"
+                    className="w-full shrink-0 rounded-lg border border-[#d1d5db] px-3 py-2 text-[13px] font-semibold text-[#2a6b4a] hover:bg-[#f0f9f4] sm:w-auto"
                   >
                     Descargar CSV
                   </button>
@@ -1517,7 +1834,7 @@ function ImportPlayerRosterModal({
             type="button"
             onClick={step === 'upload' || step === 'done' ? handleClose : () => setStep(step === 'preview' ? 'mapping' : 'upload')}
             disabled={importing}
-            className="w-full rounded-xl px-5 py-2.5 text-[14px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40 sm:w-auto"
+            className="w-full rounded-lg px-5 py-2.5 text-[14px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40 sm:w-auto"
           >
             {step === 'upload' || step === 'done' ? 'Cerrar' : 'Volver'}
           </button>
@@ -1526,7 +1843,7 @@ function ImportPlayerRosterModal({
               type="button"
               onClick={() => setStep('preview')}
               disabled={!colMap.full_name || !colMap.phone || (!colMap.document_number && !colMap.identification_number) || rows.length === 0}
-              className="w-full rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
             >
               Revisar filas
             </button>
@@ -1536,7 +1853,7 @@ function ImportPlayerRosterModal({
               type="button"
               onClick={() => void submitImport()}
               disabled={importing || invalidCount > 0 || readyCount === 0}
-              className="w-full rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
             >
               Importar {readyCount}
             </button>
@@ -1728,7 +2045,7 @@ function AddPlayerDrawer({
                     key={d}
                     type="button"
                     onClick={() => upd('training_days', d)}
-                    className={`h-10 w-10 rounded-xl text-[15px] font-semibold transition-colors ${
+                    className={`h-10 w-10 rounded-lg text-[15px] font-semibold transition-colors ${
                       form.training_days === d
                         ? 'bg-[#2a6b4a] text-white shadow-sm'
                         : 'border border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
@@ -1752,7 +2069,7 @@ function AddPlayerDrawer({
                     key={obj}
                     type="button"
                     onClick={() => upd('goal', form.goal === obj ? '' : obj)}
-                    className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+                    className={`rounded-lg border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                       form.goal === obj
                         ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
                         : 'border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
@@ -1881,14 +2198,14 @@ function AddPlayerDrawer({
               type="button"
               onClick={handleClose}
               disabled={loading}
-              className="w-full rounded-xl px-6 py-2.5 text-[15px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40 sm:w-auto"
+              className="w-full rounded-lg px-6 py-2.5 text-[15px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40 sm:w-auto"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading || !form.full_name.trim() || !form.current_squad_id}
-              className="w-full rounded-xl bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
             >
               {loading ? 'Agregando…' : 'Agregar jugador'}
             </button>
@@ -1995,9 +2312,9 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
       <PlayerProfilePanel
         player={selectedPlayer}
         canViewMedical={!!clubInfo?.staff?.can_view_medical}
+        canEditPersonal={canEdit}
         supabase={supabase}
         token={session.access_token}
-        clubName={clubInfo.club?.name ?? 'Club'}
         routineBasePath={`/club/${slug}/rutinas`}
         onClose={() => setSelectedPlayer(null)}
         onDelete={() => { setSelectedPlayer(null); void load() }}
@@ -2014,7 +2331,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         </div>
         <p className="text-[17px] font-bold text-[#302f2b]">No tenés acceso a este club</p>
         <p className="text-[14px] text-[#8f8e8b]">Quizá la invitación fue revocada o el club no existe.</p>
-        <a href="/club" className="rounded-xl bg-[#2a6b4a] px-5 py-2.5 text-[14px] font-semibold text-white">Volver</a>
+        <a href="/club" className="rounded-lg bg-[#2a6b4a] px-5 py-2.5 text-[14px] font-semibold text-white">Volver</a>
       </div>
     )
   }
@@ -2029,14 +2346,13 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               onClick={() => setShowImport(true)}
-              className="flex items-center gap-2 rounded-full border border-[#d1d5db] bg-white px-4 py-2.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+              className="flex items-center gap-2 rounded-lg border border-[#d1d5db] bg-white px-4 py-2.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
             >
               <FileSpreadsheet className="size-4" /> Importar
             </button>
             <button
               onClick={() => setShowAdd(true)}
-              className="flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold text-white transition-opacity hover:opacity-90 sm:px-5"
-              style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
+              className="flex items-center gap-2 rounded-lg bg-[#2a6b4a] px-4 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] sm:px-5"
             >
               <Plus className="size-4" /> Nuevo jugador
             </button>
@@ -2293,14 +2609,13 @@ function EmptyPlantel({ canEdit, onAdd, onImport }: { canEdit: boolean; onAdd: (
         <div className="mt-7 flex flex-col items-center gap-2 sm:flex-row">
           <button
             onClick={onImport}
-            className="flex items-center gap-2 rounded-full border border-[#d1d5db] bg-white px-6 py-3 text-[14px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+            className="flex items-center gap-2 rounded-lg border border-[#d1d5db] bg-white px-6 py-3 text-[14px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
           >
             <FileSpreadsheet className="size-4" /> Importar planilla
           </button>
           <button
             onClick={onAdd}
-            className="flex items-center gap-2 rounded-full px-6 py-3 text-[14px] font-bold text-white transition-opacity hover:opacity-90"
-            style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
+            className="flex items-center gap-2 rounded-lg bg-[#2a6b4a] px-6 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
           >
             <Plus className="size-4" /> Agregar primer jugador
           </button>

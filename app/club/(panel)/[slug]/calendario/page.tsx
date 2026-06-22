@@ -268,7 +268,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
     return (
       <>
         <ClubPageHeader title="Calendario" />
-        <CalendarPageLoader />
+        <CalendarLoadingState />
       </>
     )
   }
@@ -287,8 +287,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   const createBtn = canCreateAny ? (
     <button
       onClick={() => setShowCreate(true)}
-      className="flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold text-white transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:px-5"
-      style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
+      className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2a6b4a] px-4 py-2.5 text-[13px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:px-5"
     >
       <Plus className="size-4" /> <span className="hidden sm:inline">Nuevo evento</span><span className="sm:hidden">Evento</span>
     </button>
@@ -307,7 +306,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
               onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
               disabled={loading}
               aria-label="Mes anterior"
-              className="flex size-9 items-center justify-center rounded-xl border border-[#edece7] bg-white text-[#8f8e8b] transition-[background-color,color,transform] hover:bg-[#fafaf8] active:scale-[0.97] disabled:opacity-50"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#8f8e8b] transition-[background-color,color,transform] hover:bg-[#fafaf8] active:scale-[0.97] disabled:opacity-50"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -319,7 +318,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
               onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
               disabled={loading}
               aria-label="Mes siguiente"
-              className="flex size-9 items-center justify-center rounded-xl border border-[#edece7] bg-white text-[#8f8e8b] transition-[background-color,color,transform] hover:bg-[#fafaf8] active:scale-[0.97] disabled:opacity-50"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#8f8e8b] transition-[background-color,color,transform] hover:bg-[#fafaf8] active:scale-[0.97] disabled:opacity-50"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -330,7 +329,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
               type="button"
               onClick={() => setCurrentMonth(new Date())}
               disabled={loading}
-              className="min-h-[36px] rounded-xl border border-[#edece7] bg-white px-3.5 py-2 text-[12px] font-bold text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#f0f9f4] active:scale-[0.98] disabled:opacity-50"
+              className="min-h-[36px] rounded-lg border border-[#edece7] bg-white px-3.5 py-2 text-[12px] font-bold text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#f0f9f4] active:scale-[0.98] disabled:opacity-50"
             >
               Hoy
             </button>
@@ -339,7 +338,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
 
         {/* Agenda */}
         {loading ? (
-          <CalendarAgendaLoader />
+          <CalendarLoadingState compact />
         ) : eventsError ? (
           <div className="rounded-2xl border border-[#fecaca] bg-[#fff7f7] px-5 py-4">
             <div className="flex items-start gap-3">
@@ -350,7 +349,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
                 <button
                   type="button"
                   onClick={() => { void load() }}
-                  className="mt-3 min-h-[36px] rounded-xl border border-[#fecaca] bg-white px-4 py-2 text-[12px] font-bold text-[#dc2626] transition-[background-color,transform] hover:bg-[#fee2e2] active:scale-[0.98]"
+                  className="mt-3 min-h-[36px] rounded-lg border border-[#fecaca] bg-white px-4 py-2 text-[12px] font-bold text-[#dc2626] transition-[background-color,transform] hover:bg-[#fee2e2] active:scale-[0.98]"
                 >
                   Reintentar
                 </button>
@@ -462,79 +461,11 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   )
 }
 
-function CalendarPageLoader() {
+function CalendarLoadingState({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex flex-col gap-5 px-4 py-5 md:px-6">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <LoadingBlock className="size-9 rounded-xl bg-[#edece7]" />
-          <LoadingBlock className="h-5 w-36 rounded-full bg-[#edece7]" />
-          <LoadingBlock className="size-9 rounded-xl bg-[#edece7]" />
-        </div>
-        <LoadingBlock className="h-9 w-16 rounded-xl bg-[#edece7]" />
-      </div>
-      <CalendarAgendaLoader />
-    </div>
-  )
-}
-
-function LoadingBlock({ className }: { className: string }) {
-  return <div className={`animate-pulse ${className}`} />
-}
-
-function CalendarAgendaLoader() {
-  return (
-    <div className="flex flex-col gap-6" aria-label="Cargando calendario">
-      {[0, 1, 2].map((section) => (
-        <section key={section}>
-          <div className="mb-3 flex items-center gap-2">
-            <LoadingBlock className="h-4 w-28 rounded-full bg-[#edece7]" />
-            <LoadingBlock className="size-5 rounded-full bg-[#edece7]" />
-          </div>
-          <div className="flex flex-col gap-3">
-            <EventCardLoader variant={section === 0 ? 'match' : 'default'} />
-            <EventCardLoader />
-          </div>
-        </section>
-      ))}
-    </div>
-  )
-}
-
-function EventCardLoader({ variant = 'default' }: { variant?: 'default' | 'match' }) {
-  if (variant === 'match') {
-    return (
-      <div className="overflow-hidden rounded-2xl bg-[#0c1e14]">
-        <div className="h-1 w-full bg-[#72e0a0]/70" />
-        <div className="space-y-4 p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex gap-2">
-              <LoadingBlock className="h-6 w-20 rounded-full bg-white/10" />
-              <LoadingBlock className="h-6 w-16 rounded-full bg-white/10" />
-            </div>
-            <LoadingBlock className="h-5 w-12 rounded bg-white/10" />
-          </div>
-          <div>
-            <LoadingBlock className="h-6 w-48 rounded bg-white/10" />
-            <LoadingBlock className="mt-2 h-3 w-28 rounded bg-white/10" />
-          </div>
-          <LoadingBlock className="h-10 w-full rounded-xl bg-white/10" />
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="rounded-2xl border border-[#edece7] bg-white p-3.5 sm:p-4">
-      <div className="flex items-center gap-3">
-        <LoadingBlock className="h-5 w-12 rounded bg-[#edece7]" />
-        <LoadingBlock className="h-10 w-1 rounded-full bg-[#d8d7d2]" />
-        <LoadingBlock className="size-8 rounded-lg bg-[#edece7]" />
-        <div className="min-w-0 flex-1">
-          <LoadingBlock className="h-4 w-44 max-w-full rounded bg-[#edece7]" />
-          <LoadingBlock className="mt-2 h-3 w-32 rounded bg-[#f0efea]" />
-        </div>
-      </div>
+    <div className={`flex flex-col items-center justify-center gap-3 px-4 text-center ${compact ? 'min-h-[260px]' : 'min-h-[50vh] py-8'}`}>
+      <Loader2 className="size-6 animate-spin text-[#2a6b4a]" />
+      <p className="text-[13px] font-semibold text-[#8f8e8b]">Cargando calendario...</p>
     </div>
   )
 }
@@ -556,8 +487,7 @@ function EmptyState({ canCreate, onCreate }: { canCreate: boolean; onCreate: () 
       {canCreate && (
         <button
           onClick={onCreate}
-          className="flex min-h-[40px] items-center gap-2 rounded-xl px-5 py-2.5 text-[13px] font-bold text-white transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]"
-          style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
+          className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2a6b4a] px-5 py-2.5 text-[13px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98]"
         >
           <Plus className="size-4" /> Nuevo evento
         </button>
@@ -622,7 +552,7 @@ function DeleteEventDialog({
             onClick={handleCancel}
             disabled={loading}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-xl text-[#8f8e8b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97] disabled:opacity-50"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97] disabled:opacity-50"
           >
             <X className="size-4" />
           </button>
@@ -637,7 +567,7 @@ function DeleteEventDialog({
             type="button"
             onClick={handleCancel}
             disabled={loading}
-            className="min-h-[44px] flex-1 rounded-xl border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-[background-color,transform] hover:bg-[#fafaf8] active:scale-[0.98] disabled:opacity-60"
+            className="min-h-[44px] flex-1 rounded-lg border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-[background-color,transform] hover:bg-[#fafaf8] active:scale-[0.98] disabled:opacity-60"
           >
             Cancelar
           </button>
@@ -645,7 +575,7 @@ function DeleteEventDialog({
             type="button"
             onClick={onConfirm}
             disabled={loading}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#dc2626] py-2.5 text-[14px] font-bold text-white transition-[opacity,transform] active:scale-[0.98] disabled:opacity-60"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#dc2626] py-2.5 text-[14px] font-bold text-white transition-[opacity,transform] active:scale-[0.98] disabled:opacity-60"
           >
             {loading
               ? <Loader2 className="size-4 animate-spin" />

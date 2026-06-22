@@ -3,8 +3,6 @@
  *
  * Devuelve el perfil completo de un jugador: datos del player + datos del
  * client vinculado (sesiones, rutina actual, stats).
- * Usa service_role, por eso valida pertenencia al club antes de leer datos
- * del client vinculado.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -42,25 +40,105 @@ async function ensureTrainerProfile(
   return error
 }
 
+function cleanText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+function cleanEmail(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim().toLowerCase() : null
+}
+
+function cleanSmallInt(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const num = Number(value)
+  if (!Number.isFinite(num)) return null
+  return Math.trunc(num)
+}
+
+async function getAccess(
+  supabase: ReturnType<typeof getAdmin>,
+  userId: string,
+  clubId: string,
+): Promise<{ canAccess: boolean; canEditRoster: boolean; canEditHealth: boolean }> {
+  const { data: trainer } = await supabase
+    .from('trainers')
+    .select('is_superadmin')
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (trainer?.is_superadmin) {
+    return { canAccess: true, canEditRoster: true, canEditHealth: true }
+  }
+
+  const { data: membership } = await supabase
+    .from('workspace_memberships')
+    .select('id, role')
+    .eq('user_id', userId)
+    .eq('workspace_type', 'club')
+    .eq('workspace_id', clubId)
+    .maybeSingle()
+
+  const roleCanEdit = ['head_coach', 'club_admin'].includes(membership?.role ?? '')
+  if (membership) {
+    return { canAccess: true, canEditRoster: roleCanEdit, canEditHealth: roleCanEdit }
+  }
+
+  const { data: staff } = await supabase
+    .from('squad_staff')
+    .select('can_view_medical, can_edit_roster, squads!inner(club_id)')
+    .eq('user_id', userId)
+    .eq('squads.club_id', clubId)
+    .limit(1)
+    .maybeSingle()
+
+  return {
+    canAccess: !!staff,
+    canEditRoster: !!staff?.can_edit_roster,
+    canEditHealth: !!staff?.can_view_medical || !!staff?.can_edit_roster,
+  }
+}
+
+const PLAYER_SELECT = [
+  'id',
+  'user_id',
+  'club_id',
+  'full_name',
+  'email',
+  'whatsapp',
+  'training_days_per_week',
+  'notes',
+  'goal',
+  'jersey_number',
+  'playing_position',
+  'player_status',
+  'federation_status',
+  'current_squad_id',
+  'client_id',
+  'document_type',
+  'document_number',
+  'identification_number',
+].join(', ')
+
+const CLIENT_SELECT = 'id, name, email, whatsapp, training_days_per_week, created_at, current_routine_name, notes, health_data'
+
 export async function GET(req: NextRequest) {
   try {
-    const supabase   = getAdmin()
-    const playerId   = req.nextUrl.searchParams.get('player_id')
+    const supabase = getAdmin()
+    const playerId = req.nextUrl.searchParams.get('player_id')
 
     if (!playerId) {
       return NextResponse.json({ error: 'player_id requerido' }, { status: 400 })
     }
 
-    // Auth
     const token = req.headers.get('Authorization')?.replace('Bearer ', '')
     if (!token) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
     const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
     if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-    // Traer player con club_id para verificar acceso
     const { data: player, error: playerErr } = await supabase
       .from('players')
-      .select('id, user_id, club_id, full_name, email, whatsapp, training_days_per_week, notes, jersey_number, playing_position, player_status, federation_status, current_squad_id, client_id')
+      .select(PLAYER_SELECT)
       .eq('id', playerId)
       .maybeSingle()
 
@@ -68,24 +146,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Jugador no encontrado' }, { status: 404 })
     }
 
-    const { data: trainer } = await supabase
-      .from('trainers')
-      .select('is_superadmin')
-      .eq('id', user.id)
-      .maybeSingle()
-
-    if (!trainer?.is_superadmin) {
-      const { data: membership } = await supabase
-        .from('workspace_memberships')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('workspace_type', 'club')
-        .eq('workspace_id', player.club_id)
-        .maybeSingle()
-
-      if (!membership) {
-        return NextResponse.json({ error: 'Sin acceso a este jugador' }, { status: 403 })
-      }
+    const access = await getAccess(supabase, user.id, player.club_id)
+    if (!access.canAccess) {
+      return NextResponse.json({ error: 'Sin acceso a este jugador' }, { status: 403 })
     }
 
     let clientId = typeof player.client_id === 'string' ? player.client_id : null
@@ -118,10 +181,9 @@ export async function GET(req: NextRequest) {
         .eq('id', player.id)
     }
 
-    // Client
     const { data: client } = await supabase
       .from('clients')
-      .select('id, name, email, whatsapp, training_days_per_week, created_at, current_routine_name, notes, health_data, user_id')
+      .select(CLIENT_SELECT)
       .eq('id', clientId)
       .maybeSingle()
 
@@ -129,13 +191,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ player, client: null, sessions: [], assignment: null, totalSessions: 0 })
     }
 
-    // Total sesiones (count)
     const { count: totalSessions } = await supabase
       .from('session_logs')
       .select('*', { count: 'exact', head: true })
       .eq('client_id', clientId)
 
-    // Últimas 84 sesiones (12 semanas para el heatmap)
     const { data: sessions } = await supabase
       .from('session_logs')
       .select('id, logged_at, rpe, duration_minutes, comments')
@@ -143,7 +203,6 @@ export async function GET(req: NextRequest) {
       .order('logged_at', { ascending: false })
       .limit(84)
 
-    // Rutina asignada activa
     const { data: assignments } = await supabase
       .from('routine_assignments')
       .select('routine_id, assigned_at')
@@ -161,12 +220,12 @@ export async function GET(req: NextRequest) {
         .select('name')
         .eq('id', row.routine_id)
         .maybeSingle()
+
       if (routine) {
         assignment = { routine_id: row.routine_id, assigned_at: row.assigned_at, routine_name: (routine as { name: string }).name }
       }
     }
 
-    // Fallback a current_routine_name si no hay assignment activo
     if (!assignment && client.current_routine_name) {
       assignment = {
         routine_id: '',
@@ -178,7 +237,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       player,
       client,
-      sessions:      sessions ?? [],
+      sessions: sessions ?? [],
       assignment,
       totalSessions: totalSessions ?? 0,
     })
@@ -203,14 +262,34 @@ export async function PATCH(req: NextRequest) {
     const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
     if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-    const body = await req.json() as { health_data?: unknown }
-    if (!body || typeof body.health_data !== 'object') {
+    const body = await req.json() as {
+      health_data?: unknown
+      profile?: {
+        full_name?: string
+        email?: string | null
+        whatsapp?: string | null
+        training_days_per_week?: number | null
+        notes?: string | null
+        goal?: string | null
+        document_type?: string | null
+        document_number?: string | null
+        jersey_number?: number | null
+        playing_position?: string | null
+      }
+    }
+    const wantsHealthUpdate = Object.prototype.hasOwnProperty.call(body ?? {}, 'health_data')
+    const wantsProfileUpdate = !!body?.profile
+
+    if (!wantsHealthUpdate && !wantsProfileUpdate) {
+      return NextResponse.json({ error: 'No hay cambios para guardar.' }, { status: 400 })
+    }
+    if (wantsHealthUpdate && (body.health_data === null || typeof body.health_data !== 'object')) {
       return NextResponse.json({ error: 'Datos de salud inválidos.' }, { status: 400 })
     }
 
     const { data: player, error: playerErr } = await supabase
       .from('players')
-      .select('id, club_id, client_id, full_name, email, whatsapp, training_days_per_week, notes')
+      .select(PLAYER_SELECT)
       .eq('id', playerId)
       .maybeSingle()
 
@@ -218,37 +297,15 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'Jugador no encontrado' }, { status: 404 })
     }
 
-    const { data: trainer } = await supabase
-      .from('trainers')
-      .select('is_superadmin')
-      .eq('id', user.id)
-      .maybeSingle()
-
-    if (!trainer?.is_superadmin) {
-      const { data: membership } = await supabase
-        .from('workspace_memberships')
-        .select('role')
-        .eq('user_id', user.id)
-        .eq('workspace_type', 'club')
-        .eq('workspace_id', player.club_id)
-        .maybeSingle()
-
-      const roleCanEdit = ['head_coach', 'club_admin'].includes(membership?.role ?? '')
-
-      if (!roleCanEdit) {
-        const { data: staff } = await supabase
-          .from('squad_staff')
-          .select('can_view_medical, can_edit_roster, squads!inner(club_id)')
-          .eq('user_id', user.id)
-          .eq('squads.club_id', player.club_id)
-          .or('can_view_medical.eq.true,can_edit_roster.eq.true')
-          .limit(1)
-          .maybeSingle()
-
-        if (!staff) {
-          return NextResponse.json({ error: 'Sin permiso para editar datos de salud.' }, { status: 403 })
-        }
-      }
+    const access = await getAccess(supabase, user.id, player.club_id)
+    if (!access.canAccess) {
+      return NextResponse.json({ error: 'Sin acceso a este jugador' }, { status: 403 })
+    }
+    if (wantsProfileUpdate && !access.canEditRoster) {
+      return NextResponse.json({ error: 'Sin permiso para editar datos del jugador.' }, { status: 403 })
+    }
+    if (wantsHealthUpdate && !access.canEditHealth) {
+      return NextResponse.json({ error: 'Sin permiso para editar datos de salud.' }, { status: 403 })
     }
 
     let clientId = typeof player.client_id === 'string' ? player.client_id : null
@@ -266,7 +323,7 @@ export async function PATCH(req: NextRequest) {
         whatsapp:            player.whatsapp ?? null,
         trainingDaysPerWeek: player.training_days_per_week ?? null,
         notes:               player.notes ?? null,
-        healthData:          body.health_data,
+        healthData:          wantsHealthUpdate ? body.health_data : undefined,
       })
 
       if (clientErr || !clientLink) {
@@ -280,22 +337,85 @@ export async function PATCH(req: NextRequest) {
         .eq('id', player.id)
     }
 
-    const { error } = await supabase
-      .from('clients')
-      .update({ health_data: body.health_data })
-      .eq('id', clientId)
+    if (wantsProfileUpdate) {
+      const profile = body.profile ?? {}
+      const fullName = cleanText(profile.full_name)
+      if (!fullName) return NextResponse.json({ error: 'El nombre es obligatorio.' }, { status: 400 })
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      const email = cleanEmail(profile.email)
+      const whatsapp = cleanText(profile.whatsapp)
+      const trainingDays = cleanSmallInt(profile.training_days_per_week)
+      const documentType = cleanText(profile.document_type)
+      const documentNumber = cleanText(profile.document_number)
+      const identificationNumber = documentNumber ? `${documentType ?? 'DNI'} ${documentNumber}`.trim() : null
+      const jerseyNumber = cleanSmallInt(profile.jersey_number)
+      const playingPosition = cleanText(profile.playing_position)
+      const notes = cleanText(profile.notes)
+      const goal = cleanText(profile.goal)
+
+      const { error: playerUpdateErr } = await supabase
+        .from('players')
+        .update({
+          full_name:              fullName,
+          email,
+          whatsapp,
+          training_days_per_week: trainingDays,
+          notes,
+          goal,
+          document_type:          documentType,
+          document_number:        documentNumber,
+          identification_number:  identificationNumber,
+          jersey_number:          jerseyNumber,
+          playing_position:       playingPosition,
+        })
+        .eq('id', player.id)
+
+      if (playerUpdateErr) {
+        return NextResponse.json({ error: playerUpdateErr.message }, { status: 500 })
+      }
+
+      const { error: clientUpdateErr } = await supabase
+        .from('clients')
+        .update({
+          name:                   fullName,
+          email,
+          whatsapp,
+          training_days_per_week: trainingDays,
+          training_days:          trainingDays != null ? String(trainingDays) : null,
+          notes,
+        })
+        .eq('id', clientId)
+
+      if (clientUpdateErr) {
+        return NextResponse.json({ error: clientUpdateErr.message }, { status: 500 })
+      }
     }
 
-    const { data: client } = await supabase
-      .from('clients')
-      .select('id, name, email, whatsapp, training_days_per_week, created_at, current_routine_name, notes, health_data')
-      .eq('id', clientId)
-      .maybeSingle()
+    if (wantsHealthUpdate) {
+      const { error } = await supabase
+        .from('clients')
+        .update({ health_data: body.health_data })
+        .eq('id', clientId)
 
-    return NextResponse.json({ ok: true, client })
+      if (error) {
+        return NextResponse.json({ error: error.message }, { status: 500 })
+      }
+    }
+
+    const [{ data: updatedPlayer }, { data: client }] = await Promise.all([
+      supabase
+        .from('players')
+        .select(PLAYER_SELECT)
+        .eq('id', player.id)
+        .maybeSingle(),
+      supabase
+        .from('clients')
+        .select(CLIENT_SELECT)
+        .eq('id', clientId)
+        .maybeSingle(),
+    ])
+
+    return NextResponse.json({ ok: true, player: updatedPlayer, client })
   } catch (err) {
     console.error('[club/player-profile PATCH]', err)
     return NextResponse.json({ error: 'Error interno' }, { status: 500 })

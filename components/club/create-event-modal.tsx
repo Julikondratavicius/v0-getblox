@@ -179,7 +179,7 @@ export function CreateEventModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-xl text-[#8f8e8b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
           >
             <X className="size-4" />
           </button>
@@ -194,7 +194,7 @@ export function CreateEventModal({
                   key={t}
                   type="button"
                   onClick={() => setType(t)}
-                  className="flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[13px] font-semibold transition-[background-color,border-color,color,transform] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
+                  className="flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition-[background-color,border-color,color,transform] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
                   style={type === t
                     ? { background: '#2a6b4a', color: '#fff', borderColor: '#2a6b4a' }
                     : { background: '#fff', color: '#302f2b', borderColor: '#edece7' }}
@@ -288,7 +288,7 @@ export function CreateEventModal({
                 <button
                   type="button"
                   onClick={() => setPlanItems((prev) => [...prev, newPlanItem()])}
-                  className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-3 text-[12px] font-bold text-white transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25"
+                  className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25"
                 >
                   <Plus className="size-3.5" /> Bloque
                 </button>
@@ -298,7 +298,7 @@ export function CreateEventModal({
                 <button
                   type="button"
                   onClick={() => setPlanItems([newPlanItem()])}
-                  className="w-full rounded-xl border border-dashed border-[#d8d7d2] bg-white px-4 py-5 text-center text-[13px] font-semibold text-[#8f8e8b] transition-[border-color,color,transform] hover:border-[#2a6b4a] hover:text-[#2a6b4a] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
+                  className="w-full rounded-lg border border-dashed border-[#d8d7d2] bg-white px-4 py-5 text-center text-[13px] font-semibold text-[#8f8e8b] transition-[border-color,color,transform] hover:border-[#2a6b4a] hover:text-[#2a6b4a] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
                 >
                   Agregar el primer bloque del entrenamiento
                 </button>
@@ -347,7 +347,7 @@ export function CreateEventModal({
                     key={l}
                     type="button"
                     onClick={() => setIsHome(v)}
-                    className="min-h-[36px] rounded-xl border px-3 py-1.5 text-[12px] font-semibold transition-[background-color,border-color,color,transform] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
+                    className="min-h-[36px] rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-[background-color,border-color,color,transform] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
                     style={isHome === v
                       ? { background: '#2a6b4a', color: '#fff', borderColor: '#2a6b4a' }
                       : { background: '#fff', color: '#302f2b', borderColor: '#edece7' }}
@@ -381,7 +381,7 @@ export function CreateEventModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] flex-1 rounded-xl border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-[background-color,transform] hover:bg-[#fafaf8] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
+            className="min-h-[44px] flex-1 rounded-lg border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-[background-color,transform] hover:bg-[#fafaf8] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
           >
             Cancelar
           </button>
@@ -389,8 +389,7 @@ export function CreateEventModal({
             type="submit"
             form="create-event-form"
             disabled={saving || !title.trim() || !startsAt}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-[14px] font-bold text-white transition-[opacity,transform] active:scale-[0.98] disabled:opacity-50"
-            style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#2a6b4a] py-2.5 text-[14px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] disabled:opacity-50"
           >
             {saving
               ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -418,7 +417,7 @@ function PlanItemEditor({
           type="button"
           onClick={onRemove}
           aria-label="Eliminar bloque"
-          className="flex size-8 items-center justify-center rounded-xl text-[#dc2626] transition-[background-color,transform] hover:bg-[#fee2e2] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/20"
+          className="flex size-8 items-center justify-center rounded-lg text-[#dc2626] transition-[background-color,transform] hover:bg-[#fee2e2] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#dc2626]/20"
         >
           <Trash2 className="size-4" />
         </button>
