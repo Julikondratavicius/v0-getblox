@@ -1,0 +1,85 @@
+'use client'
+
+/**
+ * Helpers compartidos del calendario del atleta.
+ * Reusa la config de tipos del panel del staff (lib/club/calendar-types) para
+ * que jugador y cuerpo técnico vean los mismos colores/labels.
+ */
+
+import { Dumbbell, Trophy, Zap, Stethoscope, Plane, Building2 } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR, type EventType } from '@/lib/club/calendar-types'
+
+export { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR }
+export type { EventType }
+
+/** Forma que devuelve el RPC get_player_calendar. */
+export interface PlayerEvent {
+  id:          string
+  club_id:     string
+  squad_id:    string | null
+  type:        EventType
+  title:       string
+  starts_at:   string
+  ends_at:     string | null
+  location:    string | null
+  opponent:    string | null
+  is_home:     boolean | null
+  competition: string | null
+  club_name:   string | null
+  squad_name:  string | null
+}
+
+export const EVENT_TYPE_ICON: Record<EventType, ReactNode> = {
+  entrenamiento: <Dumbbell    className="size-4" strokeWidth={2} />,
+  partido:       <Trophy      className="size-4" strokeWidth={2} />,
+  gimnasio:      <Zap         className="size-4" strokeWidth={2} />,
+  fisio:         <Stethoscope className="size-4" strokeWidth={2} />,
+  viaje:         <Plane       className="size-4" strokeWidth={2} />,
+  institucional: <Building2   className="size-4" strokeWidth={2} />,
+}
+
+// ── Fechas ───────────────────────────────────────────────────────────────────
+
+const DAY_LABELS   = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+const MONTH_LABELS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+export function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
+/** "Hoy", "Mañana" o "Mié 25 jun". */
+export function relativeDayLabel(iso: string): string {
+  const d = new Date(iso)
+  const today = new Date()
+  const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const diffDays = Math.round((startOfDay(d) - startOfDay(today)) / 86_400_000)
+
+  if (diffDays === 0) return 'Hoy'
+  if (diffDays === 1) return 'Mañana'
+  if (diffDays === -1) return 'Ayer'
+  return `${DAY_LABELS[d.getDay()]} ${d.getDate()} ${MONTH_LABELS[d.getMonth()]}`
+}
+
+export function isToday(iso: string): boolean {
+  const d = new Date(iso)
+  const n = new Date()
+  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()
+}
+
+/** Agrupa eventos por día (clave YYYY-MM-DD local), preservando orden. */
+export function groupByDay(events: PlayerEvent[]): { dayKey: string; iso: string; events: PlayerEvent[] }[] {
+  const map = new Map<string, PlayerEvent[]>()
+  for (const e of events) {
+    const d = new Date(e.starts_at)
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+    const arr = map.get(key)
+    if (arr) arr.push(e)
+    else map.set(key, [e])
+  }
+  return Array.from(map.entries()).map(([dayKey, evs]) => ({
+    dayKey,
+    iso: evs[0]!.starts_at,
+    events: evs,
+  }))
+}

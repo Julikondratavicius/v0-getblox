@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { RpeQuickCard } from './rpe-quick-card'
 import { PwaInstallPrompt } from './pwa-install-prompt'
+import { PlayerWeekAgenda } from './player-week-agenda'
 import { useFeatures } from '@/hooks/useFeatures'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -542,6 +543,9 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* Banner instalar app — dismissable y persistente, no aparece si ya está instalada */}
         <PwaInstallPrompt persistKey="blox_pwa_home_dismissed" hideInstalled />
+
+        {/* Esta semana — agenda del plantel (solo jugadores de club; se auto-oculta si no hay) */}
+        <PlayerWeekAgenda token={token} />
 
         {/* RPE pendiente */}
         {pendingRpeSession && (

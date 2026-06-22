@@ -1,0 +1,177 @@
+'use client'
+
+/**
+ * "Esta semana" — gancho de engagement diario en la Home del atleta.
+ * Muestra el próximo evento destacado + los siguientes de la semana.
+ * Solo se renderiza si el jugador pertenece a un club y tiene eventos próximos.
+ */
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { CalendarDays, MapPin, ChevronRight, Trophy } from 'lucide-react'
+import { createBrowserSupabase } from '@/lib/supabase/browser'
+import {
+  type PlayerEvent,
+  EVENT_TYPE_ICON,
+  EVENT_TYPE_LABEL,
+  EVENT_TYPE_COLOR,
+  formatTime,
+  relativeDayLabel,
+  isToday,
+} from '@/components/client-app/player-agenda-shared'
+
+export function PlayerWeekAgenda({ token }: { token: string }) {
+  const [events, setEvents] = useState<PlayerEvent[] | null>(null)
+
+  useEffect(() => {
+    const supabase = createBrowserSupabase()
+    const now  = new Date()
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate())          // hoy 00:00
+    const to   = new Date(from.getTime() + 8 * 86_400_000)                            // +8 días
+
+    void supabase
+      .rpc('get_player_calendar', {
+        p_token: token,
+        p_from:  from.toISOString(),
+        p_to:    to.toISOString(),
+      })
+      .then(({ data }) => setEvents((data as PlayerEvent[] | null) ?? []))
+  }, [token])
+
+  // No mostrar nada si no es jugador de club o no hay eventos próximos.
+  if (!events || events.length === 0) return null
+
+  const [next, ...rest] = events
+  const upcoming = rest.slice(0, 3)
+
+  return (
+    <section aria-label="Esta semana">
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="flex items-center gap-1.5 text-[13px] font-black uppercase tracking-wider text-[#8f8e8b]">
+          <CalendarDays className="size-3.5" strokeWidth={2.5} />
+          Esta semana
+        </h2>
+        <Link
+          href={`/c/${token}/agenda`}
+          className="flex items-center gap-0.5 text-[12px] font-bold text-[#2a6b4a] transition-opacity active:opacity-60"
+        >
+          Ver calendario <ChevronRight className="size-3.5" />
+        </Link>
+      </div>
+
+      {/* Próximo evento — card destacada */}
+      <NextEventHero event={next!} token={token} />
+
+      {/* Siguientes */}
+      {upcoming.length > 0 && (
+        <ul className="mt-2 flex flex-col gap-2">
+          {upcoming.map((e) => (
+            <UpcomingRow key={e.id} event={e} token={token} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+// ── Card destacada del próximo evento ────────────────────────────────────────
+
+function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) {
+  const isPartido = event.type === 'partido'
+  const colors    = EVENT_TYPE_COLOR[event.type]
+  const today     = isToday(event.starts_at)
+
+  // El partido se destaca con el gradiente oscuro del brand.
+  if (isPartido) {
+    return (
+      <Link
+        href={`/c/${token}/agenda`}
+        className="block overflow-hidden rounded-2xl shadow-sm transition-transform active:scale-[0.99]"
+        style={{ background: 'linear-gradient(150deg, #0c1e14 0%, #1a3829 58%, #22503c 100%)' }}
+      >
+        <div className="h-[3px] w-full bg-[#2a6b4a]" />
+        <div className="p-4">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#72e0a0]/30 bg-[#72e0a0]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#72e0a0]">
+              <Trophy className="size-3" strokeWidth={2.5} /> Partido
+            </span>
+            <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-[#72e0a0] text-[#0c1e14]' : 'bg-white/10 text-white/80'}`}>
+              {relativeDayLabel(event.starts_at)} · {formatTime(event.starts_at)}
+            </span>
+          </div>
+          <p className="mt-2.5 text-[19px] font-black leading-tight text-white">
+            {event.opponent ? `vs ${event.opponent}` : event.title}
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-white/60">
+            {event.is_home != null && (
+              <span className="font-bold text-[#72e0a0]">{event.is_home ? 'Local' : 'Visitante'}</span>
+            )}
+            {event.competition && <span>{event.competition}</span>}
+            {event.location && (
+              <span className="flex items-center gap-1"><MapPin className="size-3" /> {event.location}</span>
+            )}
+          </div>
+        </div>
+      </Link>
+    )
+  }
+
+  return (
+    <Link
+      href={`/c/${token}/agenda`}
+      className="block overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm transition-transform active:scale-[0.99]"
+    >
+      <div className="flex items-stretch">
+        {/* Banda de color a la izquierda */}
+        <div className="w-1 shrink-0" style={{ background: colors.text }} />
+        <div className="flex-1 p-4">
+          <div className="flex items-center justify-between">
+            <span
+              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest"
+              style={{ background: colors.bg, color: colors.text }}
+            >
+              {EVENT_TYPE_ICON[event.type]} {EVENT_TYPE_LABEL[event.type]}
+            </span>
+            <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efea] text-[#5f5e59]'}`}>
+              {relativeDayLabel(event.starts_at)} · {formatTime(event.starts_at)}
+            </span>
+          </div>
+          <p className="mt-2.5 text-[17px] font-black leading-tight text-[#302f2b]">{event.title}</p>
+          {event.location && (
+            <p className="mt-1 flex items-center gap-1 text-[12px] text-[#8f8e8b]">
+              <MapPin className="size-3" /> {event.location}
+            </p>
+          )}
+        </div>
+      </div>
+    </Link>
+  )
+}
+
+// ── Fila compacta de evento próximo ──────────────────────────────────────────
+
+function UpcomingRow({ event, token }: { event: PlayerEvent; token: string }) {
+  const colors = EVENT_TYPE_COLOR[event.type]
+  return (
+    <li>
+      <Link
+        href={`/c/${token}/agenda`}
+        className="flex items-center gap-3 rounded-xl border border-[#edece7] bg-white px-3 py-2.5 transition-colors active:bg-[#fafaf8]"
+      >
+        <span
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg"
+          style={{ background: colors.bg, color: colors.text }}
+        >
+          {EVENT_TYPE_ICON[event.type]}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[14px] font-bold text-[#302f2b]">{event.title}</p>
+          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+            {relativeDayLabel(event.starts_at)} · {formatTime(event.starts_at)}
+          </p>
+        </div>
+        <ChevronRight className="size-4 shrink-0 text-[#d6d5d0]" />
+      </Link>
+    </li>
+  )
+}

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { use, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { ClipboardList, History, Home, MessageCircle, UserRound } from 'lucide-react'
+import { CalendarDays, ClipboardList, History, Home, MessageCircle, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -23,9 +23,17 @@ export function ClientAppShell({
   const features = useFeatures()
 
   const [unread, setUnread] = useState(0)
+  const [isClubPlayer, setIsClubPlayer] = useState(false)
   const supabase = useRef(createBrowserSupabase()).current
   const clientIdRef = useRef<string | null>(null)
   const channelRef  = useRef<ReturnType<typeof supabase.channel> | null>(null)
+
+  // ── ¿Es jugador de un club? → habilita el tab Agenda ──────────────────────
+  useEffect(() => {
+    void supabase
+      .rpc('player_has_club', { p_token: token })
+      .then(({ data }) => setIsClubPlayer(data === true))
+  }, [token, supabase])
 
   // ── Cargar client_id + unread count + realtime ────────────────────────────
 
@@ -104,43 +112,62 @@ export function ClientAppShell({
 
   // ── Nav items ─────────────────────────────────────────────────────────────
 
-  const NAV = [
-    {
-      href: `/c/${token}`,
-      label: 'Inicio',
-      icon: Home,
-      match: (p: string) => p === `/c/${token}` || p === `/c/${token}/`,
-      badge: 0,
-    },
-    {
-      href: `/c/${token}/rutina`,
-      label: 'Mi plan',
-      icon: ClipboardList,
-      match: (p: string) => p.startsWith(`/c/${token}/rutina`),
-      badge: 0,
-    },
-    ...(features.mensajes ? [{
-      href: `/c/${token}/mensajes`,
-      label: 'Mensajes',
-      icon: MessageCircle,
-      match: (p: string) => p.startsWith(`/c/${token}/mensajes`),
-      badge: unread,
-    }] : []),
-    {
-      href: `/c/${token}/historial`,
-      label: 'Historial',
-      icon: History,
-      match: (p: string) => p.startsWith(`/c/${token}/historial`),
-      badge: 0,
-    },
-    {
-      href: `/c/${token}/perfil`,
-      label: 'Perfil',
-      icon: UserRound,
-      match: (p: string) => p.startsWith(`/c/${token}/perfil`),
-      badge: 0,
-    },
+  // Bottom nav: máximo 5 ítems (heurística mobile). Inicio, Mi plan y Perfil
+  // son fijos. Agenda aparece solo para jugadores de club. Si con Mensajes +
+  // Agenda se pasarían de 5, se prioriza Agenda (uso diario) sobre Historial,
+  // que queda accesible desde Inicio/Perfil.
+  const inicio = {
+    href: `/c/${token}`,
+    label: 'Inicio',
+    icon: Home,
+    match: (p: string) => p === `/c/${token}` || p === `/c/${token}/`,
+    badge: 0,
+  }
+  const miPlan = {
+    href: `/c/${token}/rutina`,
+    label: 'Mi plan',
+    icon: ClipboardList,
+    match: (p: string) => p.startsWith(`/c/${token}/rutina`),
+    badge: 0,
+  }
+  const agenda = {
+    href: `/c/${token}/agenda`,
+    label: 'Agenda',
+    icon: CalendarDays,
+    match: (p: string) => p.startsWith(`/c/${token}/agenda`),
+    badge: 0,
+  }
+  const mensajes = {
+    href: `/c/${token}/mensajes`,
+    label: 'Mensajes',
+    icon: MessageCircle,
+    match: (p: string) => p.startsWith(`/c/${token}/mensajes`),
+    badge: unread,
+  }
+  const historial = {
+    href: `/c/${token}/historial`,
+    label: 'Historial',
+    icon: History,
+    match: (p: string) => p.startsWith(`/c/${token}/historial`),
+    badge: 0,
+  }
+  const perfil = {
+    href: `/c/${token}/perfil`,
+    label: 'Perfil',
+    icon: UserRound,
+    match: (p: string) => p.startsWith(`/c/${token}/perfil`),
+    badge: 0,
+  }
+
+  const middle = [
+    miPlan,
+    ...(isClubPlayer ? [agenda] : []),
+    ...(features.mensajes ? [mensajes] : []),
+    historial,
   ]
+  // Inicio + middle + Perfil; recortar middle para no superar 5 en total.
+  const trimmedMiddle = middle.slice(0, 3)
+  const NAV = [inicio, ...trimmedMiddle, perfil]
 
   return (
     <div
