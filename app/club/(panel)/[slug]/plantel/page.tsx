@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, use } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, use } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
@@ -12,6 +12,7 @@ import {
   X, Plus, Loader2, ChevronDown,
   FileText, Stethoscope, ChevronRight,
   Mail, Phone, Dumbbell, Calendar, Clock, TrendingUp, Zap, MessageCircle,
+  Upload, FileSpreadsheet, Check,
 } from 'lucide-react'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -60,6 +61,7 @@ type AddForm = {
   goal: string
   notes: string
   health_data: HealthData
+  identification_number: string
   current_squad_id: string
   jersey_number: string
   playing_position: string
@@ -94,6 +96,7 @@ const DEFAULT_FORM: AddForm = {
   goal: '',
   notes: '',
   health_data: emptyHealthData(),
+  identification_number: '',
   current_squad_id: '',
   jersey_number: '',
   playing_position: '',
@@ -1024,6 +1027,561 @@ function HealthSummaryGroup({
 
 // ── Drawer de alta (modal centrado, mismo diseño que Nuevo Cliente) ───────────
 
+// ── Importacion de plantel por planilla ─────────────────────────────────────
+
+type SheetRow = Record<string, unknown>
+
+type ImportColMap = {
+  full_name: string
+  email: string
+  phone: string
+  identification_number: string
+  squad: string
+  jersey_number: string
+  playing_position: string
+  training_days: string
+  goal: string
+  notes: string
+}
+
+type ImportPlayer = {
+  rowNumber: number
+  full_name: string
+  email: string
+  phone: string
+  identification_number: string
+  current_squad_id: string
+  current_squad_name: string
+  jersey_number: number | null
+  playing_position: string | null
+  training_days: number
+  goal: string | null
+  notes: string | null
+  errors: string[]
+}
+
+const IMPORT_FIELDS: { key: keyof ImportColMap; label: string; required?: boolean }[] = [
+  { key: 'full_name', label: 'Nombre completo', required: true },
+  { key: 'email', label: 'Email', required: true },
+  { key: 'phone', label: 'Teléfono', required: true },
+  { key: 'identification_number', label: 'N° de identificación', required: true },
+  { key: 'squad', label: 'División' },
+  { key: 'jersey_number', label: 'N° camiseta' },
+  { key: 'playing_position', label: 'Posición' },
+  { key: 'training_days', label: 'Días/semana' },
+  { key: 'goal', label: 'Objetivo' },
+  { key: 'notes', label: 'Notas' },
+]
+
+const EMPTY_IMPORT_MAP: ImportColMap = {
+  full_name: '',
+  email: '',
+  phone: '',
+  identification_number: '',
+  squad: '',
+  jersey_number: '',
+  playing_position: '',
+  training_days: '',
+  goal: '',
+  notes: '',
+}
+
+const IMPORT_HEADER_ALIASES: Record<keyof ImportColMap, string[]> = {
+  full_name: ['nombre', 'nombre completo', 'apellido y nombre', 'nombre y apellido', 'jugador', 'alumno', 'cliente'],
+  email: ['email', 'mail', 'correo', 'correo electronico', 'e-mail'],
+  phone: ['telefono', 'teléfono', 'celular', 'whatsapp', 'n telefono', 'numero de telefono'],
+  identification_number: ['dni', 'documento', 'identificacion', 'identificación', 'n identificacion', 'numero de identificacion', 'id'],
+  squad: ['division', 'división', 'plantel', 'categoria', 'categoría', 'equipo'],
+  jersey_number: ['camiseta', 'numero camiseta', 'n camiseta', 'dorsal'],
+  playing_position: ['posicion', 'posición', 'puesto'],
+  training_days: ['dias', 'dias semana', 'dias por semana', 'entrenamientos semana'],
+  goal: ['objetivo', 'objetivo principal'],
+  notes: ['notas', 'observaciones', 'comentarios'],
+}
+
+function normalizeImportText(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+function cellText(row: SheetRow, header: string) {
+  if (!header) return ''
+  const value = row[header]
+  if (value == null) return ''
+  return String(value).trim()
+}
+
+function detectImportMap(headers: string[]): ImportColMap {
+  const normalizedHeaders = headers.map((header) => ({
+    raw: header,
+    normalized: normalizeImportText(header),
+  }))
+
+  return IMPORT_FIELDS.reduce<ImportColMap>((map, field) => {
+    const aliases = IMPORT_HEADER_ALIASES[field.key].map(normalizeImportText)
+    const exact = normalizedHeaders.find((header) => aliases.includes(header.normalized))
+    const partial = normalizedHeaders.find((header) =>
+      aliases.some((alias) => header.normalized.includes(alias) || alias.includes(header.normalized)),
+    )
+    map[field.key] = exact?.raw ?? partial?.raw ?? ''
+    return map
+  }, { ...EMPTY_IMPORT_MAP })
+}
+
+function findSquadByName(squads: Squad[], name: string) {
+  const normalized = normalizeImportText(name)
+  if (!normalized) return null
+  return squads.find((squad) => normalizeImportText(squad.name) === normalized) ?? null
+}
+
+function parseTrainingDays(value: string) {
+  const n = Number(value.replace(',', '.'))
+  if (!Number.isFinite(n)) return 3
+  return Math.min(7, Math.max(1, Math.round(n)))
+}
+
+function parseJerseyNumber(value: string) {
+  if (!value) return null
+  const n = Number(value)
+  if (!Number.isInteger(n) || n < 1 || n > 999) return null
+  return n
+}
+
+function buildImportPlayers(
+  rows: SheetRow[],
+  colMap: ImportColMap,
+  squads: Squad[],
+  defaultSquadId: string,
+): ImportPlayer[] {
+  const defaultSquad = squads.find((squad) => squad.id === defaultSquadId) ?? squads[0] ?? null
+
+  return rows.map((row, index) => {
+    const squadName = cellText(row, colMap.squad)
+    const squad = findSquadByName(squads, squadName) ?? defaultSquad
+    const fullName = cellText(row, colMap.full_name)
+    const email = cellText(row, colMap.email).toLowerCase()
+    const phone = cellText(row, colMap.phone)
+    const identification = cellText(row, colMap.identification_number)
+    const errors: string[] = []
+
+    if (!fullName) errors.push('Falta nombre')
+    if (!email) errors.push('Falta email')
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Email inválido')
+    if (!phone) errors.push('Falta teléfono')
+    if (!identification) errors.push('Falta identificación')
+    if (!squad) errors.push(squadName ? `División no encontrada: ${squadName}` : 'Falta división default')
+
+    return {
+      rowNumber: index + 2,
+      full_name: fullName,
+      email,
+      phone,
+      identification_number: identification,
+      current_squad_id: squad?.id ?? '',
+      current_squad_name: squad?.name ?? '',
+      jersey_number: parseJerseyNumber(cellText(row, colMap.jersey_number)),
+      playing_position: cellText(row, colMap.playing_position) || null,
+      training_days: parseTrainingDays(cellText(row, colMap.training_days)),
+      goal: cellText(row, colMap.goal) || null,
+      notes: cellText(row, colMap.notes) || null,
+      errors,
+    }
+  }).filter((player) =>
+    player.full_name || player.email || player.phone || player.identification_number,
+  )
+}
+
+function downloadRosterTemplate() {
+  const headers = [
+    'Nombre completo',
+    'Email',
+    'Teléfono',
+    'N° de identificación',
+    'División',
+    'N° camiseta',
+    'Posición',
+    'Días/semana',
+    'Objetivo',
+    'Notas',
+  ]
+  const sample = [
+    'Juan Perez',
+    'juan@gmail.com',
+    '+54 341 1234567',
+    'DNI 30123456',
+    'Primera',
+    '10',
+    'Apertura',
+    '3',
+    'Fuerza',
+    'Viene de una lesion de hombro.',
+  ]
+  const csv = [headers, sample]
+    .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(','))
+    .join('\n')
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'plantilla-plantel-blox.csv'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function ImportPlayerRosterModal({
+  open,
+  clubId,
+  squads,
+  token,
+  onClose,
+  onImported,
+}: {
+  open: boolean
+  clubId: string
+  squads: Squad[]
+  token: string
+  onClose: () => void
+  onImported: () => void
+}) {
+  const [step, setStep] = useState<'upload' | 'mapping' | 'preview' | 'done'>('upload')
+  const [headers, setHeaders] = useState<string[]>([])
+  const [rows, setRows] = useState<SheetRow[]>([])
+  const [colMap, setColMap] = useState<ImportColMap>(EMPTY_IMPORT_MAP)
+  const [defaultSquadId, setDefaultSquadId] = useState('')
+  const [importing, setImporting] = useState(false)
+  const [created, setCreated] = useState(0)
+  const [failedRows, setFailedRows] = useState<{ rowNumber: number; error: string }[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (open && squads.length > 0 && !defaultSquadId) setDefaultSquadId(squads[0].id)
+  }, [open, squads, defaultSquadId])
+
+  function reset() {
+    setStep('upload')
+    setHeaders([])
+    setRows([])
+    setColMap(EMPTY_IMPORT_MAP)
+    setDefaultSquadId(squads[0]?.id ?? '')
+    setImporting(false)
+    setCreated(0)
+    setFailedRows([])
+    setError(null)
+  }
+
+  function handleClose() {
+    reset()
+    onClose()
+  }
+
+  async function handleFile(file: File) {
+    setError(null)
+    try {
+      const XLSX = await import('xlsx')
+      const buffer = await file.arrayBuffer()
+      const workbook = XLSX.read(buffer, { type: 'array' })
+      const sheet = workbook.Sheets[workbook.SheetNames[0]!]
+      if (!sheet) throw new Error('El archivo no tiene hojas válidas.')
+      const data = XLSX.utils.sheet_to_json<SheetRow>(sheet, { defval: '' })
+      if (data.length === 0) throw new Error('La planilla está vacía.')
+      const detectedHeaders = Object.keys(data[0] ?? {})
+      setHeaders(detectedHeaders)
+      setRows(data)
+      setColMap(detectImportMap(detectedHeaders))
+      setStep('mapping')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo leer la planilla.')
+    }
+  }
+
+  const preview = useMemo(
+    () => buildImportPlayers(rows, colMap, squads, defaultSquadId),
+    [rows, colMap, squads, defaultSquadId],
+  )
+  const invalidCount = preview.filter((player) => player.errors.length > 0).length
+  const readyCount = preview.length - invalidCount
+
+  async function submitImport() {
+    if (invalidCount > 0 || readyCount === 0) return
+    setImporting(true)
+    setCreated(0)
+    setFailedRows([])
+
+    const failures: { rowNumber: number; error: string }[] = []
+    let ok = 0
+
+    for (const player of preview) {
+      const res = await fetch('/api/club/players', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          club_id: clubId,
+          full_name: player.full_name,
+          email: player.email,
+          whatsapp: player.phone,
+          training_days_per_week: player.training_days,
+          goal: player.goal,
+          notes: player.notes,
+          identification_number: player.identification_number,
+          jersey_number: player.jersey_number,
+          playing_position: player.playing_position,
+          current_squad_id: player.current_squad_id,
+          player_status: 'disponible',
+          federation_status: 'sin_ficha',
+        }),
+      })
+      const json = await res.json().catch(() => ({})) as { ok?: boolean; error?: string }
+      if (res.ok && json.ok) {
+        ok += 1
+        setCreated(ok)
+      } else {
+        failures.push({ rowNumber: player.rowNumber, error: json.error ?? 'No se pudo crear.' })
+        setFailedRows([...failures])
+      }
+    }
+
+    setImporting(false)
+    setStep('done')
+    if (ok > 0) onImported()
+  }
+
+  if (!open) return null
+
+  return (
+    <div
+      role="presentation"
+      onClick={(e) => { if (e.target === e.currentTarget && !importing) handleClose() }}
+      className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+      style={{ background: 'rgba(0,0,0,0.45)' }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[90dvh] w-full max-w-[680px] overflow-hidden rounded-2xl bg-white shadow-2xl"
+      >
+        <div className="flex items-start justify-between border-b border-[#f0efeb] px-6 py-5">
+          <div className="flex items-start gap-3">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-[#f0f9f4]">
+              <FileSpreadsheet className="size-5 text-[#2a6b4a]" />
+            </div>
+            <div>
+              <h2 className="text-[20px] font-semibold text-[#1a1a1a]">Importar plantel</h2>
+              <p className="mt-0.5 text-[13px] text-[#6b7280]">Subí un Excel, CSV o una exportación de Google Sheets.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleClose}
+            disabled={importing}
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151] disabled:opacity-40"
+            aria-label="Cerrar"
+          >
+            <X className="size-4" strokeWidth={2} />
+          </button>
+        </div>
+
+        <div className="max-h-[calc(90dvh-148px)] overflow-y-auto px-6 py-5">
+          {step === 'upload' && (
+            <div className="space-y-4">
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                onDrop={(e) => { e.preventDefault(); const file = e.dataTransfer.files[0]; if (file) void handleFile(file) }}
+                onDragOver={(e) => e.preventDefault()}
+                className="flex w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[#d1d5db] bg-[#fafaf8] px-6 py-12 text-center transition-colors hover:border-[#2a6b4a] hover:bg-[#f4faf6]"
+              >
+                <Upload className="size-7 text-[#2a6b4a]" />
+                <span className="text-[15px] font-bold text-[#302f2b]">Arrastra la planilla o hace click para subir</span>
+                <span className="text-[13px] text-[#8f8e8b]">Acepta .xlsx, .xls y .csv</span>
+              </button>
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".xlsx,.xls,.csv"
+                className="hidden"
+                onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleFile(file) }}
+              />
+
+              <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[13px] font-bold uppercase tracking-wider text-[#374151]">Columnas esperadas</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-[#8f8e8b]">
+                      Mínimo: nombre completo, email, teléfono e identificación. Recomendado: división, camiseta y posición.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={downloadRosterTemplate}
+                    className="shrink-0 rounded-xl border border-[#d1d5db] px-3 py-2 text-[13px] font-semibold text-[#2a6b4a] hover:bg-[#f0f9f4]"
+                  >
+                    Descargar CSV
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === 'mapping' && (
+            <div className="space-y-4">
+              <p className="text-[14px] text-[#6b7280]">
+                Detectamos {rows.length} filas. Revisá que cada dato de BLOX apunte a la columna correcta.
+              </p>
+
+              <div className="rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
+                <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                  División default
+                </label>
+                <select
+                  value={defaultSquadId}
+                  onChange={(e) => setDefaultSquadId(e.target.value)}
+                  className="h-11 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none"
+                >
+                  {squads.map((squad) => <option key={squad.id} value={squad.id}>{squad.name}</option>)}
+                </select>
+                <p className="mt-2 text-[12px] text-[#8f8e8b]">Se usa cuando la fila no trae division o no coincide con una existente.</p>
+              </div>
+
+              <div className="space-y-3 rounded-2xl border border-[#edece7] bg-white p-4">
+                {IMPORT_FIELDS.map((field) => (
+                  <div key={field.key} className="grid gap-2 sm:grid-cols-[1fr_240px] sm:items-center">
+                    <label className="text-[13px] font-semibold text-[#374151]">
+                      {field.label}{field.required && <span className="text-[#e04a6b]"> *</span>}
+                    </label>
+                    <select
+                      value={colMap[field.key]}
+                      onChange={(e) => setColMap((map) => ({ ...map, [field.key]: e.target.value }))}
+                      className="h-10 rounded-xl border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none"
+                    >
+                      <option value="">No usar</option>
+                      {headers.map((header) => <option key={header} value={header}>{header}</option>)}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 'preview' && (
+            <div className="space-y-4">
+              <div className={`rounded-2xl border px-4 py-3 ${invalidCount > 0 ? 'border-[#fecaca] bg-[#fff5f5]' : 'border-[#bbf7d0] bg-[#f0fdf4]'}`}>
+                <p className="text-[14px] font-bold text-[#302f2b]">
+                  {readyCount} listos · {invalidCount} con errores
+                </p>
+                <p className="mt-1 text-[12px] text-[#6b7280]">Solo se puede importar cuando todas las filas están completas.</p>
+              </div>
+
+              <div className="overflow-x-auto rounded-2xl border border-[#edece7]">
+                <table className="w-full min-w-[720px] text-left text-[13px]">
+                  <thead className="bg-[#fafaf8] text-[11px] uppercase tracking-wider text-[#8f8e8b]">
+                    <tr>
+                      <th className="px-3 py-2">Fila</th>
+                      <th className="px-3 py-2">Jugador</th>
+                      <th className="px-3 py-2">Email</th>
+                      <th className="px-3 py-2">Teléfono</th>
+                      <th className="px-3 py-2">ID</th>
+                      <th className="px-3 py-2">División</th>
+                      <th className="px-3 py-2">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview.slice(0, 80).map((player) => (
+                      <tr key={player.rowNumber} className="border-t border-[#f0efeb]">
+                        <td className="px-3 py-2 text-[#8f8e8b]">{player.rowNumber}</td>
+                        <td className="px-3 py-2 font-semibold text-[#302f2b]">{player.full_name || '—'}</td>
+                        <td className="px-3 py-2 text-[#6b7280]">{player.email || '—'}</td>
+                        <td className="px-3 py-2 text-[#6b7280]">{player.phone || '—'}</td>
+                        <td className="px-3 py-2 text-[#6b7280]">{player.identification_number || '—'}</td>
+                        <td className="px-3 py-2 text-[#6b7280]">{player.current_squad_name || '—'}</td>
+                        <td className="px-3 py-2">
+                          {player.errors.length === 0 ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-bold text-[#166534]">
+                              <Check className="size-3" /> OK
+                            </span>
+                          ) : (
+                            <span className="text-[12px] font-semibold text-[#dc2626]">{player.errors.join(', ')}</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {preview.length > 80 && <p className="text-[12px] text-[#8f8e8b]">Mostrando las primeras 80 filas.</p>}
+            </div>
+          )}
+
+          {step === 'done' && (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-[#bbf7d0] bg-[#f0fdf4] px-4 py-4">
+                <p className="text-[16px] font-bold text-[#166534]">{created} jugadores importados</p>
+                <p className="mt-1 text-[13px] text-[#4d8c6e]">El plantel se actualizó con los jugadores creados correctamente.</p>
+              </div>
+              {failedRows.length > 0 && (
+                <div className="rounded-2xl border border-[#fecaca] bg-[#fff5f5] px-4 py-4">
+                  <p className="text-[14px] font-bold text-[#dc2626]">{failedRows.length} filas no se pudieron crear</p>
+                  <ul className="mt-2 space-y-1 text-[13px] text-[#991b1b]">
+                    {failedRows.map((row) => <li key={row.rowNumber}>Fila {row.rowNumber}: {row.error}</li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {importing && (
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#f0f9f4] px-4 py-3 text-[13px] font-semibold text-[#2a6b4a]">
+              <Loader2 className="size-4 animate-spin" /> Importando {created}/{readyCount}
+            </div>
+          )}
+
+          {error && (
+            <p className="mt-4 rounded-xl border border-[#fecaca] bg-[#fff5f5] px-4 py-3 text-[13px] text-[#dc2626]">
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-[#f0efeb] px-6 py-4">
+          <button
+            type="button"
+            onClick={step === 'upload' || step === 'done' ? handleClose : () => setStep(step === 'preview' ? 'mapping' : 'upload')}
+            disabled={importing}
+            className="rounded-xl px-5 py-2.5 text-[14px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40"
+          >
+            {step === 'upload' || step === 'done' ? 'Cerrar' : 'Volver'}
+          </button>
+          {step === 'mapping' && (
+            <button
+              type="button"
+              onClick={() => setStep('preview')}
+              disabled={!colMap.full_name || !colMap.email || !colMap.phone || !colMap.identification_number || rows.length === 0}
+              className="rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+            >
+              Revisar filas
+            </button>
+          )}
+          {step === 'preview' && (
+            <button
+              type="button"
+              onClick={() => void submitImport()}
+              disabled={importing || invalidCount > 0 || readyCount === 0}
+              className="rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+            >
+              Importar {readyCount}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function AddPlayerDrawer({
   open, clubId, squads, token, onClose, onAdded,
 }: {
@@ -1076,6 +1634,7 @@ function AddPlayerDrawer({
         goal:                   form.goal || null,
         notes:                  form.notes || null,
         health_data:            isHealthDataEmpty(form.health_data) ? null : form.health_data,
+        identification_number:  form.identification_number || null,
         jersey_number:          form.jersey_number ? Number(form.jersey_number) : null,
         playing_position:       form.playing_position || null,
         current_squad_id:       form.current_squad_id,
@@ -1256,6 +1815,22 @@ function AddPlayerDrawer({
               />
             </div>
 
+            {/* Identificacion */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                N° de identificación{' '}
+                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">— opcional</span>
+              </label>
+              <input
+                type="text"
+                value={form.identification_number}
+                onChange={(e) => upd('identification_number', e.target.value)}
+                placeholder="Ej: DNI 30123456"
+                maxLength={60}
+                className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+              />
+            </div>
+
             <HealthSection
               value={form.health_data}
               onChange={(next) => upd('health_data', next)}
@@ -1359,6 +1934,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
   const [search, setSearch]     = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos')
   const [showAdd, setShowAdd]   = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null)
 
   const load = useCallback(async () => {
@@ -1429,13 +2005,21 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         title={clubInfo.club?.name ?? 'Club'}
         subtitle={`Plantel · ${stats.total} ${stats.total === 1 ? 'jugador' : 'jugadores'}`}
         action={canEdit ? (
-          <button
-            onClick={() => setShowAdd(true)}
-            className="flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-bold text-white transition-opacity hover:opacity-90"
-            style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
-          >
-            <Plus className="size-4" /> Agregar
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowImport(true)}
+              className="flex items-center gap-2 rounded-full border border-[#d1d5db] bg-white px-4 py-2.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+            >
+              <FileSpreadsheet className="size-4" /> Importar
+            </button>
+            <button
+              onClick={() => setShowAdd(true)}
+              className="flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-bold text-white transition-opacity hover:opacity-90"
+              style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
+            >
+              <Plus className="size-4" /> Agregar
+            </button>
+          </div>
         ) : undefined}
       />
 
@@ -1499,7 +2083,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
 
         {/* ── Lista ─────────────────────────────────────────────────────────── */}
         {roster.length === 0 ? (
-          <EmptyPlantel canEdit={canEdit} onAdd={() => setShowAdd(true)} />
+          <EmptyPlantel canEdit={canEdit} onAdd={() => setShowAdd(true)} onImport={() => setShowImport(true)} />
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-14 text-center">
             <Search className="mx-auto mb-3 size-8 text-[#c1c0bb]" strokeWidth={1.5} />
@@ -1523,6 +2107,15 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         token={session.access_token}
         onClose={() => setShowAdd(false)}
         onAdded={() => { setShowAdd(false); void load() }}
+      />
+
+      <ImportPlayerRosterModal
+        open={showImport}
+        clubId={clubInfo.club?.id ?? ''}
+        squads={squads}
+        token={session.access_token}
+        onClose={() => setShowImport(false)}
+        onImported={() => { void load() }}
       />
 
       {/* Panel de perfil del jugador */}
@@ -1559,7 +2152,7 @@ function StatCard({ icon, value, label, highlight = false }: {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-function EmptyPlantel({ canEdit, onAdd }: { canEdit: boolean; onAdd: () => void }) {
+function EmptyPlantel({ canEdit, onAdd, onImport }: { canEdit: boolean; onAdd: () => void; onImport: () => void }) {
   return (
     <div className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#d1d5db] bg-white px-6 py-16 text-center">
       <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-2xl bg-[#f0f9f4]">
@@ -1570,13 +2163,21 @@ function EmptyPlantel({ canEdit, onAdd }: { canEdit: boolean; onAdd: () => void 
         Agregá jugadores uno por uno o importá el plantel completo desde un Excel.
       </p>
       {canEdit && (
-        <button
-          onClick={onAdd}
-          className="mt-7 flex items-center gap-2 rounded-full px-6 py-3 text-[14px] font-bold text-white transition-opacity hover:opacity-90"
-          style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
-        >
-          <Plus className="size-4" /> Agregar primer jugador
-        </button>
+        <div className="mt-7 flex flex-col items-center gap-2 sm:flex-row">
+          <button
+            onClick={onImport}
+            className="flex items-center gap-2 rounded-full border border-[#d1d5db] bg-white px-6 py-3 text-[14px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+          >
+            <FileSpreadsheet className="size-4" /> Importar planilla
+          </button>
+          <button
+            onClick={onAdd}
+            className="flex items-center gap-2 rounded-full px-6 py-3 text-[14px] font-bold text-white transition-opacity hover:opacity-90"
+            style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
+          >
+            <Plus className="size-4" /> Agregar primer jugador
+          </button>
+        </div>
       )}
     </div>
   )

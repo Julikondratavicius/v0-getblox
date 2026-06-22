@@ -25,7 +25,15 @@ function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-const PLAYER_STRIPPABLE = new Set(['email', 'whatsapp', 'training_days_per_week', 'goal', 'notes', 'client_id'])
+const PLAYER_STRIPPABLE = new Set([
+  'email',
+  'whatsapp',
+  'training_days_per_week',
+  'goal',
+  'notes',
+  'client_id',
+  'identification_number',
+])
 
 function missingColumnName(err: { message?: string } | null): string | null {
   if (!err?.message) return null
@@ -104,6 +112,7 @@ export async function POST(req: NextRequest) {
       goal?:                    string | null
       notes?:                   string | null
       health_data?:             unknown
+      identification_number?:    string | null
       jersey_number?:           number | null
       playing_position?:        string | null
       current_squad_id:         string
@@ -201,6 +210,7 @@ export async function POST(req: NextRequest) {
       training_days_per_week:  body.training_days_per_week ?? null,
       goal:                    body.goal?.trim() || null,
       notes:                   body.notes?.trim() || null,
+      identification_number:   body.identification_number?.trim() || null,
       jersey_number:           body.jersey_number ?? null,
       playing_position:        body.playing_position?.trim() || null,
       current_squad_id,
