@@ -119,46 +119,49 @@ export function EventCard({
         className="overflow-hidden rounded-2xl"
         style={{ background: PARTIDO_GRADIENT }}
       >
-        <div className="h-1 w-full" style={{ background: 'linear-gradient(90deg, #2a6b4a, #72e0a0)' }} />
-        <div className="flex flex-col gap-3 p-4 sm:p-5">
-          {/* Badges + hora */}
-          <div className="flex items-start justify-between gap-3">
+        <div className="h-[3px] w-full" style={{ background: 'linear-gradient(90deg, #2a6b4a, #72e0a0 60%, transparent)' }} />
+        <div className="flex flex-col gap-4 p-4 sm:p-5">
+          {/* Fila superior: badges + acciones */}
+          <div className="flex items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#72e0a0]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#72e0a0]/30 bg-[#72e0a0]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#72e0a0]">
                 <Trophy className="size-3" strokeWidth={2.5} /> Partido
               </span>
               {event.is_home !== null && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-white/80">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/8 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest text-white/60">
                   {event.is_home
                     ? <><Home className="size-3" /> Local</>
                     : <><ExternalLink className="size-3" /> Visitante</>}
                 </span>
               )}
             </div>
-            <div className="flex shrink-0 items-start gap-2">
-              <div className="text-right">
-                <p className="text-[15px] font-black tabular-nums text-white">{formatTime(event.starts_at)}</p>
-                {event.location && (
-                  <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-white/55">
-                    <MapPin className="size-3" strokeWidth={2} />{event.location}
-                  </p>
-                )}
-              </div>
-              {isStaff && canManage && (
-                <EventActions
-                  dark
-                  onEdit={() => onEdit?.(event)}
-                  onDelete={() => onDelete?.(event)}
-                />
-              )}
-            </div>
+            {isStaff && canManage && (
+              <EventActions
+                dark
+                onEdit={() => onEdit?.(event)}
+                onDelete={() => onDelete?.(event)}
+              />
+            )}
           </div>
 
-          {/* Título */}
+          {/* Título + competencia */}
           <div>
-            <p className="text-[19px] font-black leading-tight text-white">{event.title}</p>
+            <p className="text-[22px] font-black leading-tight tracking-tight text-white">{event.title}</p>
             {event.competition && (
-              <p className="mt-0.5 text-[12px] text-white/55">{event.competition}</p>
+              <p className="mt-1 text-[12px] font-medium text-white/45">{event.competition}</p>
+            )}
+          </div>
+
+          {/* Hora + ubicación */}
+          <div className="flex items-center gap-3 text-[13px]">
+            <span className="font-black tabular-nums text-[#72e0a0]">{formatTime(event.starts_at)}</span>
+            {event.location && (
+              <>
+                <span className="text-white/20">·</span>
+                <span className="flex items-center gap-1 text-white/50">
+                  <MapPin className="size-3 shrink-0" strokeWidth={2} />{event.location}
+                </span>
+              </>
             )}
           </div>
 
