@@ -56,6 +56,7 @@ const FEATURE_LABELS: Record<keyof FeatureFlags, string> = {
   rutinasGrupales: 'Rutinas grupales',
   gruposClientes:  'Grupos de clientes',
   colaboradores:   'Colaboradores',
+  plantillas:      'Plantillas (mesociclos)',
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
