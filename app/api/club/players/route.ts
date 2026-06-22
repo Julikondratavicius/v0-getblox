@@ -303,3 +303,50 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Error interno.' }, { status: 500 })
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const supabase = getAdmin()
+    const playerId = req.nextUrl.searchParams.get('player_id')
+    if (!playerId) return NextResponse.json({ error: 'player_id requerido' }, { status: 400 })
+
+    const token = req.headers.get('Authorization')?.replace('Bearer ', '')
+    if (!token) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
+    if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const { data: player } = await supabase
+      .from('players')
+      .select('id, club_id')
+      .eq('id', playerId)
+      .maybeSingle()
+
+    if (!player) return NextResponse.json({ error: 'Jugador no encontrado' }, { status: 404 })
+
+    const { data: trainer } = await supabase
+      .from('trainers').select('is_superadmin').eq('id', user.id).maybeSingle()
+
+    if (!trainer?.is_superadmin) {
+      const { data: membership } = await supabase
+        .from('workspace_memberships')
+        .select('id, can_edit_roster')
+        .eq('user_id', user.id)
+        .eq('workspace_type', 'club')
+        .eq('workspace_id', player.club_id)
+        .maybeSingle()
+
+      if (!membership?.can_edit_roster) {
+        return NextResponse.json({ error: 'Sin permiso para eliminar jugadores' }, { status: 403 })
+      }
+    }
+
+    const { error: delErr } = await supabase.from('players').delete().eq('id', playerId)
+    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 })
+
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('[club/players DELETE]', err)
+    return NextResponse.json({ error: 'Error interno.' }, { status: 500 })
+  }
+}
