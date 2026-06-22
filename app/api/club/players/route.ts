@@ -61,6 +61,29 @@ async function insertPlayerAdaptive(
   return { data: null, error: { message: 'insert_player: demasiados reintentos por columnas faltantes' } }
 }
 
+async function ensureTrainerProfile(
+  supabase: ReturnType<typeof getAdmin>,
+  user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> },
+) {
+  const displayName =
+    typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name :
+    typeof user.user_metadata?.name === 'string' ? user.user_metadata.name :
+    user.email?.split('@')[0] ||
+    'Coach'
+
+  const { error } = await supabase
+    .from('trainers')
+    .upsert({
+      id: user.id,
+      name: displayName,
+      email: user.email ?? '',
+      role: 'coach_solo',
+      plan: 'free',
+    }, { onConflict: 'id', ignoreDuplicates: true })
+
+  return error
+}
+
 export async function POST(req: NextRequest) {
   try {
     const supabase = getAdmin()
@@ -142,6 +165,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'El email es obligatorio para crear el perfil del atleta.' }, { status: 400 })
     }
 
+    const trainerProfileErr = await ensureTrainerProfile(supabase, user)
+    if (trainerProfileErr) {
+      console.error('[club/players] ensure trainer profile:', trainerProfileErr)
+      return NextResponse.json({ error: trainerProfileErr.message }, { status: 500 })
+    }
+
     // ── Vincular con clients (jugador = cliente) ─────────────────────────
     let clientId: string | null = null
     const clientInsert: Record<string, unknown> = {
@@ -150,6 +179,7 @@ export async function POST(req: NextRequest) {
       trainer_id:             user.id,
       whatsapp:               body.whatsapp?.trim() || null,
       training_days_per_week:  body.training_days_per_week ?? null,
+      training_days:           body.training_days_per_week != null ? String(body.training_days_per_week) : null,
       notes:                  body.notes?.trim() || null,
     }
     if (body.health_data && typeof body.health_data === 'object') {
