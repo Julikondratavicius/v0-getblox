@@ -18,7 +18,7 @@ RETURNS SETOF public.club_events AS $$
     AND  (p_from IS NULL OR e.starts_at >= p_from)
     AND  (p_to IS NULL OR e.starts_at <= p_to)
     AND  (p_squad_id IS NULL OR e.squad_id = p_squad_id OR e.squad_id IS NULL)
-    AND  (p_type IS NULL OR e.type = p_type)
+    AND  (p_type IS NULL OR e.type::text = p_type)
     AND (
       EXISTS (
         SELECT 1
