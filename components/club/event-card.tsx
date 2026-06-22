@@ -289,8 +289,8 @@ function EventActions({
   onDelete: () => void
 }) {
   const buttonClass = dark
-    ? 'text-white/75 hover:bg-white/10 hover:text-white'
-    : 'text-[#8f8e8b] hover:bg-[#f0efea] hover:text-[#302f2b]'
+    ? 'text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-white/20'
+    : 'text-[#8f8e8b] hover:bg-[#f0efea] hover:text-[#302f2b] focus-visible:ring-[#2a6b4a]/20'
 
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -298,7 +298,7 @@ function EventActions({
         type="button"
         onClick={onEdit}
         aria-label="Editar evento"
-        className={`flex size-8 items-center justify-center rounded-full transition-colors ${buttonClass}`}
+        className={`flex size-8 items-center justify-center rounded-xl transition-[background-color,color,transform] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 ${buttonClass}`}
       >
         <Pencil className="size-4" />
       </button>
@@ -306,7 +306,7 @@ function EventActions({
         type="button"
         onClick={onDelete}
         aria-label="Eliminar evento"
-        className={`flex size-8 items-center justify-center rounded-full transition-colors ${dark ? 'text-white/65 hover:bg-white/10 hover:text-[#fca5a5]' : 'text-[#dc2626] hover:bg-[#fee2e2]'}`}
+        className={`flex size-8 items-center justify-center rounded-xl transition-[background-color,color,transform] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 ${dark ? 'text-white/65 hover:bg-white/10 hover:text-[#fca5a5] focus-visible:ring-white/20' : 'text-[#dc2626] hover:bg-[#fee2e2] focus-visible:ring-[#dc2626]/20'}`}
       >
         <Trash2 className="size-4" />
       </button>
@@ -329,8 +329,8 @@ function EventDetails({
       <button
         type="button"
         onClick={onToggle}
-        className={`flex min-h-[36px] w-full items-center justify-between rounded-xl px-3 text-[12px] font-bold transition-colors ${
-          dark ? 'bg-white/10 text-white/80 hover:bg-white/15' : 'bg-[#fafaf8] text-[#2a6b4a] hover:bg-[#f0f9f4]'
+        className={`flex min-h-[36px] w-full items-center justify-between rounded-xl px-3 text-[12px] font-bold transition-[background-color,transform] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 ${
+          dark ? 'bg-white/10 text-white/80 hover:bg-white/15 focus-visible:ring-white/20' : 'bg-[#fafaf8] text-[#2a6b4a] hover:bg-[#f0f9f4] focus-visible:ring-[#2a6b4a]/20'
         }`}
       >
         <span>Ver detalle</span>
@@ -498,7 +498,7 @@ function AvailBtn({
       type="button"
       onClick={onClick}
       disabled={loading}
-      className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[13px] font-bold transition-opacity active:scale-[0.98] disabled:opacity-60"
+      className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-2 text-[13px] font-bold transition-[opacity,transform] active:scale-[0.98] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
       style={{ background: bg, color: text }}
     >
       {loading
