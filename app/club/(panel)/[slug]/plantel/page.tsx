@@ -225,33 +225,65 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+function fmtRelative(iso: string) {
+  const diff = Date.now() - new Date(iso).getTime()
+  const days = Math.floor(diff / 86_400_000)
+  if (days === 0) return 'hoy'
+  if (days === 1) return 'ayer'
+  if (days < 7) return `hace ${days} días`
+  if (days < 30) return `hace ${Math.floor(days / 7)} sem.`
+  return new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
+}
+
+type ProfileData = {
+  player: { id: string; full_name: string; jersey_number: number | null; playing_position: string | null; player_status: string; federation_status: string | null; current_squad_id: string; client_id: string | null }
+  client: { id: string; name: string; email: string | null; whatsapp: string | null; training_days_per_week: number | null; created_at: string; notes: string | null } | null
+  sessions: { id: string; logged_at: string; rpe: number | null; duration_minutes: number | null }[]
+  assignment: { routine_id: string; assigned_at: string; routine_name: string } | null
+  totalSessions: number
+} | null
+
+function lastNDays(n: number): string[] {
+  const days: string[] = []
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i)
+    days.push(d.toISOString().slice(0, 10))
+  }
+  return days
+}
+
+function getDow(isoDate: string): number {
+  const d = new Date(isoDate + 'T00:00:00')
+  return (d.getDay() + 6) % 7 // 0=Lun
+}
+
 function PlayerProfilePanel({
   player,
   canViewMedical,
   supabase,
+  token,
   onClose,
 }: {
   player: Player
   canViewMedical: boolean
   supabase: SupabaseClient
+  token: string
   onClose: () => void
 }) {
+  const [profileData, setProfileData] = useState<ProfileData | null>(null)
+  const [profileLoading, setProfileLoading] = useState(true)
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[] | null>(null)
-  const [details, setDetails]         = useState<PlayerDetails | null>(null)
-  const [detailsLoaded, setDetailsLoaded] = useState(false)
 
   useEffect(() => {
-    setDetailsLoaded(false)
-    void supabase
-      .from('players')
-      .select('email, whatsapp, training_days_per_week, notes, goal')
-      .eq('id', player.player_id)
-      .single()
-      .then(({ data }) => {
-        setDetails(data as PlayerDetails | null)
-        setDetailsLoaded(true)
-      })
-  }, [player.player_id, supabase])
+    setProfileData(null)
+    setProfileLoading(true)
+    void fetch(`/api/club/player-profile?player_id=${player.player_id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.json())
+      .then((data) => { setProfileData(data as ProfileData); setProfileLoading(false) })
+      .catch(() => setProfileLoading(false))
+  }, [player.player_id, token])
 
   useEffect(() => {
     if (!canViewMedical) return
@@ -266,6 +298,39 @@ function PlayerProfilePanel({
   const statusCfg = STATUS_CONFIG[player.player_status] ?? STATUS_CONFIG.disponible
   const fedCfg = player.federation_status ? FED_STATUS_CONFIG[player.federation_status] : null
 
+  // ── Métricas de entrenamiento ─────────────────────────────────────────────
+  const clientStats = (() => {
+    const pd = profileData
+    if (!pd?.client) return null
+    const sessions = pd.sessions
+    const trainingDays = pd.client.training_days_per_week ?? 3
+
+    const last28 = new Set(lastNDays(28))
+    const sessionDays = new Set(sessions.map((s) => s.logged_at.slice(0, 10)))
+    const sessionsIn28 = [...last28].filter((d) => sessionDays.has(d)).length
+    const expected28 = trainingDays * 4
+    const adherencia = expected28 > 0
+      ? Math.min(100, Math.round((sessionsIn28 / expected28) * 100))
+      : null
+
+    const sessionsWithRpe = sessions.filter((s) => s.rpe != null).slice(0, 10)
+    const avgRpe = sessionsWithRpe.length > 0
+      ? (sessionsWithRpe.reduce((a, s) => a + (s.rpe ?? 0), 0) / sessionsWithRpe.length).toFixed(1)
+      : null
+
+    const last84 = lastNDays(84)
+    const startDow = getDow(last84[0])
+    const padded: (string | null)[] = Array(startDow).fill(null).concat(last84 as (string | null)[])
+    const weeks: (string | null)[][] = []
+    for (let i = 0; i < padded.length; i += 7) weeks.push(padded.slice(i, i + 7))
+    const lw = weeks[weeks.length - 1]
+    if (lw && lw.length < 7) while (lw.length < 7) lw.push(null)
+
+    const adherenciaColor = adherencia == null ? '#8f8e8b' : adherencia >= 80 ? '#2a6b4a' : adherencia >= 50 ? '#d97706' : '#dc2626'
+
+    return { adherencia, adherenciaColor, avgRpe, sessionDays, weeks, lastSession: sessions[0] ?? null }
+  })()
+
   return (
     <>
       <div className="fixed inset-0 z-40 bg-black/40" onClick={onClose} />
@@ -279,7 +344,8 @@ function PlayerProfilePanel({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
-          {/* Avatar + nombre */}
+
+          {/* ── Hero ────────────────────────────────────────────────────────── */}
           <div className="flex items-center gap-4">
             <div
               className="flex size-16 shrink-0 items-center justify-center rounded-2xl"
@@ -294,120 +360,250 @@ function PlayerProfilePanel({
               {player.playing_position && (
                 <p className="text-[13px] text-[#8f8e8b]">{player.playing_position}</p>
               )}
+              <div className="mt-1 flex flex-wrap gap-1">
+                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ color: statusCfg.color, background: statusCfg.bg }}>
+                  {statusCfg.label}
+                </span>
+                {fedCfg && (
+                  <span className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ color: fedCfg.color, background: fedCfg.bg }}>
+                    {fedCfg.label}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Contacto — siempre visible, — cuando no hay dato */}
-          {detailsLoaded && (
-            <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Contacto</p>
-              <div className="flex items-center gap-2.5">
-                <Mail className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
-                {details?.email
-                  ? <a href={`mailto:${details.email}`} className="text-[13px] text-[#302f2b] hover:underline truncate">{details.email}</a>
-                  : <span className="text-[13px] text-[#c1c0bb]">Sin email</span>}
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Phone className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
-                {details?.whatsapp
-                  ? <span className="text-[13px] text-[#302f2b]">{details.whatsapp}</span>
-                  : <span className="text-[13px] text-[#c1c0bb]">Sin teléfono</span>}
-              </div>
+          {/* ── Loading perfil ───────────────────────────────────────────────── */}
+          {profileLoading && (
+            <div className="flex justify-center py-6">
+              <Loader2 className="size-5 animate-spin text-[#c1c0bb]" />
             </div>
           )}
 
-          {/* Perfil de entrenamiento — siempre visible */}
-          {detailsLoaded && (
-            <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Perfil de entrenamiento</p>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Dumbbell className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
-                  <span className="text-[13px] text-[#8f8e8b]">Días por semana</span>
+          {/* ── CON CLIENTE VINCULADO: vista rica ────────────────────────────── */}
+          {!profileLoading && profileData?.client && clientStats && (
+            <>
+              {/* Stats 2×2 */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-[#edece7] bg-white p-4 text-center">
+                  <p className="text-[22px] font-black" style={{ color: clientStats.adherenciaColor }}>
+                    {clientStats.adherencia != null ? `${clientStats.adherencia}%` : '—'}
+                  </p>
+                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c1c0bb]">Adherencia</p>
                 </div>
-                {details?.training_days_per_week
-                  ? <span className="text-[13px] font-bold text-[#302f2b]">{details.training_days_per_week}</span>
-                  : <span className="text-[13px] text-[#c1c0bb]">—</span>}
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Target className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
-                  <span className="text-[13px] text-[#8f8e8b]">Objetivo</span>
+                <div className="rounded-2xl border border-[#edece7] bg-white p-4 text-center">
+                  <p className="text-[22px] font-black text-[#302f2b]">
+                    {profileData.totalSessions}
+                  </p>
+                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c1c0bb]">Sesiones</p>
                 </div>
-                {details?.goal
-                  ? <span className="text-[13px] font-semibold text-[#302f2b]">{details.goal}</span>
-                  : <span className="text-[13px] text-[#c1c0bb]">—</span>}
+                <div className="rounded-2xl border border-[#edece7] bg-white p-4 text-center">
+                  <p className="text-[13px] font-bold text-[#302f2b]">
+                    {clientStats.lastSession ? fmtRelative(clientStats.lastSession.logged_at) : '—'}
+                  </p>
+                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c1c0bb]">Última sesión</p>
+                </div>
+                <div className="rounded-2xl border border-[#edece7] bg-white p-4 text-center">
+                  <p className="text-[22px] font-black text-[#302f2b]">
+                    {clientStats.avgRpe ?? '—'}
+                  </p>
+                  <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#c1c0bb]">RPE prom.</p>
+                </div>
               </div>
-            </div>
-          )}
 
-          {/* Info del plantel */}
-          <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Info del plantel</p>
-
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] text-[#8f8e8b]">Estado</span>
-              <span
-                className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                style={{ color: statusCfg.color, background: statusCfg.bg }}
-              >
-                {statusCfg.label}
-              </span>
-            </div>
-
-            {player.current_squad_name && (
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] text-[#8f8e8b]">División</span>
-                <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6b7280]">
-                  {player.current_squad_name}
-                </span>
-              </div>
-            )}
-
-            {player.jersey_number != null && (
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] text-[#8f8e8b]">Número</span>
-                <span className="text-[13px] font-bold text-[#302f2b]">#{player.jersey_number}</span>
-              </div>
-            )}
-
-            {player.federation_status && fedCfg && (
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] text-[#8f8e8b]">Ficha</span>
-                <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ color: fedCfg.color, background: fedCfg.bg }}>
-                  {fedCfg.label}
-                </span>
-              </div>
-            )}
-
-            {player.federation_expiry && (
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] text-[#8f8e8b]">Vencimiento</span>
-                <span className="text-[13px] text-[#302f2b]">{fmtDate(player.federation_expiry)}</span>
-              </div>
-            )}
-
-            {player.position_group_names.length > 0 && (
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-[13px] text-[#8f8e8b]">Grupos</span>
-                <div className="flex flex-wrap justify-end gap-1">
-                  {player.position_group_names.map((g) => (
-                    <span key={g} className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-semibold text-[#2a6b4a]">{g}</span>
+              {/* Heatmap 12 semanas */}
+              <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+                <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Actividad — 12 semanas</p>
+                <div className="flex gap-[3px]">
+                  {clientStats.weeks.map((week, wi) => (
+                    <div key={wi} className="flex flex-col gap-[3px]">
+                      {week.map((day, di) => (
+                        <div
+                          key={di}
+                          title={day ?? ''}
+                          style={{
+                            width: 18, height: 8, borderRadius: 2,
+                            background: !day ? 'transparent'
+                              : clientStats.sessionDays.has(day) ? '#2a6b4a'
+                              : '#eeecea',
+                          }}
+                        />
+                      ))}
+                    </div>
                   ))}
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Notas */}
-          {details?.notes && (
-            <div className="rounded-2xl border border-[#edece7] bg-white p-4">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Notas</p>
-              <p className="text-[13px] leading-relaxed text-[#5e5d5c] whitespace-pre-line">{details.notes}</p>
-            </div>
+              {/* Rutina actual */}
+              <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Rutina actual</p>
+                {profileData.assignment ? (
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-9 items-center justify-center rounded-xl bg-[#f0f9f4]">
+                      <Dumbbell className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-bold text-[#302f2b]">
+                        {profileData.assignment.routine_name}
+                      </p>
+                      <p className="text-[11px] text-[#c1c0bb]">
+                        Desde {fmtDate(profileData.assignment.assigned_at)}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-[#c1c0bb]">Sin rutina asignada</p>
+                )}
+              </div>
+
+              {/* Contacto */}
+              <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Contacto</p>
+                <div className="flex items-center gap-2.5">
+                  <Mail className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
+                  {profileData.client.email
+                    ? <a href={`mailto:${profileData.client.email}`} className="text-[13px] text-[#302f2b] hover:underline truncate">{profileData.client.email}</a>
+                    : <span className="text-[13px] text-[#c1c0bb]">Sin email</span>}
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Phone className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
+                  {profileData.client.whatsapp
+                    ? <a href={`https://wa.me/${profileData.client.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="text-[13px] text-[#302f2b] hover:underline">{profileData.client.whatsapp}</a>
+                    : <span className="text-[13px] text-[#c1c0bb]">Sin teléfono</span>}
+                </div>
+              </div>
+
+              {/* Datos del jugador */}
+              <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Info del plantel</p>
+
+                {player.current_squad_name && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-[#8f8e8b]">División</span>
+                    <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6b7280]">
+                      {player.current_squad_name}
+                    </span>
+                  </div>
+                )}
+                {player.jersey_number != null && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-[#8f8e8b]">Número</span>
+                    <span className="text-[13px] font-bold text-[#302f2b]">#{player.jersey_number}</span>
+                  </div>
+                )}
+                {profileData.client.training_days_per_week && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-[#8f8e8b]">Días/semana</span>
+                    <span className="text-[13px] font-bold text-[#302f2b]">{profileData.client.training_days_per_week}</span>
+                  </div>
+                )}
+                {player.position_group_names.length > 0 && (
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[13px] text-[#8f8e8b]">Grupos</span>
+                    <div className="flex flex-wrap justify-end gap-1">
+                      {player.position_group_names.map((g) => (
+                        <span key={g} className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-semibold text-[#2a6b4a]">{g}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] text-[#8f8e8b]">Cliente desde</span>
+                  <span className="text-[13px] text-[#302f2b]">{fmtDate(profileData.client.created_at)}</span>
+                </div>
+              </div>
+
+              {/* Notas */}
+              {profileData.client.notes && (
+                <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Notas</p>
+                  <p className="text-[13px] leading-relaxed text-[#5e5d5c] whitespace-pre-line">{profileData.client.notes}</p>
+                </div>
+              )}
+
+              {/* Historial de sesiones (últimas 5) */}
+              {profileData.sessions.length > 0 && (
+                <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+                  <p className="mb-3 text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Últimas sesiones</p>
+                  <div className="space-y-2">
+                    {profileData.sessions.slice(0, 5).map((s) => (
+                      <div key={s.id} className="flex items-center justify-between rounded-xl bg-[#fafaf8] px-3 py-2.5">
+                        <span className="text-[12px] text-[#5e5d5c]">{fmtDate(s.logged_at)}</span>
+                        {s.rpe != null && (
+                          <span className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
+                            RPE {s.rpe}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
-          {/* Datos médicos */}
+          {/* ── SIN CLIENTE VINCULADO: vista básica ──────────────────────────── */}
+          {!profileLoading && !profileData?.client && (
+            <>
+              {/* Contacto */}
+              <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Contacto</p>
+                <div className="flex items-center gap-2.5">
+                  <Mail className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.75} />
+                  {profileData?.player?.client_id === null ? (
+                    <span className="text-[13px] text-[#c1c0bb]">Sin perfil vinculado</span>
+                  ) : (
+                    <span className="text-[13px] text-[#c1c0bb]">Sin email</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Info del plantel */}
+              <div className="rounded-2xl border border-[#edece7] bg-white p-4 space-y-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Info del plantel</p>
+                {player.current_squad_name && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-[#8f8e8b]">División</span>
+                    <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-semibold text-[#6b7280]">
+                      {player.current_squad_name}
+                    </span>
+                  </div>
+                )}
+                {player.jersey_number != null && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-[#8f8e8b]">Número</span>
+                    <span className="text-[13px] font-bold text-[#302f2b]">#{player.jersey_number}</span>
+                  </div>
+                )}
+                {player.position_group_names.length > 0 && (
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[13px] text-[#8f8e8b]">Grupos</span>
+                    <div className="flex flex-wrap justify-end gap-1">
+                      {player.position_group_names.map((g) => (
+                        <span key={g} className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-semibold text-[#2a6b4a]">{g}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {player.federation_status && fedCfg && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-[#8f8e8b]">Ficha</span>
+                    <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ color: fedCfg.color, background: fedCfg.bg }}>
+                      {fedCfg.label}
+                    </span>
+                  </div>
+                )}
+                {player.federation_expiry && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-[#8f8e8b]">Vencimiento</span>
+                    <span className="text-[13px] text-[#302f2b]">{fmtDate(player.federation_expiry)}</span>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* ── Datos médicos (siempre al final si tiene permiso) ─────────────── */}
           {canViewMedical && (
             <div className="rounded-2xl border border-[#edece7] bg-white p-4">
               <div className="mb-3 flex items-center gap-2">
@@ -962,6 +1158,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
           player={selectedPlayer}
           canViewMedical={!!clubInfo?.staff?.can_view_medical}
           supabase={supabase}
+          token={session.access_token}
           onClose={() => setSelectedPlayer(null)}
         />
       )}

@@ -89,6 +89,36 @@ export async function POST(req: NextRequest) {
 
     const email = body.email?.trim().toLowerCase() || null
 
+    // ── Vincular con clients (jugador = cliente) ─────────────────────────
+    let clientId: string | null = null
+    if (email) {
+      // Buscar cliente existente por email (en cualquier trainer)
+      const { data: existingClient } = await supabase
+        .from('clients')
+        .select('id')
+        .eq('email', email)
+        .maybeSingle()
+
+      if (existingClient) {
+        clientId = existingClient.id
+      } else {
+        // Crear client nuevo con el usuario actual como trainer
+        const { data: newClient } = await supabase
+          .from('clients')
+          .insert({
+            name:                  full_name.trim(),
+            email,
+            trainer_id:            user.id,
+            whatsapp:              body.whatsapp?.trim() || null,
+            training_days_per_week: body.training_days_per_week ?? null,
+            notes:                 body.notes?.trim() || null,
+          })
+          .select('id')
+          .single()
+        clientId = newClient?.id ?? null
+      }
+    }
+
     const { data: player, error: insertErr } = await supabase
       .from('players')
       .insert({
@@ -104,6 +134,7 @@ export async function POST(req: NextRequest) {
         current_squad_id,
         player_status:           body.player_status    ?? 'disponible',
         federation_status:       body.federation_status ?? 'sin_ficha',
+        client_id:               clientId,
       })
       .select()
       .single()
