@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, use } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { toast } from 'sonner'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb, type BreadcrumbItem } from '@/components/shared/breadcrumb-context'
@@ -321,6 +322,7 @@ function PlayerProfilePanel({
   supabase,
   token,
   clubName,
+  routineBasePath,
   onClose,
   onDelete,
 }: {
@@ -329,6 +331,7 @@ function PlayerProfilePanel({
   supabase: SupabaseClient
   token: string
   clubName: string
+  routineBasePath: string
   onClose: () => void
   onDelete: () => void
 }) {
@@ -337,6 +340,8 @@ function PlayerProfilePanel({
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[] | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [healthDraft, setHealthDraft] = useState<HealthData>(emptyHealthData())
+  const [savingHealth, setSavingHealth] = useState(false)
 
   useEffect(() => {
     setProfileData(null)
@@ -405,13 +410,39 @@ function PlayerProfilePanel({
   const lastHeatWeek = heatmapWeeks[heatmapWeeks.length - 1]
   if (lastHeatWeek && lastHeatWeek.length < 7) while (lastHeatWeek.length < 7) lastHeatWeek.push(null)
 
-  // Salud (solo si hay cliente)
-  const health = parseHealthData(client?.health_data)
-  const healthCount =
-    health.lesiones.filter((l) => l.activa).length +
-    health.condiciones.length +
-    health.medicacion.length +
-    (health.observaciones.trim() ? 1 : 0)
+  useEffect(() => {
+    setHealthDraft(parseHealthData(client?.health_data))
+  }, [client?.id, client?.health_data])
+
+  async function saveHealthData() {
+    if (!client) return
+    setSavingHealth(true)
+    try {
+      const res = await fetch(`/api/club/player-profile?player_id=${player.player_id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          health_data: isHealthDataEmpty(healthDraft) ? emptyHealthData() : healthDraft,
+        }),
+      })
+      if (!res.ok) {
+        const json = await res.json().catch(() => null) as { error?: string } | null
+        toast.error(json?.error ?? 'No se pudieron guardar los datos de salud.')
+        return
+      }
+      setProfileData((prev) => prev && prev.client
+        ? { ...prev, client: { ...prev.client, health_data: healthDraft } }
+        : prev)
+      toast.success('Datos de salud guardados.')
+    } catch {
+      toast.error('Error de red al guardar salud.')
+    } finally {
+      setSavingHealth(false)
+    }
+  }
 
   async function deletePlayer() {
     setDeleting(true)
@@ -632,7 +663,7 @@ function PlayerProfilePanel({
                     </div>
                     {assignment.routine_id && (
                       <a
-                        href={`/blox/admin/rutinas/${assignment.routine_id}`}
+                        href={`${routineBasePath}/${assignment.routine_id}`}
                         className="inline-flex items-center justify-center rounded-xl border border-[#edece7] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                       >
                         Ver detalle →
@@ -680,29 +711,32 @@ function PlayerProfilePanel({
               </div>
 
               {/* Datos de salud */}
-              <div className="rounded-2xl border border-[#edece7] bg-white">
-                <div className="flex items-center gap-3 border-b border-[#f0efeb] px-5 py-4">
-                  <div className="flex size-9 items-center justify-center rounded-xl bg-[#f0f9f4]">
-                    <HeartPulse className="size-4 text-[#2a6b4a]" />
-                  </div>
-                  <div>
-                    <p className="text-[15px] font-bold text-[#302f2b]">Datos de salud</p>
-                    <p className="text-[12px] text-[#8f8e8b]">
-                      {!client ? 'Sin perfil vinculado' : isHealthDataEmpty(health) ? 'Sin datos cargados' : `${healthCount} registro${healthCount === 1 ? '' : 's'}`}
-                    </p>
+              {client ? (
+                <div className="space-y-3">
+                  <HealthSection
+                    value={healthDraft}
+                    onChange={setHealthDraft}
+                    variant="card"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={saveHealthData}
+                      disabled={savingHealth}
+                      className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+                    >
+                      {savingHealth ? 'Guardando...' : 'Guardar salud'}
+                    </button>
                   </div>
                 </div>
-                <div className="px-5 py-4">
-                  {!client || isHealthDataEmpty(health) ? (
-                    <div className="rounded-xl border border-dashed border-[#edece7] py-8 text-center">
-                      <FileText className="mx-auto mb-2 size-5 text-[#c1c0bb]" />
-                      <p className="text-[13px] text-[#c1c0bb]">Sin datos de salud registrados</p>
-                    </div>
-                  ) : (
-                    <HealthSummary health={health} />
-                  )}
+              ) : (
+                <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+                  <div className="rounded-xl border border-dashed border-[#edece7] py-8 text-center">
+                    <FileText className="mx-auto mb-2 size-5 text-[#c1c0bb]" />
+                    <p className="text-[13px] text-[#c1c0bb]">Sin perfil vinculado para cargar salud</p>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Historial médico del plantel */}
               {canViewMedical && (
@@ -1936,6 +1970,9 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     const all = roster ?? []
     return {
       total:         all.length,
+      disponibles:   all.filter((p) => p.player_status === 'disponible').length,
+      atencion:      all.filter(isPlayerAtRisk).length,
+      sinFicha:      all.filter(isPlayerWithoutFederation).length,
     }
   }, [roster])
 
@@ -1964,6 +2001,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         supabase={supabase}
         token={session.access_token}
         clubName={clubInfo.club?.name ?? 'Club'}
+        routineBasePath={`/club/${slug}/rutinas`}
         onClose={() => setSelectedPlayer(null)}
         onDelete={() => { setSelectedPlayer(null); void load() }}
       />
@@ -2013,6 +2051,54 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         <p className="mb-5 text-[14px] text-[#9ca3af]">
           {stats.total} {stats.total === 1 ? 'jugador' : 'jugadores'}
         </p>
+
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            {
+              label: 'En plantel',
+              value: stats.total,
+              hint: 'jugadores cargados',
+              icon: <Users className="size-5" strokeWidth={1.75} />,
+              accent: '#2a6b4a',
+            },
+            {
+              label: 'Disponibles',
+              value: stats.disponibles,
+              hint: stats.total > 0 ? `${Math.round((stats.disponibles / stats.total) * 100)}% del plantel` : 'sin datos',
+              icon: <HeartPulse className="size-5" strokeWidth={1.75} />,
+              accent: '#0d9488',
+            },
+            {
+              label: 'A revisar',
+              value: stats.atencion,
+              hint: 'lesión, recuperación o ficha vencida',
+              icon: <AlertTriangle className="size-5" strokeWidth={1.75} />,
+              accent: stats.atencion > 0 ? '#b45309' : '#2a6b4a',
+              highlight: stats.atencion > 0,
+            },
+            {
+              label: 'No fichados',
+              value: stats.sinFicha,
+              hint: 'pendientes administrativos',
+              icon: <ShieldAlert className="size-5" strokeWidth={1.75} />,
+              accent: stats.sinFicha > 0 ? '#6b7280' : '#2a6b4a',
+            },
+          ].map((card) => (
+            <div
+              key={card.label}
+              className={`rounded-xl border bg-white p-4 ${card.highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#e5e7eb]'}`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex size-9 items-center justify-center rounded-lg bg-[#f0f9f4]" style={{ color: card.accent }}>
+                  {card.icon}
+                </div>
+                <p className="text-[26px] font-black leading-none text-[#302f2b]">{card.value}</p>
+              </div>
+              <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#6b7280]">{card.label}</p>
+              <p className="mt-1 text-[12px] text-[#9ca3af]">{card.hint}</p>
+            </div>
+          ))}
+        </div>
 
         {/* ── Controles ─────────────────────────────────────────────────────── */}
         <div className="mb-5 flex gap-3">

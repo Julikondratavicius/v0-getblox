@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { useClubSession, ClubCtxProvider } from '@/components/club/club-session-context'
 import { ClubShell } from '@/components/club/club-shell'
 import { CLUB_BG } from '@/components/club/brand'
+import { CoachProvider } from '@/components/blox-admin/coach-context'
 
 export default function ClubPanelLayout({ children }: { children: React.ReactNode }) {
   const { supabase, session, ready } = useClubSession()
@@ -27,9 +28,28 @@ export default function ClubPanelLayout({ children }: { children: React.ReactNod
 
   return (
     <ClubCtxProvider supabase={supabase} session={session}>
-      <ClubShell supabase={supabase} session={session}>
-        {children}
-      </ClubShell>
+      <CoachProvider
+        trainerId={session.user.id}
+        email={session.user.email ?? ''}
+        name={
+          typeof session.user.user_metadata?.full_name === 'string'
+            ? session.user.user_metadata.full_name
+            : typeof session.user.user_metadata?.name === 'string'
+              ? session.user.user_metadata.name
+              : session.user.email?.split('@')[0] ?? 'Coach'
+        }
+        plan="club"
+        is_superadmin={false}
+        dbFeatures={{}}
+        orgId={null}
+        orgFeatures={{}}
+        avatarUrl={null}
+        athleteToken={null}
+      >
+        <ClubShell supabase={supabase} session={session}>
+          {children}
+        </ClubShell>
+      </CoachProvider>
     </ClubCtxProvider>
   )
 }

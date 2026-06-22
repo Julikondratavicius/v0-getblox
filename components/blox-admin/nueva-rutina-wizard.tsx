@@ -1459,9 +1459,9 @@ const DRAFT_KEY = 'blox_draft_routine'
 type DraftData = { name: string; days: RoutineDay[]; durAmt: number; durUnit: 'weeks' | 'months' }
 
 /* ─── Componente principal ─── */
-type Props = { initialData?: SavedRoutine; routineId?: string }
+type Props = { initialData?: SavedRoutine; routineId?: string; basePath?: string }
 
-export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
+export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/admin/rutinas' }: Props = {}) {
   const router = useRouter()
   const { trainerId, supabase } = useCoach()
   const { plantillas: hasPlantillas } = useFeatures()
@@ -1486,12 +1486,12 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
   /* ─── Breadcrumb para el topbar ─── */
   React.useEffect(() => {
     setItems([
-      { label: 'Rutinas', href: '/blox/admin/rutinas' },
+      { label: 'Rutinas', href: basePath },
       { label: name.trim() || (isEditMode ? 'Editar rutina' : 'Nueva rutina') },
     ])
     return () => setItems([])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, isEditMode])
+  }, [name, isEditMode, basePath])
 
   // Detectar borrador al montar (solo en modo nueva rutina)
   React.useEffect(() => {
@@ -1627,7 +1627,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
     try {
       await archiveRoutineRepo(supabase, routineId)
       toast.success('Rutina archivada')
-      router.push('/blox/admin/rutinas')
+      router.push(basePath)
       router.refresh()
     } catch {
       toast.error('No se pudo archivar la rutina')
@@ -1800,7 +1800,7 @@ export function NuevaRutinaWizard({ initialData, routineId }: Props = {}) {
         toast.success(isEditMode ? `Rutina "${n}" actualizada` : `"${n}" guardada en tu biblioteca`)
       }
       if (!isEditMode) localStorage.removeItem(DRAFT_KEY)
-      router.push('/blox/admin/rutinas')
+      router.push(basePath)
       router.refresh()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error desconocido'

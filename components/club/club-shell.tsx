@@ -13,7 +13,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useParams } from 'next/navigation'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { Users, CalendarDays, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Dumbbell, FileText, Users, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { ClubTag } from '@/components/club/brand'
@@ -26,6 +26,8 @@ type Section = { key: string; label: string; icon: LucideIcon }
 const SECTIONS: Section[] = [
   { key: 'plantel',    label: 'Plantel',    icon: Users },
   { key: 'calendario', label: 'Calendario', icon: CalendarDays },
+  { key: 'rutinas',    label: 'Rutinas',    icon: FileText },
+  { key: 'ejercicios', label: 'Ejercicios', icon: Dumbbell },
 ]
 
 export function ClubShell(props: {

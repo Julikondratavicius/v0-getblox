@@ -189,3 +189,86 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Error interno' }, { status: 500 })
   }
 }
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const supabase = getAdmin()
+    const playerId = req.nextUrl.searchParams.get('player_id')
+
+    if (!playerId) {
+      return NextResponse.json({ error: 'player_id requerido' }, { status: 400 })
+    }
+
+    const token = req.headers.get('Authorization')?.replace('Bearer ', '')
+    if (!token) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
+    if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const body = await req.json() as { health_data?: unknown }
+    if (!body || typeof body.health_data !== 'object') {
+      return NextResponse.json({ error: 'Datos de salud inválidos.' }, { status: 400 })
+    }
+
+    const { data: player, error: playerErr } = await supabase
+      .from('players')
+      .select('id, club_id, client_id')
+      .eq('id', playerId)
+      .maybeSingle()
+
+    if (playerErr || !player) {
+      return NextResponse.json({ error: 'Jugador no encontrado' }, { status: 404 })
+    }
+
+    const { data: trainer } = await supabase
+      .from('trainers')
+      .select('is_superadmin')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    if (!trainer?.is_superadmin) {
+      const { data: membership } = await supabase
+        .from('workspace_memberships')
+        .select('role')
+        .eq('user_id', user.id)
+        .eq('workspace_type', 'club')
+        .eq('workspace_id', player.club_id)
+        .maybeSingle()
+
+      const roleCanEdit = ['head_coach', 'club_admin'].includes(membership?.role ?? '')
+
+      if (!roleCanEdit) {
+        const { data: staff } = await supabase
+          .from('squad_staff')
+          .select('can_view_medical, can_edit_roster, squads!inner(club_id)')
+          .eq('user_id', user.id)
+          .eq('squads.club_id', player.club_id)
+          .or('can_view_medical.eq.true,can_edit_roster.eq.true')
+          .limit(1)
+          .maybeSingle()
+
+        if (!staff) {
+          return NextResponse.json({ error: 'Sin permiso para editar datos de salud.' }, { status: 403 })
+        }
+      }
+    }
+
+    if (!player.client_id) {
+      return NextResponse.json({ error: 'El jugador no tiene perfil de alumno vinculado.' }, { status: 400 })
+    }
+
+    const { error } = await supabase
+      .from('clients')
+      .update({ health_data: body.health_data })
+      .eq('id', player.client_id)
+
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    return NextResponse.json({ ok: true })
+  } catch (err) {
+    console.error('[club/player-profile PATCH]', err)
+    return NextResponse.json({ error: 'Error interno' }, { status: 500 })
+  }
+}

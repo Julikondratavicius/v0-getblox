@@ -55,6 +55,7 @@ function initialsFromName(name: string) {
 
 function RutinaCard({
   r,
+  basePath,
   onDuplicate,
   onSaveAsTemplate,
   onArchive,
@@ -62,6 +63,7 @@ function RutinaCard({
   hasPlantillas,
 }: {
   r: RoutineRow
+  basePath: string
   onDuplicate: (id: string) => void
   onSaveAsTemplate: (r: RoutineRow) => void
   onArchive: (r: RoutineRow) => void
@@ -105,7 +107,7 @@ function RutinaCard({
 
       <div className="flex items-center gap-2 border-t border-[#f3f4f2] pt-3">
         <Link
-          href={`/blox/admin/rutinas/${r.id}/editar`}
+          href={`${basePath}/${r.id}/editar`}
           className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
         >
           <Pencil className="size-3.5" />
@@ -161,10 +163,12 @@ function RutinaCard({
 
 function TemplateCard({
   r,
+  basePath,
   onUse,
   onArchive,
 }: {
   r: RoutineRow
+  basePath: string
   onUse: (r: RoutineRow) => void
   onArchive: (r: RoutineRow) => void
 }) {
@@ -248,7 +252,7 @@ function TemplateCard({
         </button>
         {!r.is_global && (
           <Link
-            href={`/blox/admin/rutinas/${r.id}/editar`}
+            href={`${basePath}/${r.id}/editar`}
             className="flex items-center justify-center rounded-xl border border-[#e3eee8] bg-white px-3 py-2 text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
             title="Editar plantilla"
           >
@@ -678,7 +682,7 @@ function ModalFooter({ children }: { children: React.ReactNode }) {
 
 // ── Componente principal ──────────────────────────────────────────────────────────
 
-export function RutinasListClient() {
+export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePath?: string } = {}) {
   const { trainerId, supabase } = useCoach()
   const features = useFeatures()
   const router = useRouter()
@@ -705,7 +709,7 @@ export function RutinasListClient() {
   function handleImport(days: RoutineDay[]) {
     try {
       sessionStorage.setItem('blox_import_days', JSON.stringify(days))
-      router.push('/blox/admin/rutinas/nueva')
+      router.push(`${basePath}/nueva`)
     } catch {
       toast.error('No se pudo iniciar la importación')
     }
@@ -716,7 +720,7 @@ export function RutinasListClient() {
     try {
       const copy = await duplicateRoutine(supabase, id, trainerId)
       toast.success('Rutina duplicada como borrador')
-      router.push(`/blox/admin/rutinas/${copy.id}/editar`)
+      router.push(`${basePath}/${copy.id}/editar`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al duplicar')
     } finally {
@@ -800,7 +804,7 @@ export function RutinasListClient() {
             <span className="hidden sm:inline">Importar Excel</span>
           </button>
           <Link
-            href="/blox/admin/rutinas/nueva"
+            href={`${basePath}/nueva`}
             className="flex items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-4 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
           >
             <Plus className="size-4" strokeWidth={2.5} />
@@ -868,7 +872,7 @@ export function RutinasListClient() {
                 Creá tu primera rutina, o partí de una plantilla para ahorrar tiempo.
               </p>
               <Link
-                href="/blox/admin/rutinas/nueva"
+                href={`${basePath}/nueva`}
                 className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-8 py-3 text-[14px] font-bold text-white"
               >
                 <Plus className="size-4" strokeWidth={2.5} />
@@ -882,6 +886,7 @@ export function RutinasListClient() {
                 <RutinaCard
                   key={r.id}
                   r={r}
+                  basePath={basePath}
                   onDuplicate={handleDuplicate}
                   onSaveAsTemplate={setSaveTemplateFor}
                   onArchive={setArchiveTarget}
@@ -960,6 +965,7 @@ export function RutinasListClient() {
                 <TemplateCard
                   key={r.id}
                   r={r}
+                  basePath={basePath}
                   onUse={setUseTemplate}
                   onArchive={setArchiveTarget}
                 />
@@ -1024,7 +1030,7 @@ export function RutinasListClient() {
         <UseTemplateModal
           template={useTemplate}
           onClose={() => setUseTemplate(null)}
-          onApplied={(id) => { setUseTemplate(null); router.push(`/blox/admin/rutinas/${id}/editar`) }}
+          onApplied={(id) => { setUseTemplate(null); router.push(`${basePath}/${id}/editar`) }}
         />
       )}
     </div>
