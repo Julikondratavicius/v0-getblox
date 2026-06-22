@@ -37,6 +37,16 @@ function isClientAppRoute(pathname: string): boolean {
   return pathname.startsWith('/c/')
 }
 
+/**
+ * ¿El pathname está bajo `base` como SEGMENTO completo?
+ * Matchea `/club` y `/club/...` pero NO `/clubloscaranchos` — clave para que
+ * un slug que empieza con el nombre del base (ej: "clubloscaranchos") no quede
+ * mutilado al sacarle el prefijo. (Bug histórico: /clubloscaranchos → /loscaranchos.)
+ */
+function isUnderBase(pathname: string, base: string): boolean {
+  return pathname === base || pathname.startsWith(`${base}/`)
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const host = request.headers.get('host') ?? ''
@@ -53,7 +63,7 @@ export async function middleware(request: NextRequest) {
     if (isPassThrough(pathname)) return NextResponse.next()
 
     // Evitar doble prefijo si la URL ya viene con /club/
-    if (pathname.startsWith(CLUB_BASE)) {
+    if (isUnderBase(pathname, CLUB_BASE)) {
       const clean = pathname.slice(CLUB_BASE.length) || '/'
       const url = request.nextUrl.clone()
       url.pathname = clean
@@ -80,7 +90,7 @@ export async function middleware(request: NextRequest) {
       )
     }
 
-    if (pathname.startsWith(ADMIN_BASE)) {
+    if (isUnderBase(pathname, ADMIN_BASE)) {
       const clean = pathname.slice(ADMIN_BASE.length) || '/'
       const url = request.nextUrl.clone()
       url.pathname = clean
@@ -97,7 +107,7 @@ export async function middleware(request: NextRequest) {
   if (isAthletesSubdomain) {
     if (isPassThrough(pathname)) return NextResponse.next()
 
-    if (pathname.startsWith(ATHLETES_BASE)) {
+    if (isUnderBase(pathname, ATHLETES_BASE)) {
       const clean = pathname.slice(ATHLETES_BASE.length) || '/'
       const url = request.nextUrl.clone()
       url.pathname = clean
@@ -170,7 +180,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // ── getblox.io — redirigir /blox/admin/* a coach.getblox.io ─────────────
-  if (isMainDomain && pathname.startsWith(ADMIN_BASE)) {
+  if (isMainDomain && isUnderBase(pathname, ADMIN_BASE)) {
     const clean      = pathname.slice(ADMIN_BASE.length) || '/'
     const search     = request.nextUrl.search ?? ''
     const destination = `https://${COACH_HOST}${clean}${search}`
