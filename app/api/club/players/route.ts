@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
       training_days_per_week?:  number | null
       goal?:                    string | null
       notes?:                   string | null
+      health_data?:             unknown
       jersey_number?:           number | null
       playing_position?:        string | null
       current_squad_id:         string
@@ -53,6 +54,17 @@ export async function POST(req: NextRequest) {
     const { club_id, full_name, current_squad_id } = body
     if (!club_id || !full_name?.trim() || !current_squad_id) {
       return NextResponse.json({ error: 'Faltan campos obligatorios.' }, { status: 400 })
+    }
+
+    const { data: squad } = await supabase
+      .from('squads')
+      .select('id, club_id')
+      .eq('id', current_squad_id)
+      .eq('club_id', club_id)
+      .maybeSingle()
+
+    if (!squad) {
+      return NextResponse.json({ error: 'La división no pertenece a este club.' }, { status: 400 })
     }
 
     // Verificar permiso: superadmin, o rol con can_edit_roster en este club
@@ -75,9 +87,10 @@ export async function POST(req: NextRequest) {
       if (!roleOk) {
         const { data: staff } = await supabase
           .from('squad_staff')
-          .select('can_edit_roster')
+          .select('can_edit_roster, squads!inner(club_id)')
           .eq('user_id', user.id)
           .eq('can_edit_roster', true)
+          .eq('squads.club_id', club_id)
           .limit(1)
           .maybeSingle()
 
@@ -88,35 +101,52 @@ export async function POST(req: NextRequest) {
     }
 
     const email = body.email?.trim().toLowerCase() || null
+    if (!email) {
+      return NextResponse.json({ error: 'El email es obligatorio para crear el perfil del atleta.' }, { status: 400 })
+    }
 
     // ── Vincular con clients (jugador = cliente) ─────────────────────────
     let clientId: string | null = null
-    if (email) {
-      // Buscar cliente existente por email (en cualquier trainer)
-      const { data: existingClient } = await supabase
-        .from('clients')
-        .select('id')
-        .eq('email', email)
-        .maybeSingle()
+    const clientInsert: Record<string, unknown> = {
+      name:                   full_name.trim(),
+      email,
+      trainer_id:             user.id,
+      whatsapp:               body.whatsapp?.trim() || null,
+      training_days_per_week:  body.training_days_per_week ?? null,
+      notes:                  body.notes?.trim() || null,
+    }
+    if (body.health_data && typeof body.health_data === 'object') {
+      clientInsert.health_data = body.health_data
+    }
 
-      if (existingClient) {
-        clientId = existingClient.id
-      } else {
-        // Crear client nuevo con el usuario actual como trainer
-        const { data: newClient } = await supabase
-          .from('clients')
-          .insert({
-            name:                  full_name.trim(),
-            email,
-            trainer_id:            user.id,
-            whatsapp:              body.whatsapp?.trim() || null,
-            training_days_per_week: body.training_days_per_week ?? null,
-            notes:                 body.notes?.trim() || null,
-          })
-          .select('id')
-          .single()
-        clientId = newClient?.id ?? null
+    const { data: newClient, error: clientErr } = await supabase
+      .from('clients')
+      .insert(clientInsert)
+      .select('id')
+      .single()
+
+    if (clientErr || !newClient) {
+      const missingHealthColumn =
+        clientErr?.message?.toLowerCase().includes('health_data') ||
+        clientErr?.code === '42703'
+
+      if (!missingHealthColumn) {
+        return NextResponse.json({ error: clientErr?.message ?? 'No se pudo crear el perfil del alumno.' }, { status: 500 })
       }
+
+      delete clientInsert.health_data
+      const retry = await supabase
+        .from('clients')
+        .insert(clientInsert)
+        .select('id')
+        .single()
+
+      if (retry.error || !retry.data) {
+        return NextResponse.json({ error: retry.error?.message ?? 'No se pudo crear el perfil del alumno.' }, { status: 500 })
+      }
+      clientId = retry.data.id
+    } else {
+      clientId = newClient.id
     }
 
     const { data: player, error: insertErr } = await supabase
@@ -139,7 +169,12 @@ export async function POST(req: NextRequest) {
       .select()
       .single()
 
-    if (insertErr) return NextResponse.json({ error: insertErr.message }, { status: 500 })
+    if (insertErr) {
+      if (clientId) {
+        await supabase.from('clients').delete().eq('id', clientId)
+      }
+      return NextResponse.json({ error: insertErr.message }, { status: 500 })
+    }
 
     // ── Invitación al portal del atleta ───────────────────────────────────
     if (email && process.env.RESEND_API_KEY) {

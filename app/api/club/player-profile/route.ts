@@ -3,7 +3,8 @@
  *
  * Devuelve el perfil completo de un jugador: datos del player + datos del
  * client vinculado (sesiones, rutina actual, stats).
- * Usa service_role para leer clients independientemente del trainer_id.
+ * Usa service_role, por eso valida pertenencia al club antes de leer datos
+ * del client vinculado.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -35,12 +36,32 @@ export async function GET(req: NextRequest) {
     // Traer player con club_id para verificar acceso
     const { data: player, error: playerErr } = await supabase
       .from('players')
-      .select('id, full_name, jersey_number, playing_position, player_status, federation_status, current_squad_id, client_id')
+      .select('id, club_id, full_name, jersey_number, playing_position, player_status, federation_status, current_squad_id, client_id')
       .eq('id', playerId)
       .maybeSingle()
 
     if (playerErr || !player) {
       return NextResponse.json({ error: 'Jugador no encontrado' }, { status: 404 })
+    }
+
+    const { data: trainer } = await supabase
+      .from('trainers')
+      .select('is_superadmin')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    if (!trainer?.is_superadmin) {
+      const { data: membership } = await supabase
+        .from('workspace_memberships')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('workspace_type', 'club')
+        .eq('workspace_id', player.club_id)
+        .maybeSingle()
+
+      if (!membership) {
+        return NextResponse.json({ error: 'Sin acceso a este jugador' }, { status: 403 })
+      }
     }
 
     if (!player.client_id) {
@@ -52,7 +73,7 @@ export async function GET(req: NextRequest) {
     // Client
     const { data: client } = await supabase
       .from('clients')
-      .select('id, name, email, whatsapp, training_days_per_week, created_at, current_routine_name, notes')
+      .select('id, name, email, whatsapp, training_days_per_week, created_at, current_routine_name, notes, health_data')
       .eq('id', clientId)
       .maybeSingle()
 
@@ -69,7 +90,7 @@ export async function GET(req: NextRequest) {
     // Últimas 84 sesiones (12 semanas para el heatmap)
     const { data: sessions } = await supabase
       .from('session_logs')
-      .select('id, logged_at, rpe, duration_minutes')
+      .select('id, logged_at, rpe, duration_minutes, comments')
       .eq('client_id', clientId)
       .order('logged_at', { ascending: false })
       .limit(84)
