@@ -89,12 +89,15 @@ function UnirseInner() {
     })
   }, [supabase, token])
 
-  // Invitación ya aceptada + sesión activa → ir al panel directo
+  // Invitación ya aceptada + sesión activa → re-ejecutar accept (idempotente)
+  // para garantizar que workspace_memberships exista aunque el usuario se
+  // haya re-registrado con la misma dirección de email.
   useEffect(() => {
-    if (phase === 'already_accepted' && ready && session?.user && preview?.club_slug) {
-      router.replace(`/club/${preview.club_slug}/plantel`)
+    if (phase === 'already_accepted' && ready && session?.user) {
+      void acceptInvitation()
     }
-  }, [phase, ready, session, preview, router])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, ready, session])
 
   // Sesión activa en fase preview → auto-aceptar
   useEffect(() => {
