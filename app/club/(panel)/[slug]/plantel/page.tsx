@@ -1068,7 +1068,7 @@ type ImportPlayer = {
 
 const IMPORT_FIELDS: { key: keyof ImportColMap; label: string; required?: boolean }[] = [
   { key: 'full_name', label: 'Nombre completo', required: true },
-  { key: 'email', label: 'Email', required: true },
+  { key: 'email', label: 'Email' },
   { key: 'phone', label: 'Teléfono', required: true },
   { key: 'document_type', label: 'Tipo de documento' },
   { key: 'document_number', label: 'N° de documento', required: true },
@@ -1206,7 +1206,6 @@ function buildImportPlayers(
     const errors: string[] = []
 
     if (!fullName) errors.push('Falta nombre')
-    if (!email) errors.push('Falta email')
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Email inválido')
     if (!phone) errors.push('Falta teléfono')
     if (!document.number) errors.push('Falta N° de documento')
@@ -1250,7 +1249,7 @@ function downloadRosterTemplate() {
   ]
   const sample = [
     'Juan Perez',
-    'juan@gmail.com',
+    '',
     '+54 341 1234567',
     'DNI',
     '30123456',
@@ -1452,17 +1451,17 @@ function ImportPlayerRosterModal({
               />
 
               <div className="rounded-2xl border border-[#edece7] bg-white p-4">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
                   <div>
                     <p className="text-[13px] font-bold uppercase tracking-wider text-[#374151]">Columnas esperadas</p>
                     <p className="mt-1 text-[13px] leading-relaxed text-[#8f8e8b]">
-                      Mínimo: nombre completo, email, teléfono y documento. Recomendado: división, camiseta y posición.
+                      Mínimo: nombre completo, teléfono y documento. Email es opcional; si lo dejás vacío no se envía invitación.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={downloadRosterTemplate}
-                    className="shrink-0 rounded-xl border border-[#d1d5db] px-3 py-2 text-[13px] font-semibold text-[#2a6b4a] hover:bg-[#f0f9f4]"
+                    className="w-full shrink-0 rounded-xl border border-[#d1d5db] px-3 py-2 text-[13px] font-semibold text-[#2a6b4a] hover:bg-[#f0f9f4] sm:w-auto"
                   >
                     Descargar CSV
                   </button>
@@ -1592,12 +1591,12 @@ function ImportPlayerRosterModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#f0efeb] px-6 py-4">
+        <div className="flex flex-col-reverse gap-2 border-t border-[#f0efeb] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <button
             type="button"
             onClick={step === 'upload' || step === 'done' ? handleClose : () => setStep(step === 'preview' ? 'mapping' : 'upload')}
             disabled={importing}
-            className="rounded-xl px-5 py-2.5 text-[14px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40"
+            className="w-full rounded-xl px-5 py-2.5 text-[14px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40 sm:w-auto"
           >
             {step === 'upload' || step === 'done' ? 'Cerrar' : 'Volver'}
           </button>
@@ -1605,8 +1604,8 @@ function ImportPlayerRosterModal({
             <button
               type="button"
               onClick={() => setStep('preview')}
-              disabled={!colMap.full_name || !colMap.email || !colMap.phone || (!colMap.document_number && !colMap.identification_number) || rows.length === 0}
-              className="rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+              disabled={!colMap.full_name || !colMap.phone || (!colMap.document_number && !colMap.identification_number) || rows.length === 0}
+              className="w-full rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
             >
               Revisar filas
             </button>
@@ -1616,7 +1615,7 @@ function ImportPlayerRosterModal({
               type="button"
               onClick={() => void submitImport()}
               disabled={importing || invalidCount > 0 || readyCount === 0}
-              className="rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+              className="w-full rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
             >
               Importar {readyCount}
             </button>
@@ -1661,7 +1660,6 @@ function AddPlayerDrawer({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.full_name.trim() || !form.current_squad_id) return
-    if (!form.email.trim()) { setError('El email es obligatorio para crear el perfil del atleta.'); return }
     setLoading(true)
     setError(null)
 
@@ -1719,7 +1717,7 @@ function AddPlayerDrawer({
         className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto rounded-2xl bg-white shadow-2xl"
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 rounded-t-2xl border-b border-[#f0efeb] bg-white px-8 pb-4 pt-8">
+        <div className="sticky top-0 z-10 rounded-t-2xl border-b border-[#f0efeb] bg-white px-5 pb-4 pt-6 sm:px-8 sm:pt-8">
           <div className="flex items-start justify-between">
             <div>
               <h2 className="text-[20px] font-semibold text-[#1a1a1a]">Nuevo cliente</h2>
@@ -1736,7 +1734,7 @@ function AddPlayerDrawer({
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)}>
-          <div className="flex flex-col gap-6 px-8 pt-6 pb-2">
+          <div className="flex flex-col gap-6 px-5 pt-6 pb-2 sm:px-8">
 
             {/* Nombre completo */}
             <div className="flex flex-col gap-1.5">
@@ -1758,14 +1756,13 @@ function AddPlayerDrawer({
             {/* Email */}
             <div className="flex flex-col gap-1.5">
               <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
-                Email <span className="text-[#e04a6b]">*</span>{' '}
+                Email{' '}
                 <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
-                  — necesario para enviarle la rutina
+                  — opcional, solo si querés invitarlo
                 </span>
               </label>
               <input
                 type="email"
-                required
                 value={form.email}
                 onChange={(e) => upd('email', e.target.value)}
                 placeholder="Ej: juan@gmail.com"
@@ -1868,7 +1865,7 @@ function AddPlayerDrawer({
                 Documento{' '}
                 <span className="text-[12px] font-normal normal-case text-[#9ca3af]">— opcional</span>
               </label>
-              <div className="grid grid-cols-[110px_1fr] gap-2">
+              <div className="grid grid-cols-[104px_1fr] gap-2 sm:grid-cols-[110px_1fr]">
                 <select
                   value={form.document_type}
                   onChange={(e) => upd('document_type', e.target.value)}
@@ -1958,19 +1955,19 @@ function AddPlayerDrawer({
           </div>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-3 px-8 py-6">
+          <div className="flex flex-col-reverse gap-2 px-5 py-5 sm:flex-row sm:items-center sm:justify-end sm:px-8 sm:py-6">
             <button
               type="button"
               onClick={handleClose}
               disabled={loading}
-              className="rounded-xl px-6 py-2.5 text-[15px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40"
+              className="w-full rounded-xl px-6 py-2.5 text-[15px] font-medium text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4] disabled:opacity-40 sm:w-auto"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              disabled={loading || !form.full_name.trim() || !form.email.trim() || !form.current_squad_id}
-              className="rounded-xl bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+              disabled={loading || !form.full_name.trim() || !form.current_squad_id}
+              className="w-full rounded-xl bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
             >
               {loading ? 'Agregando…' : 'Agregar jugador'}
             </button>
@@ -2064,7 +2061,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         title={clubInfo.club?.name ?? 'Club'}
         subtitle={`Plantel · ${stats.total} ${stats.total === 1 ? 'jugador' : 'jugadores'}`}
         action={canEdit ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               onClick={() => setShowImport(true)}
               className="flex items-center gap-2 rounded-full border border-[#d1d5db] bg-white px-4 py-2.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
@@ -2073,7 +2070,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
             </button>
             <button
               onClick={() => setShowAdd(true)}
-              className="flex items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-bold text-white transition-opacity hover:opacity-90"
+              className="flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-bold text-white transition-opacity hover:opacity-90 sm:px-5"
               style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
             >
               <Plus className="size-4" /> Agregar

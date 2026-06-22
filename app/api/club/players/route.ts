@@ -174,9 +174,6 @@ export async function POST(req: NextRequest) {
     }
 
     const email = body.email?.trim().toLowerCase() || null
-    if (!email) {
-      return NextResponse.json({ error: 'El email es obligatorio para crear el perfil del atleta.' }, { status: 400 })
-    }
 
     const trainerProfileErr = await ensureTrainerProfile(supabase, user)
     if (trainerProfileErr) {
