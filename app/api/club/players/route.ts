@@ -328,15 +328,34 @@ export async function DELETE(req: NextRequest) {
       .from('trainers').select('is_superadmin').eq('id', user.id).maybeSingle()
 
     if (!trainer?.is_superadmin) {
+      const ROLES_WITH_EDIT = ['head_coach', 'club_admin']
+
       const { data: membership } = await supabase
         .from('workspace_memberships')
-        .select('id, can_edit_roster')
+        .select('role')
         .eq('user_id', user.id)
         .eq('workspace_type', 'club')
         .eq('workspace_id', player.club_id)
         .maybeSingle()
 
-      if (!membership?.can_edit_roster) {
+      const roleOk = ROLES_WITH_EDIT.includes(membership?.role ?? '')
+
+      if (!roleOk) {
+        const { data: staff } = await supabase
+          .from('squad_staff')
+          .select('can_edit_roster, squads!inner(club_id)')
+          .eq('user_id', user.id)
+          .eq('can_edit_roster', true)
+          .eq('squads.club_id', player.club_id)
+          .limit(1)
+          .maybeSingle()
+
+        if (staff) {
+          const { error: delErr } = await supabase.from('players').delete().eq('id', playerId)
+          if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 })
+          return NextResponse.json({ ok: true })
+        }
+
         return NextResponse.json({ error: 'Sin permiso para eliminar jugadores' }, { status: 403 })
       }
     }
