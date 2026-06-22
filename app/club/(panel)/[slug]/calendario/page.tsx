@@ -9,6 +9,7 @@ import { es } from 'date-fns/locale'
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Loader2, AlertCircle } from 'lucide-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
+import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { EventCard } from '@/components/club/event-card'
 import { CreateEventModal } from '@/components/club/create-event-modal'
 import type { ClubEvent, CallUp, EventCardState } from '@/lib/club/calendar-types'
@@ -142,6 +143,17 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   }, [supabase, session, slug, currentMonth])
 
   useEffect(() => { void load() }, [load])
+
+  // Breadcrumb: Club › Calendario
+  const { setItems } = useBreadcrumb()
+  useEffect(() => {
+    const clubName = clubInfo?.club?.name
+    if (!clubName) return
+    setItems([
+      { label: clubName, href: `/club/${slug}/plantel` },
+      { label: 'Calendario' },
+    ])
+  }, [clubInfo?.club?.name, slug, setItems])
 
   const grouped = useMemo(() => {
     const map = new Map<string, EventWithCallUp[]>()

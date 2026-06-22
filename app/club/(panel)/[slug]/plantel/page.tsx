@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, use } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
+import { useBreadcrumb, type BreadcrumbItem } from '@/components/shared/breadcrumb-context'
 import { STATUS_CONFIG, FED_STATUS_CONFIG } from '@/components/club/brand'
 import { HealthSection } from '@/components/blox-admin/health-section'
 import { emptyHealthData, isHealthDataEmpty, parseHealthData, type HealthData } from '@/lib/blox-admin/health'
@@ -1880,6 +1881,22 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
   }, [supabase, slug])
 
   useEffect(() => { void load() }, [load])
+
+  // Breadcrumb: Club › Plantel [› Jugador]
+  const { setItems } = useBreadcrumb()
+  useEffect(() => {
+    const clubName = clubInfo?.club?.name
+    if (!clubName) return
+    const plantelHref = `/club/${slug}/plantel`
+    const crumbs: BreadcrumbItem[] = [{ label: clubName, href: plantelHref }]
+    if (selectedPlayer) {
+      crumbs.push({ label: 'Plantel', onClick: () => setSelectedPlayer(null) })
+      crumbs.push({ label: selectedPlayer.full_name })
+    } else {
+      crumbs.push({ label: 'Plantel' })
+    }
+    setItems(crumbs)
+  }, [clubInfo?.club?.name, slug, selectedPlayer, setItems])
 
   const filtered = useMemo(
     () => (roster ?? []).filter((p) => matches(p, statusFilter, search)),
