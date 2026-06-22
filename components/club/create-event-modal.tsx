@@ -1,8 +1,11 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { X, Trophy, Dumbbell, Zap, Stethoscope, Plane, Building2, CalendarPlus } from 'lucide-react'
-import type { EventType, ClubEvent } from '@/lib/club/calendar-types'
+import { useEffect, useState } from 'react'
+import {
+  X, Trophy, Dumbbell, Zap, Stethoscope, Plane, Building2,
+  CalendarPlus, Plus, Trash2,
+} from 'lucide-react'
+import type { ClubEvent, EventPlanItem, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_LABEL } from '@/lib/club/calendar-types'
 
 interface Squad { id: string; name: string }
@@ -25,58 +28,77 @@ const TYPE_PERMISSION: Record<EventType, keyof StaffPermissions | null> = {
 }
 
 const TYPE_ICON: Record<EventType, React.ReactNode> = {
-  partido:       <Trophy    className="size-4" strokeWidth={2} />,
-  entrenamiento: <Dumbbell  className="size-4" strokeWidth={2} />,
-  gimnasio:      <Zap       className="size-4" strokeWidth={2} />,
+  partido:       <Trophy className="size-4" strokeWidth={2} />,
+  entrenamiento: <Dumbbell className="size-4" strokeWidth={2} />,
+  gimnasio:      <Zap className="size-4" strokeWidth={2} />,
   fisio:         <Stethoscope className="size-4" strokeWidth={2} />,
-  viaje:         <Plane     className="size-4" strokeWidth={2} />,
+  viaje:         <Plane className="size-4" strokeWidth={2} />,
   institucional: <Building2 className="size-4" strokeWidth={2} />,
 }
 
 const ALL_TYPES: EventType[] = ['partido', 'entrenamiento', 'gimnasio', 'fisio', 'viaje', 'institucional']
 
 interface CreateEventModalProps {
-  clubId:      string
-  squads:      Squad[]
-  permissions: StaffPermissions
+  clubId:       string
+  squads:       Squad[]
+  permissions:  StaffPermissions
   isSuperadmin: boolean
-  token:       string
-  onClose:     () => void
-  onCreate:    (event: ClubEvent) => void
+  token:        string
+  event?:       ClubEvent | null
+  onClose:      () => void
+  onCreate?:    (event: ClubEvent) => void
+  onUpdate?:    (event: ClubEvent) => void
+}
+
+function toLocalInputValue(value: string | null | undefined) {
+  return value ? value.slice(0, 16) : ''
+}
+
+function newPlanItem(): EventPlanItem {
+  return { id: crypto.randomUUID(), duration: '', activity: '', group: '', notes: '' }
 }
 
 export function CreateEventModal({
-  clubId, squads, permissions, isSuperadmin, token, onClose, onCreate,
+  clubId, squads, permissions, isSuperadmin, token, event, onClose, onCreate, onUpdate,
 }: CreateEventModalProps) {
   const availableTypes = ALL_TYPES.filter((t) => {
     if (isSuperadmin) return true
     const perm = TYPE_PERMISSION[t]
     return perm ? permissions[perm] : false
   })
+  const editing = !!event
 
-  const [type, setType]           = useState<EventType>(availableTypes[0] ?? 'entrenamiento')
-  const [title, setTitle]         = useState('')
-  const [startsAt, setStartsAt]   = useState('')
-  const [endsAt, setEndsAt]       = useState('')
-  const [location, setLocation]   = useState('')
-  const [squadId, setSquadId]     = useState(squads[0]?.id ?? '')
-  // partido
-  const [opponent, setOpponent]   = useState('')
-  const [isHome, setIsHome]       = useState(true)
-  const [competition, setComp]    = useState('')
-  const [availDays, setAvailDays] = useState(4)
-  // estado
-  const [saving, setSaving]       = useState(false)
-  const [error, setError]         = useState('')
+  const [type, setType] = useState<EventType>(event?.type ?? availableTypes[0] ?? 'entrenamiento')
+  const [title, setTitle] = useState(event?.title ?? '')
+  const [description, setDescription] = useState(event?.description ?? '')
+  const [startsAt, setStartsAt] = useState(toLocalInputValue(event?.starts_at))
+  const [endsAt, setEndsAt] = useState(toLocalInputValue(event?.ends_at))
+  const [location, setLocation] = useState(event?.location ?? '')
+  const [squadId, setSquadId] = useState(event?.squad_id ?? squads[0]?.id ?? '')
+  const [planItems, setPlanItems] = useState<EventPlanItem[]>(event?.plan_items?.length ? event.plan_items : [])
+  const [opponent, setOpponent] = useState(event?.opponent ?? '')
+  const [isHome, setIsHome] = useState(event?.is_home ?? true)
+  const [competition, setCompetition] = useState(event?.competition ?? '')
+  const [availDays, setAvailDays] = useState(event?.availability_window_days ?? 4)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const isPartido = type === 'partido'
+  const supportsPlan = type === 'entrenamiento' || type === 'gimnasio'
 
-  // Cerrar con Escape (heurística: control y libertad del usuario)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+
+  function updatePlanItem(index: number, patch: Partial<EventPlanItem>) {
+    setPlanItems((prev) => prev.map((item, i) => i === index ? { ...item, ...patch } : item))
+  }
+
+  function removePlanItem(index: number) {
+    setPlanItems((prev) => prev.filter((_, i) => i !== index))
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -85,29 +107,37 @@ export function CreateEventModal({
     setError('')
     try {
       const body: Record<string, unknown> = {
-        club_id:  clubId,
+        club_id: clubId,
         squad_id: type === 'institucional' ? null : (squadId || null),
         type,
-        title:    title.trim(),
+        title: title.trim(),
+        description: description.trim() || null,
         starts_at: startsAt,
-        ends_at:  endsAt || null,
+        ends_at: endsAt || null,
         location: location.trim() || null,
+        plan_items: supportsPlan ? planItems : [],
       }
+
       if (isPartido) {
-        body.opponent    = opponent.trim() || null
-        body.is_home     = isHome
+        body.opponent = opponent.trim() || null
+        body.is_home = isHome
         body.competition = competition.trim() || null
         body.availability_window_days = availDays
       }
 
-      const res = await fetch('/api/club/events', {
-        method: 'POST',
+      const url = editing ? `/api/club/events?event_id=${event.id}` : '/api/club/events'
+      const res = await fetch(url, {
+        method: editing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(body),
       })
       const data = await res.json() as { event: ClubEvent; error?: string }
-      if (!res.ok) { setError(data.error ?? 'Error al crear el evento'); return }
-      onCreate(data.event)
+      if (!res.ok) {
+        setError(data.error ?? (editing ? 'Error al guardar el evento' : 'Error al crear el evento'))
+        return
+      }
+      if (editing) onUpdate?.(data.event)
+      else onCreate?.(data.event)
       onClose()
     } finally {
       setSaving(false)
@@ -124,33 +154,38 @@ export function CreateEventModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white sm:max-w-lg sm:rounded-2xl"
+        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white sm:max-w-2xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Drag handle (mobile) */}
         <div className="flex justify-center pt-2.5 sm:hidden">
           <div className="h-1 w-10 rounded-full bg-[#e5e4df]" />
         </div>
 
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-[#f0efea] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#f0f9f4]">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f0f9f4]">
               <CalendarPlus className="size-[18px] text-[#2a6b4a]" strokeWidth={2} />
             </span>
-            <h2 className="text-[17px] font-black text-[#302f2b]">Nuevo evento</h2>
+            <div className="min-w-0">
+              <h2 className="truncate text-[17px] font-black text-[#302f2b]">
+                {editing ? 'Editar evento' : 'Nuevo evento'}
+              </h2>
+              <p className="text-[12px] text-[#8f8e8b]">
+                {editing ? 'Ajusta la planificacion y los datos visibles.' : 'Crea una planificacion clara para el plantel.'}
+              </p>
+            </div>
           </div>
           <button
-            type="button" onClick={onClose}
-            className="flex size-8 items-center justify-center rounded-full text-[#8f8e8b] transition-colors hover:bg-[#f0efea]"
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-[#8f8e8b] transition-colors hover:bg-[#f0efea]"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        {/* Body */}
         <form id="create-event-form" onSubmit={(e) => { void submit(e) }} className="flex-1 overflow-y-auto px-5 py-5">
-          {/* Tipo */}
           <div className="mb-5">
             <p className="mb-2 text-[12px] font-bold uppercase tracking-widest text-[#8f8e8b]">Tipo</p>
             <div className="flex flex-wrap gap-2">
@@ -159,11 +194,10 @@ export function CreateEventModal({
                   key={t}
                   type="button"
                   onClick={() => setType(t)}
-                  className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors"
+                  className="flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors"
                   style={type === t
                     ? { background: '#2a6b4a', color: '#fff', borderColor: '#2a6b4a' }
-                    : { background: '#fff', color: '#302f2b', borderColor: '#edece7' }
-                  }
+                    : { background: '#fff', color: '#302f2b', borderColor: '#edece7' }}
                 >
                   {TYPE_ICON[t]}{EVENT_TYPE_LABEL[t]}
                 </button>
@@ -171,21 +205,30 @@ export function CreateEventModal({
             </div>
           </div>
 
-          {/* Título */}
           <div className="mb-4">
             <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">
-              Título <span className="text-[#dc2626]">*</span>
+              Titulo <span className="text-[#dc2626]">*</span>
             </label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={isPartido ? 'vs. San Ignacio' : 'Ej: Entrenamiento táctico'}
+              placeholder={isPartido ? 'vs. San Ignacio' : 'Ej: Entrenamiento tactico'}
               required
-              className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[14px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+              className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
             />
           </div>
 
-          {/* Fecha y hora */}
+          <div className="mb-4">
+            <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Descripcion</label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Objetivo, consigna general o contexto para el plantel."
+              rows={3}
+              className="w-full resize-none rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+            />
+          </div>
+
           <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">
@@ -196,7 +239,7 @@ export function CreateEventModal({
                 value={startsAt}
                 onChange={(e) => setStartsAt(e.target.value)}
                 required
-                className="w-full rounded-xl border border-[#edece7] bg-white px-3 py-2.5 text-[13px] text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+                className="w-full rounded-xl border border-[#edece7] bg-white px-3 py-3 text-[16px] text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[13px]"
               />
             </div>
             <div>
@@ -205,81 +248,117 @@ export function CreateEventModal({
                 type="datetime-local"
                 value={endsAt}
                 onChange={(e) => setEndsAt(e.target.value)}
-                className="w-full rounded-xl border border-[#edece7] bg-white px-3 py-2.5 text-[13px] text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+                className="w-full rounded-xl border border-[#edece7] bg-white px-3 py-3 text-[16px] text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[13px]"
               />
             </div>
           </div>
 
-          {/* Ubicación */}
           <div className="mb-4">
-            <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Ubicación</label>
+            <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Ubicacion</label>
             <input
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="Ej: Cancha 1, Sala fuerza..."
-              className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[14px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+              placeholder="Ej: Cancha 1, sala de fuerza..."
+              className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
             />
           </div>
 
-          {/* Squad (no aplica a institucional) */}
           {type !== 'institucional' && squads.length > 0 && (
             <div className="mb-4">
               <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Sub-plantel</label>
               <select
                 value={squadId}
                 onChange={(e) => setSquadId(e.target.value)}
-                className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[14px] text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+                className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
               >
                 {squads.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </div>
           )}
 
-          {/* Campos específicos de partido */}
+          {supportsPlan && (
+            <div className="mb-5 rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
+              <div className="mb-3 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[12px] font-black uppercase tracking-widest text-[#2a6b4a]">Planificacion</p>
+                  <p className="mt-1 text-[12px] leading-5 text-[#8f8e8b]">
+                    Bloques tipo planilla: tiempo, actividad, grupo y notas.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPlanItems((prev) => [...prev, newPlanItem()])}
+                  className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-[#2a6b4a] px-3 text-[12px] font-bold text-white"
+                >
+                  <Plus className="size-3.5" /> Bloque
+                </button>
+              </div>
+
+              {planItems.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setPlanItems([newPlanItem()])}
+                  className="w-full rounded-xl border border-dashed border-[#d8d7d2] bg-white px-4 py-5 text-center text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+                >
+                  Agregar el primer bloque del entrenamiento
+                </button>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {planItems.map((item, index) => (
+                    <PlanItemEditor
+                      key={item.id ?? index}
+                      item={item}
+                      index={index}
+                      onChange={(patch) => updatePlanItem(index, patch)}
+                      onRemove={() => removePlanItem(index)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {isPartido && (
             <>
-              <div className="mb-4 grid grid-cols-2 gap-3">
+              <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Rival</label>
                   <input
                     value={opponent}
                     onChange={(e) => setOpponent(e.target.value)}
                     placeholder="Nombre del club rival"
-                    className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[14px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+                    className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
                   />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Competencia</label>
                   <input
                     value={competition}
-                    onChange={(e) => setComp(e.target.value)}
-                    placeholder="URR Top 12, Amistoso..."
-                    className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[14px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+                    onChange={(e) => setCompetition(e.target.value)}
+                    placeholder="URR Top 12, amistoso..."
+                    className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
                   />
                 </div>
               </div>
-              <div className="mb-4 flex items-center gap-4">
-                <label className="text-[12px] font-bold text-[#302f2b]">Condición:</label>
-                <div className="flex gap-2">
-                  {[{ v: true, l: 'Local' }, { v: false, l: 'Visitante' }].map(({ v, l }) => (
-                    <button
-                      key={l}
-                      type="button"
-                      onClick={() => setIsHome(v)}
-                      className="rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors"
-                      style={isHome === v
-                        ? { background: '#2a6b4a', color: '#fff', borderColor: '#2a6b4a' }
-                        : { background: '#fff', color: '#302f2b', borderColor: '#edece7' }
-                      }
-                    >
-                      {l}
-                    </button>
-                  ))}
-                </div>
+              <div className="mb-4 flex flex-wrap items-center gap-3">
+                <span className="text-[12px] font-bold text-[#302f2b]">Condicion</span>
+                {[{ v: true, l: 'Local' }, { v: false, l: 'Visitante' }].map(({ v, l }) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setIsHome(v)}
+                    className="min-h-[36px] rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors"
+                    style={isHome === v
+                      ? { background: '#2a6b4a', color: '#fff', borderColor: '#2a6b4a' }
+                      : { background: '#fff', color: '#302f2b', borderColor: '#edece7' }}
+                  >
+                    {l}
+                  </button>
+                ))}
               </div>
               <div className="mb-4">
                 <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">
-                  Abrir disponibilidad (días antes)
+                  Abrir disponibilidad (dias antes)
                 </label>
                 <input
                   type="number"
@@ -287,7 +366,7 @@ export function CreateEventModal({
                   max={14}
                   value={availDays}
                   onChange={(e) => setAvailDays(Number(e.target.value))}
-                  className="w-24 rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[14px] text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+                  className="w-28 rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
                 />
               </div>
             </>
@@ -298,11 +377,11 @@ export function CreateEventModal({
           )}
         </form>
 
-        {/* Footer */}
         <div className="flex gap-3 border-t border-[#f0efea] px-5 py-4">
           <button
-            type="button" onClick={onClose}
-            className="flex-1 rounded-full border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] flex-1 rounded-full border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
           >
             Cancelar
           </button>
@@ -310,15 +389,67 @@ export function CreateEventModal({
             type="submit"
             form="create-event-form"
             disabled={saving || !title.trim() || !startsAt}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-[14px] font-bold text-white transition-opacity disabled:opacity-50"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-[14px] font-bold text-white transition-opacity disabled:opacity-50"
             style={{ background: 'linear-gradient(135deg, #2a6b4a 0%, #1a3829 100%)' }}
           >
             {saving
               ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              : 'Crear evento'}
+              : editing ? 'Guardar cambios' : 'Crear evento'}
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+function PlanItemEditor({
+  item, index, onChange, onRemove,
+}: {
+  item: EventPlanItem
+  index: number
+  onChange: (patch: Partial<EventPlanItem>) => void
+  onRemove: () => void
+}) {
+  return (
+    <div className="rounded-xl border border-[#edece7] bg-white p-3">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <span className="text-[12px] font-black text-[#302f2b]">Bloque {index + 1}</span>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label="Eliminar bloque"
+          className="flex size-8 items-center justify-center rounded-full text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
+        >
+          <Trash2 className="size-4" />
+        </button>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[100px_1fr_130px]">
+        <input
+          value={item.duration ?? ''}
+          onChange={(e) => onChange({ duration: e.target.value })}
+          placeholder="10 min"
+          className="rounded-xl border border-[#edece7] px-3 py-2.5 text-[14px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+        />
+        <input
+          value={item.activity}
+          onChange={(e) => onChange({ activity: e.target.value })}
+          placeholder="Actividad o ejercicio"
+          className="rounded-xl border border-[#edece7] px-3 py-2.5 text-[14px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+        />
+        <input
+          value={item.group ?? ''}
+          onChange={(e) => onChange({ group: e.target.value })}
+          placeholder="Grupo"
+          className="rounded-xl border border-[#edece7] px-3 py-2.5 text-[14px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+        />
+      </div>
+      <textarea
+        value={item.notes ?? ''}
+        onChange={(e) => onChange({ notes: e.target.value })}
+        placeholder="Notas o consignas puntuales"
+        rows={2}
+        className="mt-2 w-full resize-none rounded-xl border border-[#edece7] px-3 py-2.5 text-[14px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+      />
     </div>
   )
 }

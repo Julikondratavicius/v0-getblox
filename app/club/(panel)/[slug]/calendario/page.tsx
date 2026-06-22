@@ -6,13 +6,13 @@ import {
   startOfMonth, endOfMonth, addMonths, subMonths,
 } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Loader2, AlertCircle } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Loader2, AlertCircle, Trash2, X } from 'lucide-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { EventCard } from '@/components/club/event-card'
 import { CreateEventModal } from '@/components/club/create-event-modal'
-import type { ClubEvent, CallUp, EventCardState } from '@/lib/club/calendar-types'
+import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
 
 // ── Tipos locales ────────────────────────────────────────────────────────────
 
@@ -78,6 +78,15 @@ function computeState(
   return 'pending_availability'
 }
 
+const EVENT_PERMISSION: Record<EventType, keyof StaffPerms | null> = {
+  partido:       'can_create_match_events',
+  entrenamiento: 'can_create_training_events',
+  gimnasio:      'can_create_gym_events',
+  fisio:         'can_create_training_events',
+  viaje:         'can_create_travel_events',
+  institucional: 'can_create_institutional_events',
+}
+
 // ── Página ───────────────────────────────────────────────────────────────────
 
 export default function CalendarioPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -91,6 +100,10 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   const [loading, setLoading]   = useState(true)
   const [currentMonth, setCurrentMonth] = useState(() => new Date())
   const [showCreate, setShowCreate] = useState(false)
+  const [editingEvent, setEditingEvent] = useState<ClubEvent | null>(null)
+  const [deletingEvent, setDeletingEvent] = useState<ClubEvent | null>(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
   const [myPlayerId, setMyPlayerId] = useState<string | null>(null)
 
   const isStaff = !!clubInfo?.staff
@@ -180,6 +193,42 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
     // Solo agregar si cae en el mes visible
     if (isSameMonth(parseISO(newEvent.starts_at), currentMonth)) {
       setEvents((prev) => [...prev, newEvent].sort((a, b) => a.starts_at.localeCompare(b.starts_at)))
+    }
+  }
+
+  function handleUpdated(updatedEvent: ClubEvent) {
+    setEvents((prev) => {
+      const inVisibleMonth = isSameMonth(parseISO(updatedEvent.starts_at), currentMonth)
+      const withoutEvent = prev.filter((event) => event.id !== updatedEvent.id)
+      if (!inVisibleMonth) return withoutEvent
+      return [...withoutEvent, updatedEvent].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+    })
+  }
+
+  function canManageEvent(event: ClubEvent) {
+    if (isSuperadmin) return true
+    const permission = EVENT_PERMISSION[event.type]
+    return !!(permission && perms?.[permission])
+  }
+
+  async function confirmDelete() {
+    if (!deletingEvent) return
+    setDeleteLoading(true)
+    setDeleteError('')
+    try {
+      const res = await fetch(`/api/club/events?event_id=${deletingEvent.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      })
+      const data = await res.json() as { error?: string }
+      if (!res.ok) {
+        setDeleteError(data.error ?? 'No se pudo eliminar el evento')
+        return
+      }
+      setEvents((prev) => prev.filter((event) => event.id !== deletingEvent.id))
+      setDeletingEvent(null)
+    } finally {
+      setDeleteLoading(false)
     }
   }
 
@@ -306,6 +355,12 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
                         playerId={myPlayerId ?? undefined}
                         token={session.access_token}
                         onCallUpChange={handleCallUpChange}
+                        canManage={canManageEvent(event)}
+                        onEdit={setEditingEvent}
+                        onDelete={(selected) => {
+                          setDeleteError('')
+                          setDeletingEvent(selected)
+                        }}
                       />
                     ))}
                   </div>
@@ -331,6 +386,35 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
           token={session.access_token}
           onClose={() => setShowCreate(false)}
           onCreate={handleCreated}
+        />
+      )}
+
+      {editingEvent && clubInfo.club && (
+        <CreateEventModal
+          clubId={clubInfo.club.id}
+          squads={squads}
+          permissions={{
+            can_create_match_events:         perms?.can_create_match_events ?? false,
+            can_create_training_events:      perms?.can_create_training_events ?? false,
+            can_create_gym_events:           perms?.can_create_gym_events ?? false,
+            can_create_travel_events:        perms?.can_create_travel_events ?? false,
+            can_create_institutional_events: perms?.can_create_institutional_events ?? false,
+          }}
+          isSuperadmin={isSuperadmin}
+          token={session.access_token}
+          event={editingEvent}
+          onClose={() => setEditingEvent(null)}
+          onUpdate={handleUpdated}
+        />
+      )}
+
+      {deletingEvent && (
+        <DeleteEventDialog
+          event={deletingEvent}
+          loading={deleteLoading}
+          error={deleteError}
+          onCancel={() => setDeletingEvent(null)}
+          onConfirm={() => { void confirmDelete() }}
         />
       )}
     </>
@@ -360,6 +444,79 @@ function EmptyState({ canCreate, onCreate }: { canCreate: boolean; onCreate: () 
           <Plus className="size-4" /> Nuevo evento
         </button>
       )}
+    </div>
+  )
+}
+
+function DeleteEventDialog({
+  event, loading, error, onCancel, onConfirm,
+}: {
+  event: ClubEvent
+  loading: boolean
+  error: string
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
+      onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full rounded-t-3xl bg-white p-5 sm:max-w-md sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#fee2e2] text-[#dc2626]">
+              <Trash2 className="size-5" />
+            </span>
+            <div>
+              <p className="text-[17px] font-black text-[#302f2b]">Eliminar evento</p>
+              <p className="mt-1 text-[13px] leading-5 text-[#8f8e8b]">
+                Vas a eliminar "{event.title}" del calendario del plantel.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="Cerrar"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-[#8f8e8b] transition-colors hover:bg-[#f0efea]"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        {error && (
+          <p className="mb-3 rounded-xl bg-[#fee2e2] px-4 py-2.5 text-[13px] text-[#dc2626]">{error}</p>
+        )}
+
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={loading}
+            className="min-h-[44px] flex-1 rounded-full border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-60"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={loading}
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full bg-[#dc2626] py-2.5 text-[14px] font-bold text-white transition-opacity disabled:opacity-60"
+          >
+            {loading
+              ? <Loader2 className="size-4 animate-spin" />
+              : 'Eliminar'}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

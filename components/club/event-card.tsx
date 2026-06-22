@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Dumbbell, Trophy, Zap, Stethoscope, Plane, Building2,
   MapPin, CheckCircle2, XCircle, HelpCircle, Clock, Users,
-  Check, X, AlertCircle, Home, ExternalLink,
+  Check, X, AlertCircle, Home, ExternalLink, Pencil, Trash2, ChevronDown,
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -34,18 +34,24 @@ interface EventCardProps {
   playerId?: string
   token:    string
   onCallUpChange?: (updated: CallUp) => void
+  canManage?: boolean
+  onEdit?: (event: ClubEvent) => void
+  onDelete?: (event: ClubEvent) => void
 }
 
 export function EventCard({
   event, callUp, state, isStaff, isPast = false, playerId, token, onCallUpChange,
+  canManage = false, onEdit, onDelete,
 }: EventCardProps) {
   const [localState, setLocalState] = useState<EventCardState>(state)
   const [localCallUp, setLocalCallUp] = useState<CallUp | null>(callUp ?? null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [expanded, setExpanded] = useState(false)
 
   const isPartido = event.type === 'partido'
   const colors = EVENT_TYPE_COLOR[event.type]
+  const hasDetails = !!event.description || (event.plan_items?.length ?? 0) > 0
 
   async function declareAvailability(declared: 'disponible' | 'no_disponible' | 'duda') {
     if (!playerId || submitting) return
@@ -129,12 +135,21 @@ export function EventCard({
                 </span>
               )}
             </div>
-            <div className="shrink-0 text-right">
-              <p className="text-[15px] font-black tabular-nums text-white">{formatTime(event.starts_at)}</p>
-              {event.location && (
-                <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-white/55">
-                  <MapPin className="size-3" strokeWidth={2} />{event.location}
-                </p>
+            <div className="flex shrink-0 items-start gap-2">
+              <div className="text-right">
+                <p className="text-[15px] font-black tabular-nums text-white">{formatTime(event.starts_at)}</p>
+                {event.location && (
+                  <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-white/55">
+                    <MapPin className="size-3" strokeWidth={2} />{event.location}
+                  </p>
+                )}
+              </div>
+              {isStaff && canManage && (
+                <EventActions
+                  dark
+                  onEdit={() => onEdit?.(event)}
+                  onDelete={() => onDelete?.(event)}
+                />
               )}
             </div>
           </div>
@@ -165,6 +180,15 @@ export function EventCard({
           )}
 
           {/* Zona de interacción del jugador */}
+          {hasDetails && (
+            <EventDetails
+              event={event}
+              dark
+              expanded={expanded}
+              onToggle={() => setExpanded((v) => !v)}
+            />
+          )}
+
           {!isStaff && (
             <AnimatePresence mode="wait">
               <motion.div
@@ -202,8 +226,9 @@ export function EventCard({
       layout
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: isPast ? 0.55 : 1, y: 0 }}
-      className="flex items-center gap-3 rounded-2xl border border-[#edece7] bg-white p-3.5 sm:p-4"
+      className="rounded-2xl border border-[#edece7] bg-white p-3.5 sm:p-4"
     >
+      <div className="flex items-center gap-3">
       {/* Hora a la izquierda */}
       <div className="flex w-12 shrink-0 flex-col items-center">
         <span className="text-[14px] font-black tabular-nums text-[#302f2b]">{formatTime(event.starts_at)}</span>
@@ -233,11 +258,129 @@ export function EventCard({
           </p>
         </div>
       </div>
+      {isStaff && canManage && (
+        <EventActions
+          onEdit={() => onEdit?.(event)}
+          onDelete={() => onDelete?.(event)}
+        />
+      )}
+      </div>
+      {hasDetails && (
+        <EventDetails
+          event={event}
+          expanded={expanded}
+          onToggle={() => setExpanded((v) => !v)}
+        />
+      )}
     </motion.div>
   )
 }
 
 // ── Zona de interacción del jugador (sobre fondo oscuro de partido) ──────────
+
+function EventActions({
+  dark = false, onEdit, onDelete,
+}: {
+  dark?: boolean
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  const buttonClass = dark
+    ? 'text-white/75 hover:bg-white/10 hover:text-white'
+    : 'text-[#8f8e8b] hover:bg-[#f0efea] hover:text-[#302f2b]'
+
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label="Editar evento"
+        className={`flex size-8 items-center justify-center rounded-full transition-colors ${buttonClass}`}
+      >
+        <Pencil className="size-4" />
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        aria-label="Eliminar evento"
+        className={`flex size-8 items-center justify-center rounded-full transition-colors ${dark ? 'text-white/65 hover:bg-white/10 hover:text-[#fca5a5]' : 'text-[#dc2626] hover:bg-[#fee2e2]'}`}
+      >
+        <Trash2 className="size-4" />
+      </button>
+    </div>
+  )
+}
+
+function EventDetails({
+  event, dark = false, expanded, onToggle,
+}: {
+  event: ClubEvent
+  dark?: boolean
+  expanded: boolean
+  onToggle: () => void
+}) {
+  const planItems = event.plan_items ?? []
+
+  return (
+    <div className={dark ? 'border-t border-white/10 pt-3' : 'mt-3 border-t border-[#f0efea] pt-3'}>
+      <button
+        type="button"
+        onClick={onToggle}
+        className={`flex min-h-[36px] w-full items-center justify-between rounded-xl px-3 text-[12px] font-bold transition-colors ${
+          dark ? 'bg-white/10 text-white/80 hover:bg-white/15' : 'bg-[#fafaf8] text-[#2a6b4a] hover:bg-[#f0f9f4]'
+        }`}
+      >
+        <span>Ver detalle</span>
+        <ChevronDown className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+      </button>
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.18, ease: [0.4, 0, 0.2, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="pt-3">
+              {event.description && (
+                <p className={dark ? 'text-[13px] leading-5 text-white/75' : 'text-[13px] leading-5 text-[#5f5e59]'}>
+                  {event.description}
+                </p>
+              )}
+              {planItems.length > 0 && (
+                <div className="mt-3 flex flex-col gap-2">
+                  {planItems.map((item, index) => (
+                    <div
+                      key={item.id ?? `${item.activity}-${index}`}
+                      className={`grid grid-cols-1 gap-1 rounded-xl px-3 py-2.5 text-[12px] sm:grid-cols-[72px_1fr] ${
+                        dark ? 'bg-white/10 text-white/78' : 'bg-[#fafaf8] text-[#5f5e59]'
+                      }`}
+                    >
+                      <span className={dark ? 'font-black tabular-nums text-[#72e0a0]' : 'font-black tabular-nums text-[#2a6b4a]'}>
+                        {item.duration || '-'}
+                      </span>
+                      <div className="min-w-0">
+                        <p className={dark ? 'font-bold text-white' : 'font-bold text-[#302f2b]'}>
+                          {item.activity}
+                        </p>
+                        {(item.group || item.notes) && (
+                          <p className={dark ? 'mt-0.5 text-white/55' : 'mt-0.5 text-[#8f8e8b]'}>
+                            {[item.group, item.notes].filter(Boolean).join(' - ')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
 
 function PlayerCallUpZone({
   state, callUp, submitting, onDeclare, onConfirm,

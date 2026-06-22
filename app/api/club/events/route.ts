@@ -44,6 +44,45 @@ const EVENT_TYPE_PERMISSION: Record<string, string> = {
   institucional:  'can_create_institutional_events',
 }
 
+const EVENT_UPDATE_FIELDS = new Set([
+  'squad_id',
+  'type',
+  'title',
+  'description',
+  'starts_at',
+  'ends_at',
+  'location',
+  'opponent',
+  'is_home',
+  'venue_address',
+  'competition',
+  'departure_time',
+  'return_time',
+  'transport_details',
+  'availability_window_days',
+  'plan_items',
+])
+
+function normalizePlanItems(value: unknown) {
+  if (!Array.isArray(value)) return []
+  return value
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null
+      const row = item as Record<string, unknown>
+      const activity = typeof row.activity === 'string' ? row.activity.trim() : ''
+      if (!activity) return null
+      return {
+        id: typeof row.id === 'string' ? row.id : crypto.randomUUID(),
+        duration: typeof row.duration === 'string' ? row.duration.trim() : '',
+        activity,
+        group: typeof row.group === 'string' ? row.group.trim() : '',
+        notes: typeof row.notes === 'string' ? row.notes.trim() : '',
+      }
+    })
+    .filter(Boolean)
+    .slice(0, 40)
+}
+
 async function checkStaffPermission(
   supabase: ReturnType<typeof getAdmin>,
   userId: string,
@@ -181,6 +220,7 @@ export async function POST(req: NextRequest) {
       squad_id?:  string | null
       type:       string
       title:      string
+      description?: string | null
       starts_at:  string
       ends_at?:   string | null
       location?:  string | null
@@ -193,6 +233,7 @@ export async function POST(req: NextRequest) {
       departure_time?:    string | null
       return_time?:       string | null
       transport_details?: string | null
+      plan_items?: unknown
       // disponibilidad
       availability_window_days?: number
     }
@@ -214,6 +255,7 @@ export async function POST(req: NextRequest) {
         squad_id:   body.squad_id   ?? null,
         type,
         title:      title.trim(),
+        description: body.description?.trim() || null,
         starts_at,
         ends_at:    body.ends_at    ?? null,
         location:   body.location   ?? null,
@@ -225,6 +267,7 @@ export async function POST(req: NextRequest) {
         return_time:       body.return_time       ?? null,
         transport_details: body.transport_details ?? null,
         availability_window_days: body.availability_window_days ?? 4,
+        plan_items: normalizePlanItems(body.plan_items),
         created_by: user.id,
       })
       .select()
@@ -263,13 +306,30 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json() as Record<string, unknown>
-    // No permitir cambiar club_id ni created_by desde el cliente
-    delete body.club_id
-    delete body.created_by
-    delete body.id
+    const nextType = typeof body.type === 'string' ? body.type : existing.type as string
+    if (nextType !== existing.type) {
+      const canUseNextType = await checkStaffPermission(
+        supabase, user.id, existing.club_id as string, nextType
+      )
+      if (!canUseNextType) {
+        return NextResponse.json({ error: 'Sin permiso para cambiar a este tipo de evento' }, { status: 403 })
+      }
+    }
+
+    const update: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(body)) {
+      if (!EVENT_UPDATE_FIELDS.has(key)) continue
+      update[key] = key === 'plan_items' ? normalizePlanItems(value) : value
+    }
+
+    if (typeof update.title === 'string') update.title = update.title.trim()
+    if (typeof update.description === 'string') update.description = update.description.trim() || null
+    if (typeof update.location === 'string') update.location = update.location.trim() || null
+    if (typeof update.opponent === 'string') update.opponent = update.opponent.trim() || null
+    if (typeof update.competition === 'string') update.competition = update.competition.trim() || null
 
     const { data: event, error } = await supabase
-      .from('club_events').update(body).eq('id', eventId).select().single()
+      .from('club_events').update(update).eq('id', eventId).select().single()
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 

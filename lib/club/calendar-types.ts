@@ -12,6 +12,7 @@ export interface ClubEvent {
   squad_id:   string | null
   type:       EventType
   title:      string
+  description: string | null
   starts_at:  string
   ends_at:    string | null
   location:   string | null
@@ -24,6 +25,7 @@ export interface ClubEvent {
   departure_time:    string | null
   return_time:       string | null
   transport_details: string | null
+  plan_items: EventPlanItem[]
   // disponibilidad
   availability_window_days:   number
   availability_opens_at:      string | null
@@ -38,6 +40,14 @@ export interface ClubEvent {
     confirmados:   number
     sin_responder: number
   } | null
+}
+
+export interface EventPlanItem {
+  id?: string
+  duration?: string
+  activity: string
+  group?: string
+  notes?: string
 }
 
 export interface CallUp {
