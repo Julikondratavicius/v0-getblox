@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 
 function getAdmin() {
   return createClient(
@@ -22,6 +23,42 @@ function getAdmin() {
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+const PLAYER_STRIPPABLE = new Set(['email', 'whatsapp', 'training_days_per_week', 'goal', 'notes', 'client_id'])
+
+function missingColumnName(err: { message?: string } | null): string | null {
+  if (!err?.message) return null
+  const match = err.message.match(/Could not find the '(\w+)' column/i)
+  return match?.[1] ?? null
+}
+
+async function insertPlayerAdaptive(
+  supabase: ReturnType<typeof getAdmin>,
+  row: Record<string, unknown>,
+) {
+  let current = { ...row }
+  for (let i = 0; i < 8; i++) {
+    const { data, error } = await supabase
+      .from('players')
+      .insert(current)
+      .select()
+      .single()
+
+    if (!error) return { data, error: null }
+
+    const col = missingColumnName(error)
+    if (col && PLAYER_STRIPPABLE.has(col) && col in current) {
+      const next = { ...current }
+      delete next[col]
+      current = next
+      continue
+    }
+
+    return { data: null, error }
+  }
+
+  return { data: null, error: { message: 'insert_player: demasiados reintentos por columnas faltantes' } }
 }
 
 export async function POST(req: NextRequest) {
@@ -119,55 +156,28 @@ export async function POST(req: NextRequest) {
       clientInsert.health_data = body.health_data
     }
 
-    const { data: newClient, error: clientErr } = await supabase
-      .from('clients')
-      .insert(clientInsert)
-      .select('id')
-      .single()
-
-    if (clientErr || !newClient) {
-      const missingHealthColumn =
-        clientErr?.message?.toLowerCase().includes('health_data') ||
-        clientErr?.code === '42703'
-
-      if (!missingHealthColumn) {
-        return NextResponse.json({ error: clientErr?.message ?? 'No se pudo crear el perfil del alumno.' }, { status: 500 })
-      }
-
-      delete clientInsert.health_data
-      const retry = await supabase
-        .from('clients')
-        .insert(clientInsert)
-        .select('id')
-        .single()
-
-      if (retry.error || !retry.data) {
-        return NextResponse.json({ error: retry.error?.message ?? 'No se pudo crear el perfil del alumno.' }, { status: 500 })
-      }
-      clientId = retry.data.id
-    } else {
-      clientId = newClient.id
+    const { data: newClientRows, error: clientErr } = await insertClientAdaptive(supabase, clientInsert)
+    const newClient = Array.isArray(newClientRows) ? newClientRows[0] : null
+    if (clientErr || !newClient || typeof newClient !== 'object' || !('id' in newClient)) {
+      return NextResponse.json({ error: clientErr?.message ?? 'No se pudo crear el perfil del alumno.' }, { status: 500 })
     }
+    clientId = String((newClient as { id: unknown }).id)
 
-    const { data: player, error: insertErr } = await supabase
-      .from('players')
-      .insert({
-        club_id,
-        full_name:               full_name.trim(),
-        email,
-        whatsapp:                body.whatsapp?.trim() || null,
-        training_days_per_week:  body.training_days_per_week ?? null,
-        goal:                    body.goal?.trim() || null,
-        notes:                   body.notes?.trim() || null,
-        jersey_number:           body.jersey_number ?? null,
-        playing_position:        body.playing_position?.trim() || null,
-        current_squad_id,
-        player_status:           body.player_status    ?? 'disponible',
-        federation_status:       body.federation_status ?? 'sin_ficha',
-        client_id:               clientId,
-      })
-      .select()
-      .single()
+    const { data: player, error: insertErr } = await insertPlayerAdaptive(supabase, {
+      club_id,
+      full_name:               full_name.trim(),
+      email,
+      whatsapp:                body.whatsapp?.trim() || null,
+      training_days_per_week:  body.training_days_per_week ?? null,
+      goal:                    body.goal?.trim() || null,
+      notes:                   body.notes?.trim() || null,
+      jersey_number:           body.jersey_number ?? null,
+      playing_position:        body.playing_position?.trim() || null,
+      current_squad_id,
+      player_status:           body.player_status    ?? 'disponible',
+      federation_status:       body.federation_status ?? 'sin_ficha',
+      client_id:               clientId,
+    })
 
     if (insertErr) {
       if (clientId) {
