@@ -123,8 +123,13 @@ export function ClubsManager() {
   const [expanded, setExpanded]   = React.useState<string | null>(null)
 
   async function load() {
-    const { data } = await supabase.from('clubs').select('id,name,slug,sport,created_at').order('created_at', { ascending: false })
-    setClubs((data as Club[] | null) ?? [])
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token ?? ''
+    const res  = await fetch('/api/blox-admin/clubs', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    const json = await res.json() as { clubs?: Club[]; error?: string }
+    setClubs(json.clubs ?? [])
   }
 
   React.useEffect(() => { void load() }, [])  // eslint-disable-line react-hooks/exhaustive-deps
@@ -703,12 +708,17 @@ function CreateClubForm({
     setSaving(true)
     setErr('')
 
-    const { error } = await supabase
-      .from('clubs')
-      .insert({ name: n, slug: s, sport: [sport] })
+    const { data: { session } } = await supabase.auth.getSession()
+    const token = session?.access_token ?? ''
+    const res  = await fetch('/api/blox-admin/clubs', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body:    JSON.stringify({ name: n, slug: s, sport: [sport] }),
+    })
+    const json = await res.json() as { club?: Club; error?: string }
 
-    if (error) {
-      setErr(error.code === '23505' ? 'Ese slug ya está en uso. Elegí otro.' : error.message)
+    if (!res.ok || !json.club) {
+      setErr(res.status === 409 ? 'Ese slug ya está en uso. Elegí otro.' : (json.error ?? 'Error al crear el club.'))
       setSaving(false)
       return
     }
