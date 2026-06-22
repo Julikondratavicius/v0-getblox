@@ -33,6 +33,8 @@ const PLAYER_STRIPPABLE = new Set([
   'notes',
   'client_id',
   'identification_number',
+  'document_type',
+  'document_number',
 ])
 
 function missingColumnName(err: { message?: string } | null): string | null {
@@ -113,6 +115,8 @@ export async function POST(req: NextRequest) {
       notes?:                   string | null
       health_data?:             unknown
       identification_number?:    string | null
+      document_type?:            string | null
+      document_number?:          string | null
       jersey_number?:           number | null
       playing_position?:        string | null
       current_squad_id:         string
@@ -211,6 +215,8 @@ export async function POST(req: NextRequest) {
       goal:                    body.goal?.trim() || null,
       notes:                   body.notes?.trim() || null,
       identification_number:   body.identification_number?.trim() || null,
+      document_type:           body.document_type?.trim() || null,
+      document_number:         body.document_number?.trim() || null,
       jersey_number:           body.jersey_number ?? null,
       playing_position:        body.playing_position?.trim() || null,
       current_squad_id,

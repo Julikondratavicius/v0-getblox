@@ -61,7 +61,8 @@ type AddForm = {
   goal: string
   notes: string
   health_data: HealthData
-  identification_number: string
+  document_type: string
+  document_number: string
   current_squad_id: string
   jersey_number: string
   playing_position: string
@@ -96,7 +97,8 @@ const DEFAULT_FORM: AddForm = {
   goal: '',
   notes: '',
   health_data: emptyHealthData(),
-  identification_number: '',
+  document_type: 'DNI',
+  document_number: '',
   current_squad_id: '',
   jersey_number: '',
   playing_position: '',
@@ -1035,6 +1037,8 @@ type ImportColMap = {
   full_name: string
   email: string
   phone: string
+  document_type: string
+  document_number: string
   identification_number: string
   squad: string
   jersey_number: string
@@ -1049,6 +1053,8 @@ type ImportPlayer = {
   full_name: string
   email: string
   phone: string
+  document_type: string
+  document_number: string
   identification_number: string
   current_squad_id: string
   current_squad_name: string
@@ -1064,7 +1070,9 @@ const IMPORT_FIELDS: { key: keyof ImportColMap; label: string; required?: boolea
   { key: 'full_name', label: 'Nombre completo', required: true },
   { key: 'email', label: 'Email', required: true },
   { key: 'phone', label: 'Teléfono', required: true },
-  { key: 'identification_number', label: 'N° de identificación', required: true },
+  { key: 'document_type', label: 'Tipo de documento' },
+  { key: 'document_number', label: 'N° de documento', required: true },
+  { key: 'identification_number', label: 'Documento completo' },
   { key: 'squad', label: 'División' },
   { key: 'jersey_number', label: 'N° camiseta' },
   { key: 'playing_position', label: 'Posición' },
@@ -1077,6 +1085,8 @@ const EMPTY_IMPORT_MAP: ImportColMap = {
   full_name: '',
   email: '',
   phone: '',
+  document_type: '',
+  document_number: '',
   identification_number: '',
   squad: '',
   jersey_number: '',
@@ -1090,6 +1100,8 @@ const IMPORT_HEADER_ALIASES: Record<keyof ImportColMap, string[]> = {
   full_name: ['nombre', 'nombre completo', 'apellido y nombre', 'nombre y apellido', 'jugador', 'alumno', 'cliente'],
   email: ['email', 'mail', 'correo', 'correo electronico', 'e-mail'],
   phone: ['telefono', 'teléfono', 'celular', 'whatsapp', 'n telefono', 'numero de telefono'],
+  document_type: ['tipo documento', 'tipo de documento', 'tipo doc', 'documento tipo'],
+  document_number: ['numero documento', 'n documento', 'nro documento', 'numero de documento', 'dni numero', 'dni n', 'documento numero'],
   identification_number: ['dni', 'documento', 'identificacion', 'identificación', 'n identificacion', 'numero de identificacion', 'id'],
   squad: ['division', 'división', 'plantel', 'categoria', 'categoría', 'equipo'],
   jersey_number: ['camiseta', 'numero camiseta', 'n camiseta', 'dorsal'],
@@ -1151,6 +1163,27 @@ function parseJerseyNumber(value: string) {
   return n
 }
 
+function parseDocumentParts(typeValue: string, numberValue: string, combinedValue: string) {
+  const explicitType = typeValue.trim()
+  const explicitNumber = numberValue.trim()
+  if (explicitNumber) {
+    return {
+      type: explicitType || 'DNI',
+      number: explicitNumber,
+      combined: `${explicitType || 'DNI'} ${explicitNumber}`.trim(),
+    }
+  }
+
+  const combined = combinedValue.trim()
+  if (!combined) return { type: explicitType || 'DNI', number: '', combined: '' }
+  const match = combined.match(/^([A-Za-zÁÉÍÓÚÜÑáéíóúüñ. -]{2,})\s+(.+)$/)
+  if (!match) return { type: explicitType || 'DNI', number: combined, combined: `${explicitType || 'DNI'} ${combined}`.trim() }
+
+  const parsedType = match[1]?.trim().replace(/\.$/, '') || explicitType || 'DNI'
+  const parsedNumber = match[2]?.trim() ?? ''
+  return { type: explicitType || parsedType, number: parsedNumber, combined: `${explicitType || parsedType} ${parsedNumber}`.trim() }
+}
+
 function buildImportPlayers(
   rows: SheetRow[],
   colMap: ImportColMap,
@@ -1165,14 +1198,18 @@ function buildImportPlayers(
     const fullName = cellText(row, colMap.full_name)
     const email = cellText(row, colMap.email).toLowerCase()
     const phone = cellText(row, colMap.phone)
-    const identification = cellText(row, colMap.identification_number)
+    const document = parseDocumentParts(
+      cellText(row, colMap.document_type),
+      cellText(row, colMap.document_number),
+      cellText(row, colMap.identification_number),
+    )
     const errors: string[] = []
 
     if (!fullName) errors.push('Falta nombre')
     if (!email) errors.push('Falta email')
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Email inválido')
     if (!phone) errors.push('Falta teléfono')
-    if (!identification) errors.push('Falta identificación')
+    if (!document.number) errors.push('Falta N° de documento')
     if (!squad) errors.push(squadName ? `División no encontrada: ${squadName}` : 'Falta división default')
 
     return {
@@ -1180,7 +1217,9 @@ function buildImportPlayers(
       full_name: fullName,
       email,
       phone,
-      identification_number: identification,
+      document_type: document.type,
+      document_number: document.number,
+      identification_number: document.combined,
       current_squad_id: squad?.id ?? '',
       current_squad_name: squad?.name ?? '',
       jersey_number: parseJerseyNumber(cellText(row, colMap.jersey_number)),
@@ -1191,7 +1230,7 @@ function buildImportPlayers(
       errors,
     }
   }).filter((player) =>
-    player.full_name || player.email || player.phone || player.identification_number,
+    player.full_name || player.email || player.phone || player.document_number || player.identification_number,
   )
 }
 
@@ -1200,7 +1239,8 @@ function downloadRosterTemplate() {
     'Nombre completo',
     'Email',
     'Teléfono',
-    'N° de identificación',
+    'Tipo documento',
+    'N° documento',
     'División',
     'N° camiseta',
     'Posición',
@@ -1212,7 +1252,8 @@ function downloadRosterTemplate() {
     'Juan Perez',
     'juan@gmail.com',
     '+54 341 1234567',
-    'DNI 30123456',
+    'DNI',
+    '30123456',
     'Primera',
     '10',
     'Apertura',
@@ -1328,6 +1369,8 @@ function ImportPlayerRosterModal({
           goal: player.goal,
           notes: player.notes,
           identification_number: player.identification_number,
+          document_type: player.document_type,
+          document_number: player.document_number,
           jersey_number: player.jersey_number,
           playing_position: player.playing_position,
           current_squad_id: player.current_squad_id,
@@ -1413,7 +1456,7 @@ function ImportPlayerRosterModal({
                   <div>
                     <p className="text-[13px] font-bold uppercase tracking-wider text-[#374151]">Columnas esperadas</p>
                     <p className="mt-1 text-[13px] leading-relaxed text-[#8f8e8b]">
-                      Mínimo: nombre completo, email, teléfono e identificación. Recomendado: división, camiseta y posición.
+                      Mínimo: nombre completo, email, teléfono y documento. Recomendado: división, camiseta y posición.
                     </p>
                   </div>
                   <button
@@ -1485,7 +1528,7 @@ function ImportPlayerRosterModal({
                       <th className="px-3 py-2">Jugador</th>
                       <th className="px-3 py-2">Email</th>
                       <th className="px-3 py-2">Teléfono</th>
-                      <th className="px-3 py-2">ID</th>
+                      <th className="px-3 py-2">Documento</th>
                       <th className="px-3 py-2">División</th>
                       <th className="px-3 py-2">Estado</th>
                     </tr>
@@ -1497,7 +1540,9 @@ function ImportPlayerRosterModal({
                         <td className="px-3 py-2 font-semibold text-[#302f2b]">{player.full_name || '—'}</td>
                         <td className="px-3 py-2 text-[#6b7280]">{player.email || '—'}</td>
                         <td className="px-3 py-2 text-[#6b7280]">{player.phone || '—'}</td>
-                        <td className="px-3 py-2 text-[#6b7280]">{player.identification_number || '—'}</td>
+                        <td className="px-3 py-2 text-[#6b7280]">
+                          {player.document_number ? `${player.document_type} ${player.document_number}` : '—'}
+                        </td>
                         <td className="px-3 py-2 text-[#6b7280]">{player.current_squad_name || '—'}</td>
                         <td className="px-3 py-2">
                           {player.errors.length === 0 ? (
@@ -1560,7 +1605,7 @@ function ImportPlayerRosterModal({
             <button
               type="button"
               onClick={() => setStep('preview')}
-              disabled={!colMap.full_name || !colMap.email || !colMap.phone || !colMap.identification_number || rows.length === 0}
+              disabled={!colMap.full_name || !colMap.email || !colMap.phone || (!colMap.document_number && !colMap.identification_number) || rows.length === 0}
               className="rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
             >
               Revisar filas
@@ -1634,7 +1679,9 @@ function AddPlayerDrawer({
         goal:                   form.goal || null,
         notes:                  form.notes || null,
         health_data:            isHealthDataEmpty(form.health_data) ? null : form.health_data,
-        identification_number:  form.identification_number || null,
+        identification_number:  form.document_number ? `${form.document_type} ${form.document_number}`.trim() : null,
+        document_type:          form.document_type || null,
+        document_number:        form.document_number || null,
         jersey_number:          form.jersey_number ? Number(form.jersey_number) : null,
         playing_position:       form.playing_position || null,
         current_squad_id:       form.current_squad_id,
@@ -1815,20 +1862,32 @@ function AddPlayerDrawer({
               />
             </div>
 
-            {/* Identificacion */}
+            {/* Documento */}
             <div className="flex flex-col gap-1.5">
               <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
-                N° de identificación{' '}
+                Documento{' '}
                 <span className="text-[12px] font-normal normal-case text-[#9ca3af]">— opcional</span>
               </label>
-              <input
-                type="text"
-                value={form.identification_number}
-                onChange={(e) => upd('identification_number', e.target.value)}
-                placeholder="Ej: DNI 30123456"
-                maxLength={60}
-                className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
-              />
+              <div className="grid grid-cols-[110px_1fr] gap-2">
+                <select
+                  value={form.document_type}
+                  onChange={(e) => upd('document_type', e.target.value)}
+                  className="h-11 rounded-xl border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                >
+                  <option value="DNI">DNI</option>
+                  <option value="Pasaporte">Pasaporte</option>
+                  <option value="CI">CI</option>
+                  <option value="Otro">Otro</option>
+                </select>
+                <input
+                  type="text"
+                  value={form.document_number}
+                  onChange={(e) => upd('document_number', e.target.value)}
+                  placeholder="Ej: 30123456"
+                  maxLength={40}
+                  className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                />
+              </div>
             </div>
 
             <HealthSection
