@@ -110,7 +110,14 @@ function UnirseInner() {
   // Acepta la invitación (la sesión ya existe en este punto)
   async function acceptInvitation() {
     setPhase('accepting')
-    const { data } = await supabase.rpc('accept_club_invitation', { p_token: token })
+    const { data, error } = await supabase.rpc('accept_club_invitation', { p_token: token })
+
+    if (error) {
+      console.error('[unirse] accept_club_invitation RPC error:', error)
+      setPhase('error_generic')
+      return
+    }
+
     const result = data as { ok: boolean; reason?: string; club_slug?: string } | null
     if (!result?.ok) {
       setPhase(result?.reason === 'email_mismatch' ? 'error_email' : 'error_generic')
