@@ -284,6 +284,7 @@ function ClubRow({
           {showInvite && (
             <InviteStaffForm
               clubId={club.id}
+              clubName={club.name}
               supabase={supabase}
               onClose={() => setShowInvite(false)}
               onSent={() => { setShowInvite(false); void loadInvitations() }}
@@ -549,9 +550,10 @@ function EditStaffModal({
 // ── Form: invitar staff ───────────────────────────────────────────────────────
 
 function InviteStaffForm({
-  clubId, supabase, onClose, onSent,
+  clubId, clubName, supabase, onClose, onSent,
 }: {
   clubId: string
+  clubName: string
   supabase: ReturnType<typeof createBrowserSupabase>
   onClose: () => void
   onSent: () => void
@@ -609,7 +611,10 @@ function InviteStaffForm({
   return (
     <div className="mt-4 rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-[13px] font-black text-[#302f2b]">Invitar al cuerpo técnico</p>
+        <div>
+          <p className="text-[13px] font-black text-[#302f2b]">Invitar al cuerpo técnico</p>
+          <p className="text-[11px] text-[#8f8e8b]">{clubName}</p>
+        </div>
         <button onClick={onClose} className="text-[#c1c0bb] hover:text-[#8f8e8b]"><X className="size-4" /></button>
       </div>
 
