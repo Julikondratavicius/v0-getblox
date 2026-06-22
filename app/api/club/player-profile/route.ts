@@ -9,7 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
+import { ensurePlayerClientLink } from '@/lib/club/player-client-link'
 
 function getAdmin() {
   return createClient(
@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
     // Traer player con club_id para verificar acceso
     const { data: player, error: playerErr } = await supabase
       .from('players')
-      .select('id, club_id, full_name, email, whatsapp, training_days_per_week, notes, jersey_number, playing_position, player_status, federation_status, current_squad_id, client_id')
+      .select('id, user_id, club_id, full_name, email, whatsapp, training_days_per_week, notes, jersey_number, playing_position, player_status, federation_status, current_squad_id, client_id')
       .eq('id', playerId)
       .maybeSingle()
 
@@ -97,33 +97,31 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: trainerProfileErr.message }, { status: 500 })
       }
 
-      const { data: newClientRows, error: clientErr } = await insertClientAdaptive(supabase, {
-        name: player.full_name,
-        email: player.email ?? null,
-        trainer_id: user.id,
-        whatsapp: player.whatsapp ?? null,
-        training_days_per_week: player.training_days_per_week ?? null,
-        training_days: player.training_days_per_week != null ? String(player.training_days_per_week) : null,
-        notes: player.notes ?? null,
+      const { data: clientLink, error: clientErr } = await ensurePlayerClientLink(supabase, {
+        trainerId:           user.id,
+        fullName:            player.full_name,
+        email:               player.email ?? null,
+        whatsapp:            player.whatsapp ?? null,
+        trainingDaysPerWeek: player.training_days_per_week ?? null,
+        notes:               player.notes ?? null,
       })
 
-      const newClient = Array.isArray(newClientRows) ? newClientRows[0] : null
-      if (clientErr || !newClient || typeof newClient !== 'object' || !('id' in newClient)) {
+      if (clientErr || !clientLink) {
         console.error('[club/player-profile] create linked client:', clientErr)
         return NextResponse.json({ player, client: null, sessions: [], assignment: null, totalSessions: 0 })
       }
 
-      clientId = String((newClient as { id: unknown }).id)
+      clientId = clientLink.clientId
       await supabase
         .from('players')
-        .update({ client_id: clientId })
+        .update({ client_id: clientId, user_id: clientLink.userId })
         .eq('id', player.id)
     }
 
     // Client
     const { data: client } = await supabase
       .from('clients')
-      .select('id, name, email, whatsapp, training_days_per_week, created_at, current_routine_name, notes, health_data')
+      .select('id, name, email, whatsapp, training_days_per_week, created_at, current_routine_name, notes, health_data, user_id')
       .eq('id', clientId)
       .maybeSingle()
 
@@ -212,7 +210,7 @@ export async function PATCH(req: NextRequest) {
 
     const { data: player, error: playerErr } = await supabase
       .from('players')
-      .select('id, club_id, client_id')
+      .select('id, club_id, client_id, full_name, email, whatsapp, training_days_per_week, notes')
       .eq('id', playerId)
       .maybeSingle()
 
@@ -253,20 +251,51 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    if (!player.client_id) {
-      return NextResponse.json({ error: 'El jugador no tiene perfil de alumno vinculado.' }, { status: 400 })
+    let clientId = typeof player.client_id === 'string' ? player.client_id : null
+
+    if (!clientId) {
+      const trainerProfileErr = await ensureTrainerProfile(supabase, user)
+      if (trainerProfileErr) {
+        return NextResponse.json({ error: trainerProfileErr.message }, { status: 500 })
+      }
+
+      const { data: clientLink, error: clientErr } = await ensurePlayerClientLink(supabase, {
+        trainerId:           user.id,
+        fullName:            player.full_name,
+        email:               player.email ?? null,
+        whatsapp:            player.whatsapp ?? null,
+        trainingDaysPerWeek: player.training_days_per_week ?? null,
+        notes:               player.notes ?? null,
+        healthData:          body.health_data,
+      })
+
+      if (clientErr || !clientLink) {
+        return NextResponse.json({ error: clientErr?.message ?? 'No se pudo crear el perfil del alumno.' }, { status: 500 })
+      }
+
+      clientId = clientLink.clientId
+      await supabase
+        .from('players')
+        .update({ client_id: clientId, user_id: clientLink.userId })
+        .eq('id', player.id)
     }
 
     const { error } = await supabase
       .from('clients')
       .update({ health_data: body.health_data })
-      .eq('id', player.client_id)
+      .eq('id', clientId)
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
-    return NextResponse.json({ ok: true })
+    const { data: client } = await supabase
+      .from('clients')
+      .select('id, name, email, whatsapp, training_days_per_week, created_at, current_routine_name, notes, health_data')
+      .eq('id', clientId)
+      .maybeSingle()
+
+    return NextResponse.json({ ok: true, client })
   } catch (err) {
     console.error('[club/player-profile PATCH]', err)
     return NextResponse.json({ error: 'Error interno' }, { status: 500 })

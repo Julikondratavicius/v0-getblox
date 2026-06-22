@@ -23,12 +23,17 @@ import { ClubAppTopbar, ClubMobileTopbar } from '@/components/club/club-app-topb
 
 type Section = { key: string; label: string; icon: LucideIcon }
 
-const SECTIONS: Section[] = [
+const MAIN_SECTIONS: Section[] = [
   { key: 'plantel',    label: 'Plantel',    icon: Users },
   { key: 'calendario', label: 'Calendario', icon: CalendarDays },
+]
+
+const LIBRARY_SECTIONS: Section[] = [
   { key: 'rutinas',    label: 'Rutinas',    icon: FileText },
   { key: 'ejercicios', label: 'Ejercicios', icon: Dumbbell },
 ]
+
+const SECTIONS: Section[] = [...MAIN_SECTIONS, ...LIBRARY_SECTIONS]
 
 export function ClubShell(props: {
   supabase: SupabaseClient
@@ -76,16 +81,33 @@ function ClubShellInner({
             <BloxLogoLink href="/club" widthPx={72} priority={false} />
             <ClubTag />
           </div>
-          <nav className="flex flex-1 flex-col gap-0">
-            {SECTIONS.map((s) => (
-              <SidebarItem
-                key={s.key}
-                href={sectionHref(s.key)}
-                label={s.label}
-                icon={s.icon}
-                active={current?.key === s.key}
-              />
-            ))}
+          <nav className="flex flex-1 flex-col gap-3">
+            <div className="flex flex-col gap-0">
+              {MAIN_SECTIONS.map((s) => (
+                <SidebarItem
+                  key={s.key}
+                  href={sectionHref(s.key)}
+                  label={s.label}
+                  icon={s.icon}
+                  active={current?.key === s.key}
+                />
+              ))}
+            </div>
+
+            <div className="px-4 pt-2">
+              <p className="text-xs font-medium text-[#c1c0bb]">Biblioteca</p>
+            </div>
+            <div className="flex flex-col gap-0">
+              {LIBRARY_SECTIONS.map((s) => (
+                <SidebarItem
+                  key={s.key}
+                  href={sectionHref(s.key)}
+                  label={s.label}
+                  icon={s.icon}
+                  active={current?.key === s.key}
+                />
+              ))}
+            </div>
           </nav>
         </aside>
 

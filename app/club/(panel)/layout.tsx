@@ -6,6 +6,7 @@ import { useClubSession, ClubCtxProvider } from '@/components/club/club-session-
 import { ClubShell } from '@/components/club/club-shell'
 import { CLUB_BG } from '@/components/club/brand'
 import { CoachProvider } from '@/components/blox-admin/coach-context'
+import { Toaster } from '@/components/ui/sonner'
 
 export default function ClubPanelLayout({ children }: { children: React.ReactNode }) {
   const { supabase, session, ready } = useClubSession()
@@ -49,6 +50,7 @@ export default function ClubPanelLayout({ children }: { children: React.ReactNod
         <ClubShell supabase={supabase} session={session}>
           {children}
         </ClubShell>
+        <Toaster position="top-center" richColors />
       </CoachProvider>
     </ClubCtxProvider>
   )

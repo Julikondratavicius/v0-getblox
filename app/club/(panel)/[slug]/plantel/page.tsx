@@ -415,7 +415,6 @@ function PlayerProfilePanel({
   }, [client?.id, client?.health_data])
 
   async function saveHealthData() {
-    if (!client) return
     setSavingHealth(true)
     try {
       const res = await fetch(`/api/club/player-profile?player_id=${player.player_id}`, {
@@ -428,14 +427,16 @@ function PlayerProfilePanel({
           health_data: isHealthDataEmpty(healthDraft) ? emptyHealthData() : healthDraft,
         }),
       })
+      const json = await res.json().catch(() => null) as { error?: string; client?: NonNullable<ProfileData>['client'] } | null
       if (!res.ok) {
-        const json = await res.json().catch(() => null) as { error?: string } | null
         toast.error(json?.error ?? 'No se pudieron guardar los datos de salud.')
         return
       }
-      setProfileData((prev) => prev && prev.client
-        ? { ...prev, client: { ...prev.client, health_data: healthDraft } }
-        : prev)
+      setProfileData((prev) => {
+        if (!prev) return prev
+        if (json?.client) return { ...prev, client: json.client }
+        return prev.client ? { ...prev, client: { ...prev.client, health_data: healthDraft } } : prev
+      })
       toast.success('Datos de salud guardados.')
     } catch {
       toast.error('Error de red al guardar salud.')
@@ -711,32 +712,28 @@ function PlayerProfilePanel({
               </div>
 
               {/* Datos de salud */}
-              {client ? (
-                <div className="space-y-3">
-                  <HealthSection
-                    value={healthDraft}
-                    onChange={setHealthDraft}
-                    variant="card"
-                  />
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={saveHealthData}
-                      disabled={savingHealth}
-                      className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
-                    >
-                      {savingHealth ? 'Guardando...' : 'Guardar salud'}
-                    </button>
+              <div className="space-y-3">
+                {!client && (
+                  <div className="rounded-xl border border-[#f7dfb7] bg-[#fff8eb] px-4 py-3 text-[12px] leading-5 text-[#92400e]">
+                    Al guardar salud se crea y vincula el perfil de atleta automáticamente.
                   </div>
+                )}
+                <HealthSection
+                  value={healthDraft}
+                  onChange={setHealthDraft}
+                  variant="card"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={saveHealthData}
+                    disabled={savingHealth}
+                    className="inline-flex h-10 items-center justify-center rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] disabled:opacity-50"
+                  >
+                    {savingHealth ? 'Guardando...' : 'Guardar salud'}
+                  </button>
                 </div>
-              ) : (
-                <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                  <div className="rounded-xl border border-dashed border-[#edece7] py-8 text-center">
-                    <FileText className="mx-auto mb-2 size-5 text-[#c1c0bb]" />
-                    <p className="text-[13px] text-[#c1c0bb]">Sin perfil vinculado para cargar salud</p>
-                  </div>
-                </div>
-              )}
+              </div>
 
               {/* Historial médico del plantel */}
               {canViewMedical && (

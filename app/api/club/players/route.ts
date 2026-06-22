@@ -11,7 +11,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
-import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
+import { ensurePlayerClientLink } from '@/lib/club/player-client-link'
 
 function getAdmin() {
   return createClient(
@@ -32,6 +32,7 @@ const PLAYER_STRIPPABLE = new Set([
   'goal',
   'notes',
   'client_id',
+  'user_id',
   'identification_number',
   'document_type',
   'document_number',
@@ -181,27 +182,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: trainerProfileErr.message }, { status: 500 })
     }
 
-    // ── Vincular con clients (jugador = cliente) ─────────────────────────
-    let clientId: string | null = null
-    const clientInsert: Record<string, unknown> = {
-      name:                   full_name.trim(),
+    // ── Vincular con clients (jugador = cliente/atleta) ───────────────────
+    const { data: clientLink, error: clientErr } = await ensurePlayerClientLink(supabase, {
+      trainerId:            user.id,
+      fullName:             full_name.trim(),
       email,
-      trainer_id:             user.id,
-      whatsapp:               body.whatsapp?.trim() || null,
-      training_days_per_week:  body.training_days_per_week ?? null,
-      training_days:           body.training_days_per_week != null ? String(body.training_days_per_week) : null,
-      notes:                  body.notes?.trim() || null,
-    }
-    if (body.health_data && typeof body.health_data === 'object') {
-      clientInsert.health_data = body.health_data
-    }
+      whatsapp:             body.whatsapp?.trim() || null,
+      trainingDaysPerWeek:  body.training_days_per_week ?? null,
+      notes:                body.notes?.trim() || null,
+      healthData:           body.health_data,
+    })
 
-    const { data: newClientRows, error: clientErr } = await insertClientAdaptive(supabase, clientInsert)
-    const newClient = Array.isArray(newClientRows) ? newClientRows[0] : null
-    if (clientErr || !newClient || typeof newClient !== 'object' || !('id' in newClient)) {
+    if (clientErr || !clientLink) {
       return NextResponse.json({ error: clientErr?.message ?? 'No se pudo crear el perfil del alumno.' }, { status: 500 })
     }
-    clientId = String((newClient as { id: unknown }).id)
 
     const { data: player, error: insertErr } = await insertPlayerAdaptive(supabase, {
       club_id,
@@ -219,47 +213,36 @@ export async function POST(req: NextRequest) {
       current_squad_id,
       player_status:           body.player_status    ?? 'disponible',
       federation_status:       body.federation_status ?? 'sin_ficha',
-      client_id:               clientId,
+      client_id:               clientLink.clientId,
+      user_id:                 clientLink.userId,
     })
 
     if (insertErr) {
-      if (clientId) {
-        await supabase.from('clients').delete().eq('id', clientId)
+      if (!clientLink.reused) {
+        await supabase.from('clients').delete().eq('id', clientLink.clientId)
       }
       return NextResponse.json({ error: insertErr.message }, { status: 500 })
     }
 
     // ── Invitación al portal del atleta ───────────────────────────────────
-    if (email && process.env.RESEND_API_KEY) {
+    if (email && clientLink.clientToken && process.env.RESEND_API_KEY) {
       try {
         const { data: club } = await supabase
           .from('clubs').select('name, slug').eq('id', club_id).maybeSingle()
 
-        const clubOrigin = process.env.NEXT_PUBLIC_CLUB_ORIGIN ?? 'https://club.getblox.io'
-        const redirectTo = clubOrigin.includes('club.getblox.io')
-          ? `${clubOrigin}/${club?.slug ?? ''}`
-          : `${clubOrigin}/club/${club?.slug ?? ''}`
+        const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
+        const actionLink = `${appOrigin}/c/${clientLink.clientToken}`
+        const resend   = new Resend(process.env.RESEND_API_KEY)
+        const clubName = esc(club?.name ?? 'tu club')
+        const safeLink = esc(actionLink)
+        const safeName = esc(full_name.trim())
+        const isNewUser = !clientLink.userId
 
-        // Crea cuenta (si no existe) y genera link de setup de contraseña
-        const { data: linkData } = await supabase.auth.admin.generateLink({
-          type: 'invite',
-          email,
-          options: { redirectTo },
-        })
-
-        const actionLink = linkData?.properties?.action_link
-
-        if (actionLink) {
-          const resend   = new Resend(process.env.RESEND_API_KEY)
-          const clubName = esc(club?.name ?? 'tu club')
-          const safeLink = esc(actionLink)
-          const safeName = esc(full_name.trim())
-
-          await resend.emails.send({
-            from:    'Blox <noreply@getblox.io>',
-            to:      [email],
-            subject: `${full_name.trim()}, fuiste agregado al plantel de ${club?.name ?? 'tu club'} · BLOX`,
-            html: `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
+        await resend.emails.send({
+          from:    'Blox <noreply@getblox.io>',
+          to:      [email],
+          subject: `${full_name.trim()}, fuiste agregado al plantel de ${club?.name ?? 'tu club'} · BLOX`,
+          html: `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
 <body style="margin:0;padding:0;background:#f0f9f4;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0f9f4;padding:40px 16px;">
   <tr><td align="center">
@@ -273,14 +256,14 @@ export async function POST(req: NextRequest) {
           Hola <strong>${safeName}</strong>,
         </p>
         <p style="margin:0 0 16px;color:#5e5d5c;font-size:14px;line-height:1.6;">
-          Te agregaron al plantel de <strong>${clubName}</strong> en BLOX. Creá tu contraseña para acceder al portal del atleta y ver toda tu información.
+          Te agregaron al plantel de <strong>${clubName}</strong> en BLOX. ${isNewUser ? 'Creá tu contraseña para acceder a tu app de atleta.' : 'Entrá con tu cuenta para ver tu app de atleta.'}
         </p>
         <table cellpadding="0" cellspacing="0">
           <tr><td style="background:#2a6b4a;border-radius:12px;">
-            <a href="${safeLink}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Crear mi contraseña &rarr;</a>
+            <a href="${safeLink}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">${isNewUser ? 'Crear mi contraseña' : 'Ver mi app'} &rarr;</a>
           </td></tr>
         </table>
-        <p style="margin:20px 0 0;color:#9ca3af;font-size:12px;">Si el botón no funciona, copiá este link en tu navegador.</p>
+        <p style="margin:20px 0 0;color:#9ca3af;font-size:12px;">Este link es tu acceso permanente. Si el botón no funciona, copialo en tu navegador.</p>
       </td></tr>
       <tr><td style="padding:16px 40px 24px;border-top:1px solid #f0f9f4;">
         <p style="margin:0;color:#9ca3af;font-size:12px;">Recibiste este mensaje porque fuiste agregado al plantel de ${clubName} en BLOX.</p>
@@ -289,8 +272,7 @@ export async function POST(req: NextRequest) {
   </td></tr>
 </table>
 </body></html>`,
-          })
-        }
+        })
       } catch (emailErr) {
         // El jugador fue creado; solo falló el email. No romper el response.
         console.error('[club/players] invite email error:', emailErr)
