@@ -77,6 +77,24 @@ export async function POST(req: NextRequest) {
       }
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
+
+    // Garantizar el squad "Plantel Superior" — además del trigger en DB, por si
+    // este club se creó antes de que el trigger existiera. Idempotente.
+    const { data: existingSquad } = await supabase
+      .from('squads')
+      .select('id')
+      .eq('club_id', data.id)
+      .is('parent_squad_id', null)
+      .maybeSingle()
+
+    if (!existingSquad) {
+      await supabase.from('squads').insert({
+        club_id: data.id,
+        name:    'Plantel',
+        sport:   (body.sport?.[0] ?? 'General'),
+      })
+    }
+
     return NextResponse.json({ club: data })
   } catch (err) {
     console.error('[blox-admin/clubs POST]', err)

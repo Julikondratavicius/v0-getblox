@@ -1884,12 +1884,20 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null)
 
   const load = useCallback(async () => {
-    const { data: clubRow } = await supabase
-      .from('clubs').select('id').eq('slug', slug).maybeSingle()
+    // Resolver slug→id vía RPC SECURITY DEFINER (no depende de RLS).
+    // Fallback al lookup directo por si el RPC todavía no está desplegado.
+    let id: string | null = null
+    const { data: rpcId } = await supabase.rpc('get_club_id_by_slug', { p_slug: slug })
+    if (typeof rpcId === 'string') {
+      id = rpcId
+    } else {
+      const { data: clubRow } = await supabase
+        .from('clubs').select('id').eq('slug', slug).maybeSingle()
+      id = (clubRow?.id as string | undefined) ?? null
+    }
 
-    if (!clubRow) { setClubInfo({ ok: false, reason: 'not_a_member' }); setRoster([]); return }
+    if (!id) { setClubInfo({ ok: false, reason: 'not_a_member' }); setRoster([]); return }
 
-    const id = clubRow.id as string
     const [{ data: info }, { data: players }, { data: squadsData }] = await Promise.all([
       supabase.rpc('get_club_info', { p_club_id: id }),
       supabase.rpc('get_club_roster', { p_club_id: id }),

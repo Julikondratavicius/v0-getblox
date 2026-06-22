@@ -115,11 +115,17 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
     setLoading(true)
     setEventsError('')
     try {
-      const { data: clubRow } = await supabase
-        .from('clubs').select('id').eq('slug', slug).maybeSingle()
-      if (!clubRow) { setClubInfo({ ok: false, reason: 'not_found' }); setLoading(false); return }
-
-      const clubId = clubRow.id as string
+      // Resolver slug→id vía RPC SECURITY DEFINER (no depende de RLS).
+      let clubId: string | null = null
+      const { data: rpcId } = await supabase.rpc('get_club_id_by_slug', { p_slug: slug })
+      if (typeof rpcId === 'string') {
+        clubId = rpcId
+      } else {
+        const { data: clubRow } = await supabase
+          .from('clubs').select('id').eq('slug', slug).maybeSingle()
+        clubId = (clubRow?.id as string | undefined) ?? null
+      }
+      if (!clubId) { setClubInfo({ ok: false, reason: 'not_found' }); setLoading(false); return }
       const from = startOfMonth(currentMonth).toISOString()
       const to   = endOfMonth(currentMonth).toISOString()
 
