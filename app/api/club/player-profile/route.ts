@@ -40,6 +40,43 @@ async function ensureTrainerProfile(
   return error
 }
 
+// Columnas de players que pueden no existir en la DB si una migración aún no
+// se corrió a mano. Se descartan adaptivamente para no romper el update.
+const PLAYER_STRIPPABLE = new Set([
+  'email', 'whatsapp', 'training_days_per_week', 'notes', 'goal',
+  'document_type', 'document_number', 'identification_number',
+  'jersey_number', 'playing_position',
+])
+
+function missingColumnName(err: { message?: string } | null): string | null {
+  if (!err?.message) return null
+  const match = err.message.match(/Could not find the '(\w+)' column/i)
+  return match?.[1] ?? null
+}
+
+/** UPDATE de players que descarta columnas inexistentes y reintenta. */
+async function updatePlayerAdaptive(
+  supabase: ReturnType<typeof getAdmin>,
+  playerId: string,
+  patch: Record<string, unknown>,
+) {
+  let current = { ...patch }
+  for (let i = 0; i < 10; i++) {
+    const { error } = await supabase.from('players').update(current).eq('id', playerId)
+    if (!error) return { error: null }
+
+    const col = missingColumnName(error)
+    if (col && PLAYER_STRIPPABLE.has(col) && col in current) {
+      const next = { ...current }
+      delete next[col]
+      current = next
+      continue
+    }
+    return { error }
+  }
+  return { error: { message: 'update_player: demasiados reintentos por columnas faltantes' } }
+}
+
 function cleanText(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null
 }
@@ -353,22 +390,19 @@ export async function PATCH(req: NextRequest) {
       const notes = cleanText(profile.notes)
       const goal = cleanText(profile.goal)
 
-      const { error: playerUpdateErr } = await supabase
-        .from('players')
-        .update({
-          full_name:              fullName,
-          email,
-          whatsapp,
-          training_days_per_week: trainingDays,
-          notes,
-          goal,
-          document_type:          documentType,
-          document_number:        documentNumber,
-          identification_number:  identificationNumber,
-          jersey_number:          jerseyNumber,
-          playing_position:       playingPosition,
-        })
-        .eq('id', player.id)
+      const { error: playerUpdateErr } = await updatePlayerAdaptive(supabase, player.id, {
+        full_name:              fullName,
+        email,
+        whatsapp,
+        training_days_per_week: trainingDays,
+        notes,
+        goal,
+        document_type:          documentType,
+        document_number:        documentNumber,
+        identification_number:  identificationNumber,
+        jersey_number:          jerseyNumber,
+        playing_position:       playingPosition,
+      })
 
       if (playerUpdateErr) {
         return NextResponse.json({ error: playerUpdateErr.message }, { status: 500 })
