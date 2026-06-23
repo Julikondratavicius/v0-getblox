@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
+import { StrengthProfileChart } from '@/components/client-app/strength-profile-chart'
 
 const EXERCISES = [
   { key: 'back_squat',    label: 'Back Squat',        emoji: '🏋️', category: 'Sentadilla' },
@@ -129,6 +130,11 @@ export default function FuerzaBasePage() {
         <p className="text-[13px] text-[#8f8e8b] leading-relaxed">
           Tu entrenador usa estos datos para calcular tus cargas automáticamente.
         </p>
+      </div>
+
+      {/* Perfil de fuerza (gráfico) — solo si ya cargó valores */}
+      <div className="mx-4 mb-5">
+        <StrengthProfileChart strengthData={profile.strength_data} />
       </div>
 
       {/* Ejercicios agrupados por categoría */}
