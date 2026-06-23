@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { use, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, ClipboardList, History, Home, MessageCircle, UserRound } from 'lucide-react'
+import { CalendarDays, ClipboardList, Dumbbell, Home, MessageCircle, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -146,8 +146,8 @@ export function ClientAppShell({
   }
   const historial = {
     href: `/c/${token}/historial`,
-    label: 'Historial',
-    icon: History,
+    label: 'Sesiones',
+    icon: Dumbbell,
     match: (p: string) => p.startsWith(`/c/${token}/historial`),
     badge: 0,
   }

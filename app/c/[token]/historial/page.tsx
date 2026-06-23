@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getClientAppData } from '@/lib/supabase/clientAppRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
-import { ConsistencyHeatmap } from '@/components/client-app/consistency-heatmap'
+import { WeeklySessionsChart } from '@/components/client-app/weekly-sessions-chart'
 import { CheckCircle2, Clock, TrendingUp, Dumbbell, Award } from 'lucide-react'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -210,10 +210,10 @@ export default async function ClientHistorialPage({
         </div>
       )}
 
-      {/* ── Constancia (heatmap) ─────────────────────────────────────────────── */}
+      {/* ── Constancia (sesiones por semana) ─────────────────────────────────── */}
       {recentSessions.length > 0 && (
         <div className="px-4 pb-5">
-          <ConsistencyHeatmap sessions={recentSessions} />
+          <WeeklySessionsChart sessions={recentSessions} />
         </div>
       )}
 

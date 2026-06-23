@@ -2,13 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ClipboardList, Flame, History, UserRound } from 'lucide-react'
+import { ClipboardList, Dumbbell, Flame, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const NAV = [
   { href: '/blox/app/hoy',      label: 'Hoy',      icon: Flame,         match: (p: string) => p.startsWith('/blox/app/hoy') || p.startsWith('/blox/app/leaderboard') },
   { href: '/blox/app/rutina',   label: 'Rutinas',  icon: ClipboardList, match: (p: string) => p.startsWith('/blox/app/rutina') },
-  { href: '/blox/app/historial', label: 'Historial', icon: History,      match: (p: string) => p.startsWith('/blox/app/historial') },
+  { href: '/blox/app/historial', label: 'Sesiones', icon: Dumbbell,      match: (p: string) => p.startsWith('/blox/app/historial') },
   { href: '/blox/app/perfil',   label: 'Perfil',   icon: UserRound,     match: (p: string) => p.startsWith('/blox/app/perfil') },
 ]
 
