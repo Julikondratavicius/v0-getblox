@@ -8,8 +8,11 @@ export async function GET(
     name: 'BLOX — Mi Entrenamiento',
     short_name: 'BLOX',
     description: 'Tu entrenamiento personalizado, siempre a mano.',
+    // start_url DEBE estar dentro del scope, o iOS invalida el manifest y cae
+    // al fallback "/" (la landing de getblox.io). Sin trailing slash en ninguno
+    // para evitar un 308 al arrancar (trailingSlash=false en Next).
     start_url: `/c/${token}`,
-    scope: `/c/${token}/`,
+    scope: `/c/${token}`,
     display: 'standalone',
     display_override: ['standalone', 'minimal-ui'],
     background_color: '#0c1e14',
