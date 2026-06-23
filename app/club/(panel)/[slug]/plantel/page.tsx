@@ -399,6 +399,8 @@ function PlayerProfilePanel({
   const [showEditPersonal, setShowEditPersonal] = useState(false)
   const [personalForm, setPersonalForm] = useState<PersonalForm | null>(null)
   const [savingPersonal, setSavingPersonal] = useState(false)
+  const [notesDraft, setNotesDraft] = useState('')
+  const [savingNotes, setSavingNotes] = useState(false)
 
   useEffect(() => {
     setProfileData(null)
@@ -486,6 +488,10 @@ function PlayerProfilePanel({
   useEffect(() => {
     setHealthDraft(parseHealthData(client?.health_data))
   }, [client?.id, client?.health_data])
+
+  useEffect(() => {
+    setNotesDraft((client?.notes ?? profilePlayer?.notes ?? '') as string)
+  }, [client?.id, client?.notes, profilePlayer?.notes])
 
   function openPersonalEditor() {
     if (!pd) return
@@ -582,6 +588,32 @@ function PlayerProfilePanel({
       toast.error('Error de red al guardar salud.')
     } finally {
       setSavingHealth(false)
+    }
+  }
+
+  async function saveNotes() {
+    setSavingNotes(true)
+    try {
+      const res = await fetch(`/api/club/player-profile?player_id=${player.player_id}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes: notesDraft.trim() || null }),
+      })
+      const json = await res.json().catch(() => null) as { error?: string; client?: NonNullable<ProfileData>['client'] } | null
+      if (!res.ok) {
+        toast.error(json?.error ?? 'No se pudieron guardar las notas.')
+        return
+      }
+      setProfileData((prev) => {
+        if (!prev) return prev
+        const nextClient = json?.client ?? (prev.client ? { ...prev.client, notes: notesDraft.trim() || null } : prev.client)
+        return { ...prev, client: nextClient, player: { ...prev.player, notes: notesDraft.trim() || null } }
+      })
+      toast.success('Notas guardadas.')
+    } catch {
+      toast.error('Error de red al guardar las notas.')
+    } finally {
+      setSavingNotes(false)
     }
   }
 
@@ -902,40 +934,29 @@ function PlayerProfilePanel({
                 </div>
               </div>
 
-              {/* Notas */}
+              {/* Notas (editable) — campo libre a disposición del coach */}
               <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Notas</p>
-                {(client?.notes ?? playerNotes) ? (
-                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#5e5d5c]">
-                    {client?.notes ?? playerNotes}
-                  </p>
-                ) : (
-                  <p className="text-[13px] italic text-[#c1c0bb]">Sin notas registradas</p>
-                )}
-              </div>
-
-              {/* Datos de salud */}
-              <div className="space-y-3">
-                {!client && (
-                  <div className="rounded-xl border border-[#f7dfb7] bg-[#fff8eb] px-4 py-3 text-[12px] leading-5 text-[#92400e]">
-                    Al guardar salud se crea y vincula el perfil de atleta automáticamente.
-                  </div>
-                )}
-                <HealthSection
-                  value={healthDraft}
-                  onChange={setHealthDraft}
-                  variant="card"
-                />
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={saveHealthData}
-                    disabled={savingHealth}
-                    className="inline-flex h-10 items-center justify-center rounded-lg bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] disabled:opacity-50"
-                  >
-                    {savingHealth ? 'Guardando...' : 'Guardar salud'}
-                  </button>
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-[13px] font-bold text-[#302f2b]">Notas</p>
+                  {notesDraft !== (((client?.notes ?? playerNotes) ?? '') as string) && (
+                    <button
+                      type="button"
+                      onClick={saveNotes}
+                      disabled={savingNotes}
+                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+                    >
+                      {savingNotes ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                      Guardar
+                    </button>
+                  )}
                 </div>
+                <textarea
+                  value={notesDraft}
+                  onChange={(e) => setNotesDraft(e.target.value)}
+                  rows={4}
+                  placeholder="Comentarios del cuerpo técnico. Lo que quieras registrar de este jugador."
+                  className="w-full resize-none rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-3 text-[14px] leading-relaxed text-[#302f2b] outline-none placeholder:text-[#b8b7b2] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+                />
               </div>
 
               {/* Historial médico del plantel */}
@@ -2228,12 +2249,8 @@ function AddPlayerDrawer({
               </div>
             </div>
 
-            <HealthSection
-              value={form.health_data}
-              onChange={(next) => upd('health_data', next)}
-              collapsibleByDefault
-              variant="drawer"
-            />
+            {/* Datos de salud — desestimado por ahora (dato sensible). El coach
+                puede dejar un comentario libre en "Notas" del perfil del jugador. */}
 
             {/* Datos del plantel */}
             <div>

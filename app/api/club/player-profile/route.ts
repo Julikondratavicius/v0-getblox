@@ -376,6 +376,7 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json() as {
       health_data?: unknown
+      notes?: string | null
       profile?: {
         full_name?: string
         email?: string | null
@@ -394,8 +395,9 @@ export async function PATCH(req: NextRequest) {
     }
     const wantsHealthUpdate = Object.prototype.hasOwnProperty.call(body ?? {}, 'health_data')
     const wantsProfileUpdate = !!body?.profile
+    const wantsNotesUpdate = !wantsProfileUpdate && Object.prototype.hasOwnProperty.call(body ?? {}, 'notes')
 
-    if (!wantsHealthUpdate && !wantsProfileUpdate) {
+    if (!wantsHealthUpdate && !wantsProfileUpdate && !wantsNotesUpdate) {
       return NextResponse.json({ error: 'No hay cambios para guardar.' }, { status: 400 })
     }
     if (wantsHealthUpdate && (body.health_data === null || typeof body.health_data !== 'object')) {
@@ -421,6 +423,9 @@ export async function PATCH(req: NextRequest) {
     }
     if (wantsHealthUpdate && !access.canEditHealth) {
       return NextResponse.json({ error: 'Sin permiso para editar datos de salud.' }, { status: 403 })
+    }
+    if (wantsNotesUpdate && !access.canEditRoster) {
+      return NextResponse.json({ error: 'Sin permiso para editar las notas.' }, { status: 403 })
     }
 
     let clientId = typeof player.client_id === 'string' ? player.client_id : null
@@ -523,6 +528,14 @@ export async function PATCH(req: NextRequest) {
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 500 })
       }
+    }
+
+    // Guardado de notas-solo (no pisa el resto de los campos del jugador).
+    if (wantsNotesUpdate) {
+      const notes = cleanText(body.notes)
+      const { error: pErr } = await updatePlayerAdaptive(supabase, player.id, { notes })
+      if (pErr) return NextResponse.json({ error: pErr.message }, { status: 500 })
+      await supabase.from('clients').update({ notes }).eq('id', clientId)
     }
 
     const [{ data: updatedPlayer }, client] = await Promise.all([
