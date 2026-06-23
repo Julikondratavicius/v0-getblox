@@ -267,6 +267,8 @@ type ProfileData = {
     playing_position: string | null
     player_status: string
     federation_status: string | null
+    federation_id?: string | null
+    federation_expiry?: string | null
     current_squad_id: string
     client_id: string | null
     email: string | null
@@ -295,6 +297,9 @@ type PersonalForm = {
   playing_position: string
   notes: string
   goal: string
+  federation_status: string
+  federation_id: string
+  federation_expiry: string
 }
 
 function buildPersonalForm(data: NonNullable<ProfileData>, fallback: Player): PersonalForm {
@@ -311,6 +316,9 @@ function buildPersonalForm(data: NonNullable<ProfileData>, fallback: Player): Pe
     playing_position:       p.playing_position ?? '',
     notes:                  c?.notes ?? p.notes ?? '',
     goal:                   p.goal ?? '',
+    federation_status:      p.federation_status ?? 'sin_ficha',
+    federation_id:          p.federation_id ?? '',
+    federation_expiry:      p.federation_expiry ?? '',
   }
 }
 
@@ -433,6 +441,15 @@ function PlayerProfilePanel({
   const playerGoal     = profilePlayer?.goal     ?? null
   const trainingDays   = client?.training_days_per_week ?? profilePlayer?.training_days_per_week ?? 3
 
+  // Ficha / fichaje
+  const federationId     = profilePlayer?.federation_id ?? null
+  const federationExpiry = profilePlayer?.federation_expiry ?? null
+  const fedExpiryDays = federationExpiry
+    ? Math.ceil((new Date(federationExpiry).getTime() - Date.now()) / 86_400_000)
+    : null
+  const fedExpired     = fedExpiryDays != null && fedExpiryDays < 0
+  const fedExpiringSoon = fedExpiryDays != null && fedExpiryDays >= 0 && fedExpiryDays <= 30
+
   const whatsappLink = (client?.whatsapp ?? playerWhatsapp)
     ? `https://wa.me/${(client?.whatsapp ?? playerWhatsapp ?? '').replace(/\D/g, '')}`
     : null
@@ -506,6 +523,9 @@ function PlayerProfilePanel({
             playing_position:       personalForm.playing_position.trim() || null,
             notes:                  personalForm.notes.trim() || null,
             goal:                   personalForm.goal.trim() || null,
+            federation_status:      personalForm.federation_status || 'sin_ficha',
+            federation_id:          personalForm.federation_id.trim() || null,
+            federation_expiry:      personalForm.federation_expiry || null,
           },
         }),
       })
@@ -838,6 +858,50 @@ function PlayerProfilePanel({
                 </div>
               </div>
 
+              {/* Ficha / Fichaje */}
+              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+                <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Ficha</p>
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] text-[#8f8e8b]">Estado</span>
+                    {(() => {
+                      const cfg = FED_STATUS_CONFIG[displayFederationStatus ?? 'sin_ficha'] ?? FED_STATUS_CONFIG.sin_ficha
+                      return (
+                        <span className="rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ color: cfg!.color, background: cfg!.bg }}>
+                          {cfg!.label}
+                        </span>
+                      )
+                    })()}
+                  </div>
+                  {federationId && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] text-[#8f8e8b]">N° de ficha</span>
+                      <span className="text-[13px] font-semibold text-[#302f2b]">{federationId}</span>
+                    </div>
+                  )}
+                  {federationExpiry && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-[12px] text-[#8f8e8b]">Vencimiento</span>
+                      <span className="text-[13px] font-semibold text-[#302f2b]">
+                        {new Date(federationExpiry).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                      </span>
+                    </div>
+                  )}
+                  {(fedExpired || fedExpiringSoon) && (
+                    <div
+                      className="rounded-xl px-3 py-2.5 text-[12px] font-semibold leading-snug"
+                      style={fedExpired
+                        ? { background: '#fef2f2', color: '#991b1b' }
+                        : { background: '#fff8eb', color: '#92400e' }}
+                    >
+                      {fedExpired
+                        ? `⚠️ La ficha venció hace ${Math.abs(fedExpiryDays!)} ${Math.abs(fedExpiryDays!) === 1 ? 'día' : 'días'}.`
+                        : `⏳ La ficha vence en ${fedExpiryDays} ${fedExpiryDays === 1 ? 'día' : 'días'}.`}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Notas */}
               <div className="rounded-2xl border border-[#edece7] bg-white p-5">
                 <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Notas</p>
@@ -1069,6 +1133,45 @@ function PlayerProfilePanel({
                     onChange={(e) => updatePersonal('playing_position', e.target.value)}
                     className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
                     placeholder="Ej: Apertura"
+                  />
+                </label>
+
+                {/* ── Ficha / Fichaje federativo ── */}
+                <div className="mt-1 border-t border-[#f0efeb] pt-3 sm:col-span-2">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-[#8f8e8b]">Ficha / Fichaje</p>
+                </div>
+
+                <label>
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Estado de ficha</span>
+                  <select
+                    value={personalForm.federation_status}
+                    onChange={(e) => updatePersonal('federation_status', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                  >
+                    <option value="sin_ficha">Sin ficha</option>
+                    <option value="tramite">En trámite</option>
+                    <option value="vigente">Vigente</option>
+                    <option value="vencida">Vencida</option>
+                  </select>
+                </label>
+
+                <label>
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">N° de ficha</span>
+                  <input
+                    value={personalForm.federation_id}
+                    onChange={(e) => updatePersonal('federation_id', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    placeholder="Ej: URR 12345"
+                  />
+                </label>
+
+                <label className="sm:col-span-2">
+                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Vencimiento de la ficha</span>
+                  <input
+                    type="date"
+                    value={personalForm.federation_expiry}
+                    onChange={(e) => updatePersonal('federation_expiry', e.target.value)}
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
                   />
                 </label>
 

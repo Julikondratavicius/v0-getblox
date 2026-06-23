@@ -46,6 +46,7 @@ const PLAYER_STRIPPABLE = new Set([
   'email', 'whatsapp', 'training_days_per_week', 'notes', 'goal',
   'document_type', 'document_number', 'identification_number',
   'jersey_number', 'playing_position',
+  'federation_status', 'federation_id', 'federation_expiry',
 ])
 
 function missingColumnName(err: { message?: string } | null): string | null {
@@ -149,6 +150,8 @@ const PLAYER_SELECT = [
   'playing_position',
   'player_status',
   'federation_status',
+  'federation_id',
+  'federation_expiry',
   'current_squad_id',
   'client_id',
   'document_type',
@@ -384,6 +387,9 @@ export async function PATCH(req: NextRequest) {
         document_number?: string | null
         jersey_number?: number | null
         playing_position?: string | null
+        federation_status?: string | null
+        federation_id?: string | null
+        federation_expiry?: string | null
       }
     }
     const wantsHealthUpdate = Object.prototype.hasOwnProperty.call(body ?? {}, 'health_data')
@@ -462,6 +468,14 @@ export async function PATCH(req: NextRequest) {
       const notes = cleanText(profile.notes)
       const goal = cleanText(profile.goal)
 
+      // Ficha / fichaje federativo
+      const FED_STATUSES = new Set(['vigente', 'vencida', 'tramite', 'sin_ficha'])
+      const federationStatus = FED_STATUSES.has(profile.federation_status ?? '')
+        ? profile.federation_status!
+        : 'sin_ficha'
+      const federationId = cleanText(profile.federation_id)
+      const federationExpiry = cleanText(profile.federation_expiry) // 'YYYY-MM-DD' | null
+
       const { error: playerUpdateErr } = await updatePlayerAdaptive(supabase, player.id, {
         full_name:              fullName,
         email,
@@ -474,6 +488,9 @@ export async function PATCH(req: NextRequest) {
         identification_number:  identificationNumber,
         jersey_number:          jerseyNumber,
         playing_position:       playingPosition,
+        federation_status:      federationStatus,
+        federation_id:          federationId,
+        federation_expiry:      federationExpiry,
       })
 
       if (playerUpdateErr) {
