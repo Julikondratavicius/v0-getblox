@@ -60,12 +60,24 @@ function SetPasswordInner() {
     const token = next.match(/\/c\/([^/]+)/)?.[1]
     if (!token || !session.user.id) return
     try {
-      const { data } = await supabase
-        .from('clients')
-        .select('trainers(name)')
-        .eq('client_token', token)
-        .maybeSingle()
-      const fullName = (data?.trainers as { name?: string } | null)?.name ?? null
+      // Por RPC (resuelve clients+trainers por token, seguro bajo RLS). Fallback
+      // al query directo si el RPC aún no está desplegado. Es cosmético: si todo
+      // falla, el form se muestra sin el nombre del coach.
+      const { data: rpcName, error: rpcErr } = await supabase.rpc('get_coach_name_by_client_token', { p_token: token })
+      const rpcMissing = !!rpcErr && /get_coach_name_by_client_token|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message ?? '')
+
+      let fullName: string | null = null
+      if (rpcMissing) {
+        const { data } = await supabase
+          .from('clients')
+          .select('trainers(name)')
+          .eq('client_token', token)
+          .maybeSingle()
+        fullName = (data?.trainers as { name?: string } | null)?.name ?? null
+      } else {
+        fullName = typeof rpcName === 'string' ? rpcName : null
+      }
+
       if (fullName?.trim()) {
         setCoachFirstName(fullName.trim().split(/\s+/)[0] ?? null)
       }
