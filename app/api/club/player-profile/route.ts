@@ -165,8 +165,10 @@ const CLIENT_COLS = [
 
 function missingClientColumn(err: { message?: string } | null): string | null {
   if (!err?.message) return null
-  const m1 = err.message.match(/column [\w."]*?(\w+)" does not exist/i)
+  // Postgres 42703 (SELECT): 'column "x" does not exist' | 'column clients.x does not exist'
+  const m1 = err.message.match(/column\s+(?:\w+\.)?"?(\w+)"?\s+does not exist/i)
   if (m1) return m1[1]!
+  // PostgREST schema cache (INSERT/UPDATE): "Could not find the 'x' column"
   const m2 = err.message.match(/Could not find the '(\w+)' column/i)
   return m2?.[1] ?? null
 }
@@ -191,10 +193,19 @@ async function selectClientAdaptive(
       cols = cols.filter((c) => c !== col)
       continue
     }
-    console.error('[club/player-profile] select client error:', error)
-    return null
+    console.error('[club/player-profile] select client error (fallback a columnas seguras):', error)
+    break
   }
-  return null
+
+  // Fallback garantizado: sin la columna riesgosa (training_days_per_week, 42703
+  // documentado). Trae todo lo demás, incluido current_routine_name (la rutina).
+  const safeCols = CLIENT_COLS.filter((c) => c !== 'training_days_per_week')
+  const { data } = await supabase
+    .from('clients')
+    .select(safeCols.join(', '))
+    .eq('id', clientId)
+    .maybeSingle()
+  return (data as Record<string, unknown> | null) ?? null
 }
 
 export async function GET(req: NextRequest) {
