@@ -413,15 +413,16 @@ function PlayerProfilePanel({
       .catch(() => setProfileLoading(false))
   }, [player.player_id, token])
 
-  useEffect(() => {
-    if (!canViewMedical) return
-    void supabase
-      .from('player_medical_records')
-      .select('id, record_type, description, status, date, estimated_return')
-      .eq('player_id', player.player_id)
-      .order('date', { ascending: false })
-      .then(({ data }) => setMedicalRecords((data as MedicalRecord[] | null) ?? []))
-  }, [player.player_id, canViewMedical, supabase])
+  // Historial médico desestimado por ahora (dato sensible) — no se trae al browser.
+  // useEffect(() => {
+  //   if (!canViewMedical) return
+  //   void supabase
+  //     .from('player_medical_records')
+  //     .select('id, record_type, description, status, date, estimated_return')
+  //     .eq('player_id', player.player_id)
+  //     .order('date', { ascending: false })
+  //     .then(({ data }) => setMedicalRecords((data as MedicalRecord[] | null) ?? []))
+  // }, [player.player_id, canViewMedical, supabase])
 
   // Datos de entrenamiento — solo cuando hay cliente vinculado
   const pd = profileData
@@ -959,50 +960,7 @@ function PlayerProfilePanel({
                 />
               </div>
 
-              {/* Historial médico del plantel */}
-              {canViewMedical && (
-                <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                  <div className="mb-3 flex items-center gap-2">
-                    <Stethoscope className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
-                    <p className="text-[13px] font-bold text-[#302f2b]">Historial médico del plantel</p>
-                  </div>
-                  {medicalRecords === null ? (
-                    <div className="flex justify-center py-4">
-                      <Loader2 className="size-5 animate-spin text-[#c1c0bb]" />
-                    </div>
-                  ) : medicalRecords.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#edece7] py-6 text-center">
-                      <FileText className="mx-auto mb-2 size-5 text-[#c1c0bb]" strokeWidth={1.5} />
-                      <p className="text-[12px] text-[#c1c0bb]">Sin registros médicos</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {medicalRecords.map((rec) => {
-                        const statusStyle = rec.status ? MEDICAL_STATUS_COLORS[rec.status] : undefined
-                        return (
-                          <div key={rec.id} className="rounded-xl border border-[#f3f4f2] bg-[#fafaf8] p-3">
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-[12px] font-bold text-[#302f2b]">
-                                {MEDICAL_TYPE_LABELS[rec.record_type] ?? rec.record_type}
-                              </p>
-                              {rec.status && statusStyle && (
-                                <span className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ color: statusStyle.text, background: statusStyle.bg }}>
-                                  {rec.status}
-                                </span>
-                              )}
-                            </div>
-                            <p className="mt-1 text-[12px] text-[#5e5d5c]">{rec.description}</p>
-                            <p className="mt-1 text-[10px] text-[#c1c0bb]">{fmtDate(rec.date)}</p>
-                            {rec.estimated_return && (
-                              <p className="mt-0.5 text-[10px] text-[#8f8e8b]">Retorno estimado: {fmtDate(rec.estimated_return)}</p>
-                            )}
-                          </div>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
+              {/* Historial médico del plantel — desestimado por ahora (dato sensible). */}
 
               {/* Zona de peligro */}
               <div className="rounded-2xl border border-[#fee2e2] bg-[#fff8f8] p-5">
