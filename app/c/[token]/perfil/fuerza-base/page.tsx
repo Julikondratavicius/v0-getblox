@@ -90,11 +90,29 @@ export default function FuerzaBasePage() {
         const v = parseFloat(values[key] ?? '')
         if (!isNaN(v) && v > 0) data[key] = v
       }
-      const { error: dbErr } = await supabase
-        .from('clients')
-        .update({ strength_data: data })
-        .eq('id', profile.id)
-      if (dbErr) throw dbErr
+
+      // Guardar por RPC (resuelve el cliente por token, no toca la tabla directo).
+      // Fallback al update directo si el RPC aún no está desplegado (migración
+      // pendiente) → no rompe el guardado en ningún momento.
+      const { data: rpcRes, error: rpcErr } = await supabase.rpc('update_client_strength', {
+        p_token: profile.client_token,
+        p_data:  data,
+      })
+
+      const rpcMissing = !!rpcErr && /update_client_strength|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message ?? '')
+
+      if (rpcMissing) {
+        const { error: dbErr } = await supabase
+          .from('clients')
+          .update({ strength_data: data })
+          .eq('id', profile.id)
+        if (dbErr) throw dbErr
+      } else if (rpcErr) {
+        throw rpcErr
+      } else if (!(rpcRes as { ok?: boolean } | null)?.ok) {
+        throw new Error('No se pudo guardar')
+      }
+
       await reload()
       initialRef.current = { ...values }
       setSaved(true)
