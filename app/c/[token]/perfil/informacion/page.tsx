@@ -69,22 +69,40 @@ export default function InformacionPersonalPage() {
   }
 
   async function handleSave() {
+    if (state.status !== 'ready') return
     if (!dirty || saving) return
     setSaving(true)
     setError(null)
 
     try {
-      const { error: dbErr } = await supabase
-        .from('clients')
-        .update({
-          name: form.name.trim(),
-          email: form.email.trim() || null,
-          whatsapp: form.whatsapp.trim() || null,
-          notes: form.notes.trim() || null,
-        })
-        .eq('id', state.profile.id)
+      // Guardar por RPC (resuelve el cliente por token). Fallback al update
+      // directo si el RPC aún no está desplegado → no rompe el guardado.
+      const { data: rpcRes, error: rpcErr } = await supabase.rpc('update_client_info', {
+        p_token:    state.profile.client_token,
+        p_name:     form.name.trim(),
+        p_email:    form.email.trim(),
+        p_whatsapp: form.whatsapp.trim(),
+        p_notes:    form.notes.trim(),
+      })
 
-      if (dbErr) throw dbErr
+      const rpcMissing = !!rpcErr && /update_client_info|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message ?? '')
+
+      if (rpcMissing) {
+        const { error: dbErr } = await supabase
+          .from('clients')
+          .update({
+            name: form.name.trim(),
+            email: form.email.trim() || null,
+            whatsapp: form.whatsapp.trim() || null,
+            notes: form.notes.trim() || null,
+          })
+          .eq('id', state.profile.id)
+        if (dbErr) throw dbErr
+      } else if (rpcErr) {
+        throw rpcErr
+      } else if (!(rpcRes as { ok?: boolean } | null)?.ok) {
+        throw new Error('No se pudo guardar')
+      }
 
       // Sincronizar email en Supabase Auth si cambió
       if (form.email.trim() && form.email.trim() !== state.user.email) {
