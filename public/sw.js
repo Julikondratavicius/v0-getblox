@@ -1,6 +1,6 @@
 /* BLOX Service Worker — cache-first for static assets, network-first for API */
-const CACHE = 'blox-v1'
-const PRECACHE = ['/favicon.svg', '/apple-icon.png']
+const CACHE = 'blox-v2'
+const PRECACHE = ['/favicon.svg']
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
