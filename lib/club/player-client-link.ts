@@ -53,27 +53,35 @@ export async function findAuthUserIdByEmail(
   return data.users.find((u: User) => u.email?.trim().toLowerCase() === normalized)?.id ?? null
 }
 
+const CLIENT_COLS = 'id, name, email, whatsapp, training_days_per_week, training_days, notes, health_data, client_token, user_id'
+
 async function findExistingClient(
   supabase: SupabaseClient,
   email: string | null,
   authUserId: string | null,
 ): Promise<ClientRow | null> {
+  // 1. Por cuenta de auth (lo más fuerte). limit(1) por si hay duplicados previos.
   if (authUserId) {
     const { data } = await supabase
       .from('clients')
-      .select('id, name, email, whatsapp, training_days_per_week, training_days, notes, health_data, client_token, user_id')
+      .select(CLIENT_COLS)
       .eq('user_id', authUserId)
-      .maybeSingle()
+      .order('created_at', { ascending: true })
+      .limit(1)
 
-    if (data) return data as ClientRow
+    const row = (data ?? [])[0]
+    if (row) return row as ClientRow
   }
 
   if (!email) return null
 
+  // 2. Por email CASE-INSENSITIVE. Con .eq() (case-sensitive) un cliente guardado
+  //    como "Mateo@..." no matcheaba el lookup normalizado "mateo@..." y se creaba
+  //    un duplicado vacío. ilike sin comodines = match exacto insensible a mayúsculas.
   const { data } = await supabase
     .from('clients')
-    .select('id, name, email, whatsapp, training_days_per_week, training_days, notes, health_data, client_token, user_id')
-    .eq('email', email)
+    .select(CLIENT_COLS)
+    .ilike('email', email)
     .order('created_at', { ascending: true })
     .limit(10)
 
