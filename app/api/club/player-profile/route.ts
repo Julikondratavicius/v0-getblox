@@ -156,7 +156,46 @@ const PLAYER_SELECT = [
   'identification_number',
 ].join(', ')
 
-const CLIENT_SELECT = 'id, name, email, whatsapp, training_days_per_week, created_at, current_routine_name, notes, health_data'
+// Columnas del cliente que pueden no existir según la instancia (ej:
+// training_days_per_week — error 42703 documentado). Nunca descartar 'id'.
+const CLIENT_COLS = [
+  'id', 'name', 'email', 'whatsapp', 'training_days_per_week',
+  'created_at', 'current_routine_name', 'notes', 'health_data',
+]
+
+function missingClientColumn(err: { message?: string } | null): string | null {
+  if (!err?.message) return null
+  const m1 = err.message.match(/column [\w."]*?(\w+)" does not exist/i)
+  if (m1) return m1[1]!
+  const m2 = err.message.match(/Could not find the '(\w+)' column/i)
+  return m2?.[1] ?? null
+}
+
+/** SELECT de un cliente que descarta columnas inexistentes y reintenta. */
+async function selectClientAdaptive(
+  supabase: ReturnType<typeof getAdmin>,
+  clientId: string,
+): Promise<Record<string, unknown> | null> {
+  let cols = [...CLIENT_COLS]
+  for (let i = 0; i < 8; i++) {
+    const { data, error } = await supabase
+      .from('clients')
+      .select(cols.join(', '))
+      .eq('id', clientId)
+      .maybeSingle()
+
+    if (!error) return data as Record<string, unknown> | null
+
+    const col = missingClientColumn(error)
+    if (col && col !== 'id' && cols.includes(col)) {
+      cols = cols.filter((c) => c !== col)
+      continue
+    }
+    console.error('[club/player-profile] select client error:', error)
+    return null
+  }
+  return null
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -218,12 +257,7 @@ export async function GET(req: NextRequest) {
         .eq('id', player.id)
     }
 
-    const clientRes = await supabase
-      .from('clients')
-      .select(CLIENT_SELECT)
-      .eq('id', clientId)
-      .maybeSingle()
-    let client = clientRes.data
+    let client = await selectClientAdaptive(supabase, clientId)
 
     // Self-heal: client_id apunta a un cliente inexistente (duplicado limpiado o
     // borrado). Re-vincular al cliente real por email/usuario — con ilike encuentra
@@ -246,12 +280,7 @@ export async function GET(req: NextRequest) {
             .from('players')
             .update({ client_id: clientId, user_id: relink.userId })
             .eq('id', player.id)
-          const refetch = await supabase
-            .from('clients')
-            .select(CLIENT_SELECT)
-            .eq('id', clientId)
-            .maybeSingle()
-          client = refetch.data
+          client = await selectClientAdaptive(supabase, clientId)
         }
       }
     }
@@ -298,8 +327,8 @@ export async function GET(req: NextRequest) {
     if (!assignment && client.current_routine_name) {
       assignment = {
         routine_id: '',
-        assigned_at: client.created_at,
-        routine_name: client.current_routine_name,
+        assigned_at: String(client.created_at ?? ''),
+        routine_name: String(client.current_routine_name),
       }
     }
 
@@ -468,17 +497,13 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    const [{ data: updatedPlayer }, { data: client }] = await Promise.all([
+    const [{ data: updatedPlayer }, client] = await Promise.all([
       supabase
         .from('players')
         .select(PLAYER_SELECT)
         .eq('id', player.id)
         .maybeSingle(),
-      supabase
-        .from('clients')
-        .select(CLIENT_SELECT)
-        .eq('id', clientId)
-        .maybeSingle(),
+      selectClientAdaptive(supabase, clientId),
     ])
 
     return NextResponse.json({ ok: true, player: updatedPlayer, client })
