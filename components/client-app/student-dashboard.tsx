@@ -14,6 +14,7 @@ import {
 import { RpeQuickCard } from './rpe-quick-card'
 import { PwaInstallPrompt } from './pwa-install-prompt'
 import { PlayerWeekAgenda } from './player-week-agenda'
+import { PulseCheckinSlot } from './pulse-checkin-slot'
 import { useFeatures } from '@/hooks/useFeatures'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -543,6 +544,9 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* Banner instalar app — dismissable y persistente, no aparece si ya está instalada */}
         <PwaInstallPrompt persistKey="blox_pwa_home_dismissed" hideInstalled />
+
+        {/* Pulse — check-in post-evento (se auto-oculta si no hay bloque pendiente) */}
+        <PulseCheckinSlot token={token} />
 
         {/* Esta semana — agenda del plantel (solo jugadores de club; se auto-oculta si no hay) */}
         <PlayerWeekAgenda token={token} />
