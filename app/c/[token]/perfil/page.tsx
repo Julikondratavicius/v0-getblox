@@ -65,9 +65,24 @@ export default function PerfilPage() {
       // le agregamos un query param para forzar que el navegador recargue la nueva foto.
       const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
       const bustedUrl = `${publicUrl}?v=${Date.now()}`
-      const { error: dbErr } = await supabase
-        .from('clients').update({ avatar_url: bustedUrl }).eq('id', profile.id)
-      if (dbErr) throw dbErr
+
+      // Guardar la URL por RPC (resuelve el cliente por token). Fallback al
+      // update directo si el RPC aún no está desplegado → no rompe la subida.
+      const { data: rpcRes, error: rpcErr } = await supabase.rpc('update_client_avatar', {
+        p_token:      profile.client_token,
+        p_avatar_url: bustedUrl,
+      })
+      const rpcMissing = !!rpcErr && /update_client_avatar|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message ?? '')
+      if (rpcMissing) {
+        const { error: dbErr } = await supabase
+          .from('clients').update({ avatar_url: bustedUrl }).eq('id', profile.id)
+        if (dbErr) throw dbErr
+      } else if (rpcErr) {
+        throw rpcErr
+      } else if (!(rpcRes as { ok?: boolean } | null)?.ok) {
+        throw new Error('No se pudo actualizar la foto')
+      }
+
       await reload()
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
