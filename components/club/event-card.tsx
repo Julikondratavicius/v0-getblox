@@ -6,6 +6,7 @@ import {
   Dumbbell, Trophy, Zap, Stethoscope, Plane, Building2,
   MapPin, CheckCircle2, XCircle, HelpCircle, Clock, Users,
   Check, X, AlertCircle, Home, ExternalLink, Pencil, Trash2, ChevronDown,
+  Activity,
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -182,6 +183,11 @@ export function EventCard({
             </div>
           )}
 
+          {/* Resumen de Pulse — solo staff */}
+          {isStaff && event.checkin_summary && (
+            <CheckinSummary summary={event.checkin_summary} dark />
+          )}
+
           {/* Zona de interacción del jugador */}
           {hasDetails && (
             <EventDetails
@@ -275,7 +281,81 @@ export function EventCard({
           onToggle={() => setExpanded((v) => !v)}
         />
       )}
+      {isStaff && event.checkin_summary && (
+        <div className="mt-3">
+          <CheckinSummary summary={event.checkin_summary} dark={false} />
+        </div>
+      )}
     </motion.div>
+  )
+}
+
+// ── Resumen de Pulse (check-ins post-evento) — solo staff ────────────────────
+
+const FEELING_EMOJI = ['', '😣', '😕', '😐', '🙂', '😄']
+
+function feelingEmoji(avg: number | null): string {
+  if (avg == null) return ''
+  return FEELING_EMOJI[Math.max(1, Math.min(5, Math.round(avg)))] ?? ''
+}
+
+function rpeTone(rpe: number | null, dark: boolean): string {
+  if (rpe == null) return dark ? 'text-white/75' : 'text-[#5f5e59]'
+  if (rpe <= 3) return 'text-[#2a6b4a]'
+  if (rpe <= 6) return 'text-[#d4a024]'
+  if (rpe <= 8) return 'text-[#e07a2a]'
+  return 'text-[#e04a6b]'
+}
+
+function CheckinSummary({
+  summary,
+  dark,
+}: {
+  summary: NonNullable<ClubEvent['checkin_summary']>
+  dark: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  if (summary.responded === 0) return null
+
+  return (
+    <div className={`border-t pt-3 ${dark ? 'border-white/10' : 'border-[#f0efea]'}`}>
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-x-3 gap-y-1 text-[12px]"
+      >
+        <span className={`flex items-center gap-1 font-bold ${dark ? 'text-[#72e0a0]' : 'text-[#2a6b4a]'}`}>
+          <Activity className="size-3.5" />Pulse · {summary.responded}
+        </span>
+        {summary.avg_rpe != null && (
+          <span className={`flex items-center gap-1 font-bold ${rpeTone(summary.avg_rpe, dark)}`}>
+            RPE {summary.avg_rpe}
+          </span>
+        )}
+        {summary.avg_feeling != null && (
+          <span className="text-[14px] leading-none">{feelingEmoji(summary.avg_feeling)}</span>
+        )}
+        <ChevronDown className={`ml-auto size-4 transition-transform ${open ? 'rotate-180' : ''} ${dark ? 'text-white/40' : 'text-[#b8b7b2]'}`} />
+      </button>
+
+      {open && (
+        <ul className="mt-2 flex flex-col gap-1.5">
+          {summary.entries.map((e, i) => (
+            <li
+              key={i}
+              className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] ${dark ? 'bg-white/5' : 'bg-[#fafaf8]'}`}
+            >
+              <span className="text-[14px] leading-none">{feelingEmoji(e.feeling)}</span>
+              <span className={`min-w-0 flex-1 truncate font-semibold ${dark ? 'text-white/85' : 'text-[#302f2b]'}`}>
+                {e.player}
+              </span>
+              {e.rpe != null && (
+                <span className={`shrink-0 font-bold ${rpeTone(e.rpe, dark)}`}>RPE {e.rpe}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 

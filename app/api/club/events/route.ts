@@ -204,9 +204,44 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Resumen de check-ins (Pulse) para eventos deportivos.
+    // Los check-ins se guardan keyed por el evento de cierre del bloque.
+    const sportingIds = filtered
+      .filter((e) => e.type === 'entrenamiento' || e.type === 'partido')
+      .map((e) => e.id as string)
+
+    type CheckinEntry = { player: string; rpe: number | null; feeling: number | null; note: string | null }
+    type CheckinSummary = { responded: number; avg_rpe: number | null; avg_feeling: number | null; entries: CheckinEntry[] }
+    const checkinSummary: Record<string, CheckinSummary> = {}
+
+    if (sportingIds.length > 0) {
+      const { data: checkins } = await supabase
+        .from('event_checkins')
+        .select('last_event_id, rpe, feeling, note, players(full_name)')
+        .in('last_event_id', sportingIds)
+        .eq('status', 'responded')
+
+      type Row = { last_event_id: string; rpe: number | null; feeling: number | null; note: string | null; players: { full_name: string } | null }
+      for (const c of (checkins ?? []) as unknown as Row[]) {
+        const s = checkinSummary[c.last_event_id] ?? { responded: 0, avg_rpe: null, avg_feeling: null, entries: [] }
+        s.entries.push({ player: c.players?.full_name ?? 'Jugador', rpe: c.rpe, feeling: c.feeling, note: c.note })
+        s.responded++
+        checkinSummary[c.last_event_id] = s
+      }
+      // Promedios
+      for (const id of Object.keys(checkinSummary)) {
+        const s = checkinSummary[id]!
+        const rpes = s.entries.map((e) => e.rpe).filter((v): v is number => v != null)
+        const fes  = s.entries.map((e) => e.feeling).filter((v): v is number => v != null)
+        s.avg_rpe     = rpes.length ? Math.round((rpes.reduce((a, b) => a + b, 0) / rpes.length) * 10) / 10 : null
+        s.avg_feeling = fes.length  ? Math.round((fes.reduce((a, b) => a + b, 0) / fes.length) * 10) / 10  : null
+      }
+    }
+
     const result = filtered.map((e) => ({
       ...e,
       call_up_summary: callUpSummary[e.id as string] ?? null,
+      checkin_summary: checkinSummary[e.id as string] ?? null,
     }))
 
     return NextResponse.json({ events: result })

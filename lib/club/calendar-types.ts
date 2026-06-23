@@ -40,6 +40,13 @@ export interface ClubEvent {
     confirmados:   number
     sin_responder: number
   } | null
+  // resumen del Pulse (check-ins post-evento) — solo eventos deportivos
+  checkin_summary: {
+    responded:   number
+    avg_rpe:     number | null
+    avg_feeling: number | null
+    entries:     { player: string; rpe: number | null; feeling: number | null; note: string | null }[]
+  } | null
 }
 
 export interface EventPlanItem {
