@@ -218,11 +218,43 @@ export async function GET(req: NextRequest) {
         .eq('id', player.id)
     }
 
-    const { data: client } = await supabase
+    const clientRes = await supabase
       .from('clients')
       .select(CLIENT_SELECT)
       .eq('id', clientId)
       .maybeSingle()
+    let client = clientRes.data
+
+    // Self-heal: client_id apunta a un cliente inexistente (duplicado limpiado o
+    // borrado). Re-vincular al cliente real por email/usuario — con ilike encuentra
+    // emails guardados con mayúsculas. Sin esto, queda "Sin perfil vinculado"
+    // aunque el dato real exista en otro cliente.
+    if (!client) {
+      const relinkErr = await ensureTrainerProfile(supabase, user)
+      if (!relinkErr) {
+        const { data: relink } = await ensurePlayerClientLink(supabase, {
+          trainerId:           user.id,
+          fullName:            player.full_name,
+          email:               player.email ?? null,
+          whatsapp:            player.whatsapp ?? null,
+          trainingDaysPerWeek: player.training_days_per_week ?? null,
+          notes:               player.notes ?? null,
+        })
+        if (relink) {
+          clientId = relink.clientId
+          await supabase
+            .from('players')
+            .update({ client_id: clientId, user_id: relink.userId })
+            .eq('id', player.id)
+          const refetch = await supabase
+            .from('clients')
+            .select(CLIENT_SELECT)
+            .eq('id', clientId)
+            .maybeSingle()
+          client = refetch.data
+        }
+      }
+    }
 
     if (!client) {
       return NextResponse.json({ player, client: null, sessions: [], assignment: null, totalSessions: 0 })
