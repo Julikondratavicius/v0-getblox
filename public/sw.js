@@ -1,5 +1,5 @@
 /* BLOX Service Worker — cache-first for static assets, network-first for API */
-const CACHE = 'blox-v2'
+const CACHE = 'blox-v3'
 const PRECACHE = ['/favicon.svg']
 
 self.addEventListener('install', (e) => {
