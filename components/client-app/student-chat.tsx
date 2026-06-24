@@ -119,14 +119,19 @@ export function StudentChat({ token }: { token: string }) {
       // ── 3. Nombre del coach ─────────────────────────────────────────────
       let coachName = 'Tu entrenador'
       if (trainerId) {
-        const { data: trainerRow } = await supabase
-          .from('trainers')
-          .select('name')
-          .eq('id', trainerId)
-          .maybeSingle()
-        if ((trainerRow as { name?: string } | null)?.name) {
-          coachName = ((trainerRow as { name: string }).name.split(' ')[0]) ?? coachName
+        // Por RPC (solo nombre/avatar, seguro bajo RLS). Fallback al query directo
+        // si el RPC aún no está desplegado.
+        const { data: info, error: rpcErr } = await supabase.rpc('get_coach_public_info', { p_trainer_id: trainerId })
+        const rpcMissing = !!rpcErr && /get_coach_public_info|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message ?? '')
+        let name: string | null = null
+        if (rpcMissing) {
+          const { data: trainerRow } = await supabase
+            .from('trainers').select('name').eq('id', trainerId).maybeSingle()
+          name = (trainerRow as { name?: string } | null)?.name ?? null
+        } else {
+          name = (info as { name?: string } | null)?.name ?? null
         }
+        if (name) coachName = name.split(' ')[0] ?? coachName
       }
 
       setChatData({

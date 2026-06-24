@@ -205,8 +205,10 @@ async function fetchDashboardData(
 
   // Fetch en paralelo: coach, último mensaje, assignments, sesiones, rol coach
   const [trainerRes, lastMsgRes, assignmentsRes, sessionsRes, coachCheckRes] = await Promise.all([
+    // Coach por RPC (solo nombre/avatar, seguro bajo RLS). Si el RPC no está
+    // desplegado, data queda null → se muestra el saludo por defecto (cosmético).
     trainerId
-      ? supabase.from('trainers').select('name').eq('id', trainerId).maybeSingle()
+      ? supabase.rpc('get_coach_public_info', { p_trainer_id: trainerId })
       : Promise.resolve({ data: null }),
     supabase
       .from('messages')
