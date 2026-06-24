@@ -159,6 +159,26 @@ type FetchResult = DashboardData | { _redirect: string }
 
 type ClientRow = ClientProfile & { user_id: string | null; avatar_url: string | null }
 
+// Lee los session_logs del atleta por RPC (token), con fallback al query directo
+// si el RPC aún no está desplegado. Devuelve { data } para encajar en el Promise.all.
+async function fetchSessionLogsByToken(
+  supabase: ReturnType<typeof createBrowserSupabase>,
+  token: string,
+  clientId: string,
+): Promise<{ data: unknown[] | null }> {
+  const { data, error } = await supabase.rpc('get_client_session_logs', { p_token: token, p_limit: 60 })
+  const rpcMissing = !!error && /get_client_session_logs|PGRST202|does not exist|Could not find the function/i.test(error.message ?? '')
+  if (rpcMissing) {
+    return await supabase
+      .from('session_logs')
+      .select('*')
+      .eq('client_id', clientId)
+      .order('logged_at', { ascending: false })
+      .limit(60)
+  }
+  return { data: (data as unknown[] | null) ?? [] }
+}
+
 async function fetchDashboardData(
   supabase: ReturnType<typeof createBrowserSupabase>,
   userId: string,
@@ -225,12 +245,7 @@ async function fetchDashboardData(
       .eq('client_id', clientId)
       .is('unassigned_at', null)
       .limit(1),
-    supabase
-      .from('session_logs')
-      .select('*')
-      .eq('client_id', clientId)
-      .order('logged_at', { ascending: false })
-      .limit(60),
+    fetchSessionLogsByToken(supabase, token, clientId),
     supabase
       .from('trainers')
       .select('id')
@@ -560,7 +575,14 @@ export function StudentDashboard({ token }: { token: string }) {
             existingRpe={null}
             dateLabel={new Date(pendingRpeSession.logged_at).toLocaleDateString('es-AR', { weekday: 'long' })}
             onSave={async (rpe, comment) => {
-              await supabase.from('session_logs').update({ rpe, comments: comment || null }).eq('id', pendingRpeSession.id)
+              // Por RPC (token). Fallback al update directo si no está desplegado.
+              const { error: rpcErr } = await supabase.rpc('update_session_rpe', {
+                p_token: token, p_session_id: pendingRpeSession.id, p_rpe: rpe, p_comment: comment || null,
+              })
+              const rpcMissing = !!rpcErr && /update_session_rpe|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message ?? '')
+              if (rpcMissing) {
+                await supabase.from('session_logs').update({ rpe, comments: comment || null }).eq('id', pendingRpeSession.id)
+              }
               setRpeSubmitted(true)
             }}
           />
