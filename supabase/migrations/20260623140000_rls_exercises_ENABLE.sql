@@ -27,11 +27,10 @@ END $$;
 CREATE POLICY "exercises_public_select" ON public.exercises
   FOR SELECT USING (true);
 
--- Escritura: solo el creador del ejercicio custom (red de seguridad; el alta
--- real va por API route con service_role)
-CREATE POLICY "exercises_creator_all" ON public.exercises
-  FOR ALL USING (created_by = auth.uid())
-  WITH CHECK (created_by = auth.uid());
+-- NOTA: no se crea política de escritura del creador. La columna created_by no
+-- existe en todas las instancias, y NO hay escrituras directas de exercises
+-- desde el browser — el alta/edición va por API routes con service_role (saltea
+-- RLS). Si en el futuro hay escritura directa, agregar la política acá.
 
 -- Superadmin
 CREATE POLICY "exercises_superadmin_all" ON public.exercises
