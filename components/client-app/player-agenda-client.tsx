@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, MapPin, CalendarDays, Trophy, X, Clock3, ListChecks } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MapPin, CalendarDays, Trophy, X, Clock3, ListChecks, ExternalLink } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import {
   type PlayerEvent,
@@ -190,7 +190,7 @@ function AgendaEventCard({ event, onSelect }: { event: PlayerEvent; onSelect: (e
   const isPartido = event.type === 'partido'
   const colors    = EVENT_TYPE_COLOR[event.type]
   const past = isPastEvent(event)
-  const hasDetails = !!event.description || event.plan_items.length > 0
+  const hasDetails = !!event.description || event.plan_items.length > 0 || event.plan_items.some((item) => !!item.video_url)
 
   if (isPartido) {
     return (
@@ -327,6 +327,16 @@ function EventDetailSheet({ event, onClose }: { event: PlayerEvent; onClose: () 
                         <p className="mt-1 text-[12px] leading-5 text-[#8f8e8b]">
                           {[item.group, item.notes].filter(Boolean).join(' · ')}
                         </p>
+                      )}
+                      {item.video_url && (
+                        <a
+                          href={item.video_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#f0f9f4] px-2.5 text-[12px] font-black text-[#2a6b4a] transition-transform active:scale-[0.97]"
+                        >
+                          Ver video <ExternalLink className="size-3.5" />
+                        </a>
                       )}
                     </div>
                   </div>

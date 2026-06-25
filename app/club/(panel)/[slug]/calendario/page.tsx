@@ -36,7 +36,19 @@ type ClubInfo = {
   staff?: StaffPerms | null
 }
 
-type Squad = { id: string; name: string }
+type Squad = {
+  id: string
+  name: string
+  parent_squad_id: string | null
+  player_count: number
+}
+
+type SquadRpcRow = {
+  squad_id: string
+  squad_name: string
+  parent_squad_id: string | null
+  player_count: number | string | null
+}
 
 interface EventWithCallUp {
   event:  ClubEvent
@@ -87,6 +99,15 @@ const EVENT_PERMISSION: Record<EventType, keyof StaffPerms | null> = {
   institucional: 'can_create_institutional_events',
 }
 
+function normalizeSquads(data: SquadRpcRow[] | null): Squad[] {
+  return (data ?? []).map((row) => ({
+    id: row.squad_id,
+    name: row.squad_name,
+    parent_squad_id: row.parent_squad_id,
+    player_count: Number(row.player_count ?? 0),
+  }))
+}
+
 // ── Página ───────────────────────────────────────────────────────────────────
 
 export default function CalendarioPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -130,7 +151,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
 
       const [infoResult, squadsResult, eventsResult, myPlayerResult] = await Promise.all([
         supabase.rpc('get_club_info', { p_club_id: clubId }),
-        supabase.from('squads').select('id, name').eq('club_id', clubId).order('name'),
+        supabase.rpc('get_club_squads', { p_club_id: clubId }),
         fetch(
           `/api/club/events?club_id=${clubId}&from=${from}&to=${to}`,
           { headers: { Authorization: `Bearer ${session.access_token}` } },
@@ -141,11 +162,11 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
       ])
 
       const info = (infoResult.data as ClubInfo | null) ?? { ok: false }
-      const squadsData = squadsResult.data as Squad[] | null
+      const squadsData = squadsResult.data as SquadRpcRow[] | null
       const myPlayer = myPlayerResult.data as { id: string } | null
 
       setClubInfo(info)
-      setSquads(squadsData ?? [])
+      setSquads(normalizeSquads(squadsData))
 
       if (eventsResult.ok) {
         const evData = await eventsResult.json() as { events: ClubEvent[] }

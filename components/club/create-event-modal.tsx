@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import {
   X, Trophy, Dumbbell, Zap, Stethoscope, Plane, Building2,
-  CalendarPlus, Plus, Trash2,
+  CalendarPlus, Plus, Trash2, PlayCircle,
 } from 'lucide-react'
 import type { ClubEvent, EventPlanItem, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_LABEL } from '@/lib/club/calendar-types'
@@ -14,7 +14,12 @@ import {
   getTimezoneOffsetForDateTimeLocal,
 } from '@/lib/timezone'
 
-interface Squad { id: string; name: string }
+interface Squad {
+  id: string
+  name: string
+  parent_squad_id?: string | null
+  player_count?: number
+}
 
 interface StaffPermissions {
   can_create_match_events:        boolean
@@ -43,6 +48,7 @@ const TYPE_ICON: Record<EventType, React.ReactNode> = {
 }
 
 const ALL_TYPES: EventType[] = ['partido', 'entrenamiento', 'gimnasio', 'fisio', 'viaje', 'institucional']
+const ALL_SQUADS_VALUE = '__all__'
 
 interface CreateEventModalProps {
   clubId:       string
@@ -57,7 +63,7 @@ interface CreateEventModalProps {
 }
 
 function newPlanItem(): EventPlanItem {
-  return { id: crypto.randomUUID(), duration: '', activity: '', group: '', notes: '' }
+  return { id: crypto.randomUUID(), duration: '', activity: '', group: '', notes: '', video_url: '' }
 }
 
 export function CreateEventModal({
@@ -69,6 +75,12 @@ export function CreateEventModal({
     return perm ? permissions[perm] : false
   })
   const editing = !!event
+  const divisionSquads = squads.filter((squad) => !!squad.parent_squad_id)
+  const targetSquads = divisionSquads.length > 0 ? divisionSquads : squads
+  const selectedSquadIsListed = event?.squad_id ? targetSquads.some((squad) => squad.id === event.squad_id) : true
+  const extraSelectedSquad = event?.squad_id && !selectedSquadIsListed
+    ? squads.find((squad) => squad.id === event.squad_id) ?? null
+    : null
 
   const [type, setType] = useState<EventType>(event?.type ?? availableTypes[0] ?? 'entrenamiento')
   const [title, setTitle] = useState(event?.title ?? '')
@@ -76,7 +88,7 @@ export function CreateEventModal({
   const [startsAt, setStartsAt] = useState(formatDateTimeLocalInput(event?.starts_at))
   const [endsAt, setEndsAt] = useState(formatDateTimeLocalInput(event?.ends_at))
   const [location, setLocation] = useState(event?.location ?? '')
-  const [squadId, setSquadId] = useState(event?.squad_id ?? squads[0]?.id ?? '')
+  const [squadId, setSquadId] = useState(event?.squad_id ?? ALL_SQUADS_VALUE)
   const [planItems, setPlanItems] = useState<EventPlanItem[]>(event?.plan_items?.length ? event.plan_items : [])
   const [opponent, setOpponent] = useState(event?.opponent ?? '')
   const [isHome, setIsHome] = useState(event?.is_home ?? true)
@@ -93,6 +105,11 @@ export function CreateEventModal({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+
+  useEffect(() => {
+    if (type === 'institucional') return
+    if (!squadId) setSquadId(ALL_SQUADS_VALUE)
+  }, [squadId, type])
 
   function updatePlanItem(index: number, patch: Partial<EventPlanItem>) {
     setPlanItems((prev) => prev.map((item, i) => i === index ? { ...item, ...patch } : item))
@@ -124,7 +141,7 @@ export function CreateEventModal({
     try {
       const body: Record<string, unknown> = {
         club_id: clubId,
-        squad_id: type === 'institucional' ? null : (squadId || null),
+        squad_id: type === 'institucional' || squadId === ALL_SQUADS_VALUE ? null : (squadId || null),
         type,
         title: title.trim(),
         description: description.trim() || null,
@@ -282,16 +299,31 @@ export function CreateEventModal({
             />
           </div>
 
-          {type !== 'institucional' && squads.length > 0 && (
+          {type !== 'institucional' && (
             <div className="mb-4">
-              <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Sub-plantel</label>
+              <label className="mb-1.5 block text-[12px] font-bold text-[#302f2b]">Alcance</label>
               <select
                 value={squadId}
                 onChange={(e) => setSquadId(e.target.value)}
                 className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
               >
-                {squads.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                <option value={ALL_SQUADS_VALUE}>Todo el club</option>
+                {targetSquads.length > 0 && (
+                  <optgroup label={divisionSquads.length > 0 ? 'Divisiones' : 'Plantel'}>
+                    {targetSquads.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}{typeof s.player_count === 'number' ? ` (${s.player_count})` : ''}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {extraSelectedSquad && (
+                  <option value={extraSelectedSquad.id}>{extraSelectedSquad.name}</option>
+                )}
               </select>
+              <p className="mt-1.5 text-[12px] leading-5 text-[#8f8e8b]">
+                Usá todo el club para anuncios generales o una división para entrenamientos específicos.
+              </p>
             </div>
           )}
 
@@ -301,7 +333,7 @@ export function CreateEventModal({
                 <div>
                   <p className="text-[12px] font-black uppercase tracking-widest text-[#2a6b4a]">Planificación</p>
                   <p className="mt-1 text-[12px] leading-5 text-[#8f8e8b]">
-                    Bloques tipo planilla: tiempo, actividad, grupo y notas.
+                    Bloques tipo planilla: tiempo, actividad, grupo, video y notas.
                   </p>
                 </div>
                 <button
@@ -468,6 +500,19 @@ function PlanItemEditor({
         rows={2}
         className="mt-2 w-full resize-none rounded-xl border border-[#edece7] px-3 py-2.5 text-[14px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
       />
+      <div className="mt-2 flex items-center gap-2 rounded-xl border border-[#edece7] px-3 py-2.5 focus-within:border-[#2a6b4a] focus-within:ring-1 focus-within:ring-[#2a6b4a]">
+        <PlayCircle className="size-4 shrink-0 text-[#2a6b4a]" />
+        <input
+          type="url"
+          inputMode="url"
+          pattern="https://.*"
+          title="Pegá una URL HTTPS."
+          value={item.video_url ?? ''}
+          onChange={(e) => onChange({ video_url: e.target.value })}
+          placeholder="https:// video o jugada"
+          className="min-w-0 flex-1 border-0 p-0 text-[14px] outline-none placeholder:text-[#c1c0bb]"
+        />
+      </div>
     </div>
   )
 }

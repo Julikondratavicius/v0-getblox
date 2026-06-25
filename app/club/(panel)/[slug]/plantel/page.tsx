@@ -37,7 +37,19 @@ type Player = {
   position_group_names: string[]
 }
 
-type Squad = { id: string; name: string }
+type Squad = {
+  id: string
+  name: string
+  parent_squad_id: string | null
+  player_count: number
+}
+
+type SquadRpcRow = {
+  squad_id: string
+  squad_name: string
+  parent_squad_id: string | null
+  player_count: number | string | null
+}
 
 type ClubInfo = {
   ok: boolean
@@ -112,6 +124,20 @@ function alertLevel(p: Player): 'ok' | 'warn' | 'alert' {
   if (p.player_status === 'recuperacion' || p.player_status === 'suspendido') return 'warn'
   if (p.federation_status === 'vencida') return 'warn'
   return 'ok'
+}
+
+function normalizeSquads(data: SquadRpcRow[] | null): Squad[] {
+  return (data ?? []).map((row) => ({
+    id: row.squad_id,
+    name: row.squad_name,
+    parent_squad_id: row.parent_squad_id,
+    player_count: Number(row.player_count ?? 0),
+  }))
+}
+
+function assignableSquads(squads: Squad[]): Squad[] {
+  const divisions = squads.filter((squad) => !!squad.parent_squad_id)
+  return divisions.length > 0 ? divisions : squads
 }
 
 function playerSearchText(p: Player): string {
@@ -2168,12 +2194,12 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     const [{ data: info }, { data: players }, { data: squadsData }] = await Promise.all([
       supabase.rpc('get_club_info', { p_club_id: id }),
       supabase.rpc('get_club_roster', { p_club_id: id }),
-      supabase.from('squads').select('id, name').eq('club_id', id).order('name'),
+      supabase.rpc('get_club_squads', { p_club_id: id }),
     ])
 
     setClubInfo((info as ClubInfo | null) ?? { ok: false })
     setRoster((players as Player[] | null) ?? [])
-    setSquads((squadsData as Squad[] | null) ?? [])
+    setSquads(normalizeSquads((squadsData as SquadRpcRow[] | null) ?? null))
   }, [supabase, slug])
 
   useEffect(() => { void load() }, [load])
@@ -2214,6 +2240,8 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
       sinFicha:      all.filter(isPlayerWithoutFederation).length,
     }
   }, [roster])
+
+  const rosterSquads = useMemo(() => assignableSquads(squads), [squads])
 
   const canEdit = !!clubInfo?.staff?.can_edit_roster
     || ROLES_WITH_EDIT_ROSTER.includes(clubInfo?.membership?.role ?? '')
@@ -2560,7 +2588,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
       <AddPlayerDrawer
         open={showAdd}
         clubId={clubInfo.club?.id ?? ''}
-        squads={squads}
+        squads={rosterSquads}
         token={session.access_token}
         onClose={() => setShowAdd(false)}
         onAdded={() => { setShowAdd(false); void load() }}
@@ -2569,7 +2597,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
       <ImportPlayerRosterModal
         open={showImport}
         clubId={clubInfo.club?.id ?? ''}
-        squads={squads}
+        squads={rosterSquads}
         token={session.access_token}
         onClose={() => setShowImport(false)}
         onImported={() => { void load() }}

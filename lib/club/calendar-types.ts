@@ -55,6 +55,7 @@ export interface EventPlanItem {
   activity: string
   group?: string
   notes?: string
+  video_url?: string
 }
 
 export interface CallUp {

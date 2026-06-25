@@ -26,8 +26,8 @@ export function PlayerWeekAgenda({ token }: { token: string }) {
   useEffect(() => {
     const supabase = createBrowserSupabase()
     const now  = new Date()
-    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate())          // hoy 00:00
-    const to   = new Date(from.getTime() + 8 * 86_400_000)                            // +8 días
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const to   = new Date(from.getTime() + 180 * 86_400_000)
 
     void supabase
       .rpc('get_player_calendar', {
@@ -35,41 +35,36 @@ export function PlayerWeekAgenda({ token }: { token: string }) {
         p_from:  from.toISOString(),
         p_to:    to.toISOString(),
       })
-      .then(({ data }) => setEvents((data as PlayerEvent[] | null) ?? []))
+      .then(({ data }) => {
+        const upcoming = ((data as PlayerEvent[] | null) ?? [])
+          .filter((event) => new Date(event.ends_at ?? event.starts_at).getTime() >= Date.now())
+          .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())
+        setEvents(upcoming.slice(0, 1))
+      })
   }, [token])
 
   // No mostrar nada si no es jugador de club o no hay eventos próximos.
   if (!events || events.length === 0) return null
 
-  const [next, ...rest] = events
-  const upcoming = rest.slice(0, 3)
+  const next = events[0]
+  if (!next) return null
 
   return (
-    <section aria-label="Esta semana">
+    <section aria-label="Próximo evento">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="flex items-center gap-1.5 text-[13px] font-black uppercase tracking-wider text-[#8f8e8b]">
           <CalendarDays className="size-3.5" strokeWidth={2.5} />
-          Esta semana
+          Próximo evento
         </h2>
         <Link
           href={`/c/${token}/agenda`}
           className="flex items-center gap-0.5 text-[12px] font-bold text-[#2a6b4a] transition-opacity active:opacity-60"
         >
-          Ver calendario <ChevronRight className="size-3.5" />
+          Ver agenda <ChevronRight className="size-3.5" />
         </Link>
       </div>
 
-      {/* Próximo evento — card destacada */}
-      <NextEventHero event={next!} token={token} />
-
-      {/* Siguientes */}
-      {upcoming.length > 0 && (
-        <ul className="mt-2 flex flex-col gap-2">
-          {upcoming.map((e) => (
-            <UpcomingRow key={e.id} event={e} token={token} />
-          ))}
-        </ul>
-      )}
+      <NextEventHero event={next} token={token} />
     </section>
   )
 }
