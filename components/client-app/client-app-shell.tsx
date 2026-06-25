@@ -196,7 +196,7 @@ export function ClientAppShell({
                 background: 'rgba(255,255,255,0.92)',
                 backdropFilter: 'blur(20px) saturate(1.8)',
                 WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.10), 0 1px 0 rgba(0,0,0,0.04)',
+                boxShadow: 'none',
               }}
             >
               <ul className="flex h-[58px] items-stretch">

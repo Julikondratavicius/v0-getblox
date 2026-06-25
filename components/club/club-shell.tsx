@@ -13,7 +13,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useParams } from 'next/navigation'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { CalendarDays, Dumbbell, FileText, Users, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Dumbbell, FileText, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { ClubTag } from '@/components/club/brand'
@@ -26,6 +26,7 @@ type Section = { key: string; label: string; icon: LucideIcon }
 const MAIN_SECTIONS: Section[] = [
   { key: 'plantel',    label: 'Plantel',    icon: Users },
   { key: 'calendario', label: 'Calendario', icon: CalendarDays },
+  { key: 'usuarios',   label: 'Usuarios',   icon: UserRound },
 ]
 
 const LIBRARY_SECTIONS: Section[] = [
@@ -90,6 +91,7 @@ function ClubShellInner({
                   label={s.label}
                   icon={s.icon}
                   active={current?.key === s.key}
+                  sectionKey={s.key}
                 />
               ))}
             </div>
@@ -105,6 +107,7 @@ function ClubShellInner({
                   label={s.label}
                   icon={s.icon}
                   active={current?.key === s.key}
+                  sectionKey={s.key}
                 />
               ))}
             </div>
@@ -158,15 +161,22 @@ function SidebarItem({
   label,
   icon: Icon,
   active,
+  sectionKey,
 }: {
   href: string
   label: string
   icon: LucideIcon
   active: boolean
+  sectionKey: string
 }) {
   return (
     <Link
       href={href}
+      onClick={() => {
+        if (active && sectionKey === 'plantel') {
+          window.dispatchEvent(new CustomEvent('club:show-plantel'))
+        }
+      }}
       className={cn(
         'flex h-12 w-full items-center gap-3 rounded-full px-4 py-3 text-base font-medium transition-all duration-150',
         active

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, MapPin, CalendarDays, Trophy } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MapPin, CalendarDays, Trophy, X, Clock3, ListChecks } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import {
   type PlayerEvent,
@@ -17,6 +17,18 @@ import {
 const DAY_FULL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MONTHS   = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
+function startOfLocalDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+}
+
+function isPastDay(iso: string) {
+  return startOfLocalDay(new Date(iso)) < startOfLocalDay(new Date())
+}
+
+function isPastEvent(event: PlayerEvent) {
+  return new Date(event.ends_at ?? event.starts_at).getTime() < Date.now()
+}
+
 export function PlayerAgendaClient({ token }: { token: string }) {
   const router = useRouter()
   const [monthDate, setMonthDate] = useState(() => {
@@ -25,6 +37,7 @@ export function PlayerAgendaClient({ token }: { token: string }) {
   })
   const [events, setEvents]   = useState<PlayerEvent[] | null>(null)
   const [clubName, setClubName] = useState<string | null>(null)
+  const [selectedEvent, setSelectedEvent] = useState<PlayerEvent | null>(null)
 
   useEffect(() => {
     const supabase = createBrowserSupabase()
@@ -39,7 +52,11 @@ export function PlayerAgendaClient({ token }: { token: string }) {
         p_to:    to.toISOString(),
       })
       .then(({ data }) => {
-        const list = (data as PlayerEvent[] | null) ?? []
+        const list = ((data as PlayerEvent[] | null) ?? []).map((event) => ({
+          ...event,
+          description: event.description ?? null,
+          plan_items: Array.isArray(event.plan_items) ? event.plan_items : [],
+        }))
         setEvents(list)
         if (list[0]?.club_name) setClubName(list[0].club_name)
       })
@@ -59,8 +76,8 @@ export function PlayerAgendaClient({ token }: { token: string }) {
     <div className="min-h-screen bg-[#fafaf8]">
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <header
-        className="sticky top-0 z-20 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]"
-        style={{ background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 70%, #21493699 100%)' }}
+        className="sticky top-0 z-20 border-b border-[#143321] px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]"
+        style={{ background: '#0c1e14' }}
       >
         <div className="flex items-center gap-3">
           <button
@@ -109,26 +126,39 @@ export function PlayerAgendaClient({ token }: { token: string }) {
         ) : (
           <div className="flex flex-col gap-4">
             {grouped.map((day) => (
-              <DayGroup key={day.dayKey} iso={day.iso} events={day.events} />
+              <DayGroup key={day.dayKey} iso={day.iso} events={day.events} onSelect={setSelectedEvent} />
             ))}
           </div>
         )}
       </div>
+
+      {selectedEvent && (
+        <EventDetailSheet event={selectedEvent} onClose={() => setSelectedEvent(null)} />
+      )}
     </div>
   )
 }
 
 // ── Grupo de un día ──────────────────────────────────────────────────────────
 
-function DayGroup({ iso, events }: { iso: string; events: PlayerEvent[] }) {
+function DayGroup({
+  iso,
+  events,
+  onSelect,
+}: {
+  iso: string
+  events: PlayerEvent[]
+  onSelect: (event: PlayerEvent) => void
+}) {
   const d     = new Date(iso)
   const today = isToday(iso)
+  const past = isPastDay(iso)
 
   return (
-    <section>
-      <div className="mb-2 flex items-center gap-2.5">
+    <section className={past ? 'opacity-65' : undefined}>
+      <div className="mb-2.5 flex items-center gap-2.5">
         <div
-          className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-xl ${today ? 'bg-[#2a6b4a] text-white' : 'bg-white text-[#302f2b] ring-1 ring-[#edece7]'}`}
+          className={`flex size-12 shrink-0 flex-col items-center justify-center rounded-xl border ${today ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white' : 'border-[#edece7] bg-white text-[#302f2b]'}`}
         >
           <span className="text-[16px] font-black leading-none">{d.getDate()}</span>
           <span className={`text-[9px] font-bold uppercase ${today ? 'text-white/70' : 'text-[#8f8e8b]'}`}>
@@ -136,8 +166,8 @@ function DayGroup({ iso, events }: { iso: string; events: PlayerEvent[] }) {
           </span>
         </div>
         <div>
-          <p className="text-[13px] font-black text-[#302f2b]">
-            {today ? 'Hoy' : DAY_FULL[d.getDay()]}
+          <p className="text-[14px] font-black text-[#302f2b]">
+            {today ? 'Hoy · actividad del día' : DAY_FULL[d.getDay()]}
           </p>
           <p className="text-[11px] font-medium text-[#8f8e8b]">
             {events.length} {events.length === 1 ? 'evento' : 'eventos'}
@@ -147,7 +177,7 @@ function DayGroup({ iso, events }: { iso: string; events: PlayerEvent[] }) {
 
       <ul className="flex flex-col gap-2">
         {events.map((e) => (
-          <AgendaEventCard key={e.id} event={e} />
+          <AgendaEventCard key={e.id} event={e} onSelect={onSelect} />
         ))}
       </ul>
     </section>
@@ -156,18 +186,19 @@ function DayGroup({ iso, events }: { iso: string; events: PlayerEvent[] }) {
 
 // ── Card de evento ───────────────────────────────────────────────────────────
 
-function AgendaEventCard({ event }: { event: PlayerEvent }) {
+function AgendaEventCard({ event, onSelect }: { event: PlayerEvent; onSelect: (event: PlayerEvent) => void }) {
   const isPartido = event.type === 'partido'
   const colors    = EVENT_TYPE_COLOR[event.type]
+  const past = isPastEvent(event)
+  const hasDetails = !!event.description || event.plan_items.length > 0
 
   if (isPartido) {
     return (
       <li
-        className="overflow-hidden rounded-2xl shadow-sm"
+        className={`overflow-hidden rounded-2xl border border-[#12351f] ${past ? 'opacity-70 grayscale-[0.15]' : ''}`}
         style={{ background: 'linear-gradient(150deg, #0c1e14 0%, #1a3829 58%, #22503c 100%)' }}
       >
-        <div className="h-[3px] w-full bg-[#2a6b4a]" />
-        <div className="p-4">
+        <button type="button" onClick={() => onSelect(event)} className="block w-full p-4 text-left transition-transform active:scale-[0.99]">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1 rounded-full border border-[#72e0a0]/30 bg-[#72e0a0]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#72e0a0]">
               <Trophy className="size-3" strokeWidth={2.5} /> Partido
@@ -185,16 +216,16 @@ function AgendaEventCard({ event }: { event: PlayerEvent }) {
             {event.location && (
               <span className="flex items-center gap-1"><MapPin className="size-3" /> {event.location}</span>
             )}
+            {hasDetails && <span className="font-bold text-white/70">Ver detalle</span>}
           </div>
-        </div>
+        </button>
       </li>
     )
   }
 
   return (
-    <li className="flex items-stretch overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
-      <div className="w-1 shrink-0" style={{ background: colors.text }} />
-      <div className="flex flex-1 items-center gap-3 p-3.5">
+    <li className={`overflow-hidden rounded-2xl border border-[#edece7] bg-white ${past ? 'bg-[#fbfbfa] opacity-65' : ''}`}>
+      <button type="button" onClick={() => onSelect(event)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-3.5 text-left transition-transform active:scale-[0.99]">
         <span
           className="flex size-10 shrink-0 items-center justify-center rounded-xl"
           style={{ background: colors.bg, color: colors.text }}
@@ -213,11 +244,99 @@ function AgendaEventCard({ event }: { event: PlayerEvent }) {
             )}
           </p>
         </div>
-        <span className="shrink-0 text-[14px] font-black tabular-nums text-[#2a6b4a]">
+        <span className="flex min-w-[54px] shrink-0 items-center justify-end text-[14px] font-black tabular-nums text-[#2a6b4a]">
           {formatTime(event.starts_at)}
         </span>
-      </div>
+      </button>
     </li>
+  )
+}
+
+function EventDetailSheet({ event, onClose }: { event: PlayerEvent; onClose: () => void }) {
+  const colors = EVENT_TYPE_COLOR[event.type]
+  const title = event.type === 'partido' && event.opponent ? `vs ${event.opponent}` : event.title
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-end bg-black/35"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="max-h-[86vh] w-full overflow-y-auto rounded-t-[24px] border border-[#edece7] bg-white p-5"
+        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#d8d7d2]" />
+        <div className="flex items-start gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl" style={{ background: colors.bg, color: colors.text }}>
+            {EVENT_TYPE_ICON[event.type]}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: colors.text }}>
+              {EVENT_TYPE_LABEL[event.type]}
+            </p>
+            <h2 className="mt-1 text-[20px] font-black leading-tight text-[#302f2b]">{title}</h2>
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-semibold text-[#8f8e8b]">
+              <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" />{formatTime(event.starts_at)}</span>
+              {event.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{event.location}</span>}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+
+        {event.description && (
+          <div className="mt-5 rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
+            <p className="text-[13px] leading-6 text-[#5f5e59]">{event.description}</p>
+          </div>
+        )}
+
+        {event.plan_items.length > 0 && (
+          <div className="mt-5">
+            <div className="mb-2 flex items-center gap-2 text-[12px] font-black uppercase tracking-widest text-[#8f8e8b]">
+              <ListChecks className="size-4" />
+              Bloques
+            </div>
+            <div className="flex flex-col gap-2">
+              {event.plan_items.map((item, index) => (
+                <div key={item.id ?? `${item.activity}-${index}`} className="rounded-2xl border border-[#edece7] bg-white p-3.5">
+                  <div className="flex items-start gap-3">
+                    <span className="min-w-[48px] rounded-lg bg-[#f0f9f4] px-2 py-1 text-center text-[12px] font-black tabular-nums text-[#2a6b4a]">
+                      {item.duration || '-'}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-black text-[#302f2b]">{item.activity}</p>
+                      {(item.group || item.notes) && (
+                        <p className="mt-1 text-[12px] leading-5 text-[#8f8e8b]">
+                          {[item.group, item.notes].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 

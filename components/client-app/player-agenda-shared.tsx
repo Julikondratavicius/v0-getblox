@@ -8,7 +8,7 @@
 
 import { Dumbbell, Trophy, Zap, Stethoscope, Plane, Building2 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR, type EventType } from '@/lib/club/calendar-types'
+import { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR, type EventPlanItem, type EventType } from '@/lib/club/calendar-types'
 
 export { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR }
 export type { EventType }
@@ -20,6 +20,7 @@ export interface PlayerEvent {
   squad_id:    string | null
   type:        EventType
   title:       string
+  description: string | null
   starts_at:   string
   ends_at:     string | null
   location:    string | null
@@ -28,6 +29,7 @@ export interface PlayerEvent {
   competition: string | null
   club_name:   string | null
   squad_name:  string | null
+  plan_items:  EventPlanItem[]
 }
 
 export const EVENT_TYPE_ICON: Record<EventType, ReactNode> = {

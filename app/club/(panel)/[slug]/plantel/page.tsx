@@ -11,8 +11,14 @@ import {
   X, Plus, Loader2, ChevronDown,
   ChevronRight,
   Mail, Phone, Dumbbell, Calendar, Clock, TrendingUp, Zap, MessageCircle,
-  Upload, FileSpreadsheet, Check, MoreVertical, Pencil,
+  Upload, FileSpreadsheet, Check, MoreVertical, Pencil, Trash2,
 } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -554,15 +560,8 @@ function PlayerProfilePanel({
   return (
     <div className="flex min-h-full flex-col">
 
-      {/* Header — mismo estilo que ClubPageHeader pero con onClick para volver */}
+      {/* Header */}
       <div className="border-b border-[#f0efea] px-5 py-4 md:px-6">
-        <button
-          type="button"
-          onClick={onClose}
-          className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#2a6b4a]"
-        >
-          ← Volver al plantel
-        </button>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="truncate text-[22px] font-black text-[#302f2b]">{displayName}</h1>
@@ -2146,6 +2145,9 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
   const [showAdd, setShowAdd]   = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null)
+  const [playerToDelete, setPlayerToDelete] = useState<Player | null>(null)
+  const [deletingPlayer, setDeletingPlayer] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const load = useCallback(async () => {
     // Resolver slug→id vía RPC SECURITY DEFINER (no depende de RLS).
@@ -2174,6 +2176,12 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
   }, [supabase, slug])
 
   useEffect(() => { void load() }, [load])
+
+  useEffect(() => {
+    const showRoster = () => setSelectedPlayer(null)
+    window.addEventListener('club:show-plantel', showRoster)
+    return () => window.removeEventListener('club:show-plantel', showRoster)
+  }, [])
 
   // Breadcrumb: Club › Plantel [› Jugador]
   const { setItems } = useBreadcrumb()
@@ -2211,6 +2219,30 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
 
   function openPlayer(player: Player) {
     setSelectedPlayer(player)
+  }
+
+  async function confirmDeletePlayer() {
+    if (!playerToDelete || deletingPlayer) return
+    setDeletingPlayer(true)
+    setDeleteError('')
+    try {
+      const res = await fetch(`/api/club/players?player_id=${playerToDelete.player_id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({})) as { error?: string }
+        setDeleteError(data.error ?? 'No se pudo dar de baja al jugador.')
+        return
+      }
+      setPlayerToDelete(null)
+      if (selectedPlayer?.player_id === playerToDelete.player_id) setSelectedPlayer(null)
+      void load()
+    } catch {
+      setDeleteError('Sin conexión. Probá de nuevo.')
+    } finally {
+      setDeletingPlayer(false)
+    }
   }
 
   // ── Loading ────────────────────────────────────────────────────────────────
@@ -2457,17 +2489,44 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
                             <Users className="size-3.5" strokeWidth={2} />
                             Ver perfil
                           </button>
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              openPlayer(p)
-                            }}
-                            className="flex size-10 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
-                            aria-label="Más acciones"
-                          >
-                            <MoreVertical className="size-4" />
-                          </button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                type="button"
+                                onClick={(event) => event.stopPropagation()}
+                                className="flex size-10 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
+                                aria-label="Más acciones"
+                              >
+                                <MoreVertical className="size-4" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                              align="end"
+                              sideOffset={6}
+                              className="w-44 rounded-xl border border-[#edece7] bg-white p-1 shadow-none"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <DropdownMenuItem
+                                className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[13px] font-semibold text-[#302f2b] focus:bg-[#fafaf8]"
+                                onSelect={() => openPlayer(p)}
+                              >
+                                <Users className="size-4 text-[#2a6b4a]" />
+                                Ver perfil
+                              </DropdownMenuItem>
+                              {canEdit && (
+                                <DropdownMenuItem
+                                  className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[13px] font-semibold text-[#dc2626] focus:bg-[#fff5f5] focus:text-[#dc2626]"
+                                  onSelect={() => {
+                                    setDeleteError('')
+                                    setPlayerToDelete(p)
+                                  }}
+                                >
+                                  <Trash2 className="size-4" />
+                                  Dar de baja
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </td>
                     </tr>
@@ -2483,6 +2542,18 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
           </p>
         )}
       </div>
+
+      {playerToDelete && (
+        <DeletePlayerDialog
+          player={playerToDelete}
+          loading={deletingPlayer}
+          error={deleteError}
+          onCancel={() => {
+            if (!deletingPlayer) setPlayerToDelete(null)
+          }}
+          onConfirm={() => { void confirmDeletePlayer() }}
+        />
+      )}
 
       {/* Drawer de alta */}
       <AddPlayerDrawer
@@ -2535,6 +2606,86 @@ function EmptyPlantel({ canEdit, onAdd, onImport }: { canEdit: boolean; onAdd: (
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+function DeletePlayerDialog({
+  player,
+  loading,
+  error,
+  onCancel,
+  onConfirm,
+}: {
+  player: Player
+  loading: boolean
+  error: string
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !loading) onCancel()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [loading, onCancel])
+
+  return (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 sm:items-center sm:p-4"
+      onClick={(event) => { if (event.target === event.currentTarget && !loading) onCancel() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-player-title"
+        className="w-full rounded-t-2xl border border-[#edece7] bg-white p-5 sm:max-w-md sm:rounded-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#fff5f5] text-[#dc2626]">
+            <Trash2 className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p id="delete-player-title" className="text-[17px] font-black text-[#302f2b]">Dar de baja jugador</p>
+            <p className="mt-1 text-[13px] leading-5 text-[#8f8e8b]">
+              Vas a quitar a <span className="font-bold text-[#302f2b]">{player.full_name}</span> del plantel. Sus sesiones y notas quedan guardadas en el sistema.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={loading}
+            aria-label="Cerrar"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        {error && <p className="mt-4 rounded-xl bg-[#fff5f5] px-4 py-2.5 text-[13px] text-[#dc2626]">{error}</p>}
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={loading}
+            className="h-11 rounded-lg border border-[#edece7] text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-60"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={loading}
+            className="flex h-11 items-center justify-center gap-2 rounded-lg bg-[#dc2626] text-[14px] font-bold text-white disabled:opacity-60"
+          >
+            {loading ? <Loader2 className="size-4 animate-spin" /> : 'Dar de baja'}
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
