@@ -156,7 +156,7 @@ export default function InformacionPersonalPage() {
     {
       key: 'notes',
       label: 'Notas para el entrenador',
-      placeholder: 'Lesiones, objetivos, preferencias...',
+      placeholder: 'Objetivos, preferencias, comentarios...',
       icon: MessageSquare,
       multiline: true,
     },

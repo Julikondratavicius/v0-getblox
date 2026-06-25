@@ -12,7 +12,7 @@ import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 const FEATURE_PITCH: Partial<Record<keyof FeatureFlags, { title: string; hook: string; bullets: string[] }>> = {
   miNegocio: {
     title: 'Mi negocio',
-    hook: 'Dejá de adivinar. Mirá la salud de tu negocio de un vistazo y tomá mejores decisiones.',
+    hook: 'Dejá de adivinar. Mirá el estado de tu negocio de un vistazo y tomá mejores decisiones.',
     bullets: ['Ingresos y cobros del mes en tiempo real', 'Alumnos activos, nuevos y en riesgo', 'Adherencia y retención por alumno'],
   },
   planesDePago: {
@@ -23,7 +23,7 @@ const FEATURE_PITCH: Partial<Record<keyof FeatureFlags, { title: string; hook: s
   editarCliente: {
     title: 'Edición avanzada de clientes',
     hook: 'Gestioná el perfil completo de cada alumno, sin perder ningún dato.',
-    bullets: ['Datos de salud y lesiones', 'Notas privadas por alumno', 'Historial detallado'],
+    bullets: ['Notas privadas por alumno', 'Historial detallado', 'Datos administrativos editables'],
   },
   equipoCoaches: {
     title: 'Equipo de coaches',

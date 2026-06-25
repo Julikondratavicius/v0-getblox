@@ -14,13 +14,13 @@ import { randomBytes } from 'crypto'
 
 // Permisos por defecto para cada rol (alineado con la tabla del spec)
 const ROLE_DEFAULTS: Record<string, Record<string, boolean>> = {
-  head_coach:      { can_view_medical: true,  can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: false, can_create_travel_events: true,  can_create_institutional_events: true  },
-  assistant_coach: { can_view_medical: false, can_view_tactical: true,  can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  strength_coach:  { can_view_medical: false, can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: true,  can_create_travel_events: false, can_create_institutional_events: false },
-  physio:          { can_view_medical: true,  can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  nutritionist:    { can_view_medical: false, can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  doctor:          { can_view_medical: true,  can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  club_admin:      { can_view_medical: true,  can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: true,  can_create_travel_events: true,  can_create_institutional_events: true  },
+  head_coach:      { can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: false, can_create_travel_events: true,  can_create_institutional_events: true  },
+  assistant_coach: { can_view_tactical: true,  can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  strength_coach:  { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: true,  can_create_travel_events: false, can_create_institutional_events: false },
+  physio:          { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  nutritionist:    { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  doctor:          { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  club_admin:      { can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: true,  can_create_travel_events: true,  can_create_institutional_events: true  },
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     if (!club) return NextResponse.json({ error: 'Club no encontrado' }, { status: 404 })
 
     // Permisos: defaults del rol + overrides opcionales del body
-    const perms = { ...ROLE_DEFAULTS[role], ...(body.permissions ?? {}) }
+    const perms = { ...ROLE_DEFAULTS[role], ...(body.permissions ?? {}), can_view_medical: false }
 
     // ── Upsert invitación ─────────────────────────────────────────────────
     const inviteToken = randomBytes(32).toString('hex')
@@ -217,7 +217,7 @@ export async function PATCH(req: NextRequest) {
     const { data, error } = await userClient.rpc('update_club_staff', {
       p_invitation_id:                   body.invitation_id,
       p_role:                            body.role,
-      p_can_view_medical:                body.permissions.can_view_medical                ?? false,
+      p_can_view_medical:                false,
       p_can_view_tactical:               body.permissions.can_view_tactical               ?? false,
       p_can_edit_roster:                 body.permissions.can_edit_roster                 ?? false,
       p_can_invite_staff:                body.permissions.can_invite_staff                ?? false,

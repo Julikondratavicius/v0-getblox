@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /** Columnas del formulario que a veces faltan en DBs viejas; se pueden omitir en un reintento. */
-const STRIPPABLE = new Set(['notes', 'whatsapp', 'training_days', 'training_days_per_week', 'health_data', 'user_id'])
+const STRIPPABLE = new Set(['notes', 'whatsapp', 'training_days', 'training_days_per_week', 'user_id'])
 
 function missingColumnName(err: { message?: string } | null): string | null {
   if (!err?.message) return null

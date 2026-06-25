@@ -35,7 +35,6 @@ type Invitation = {
   status:      string
   created_at:  string
   accepted_at: string | null
-  can_view_medical:               boolean
   can_view_tactical:              boolean
   can_edit_roster:                boolean
   can_invite_staff:               boolean
@@ -51,7 +50,6 @@ type StaffRole =
   | 'physio' | 'nutritionist' | 'doctor' | 'club_admin'
 
 type Perms = {
-  can_view_medical:               boolean
   can_view_tactical:              boolean
   can_edit_roster:                boolean
   can_invite_staff:               boolean
@@ -75,7 +73,6 @@ const ROLE_LABELS: Record<StaffRole, string> = {
 }
 
 const PERM_LABELS: Record<keyof Perms, string> = {
-  can_view_medical:               'Ver datos médicos',
   can_view_tactical:              'Ver plantillas tácticas',
   can_edit_roster:                'Editar plantel',
   can_invite_staff:               'Invitar staff',
@@ -87,13 +84,13 @@ const PERM_LABELS: Record<keyof Perms, string> = {
 }
 
 const ROLE_DEFAULTS: Record<StaffRole, Perms> = {
-  head_coach:      { can_view_medical: true,  can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: false, can_create_travel_events: true,  can_create_institutional_events: true  },
-  assistant_coach: { can_view_medical: false, can_view_tactical: true,  can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  strength_coach:  { can_view_medical: false, can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: true,  can_create_travel_events: false, can_create_institutional_events: false },
-  physio:          { can_view_medical: true,  can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  nutritionist:    { can_view_medical: false, can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  doctor:          { can_view_medical: true,  can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  club_admin:      { can_view_medical: true,  can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: true,  can_create_travel_events: true,  can_create_institutional_events: true  },
+  head_coach:      { can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: false, can_create_travel_events: true,  can_create_institutional_events: true  },
+  assistant_coach: { can_view_tactical: true,  can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  strength_coach:  { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: true,  can_create_travel_events: false, can_create_institutional_events: false },
+  physio:          { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  nutritionist:    { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  doctor:          { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
+  club_admin:      { can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: true,  can_create_travel_events: true,  can_create_institutional_events: true  },
 }
 
 const STATUS_BADGE: Record<string, { label: string; color: string; bg: string }> = {
@@ -377,7 +374,6 @@ function EditStaffModal({
 }) {
   const [role, setRole]     = React.useState<StaffRole>(inv.role as StaffRole)
   const [perms, setPerms]   = React.useState<Perms>({
-    can_view_medical:               inv.can_view_medical,
     can_view_tactical:              inv.can_view_tactical,
     can_edit_roster:                inv.can_edit_roster,
     can_invite_staff:               inv.can_invite_staff,

@@ -18,7 +18,6 @@ import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/ca
 
 type StaffPerms = {
   role: string
-  can_view_medical:                boolean
   can_edit_roster:                 boolean
   can_create_match_events:         boolean
   can_create_training_events:      boolean

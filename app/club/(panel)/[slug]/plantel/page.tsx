@@ -7,7 +7,7 @@ import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb, type BreadcrumbItem } from '@/components/shared/breadcrumb-context'
 import { STATUS_CONFIG, FED_STATUS_CONFIG } from '@/components/club/brand'
 import {
-  Search, Users, HeartPulse, AlertTriangle, ShieldAlert,
+  Search, Users, AlertTriangle, ShieldAlert,
   X, Plus, Loader2, ChevronDown,
   ChevronRight,
   Mail, Phone, Dumbbell, Calendar, Clock, TrendingUp, Zap, MessageCircle,
@@ -214,22 +214,6 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
 }
 
 // ── Panel de perfil del jugador ───────────────────────────────────────────────
-
-const MEDICAL_TYPE_LABELS: Record<string, string> = {
-  lesion:        'Lesión',
-  apto_fisico:   'Apto físico',
-  alergia:       'Alergia',
-  medicacion:    'Medicación',
-  nota_clinica:  'Nota clínica',
-}
-
-const MEDICAL_STATUS_COLORS: Record<string, { text: string; bg: string } | undefined> = {
-  activo:      { text: '#991b1b', bg: '#fee2e2' },
-  en_curso:    { text: '#92400e', bg: '#fef3c7' },
-  resuelto:    { text: '#166534', bg: '#dcfce7' },
-  vigente:     { text: '#166534', bg: '#dcfce7' },
-  vencido:     { text: '#92400e', bg: '#fef3c7' },
-}
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -2308,13 +2292,13 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
               label: 'Disponibles',
               value: stats.disponibles,
               hint: stats.total > 0 ? `${Math.round((stats.disponibles / stats.total) * 100)}% del plantel` : 'sin datos',
-              icon: <HeartPulse className="size-5" strokeWidth={1.75} />,
+              icon: <Check className="size-5" strokeWidth={1.75} />,
               accent: '#0d9488',
             },
             {
               label: 'A revisar',
               value: stats.atencion,
-              hint: 'lesión, recuperación o ficha vencida',
+              hint: 'estado o ficha vencida',
               icon: <AlertTriangle className="size-5" strokeWidth={1.75} />,
               accent: stats.atencion > 0 ? '#b45309' : '#2a6b4a',
               highlight: stats.atencion > 0,

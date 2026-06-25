@@ -9,7 +9,6 @@ type ClientRow = {
   training_days_per_week: number | null
   training_days?: string | null
   notes: string | null
-  health_data?: unknown
   client_token?: string | null
   user_id?: string | null
 }
@@ -21,7 +20,6 @@ export type PlayerClientLinkInput = {
   whatsapp?: string | null
   trainingDaysPerWeek?: number | null
   notes?: string | null
-  healthData?: unknown
 }
 
 export type PlayerClientLink = {
@@ -34,10 +32,6 @@ export type PlayerClientLink = {
 function normalizeEmail(email?: string | null): string | null {
   const trimmed = email?.trim().toLowerCase()
   return trimmed || null
-}
-
-function hasHealthData(raw: unknown): boolean {
-  return !!raw && typeof raw === 'object' && Object.keys(raw as Record<string, unknown>).length > 0
 }
 
 export async function findAuthUserIdByEmail(
@@ -53,7 +47,7 @@ export async function findAuthUserIdByEmail(
   return data.users.find((u: User) => u.email?.trim().toLowerCase() === normalized)?.id ?? null
 }
 
-const CLIENT_COLS = 'id, name, email, whatsapp, training_days_per_week, training_days, notes, health_data, client_token, user_id'
+const CLIENT_COLS = 'id, name, email, whatsapp, training_days_per_week, training_days, notes, client_token, user_id'
 
 async function findExistingClient(
   supabase: SupabaseClient,
@@ -106,10 +100,6 @@ export async function ensurePlayerClientLink(
       patch.training_days = String(input.trainingDaysPerWeek)
     }
     if (!existing.notes && input.notes?.trim()) patch.notes = input.notes.trim()
-    if (!hasHealthData(existing.health_data) && hasHealthData(input.healthData)) {
-      patch.health_data = input.healthData
-    }
-
     if (Object.keys(patch).length > 0) {
       await supabase.from('clients').update(patch).eq('id', existing.id)
     }
@@ -147,7 +137,6 @@ export async function ensurePlayerClientLink(
   }
 
   if (authUserId) insertRow.user_id = authUserId
-  if (hasHealthData(input.healthData)) insertRow.health_data = input.healthData
 
   const { data, error } = await insertClientAdaptive(supabase, insertRow)
   const created = Array.isArray(data) ? data[0] : null

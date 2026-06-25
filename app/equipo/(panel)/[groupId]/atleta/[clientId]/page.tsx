@@ -10,11 +10,10 @@ import { useCallback, useEffect, useState, use } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft, Dumbbell, TrendingUp, Clock, Zap, Calendar,
-  HeartPulse, BookOpen,
+  BookOpen,
 } from 'lucide-react'
 import { useEquipoCtx } from '@/components/equipo/equipo-session-context'
 import { initials, formatRelative, formatFullDate, rpeColor, rpeBg } from '@/lib/equipo/format'
-import { parseHealthData, isHealthDataEmpty, type HealthData } from '@/lib/blox-admin/health'
 import { AthleteComments } from '@/components/equipo/athlete-comments'
 
 type SessionRow = { logged_at: string; rpe: number | null; comments: string | null; duration_minutes: number | null }
@@ -28,7 +27,6 @@ type AthleteData = {
     current_routine_name: string | null
     created_at: string
     training_days_per_week: number
-    health_data: unknown
     strength_data: unknown
   }
   assignment: { routine_name: string; assigned_at: string } | null
@@ -101,9 +99,6 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
   if (lastWeek && lastWeek.length < 7) while (lastWeek.length < 7) lastWeek.push(null)
   const heatColor = (day: string | null) => !day ? 'transparent' : sessionDays.has(day) ? '#2a6b4a' : '#eeecea'
 
-  const health: HealthData = parseHealthData(client.health_data)
-  const showHealth = !isHealthDataEmpty(health)
-
   return (
     <div>
       {/* Header del atleta */}
@@ -171,41 +166,6 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
           </div>
         </div>
 
-        {/* Salud */}
-        {showHealth && (
-          <div className="mt-4 rounded-2xl border border-[#edece7] bg-white p-5">
-            <div className="mb-3 flex items-center gap-2"><HeartPulse className="size-4 text-[#dc2626]" /><p className="text-[13px] font-bold text-[#302f2b]">Salud</p></div>
-            <div className="flex flex-col gap-3">
-              {health.lesiones.length > 0 && (
-                <HealthBlock title="Lesiones">
-                  {health.lesiones.map((l) => (
-                    <li key={l.id} className="flex items-start gap-2 text-[13px]">
-                      <span className={`mt-1 size-2 shrink-0 rounded-full ${l.activa ? 'bg-[#dc2626]' : 'bg-[#c1c0bb]'}`} />
-                      <span className="text-[#5e5d5c]"><span className="font-semibold text-[#302f2b]">{l.zona}</span>{l.descripcion ? ` — ${l.descripcion}` : ''}{l.activa ? <span className="ml-1 text-[11px] font-semibold text-[#dc2626]">(activa)</span> : null}</span>
-                    </li>
-                  ))}
-                </HealthBlock>
-              )}
-              {health.condiciones.length > 0 && (
-                <HealthBlock title="Condiciones">
-                  {health.condiciones.map((c) => (<li key={c.id} className="text-[13px] text-[#5e5d5c]"><span className="font-semibold text-[#302f2b]">{c.tipo}</span>{c.detalle ? ` — ${c.detalle}` : ''}</li>))}
-                </HealthBlock>
-              )}
-              {health.medicacion.length > 0 && (
-                <HealthBlock title="Medicación">
-                  {health.medicacion.map((m) => (<li key={m.id} className="text-[13px] text-[#5e5d5c]"><span className="font-semibold text-[#302f2b]">{m.nombre}</span>{m.notas ? ` — ${m.notas}` : ''}</li>))}
-                </HealthBlock>
-              )}
-              {health.observaciones.trim() && (
-                <div>
-                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">Observaciones</p>
-                  <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#5e5d5c]">{health.observaciones}</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* Historial de sesiones */}
         <div className="mt-4 rounded-2xl border border-[#edece7] bg-white p-5">
           <p className="mb-4 text-[13px] font-bold text-[#302f2b]">Historial de sesiones{sessions.length > 0 && <span className="ml-2 text-[12px] font-normal text-[#8f8e8b]">({sessions.length})</span>}</p>
@@ -250,15 +210,6 @@ function Metric({ icon, label, value, sub, color, small }: { icon: React.ReactNo
       <div className="flex items-center gap-1.5 text-[#8f8e8b]">{icon}<span className="text-[11px] font-semibold uppercase tracking-wide">{label}</span></div>
       <p className={`${small ? 'text-[18px]' : 'text-[26px]'} font-black leading-none`} style={{ color }}>{value}</p>
       {sub && <p className="text-[11px] text-[#c1c0bb]">{sub}</p>}
-    </div>
-  )
-}
-
-function HealthBlock({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">{title}</p>
-      <ul className="flex flex-col gap-1.5">{children}</ul>
     </div>
   )
 }

@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Users, Zap, TrendingUp, AlertTriangle, HeartPulse, ChevronRight, Eye, MessageSquare, Dumbbell } from 'lucide-react'
+import { Users, Zap, TrendingUp, AlertTriangle, ChevronRight, Eye, MessageSquare, Dumbbell } from 'lucide-react'
 import { useEquipoCtx } from '@/components/equipo/equipo-session-context'
 import { UnreadBadge } from '@/components/equipo/unread-badge'
 import { initials, formatRelative } from '@/lib/equipo/format'
@@ -21,7 +21,6 @@ type Overview = {
   active_week: number
   total_sessions: number
   at_risk: number
-  injuries: number
   recent_activity: { client_id: string; client_name: string; logged_at: string; rpe: number | null }[]
   recent_comments: { id: string; group_id: string; client_id: string; client_name: string; author_id: string; author_name: string | null; body: string; created_at: string; is_unread: boolean }[]
 }
@@ -68,12 +67,11 @@ export default function EquipoDashboard() {
       </div>
 
       {/* Métricas */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Metric icon={<Users className="size-5" strokeWidth={1.75} />} label="Atletas" value={ov.total_clients} sub="en tus grupos" accent="#2a6b4a" />
         <Metric icon={<Zap className="size-5" strokeWidth={1.75} />} label="Activos" value={ov.active_week} sub={ov.total_clients > 0 ? `${Math.round((ov.active_week / ov.total_clients) * 100)}% esta semana` : 'esta semana'} accent="#0d9488" />
         <Metric icon={<TrendingUp className="size-5" strokeWidth={1.75} />} label="Sesiones" value={ov.total_sessions} sub="registradas" accent="#7c3aed" />
         <Metric icon={<AlertTriangle className="size-5" strokeWidth={1.75} />} label="En riesgo" value={ov.at_risk} sub={ov.at_risk > 0 ? '+7 días sin entrenar' : 'todo en orden 🎉'} accent={ov.at_risk > 0 ? '#b45309' : '#2a6b4a'} highlight={ov.at_risk > 0} />
-        <Metric icon={<HeartPulse className="size-5" strokeWidth={1.75} />} label="Lesiones" value={ov.injuries} sub={ov.injuries > 0 ? 'activas registradas' : 'sin lesiones activas'} accent={ov.injuries > 0 ? '#dc2626' : '#2a6b4a'} highlight={ov.injuries > 0} />
       </div>
 
       {/* Grupos */}
