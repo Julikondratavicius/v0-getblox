@@ -7,8 +7,6 @@ import type { BloxClient } from '@/lib/blox-admin/types'
 import { supabaseErrorMessage } from '@/lib/createClient'
 import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 import { useCoach } from '@/components/blox-admin/coach-context'
-import { HealthSection } from '@/components/blox-admin/health-section'
-import { emptyHealthData, isHealthDataEmpty, type HealthData } from '@/lib/blox-admin/health'
 import { useDraftStorage } from '@/hooks/useDraftStorage'
 
 // ── Borrador persistente en localStorage ─────────────────────────────────────
@@ -23,7 +21,6 @@ type DraftClient = {
   trainingDays: number
   objective: string
   notes: string
-  healthData: HealthData
 }
 
 const DRAFT_KEY = 'blox.draft.new-client'
@@ -36,7 +33,6 @@ const EMPTY_DRAFT: DraftClient = {
   trainingDays: 3,
   objective: '',
   notes: '',
-  healthData: emptyHealthData(),
 }
 
 function isDraftEmpty(d: DraftClient): boolean {
@@ -45,8 +41,7 @@ function isDraftEmpty(d: DraftClient): boolean {
     !d.email.trim() &&
     !d.phone.trim() &&
     !d.objective &&
-    !d.notes.trim() &&
-    isHealthDataEmpty(d.healthData)
+    !d.notes.trim()
   )
 }
 
@@ -121,7 +116,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   )
 
   // Aliases para hacer el JSX más legible (menos invasivo en el rename)
-  const { name, email, countryCode, phone, trainingDays, objective, notes, healthData } = draft
+  const { name, email, countryCode, phone, trainingDays, objective, notes } = draft
 
   React.useEffect(() => {
     if (!open) return
@@ -179,12 +174,6 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
         whatsapp: whatsappFull,
         notes: notesValue,
       }
-      // Solo enviar health_data si el coach completó algo. Evita problemas
-      // si la migración 20260610010000 aún no se aplicó en este entorno.
-      if (!isHealthDataEmpty(healthData)) {
-        insertRow.health_data = healthData
-      }
-
       const { data, error } = await insertClientAdaptive(supabase, insertRow)
 
       if (error) throw error
@@ -397,7 +386,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               </div>
             </div>
 
-            {/* Notas iniciales (contexto general, NO datos médicos) */}
+            {/* Notas iniciales */}
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="nc-notes"
@@ -418,14 +407,6 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                 className="resize-none rounded-xl border border-[#d1d5db] bg-white px-4 py-3 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
               />
             </div>
-
-            {/* Datos de salud (sección colapsable, opcional) */}
-            <HealthSection
-              value={healthData}
-              onChange={(next) => updateDraft('healthData', next)}
-              collapsibleByDefault
-              variant="drawer"
-            />
           </div>
 
           {/* Footer */}

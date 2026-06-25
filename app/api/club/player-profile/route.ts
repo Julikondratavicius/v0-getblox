@@ -97,7 +97,7 @@ async function getAccess(
   supabase: ReturnType<typeof getAdmin>,
   userId: string,
   clubId: string,
-): Promise<{ canAccess: boolean; canEditRoster: boolean; canEditHealth: boolean }> {
+): Promise<{ canAccess: boolean; canEditRoster: boolean }> {
   const { data: trainer } = await supabase
     .from('trainers')
     .select('is_superadmin')
@@ -105,7 +105,7 @@ async function getAccess(
     .maybeSingle()
 
   if (trainer?.is_superadmin) {
-    return { canAccess: true, canEditRoster: true, canEditHealth: true }
+    return { canAccess: true, canEditRoster: true }
   }
 
   const { data: membership } = await supabase
@@ -118,12 +118,12 @@ async function getAccess(
 
   const roleCanEdit = ['head_coach', 'club_admin'].includes(membership?.role ?? '')
   if (membership) {
-    return { canAccess: true, canEditRoster: roleCanEdit, canEditHealth: roleCanEdit }
+    return { canAccess: true, canEditRoster: roleCanEdit }
   }
 
   const { data: staff } = await supabase
     .from('squad_staff')
-    .select('can_view_medical, can_edit_roster, squads!inner(club_id)')
+    .select('can_edit_roster, squads!inner(club_id)')
     .eq('user_id', userId)
     .eq('squads.club_id', clubId)
     .limit(1)
@@ -132,7 +132,6 @@ async function getAccess(
   return {
     canAccess: !!staff,
     canEditRoster: !!staff?.can_edit_roster,
-    canEditHealth: !!staff?.can_view_medical || !!staff?.can_edit_roster,
   }
 }
 
@@ -163,7 +162,7 @@ const PLAYER_SELECT = [
 // training_days_per_week — error 42703 documentado). Nunca descartar 'id'.
 const CLIENT_COLS = [
   'id', 'name', 'email', 'whatsapp', 'training_days_per_week',
-  'created_at', 'current_routine_name', 'notes', 'health_data',
+  'created_at', 'current_routine_name', 'notes',
 ]
 
 function missingClientColumn(err: { message?: string } | null): string | null {
@@ -375,7 +374,6 @@ export async function PATCH(req: NextRequest) {
     if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const body = await req.json() as {
-      health_data?: unknown
       notes?: string | null
       profile?: {
         full_name?: string
@@ -393,15 +391,11 @@ export async function PATCH(req: NextRequest) {
         federation_expiry?: string | null
       }
     }
-    const wantsHealthUpdate = Object.prototype.hasOwnProperty.call(body ?? {}, 'health_data')
     const wantsProfileUpdate = !!body?.profile
     const wantsNotesUpdate = !wantsProfileUpdate && Object.prototype.hasOwnProperty.call(body ?? {}, 'notes')
 
-    if (!wantsHealthUpdate && !wantsProfileUpdate && !wantsNotesUpdate) {
+    if (!wantsProfileUpdate && !wantsNotesUpdate) {
       return NextResponse.json({ error: 'No hay cambios para guardar.' }, { status: 400 })
-    }
-    if (wantsHealthUpdate && (body.health_data === null || typeof body.health_data !== 'object')) {
-      return NextResponse.json({ error: 'Datos de salud inválidos.' }, { status: 400 })
     }
 
     const { data: player, error: playerErr } = await supabase
@@ -420,9 +414,6 @@ export async function PATCH(req: NextRequest) {
     }
     if (wantsProfileUpdate && !access.canEditRoster) {
       return NextResponse.json({ error: 'Sin permiso para editar datos del jugador.' }, { status: 403 })
-    }
-    if (wantsHealthUpdate && !access.canEditHealth) {
-      return NextResponse.json({ error: 'Sin permiso para editar datos de salud.' }, { status: 403 })
     }
     if (wantsNotesUpdate && !access.canEditRoster) {
       return NextResponse.json({ error: 'Sin permiso para editar las notas.' }, { status: 403 })
@@ -443,7 +434,6 @@ export async function PATCH(req: NextRequest) {
         whatsapp:            player.whatsapp ?? null,
         trainingDaysPerWeek: player.training_days_per_week ?? null,
         notes:               player.notes ?? null,
-        healthData:          wantsHealthUpdate ? body.health_data : undefined,
       })
 
       if (clientErr || !clientLink) {
@@ -516,17 +506,6 @@ export async function PATCH(req: NextRequest) {
 
       if (clientUpdateErr) {
         return NextResponse.json({ error: clientUpdateErr.message }, { status: 500 })
-      }
-    }
-
-    if (wantsHealthUpdate) {
-      const { error } = await supabase
-        .from('clients')
-        .update({ health_data: body.health_data })
-        .eq('id', clientId)
-
-      if (error) {
-        return NextResponse.json({ error: error.message }, { status: 500 })
       }
     }
 

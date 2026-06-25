@@ -17,8 +17,6 @@ import { useFeatures } from '@/hooks/useFeatures'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
-import { HealthSection } from '@/components/blox-admin/health-section'
-import { emptyHealthData, parseHealthData, type HealthData } from '@/lib/blox-admin/health'
 import { AssignRoutineModal } from '@/components/blox-admin/assign-routine-modal'
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 
@@ -151,12 +149,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const [showArchiveConfirm, setShowArchiveConfirm] = React.useState(false)
   const [archiving, setArchiving] = React.useState(false)
 
-  // Health data editing
-  const [healthData, setHealthData] = React.useState<HealthData>(emptyHealthData())
-  const [healthDraft, setHealthDraft] = React.useState<HealthData>(emptyHealthData())
-  const [healthEditing, setHealthEditing] = React.useState(false)
-  const [healthSaving, setHealthSaving] = React.useState(false)
-
   // Change routine modal
   const [changeOpen, setChangeOpen] = React.useState(false)
   const [routines, setRoutines] = React.useState<RoutineRow[] | null>(null)
@@ -172,9 +164,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       setEditEmail(data.client.email ?? '')
       setEditWhatsapp(data.client.whatsapp ?? '')
       setEditDays(data.client.training_days_per_week ?? 3)
-      const parsed = parseHealthData(data.client.health_data)
-      setHealthData(parsed)
-      setHealthDraft(parsed)
     }
   }, [data])
 
@@ -268,29 +257,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
     void load()
     return () => { cancelled = true }
   }, [clientId, trainerId, supabase])
-
-  async function saveHealth() {
-    if (!data) return
-    setHealthSaving(true)
-    const { error } = await supabase
-      .from('clients')
-      .update({ health_data: healthDraft })
-      .eq('id', clientId)
-    setHealthSaving(false)
-    if (error) {
-      toast.error('No se pudieron guardar los datos de salud')
-      return
-    }
-    setHealthData(healthDraft)
-    setHealthEditing(false)
-    setData((prev) => prev ? { ...prev, client: { ...prev.client, health_data: healthDraft } } : prev)
-    toast.success('Datos de salud guardados')
-  }
-
-  function cancelHealth() {
-    setHealthDraft(healthData)
-    setHealthEditing(false)
-  }
 
   async function openChangeRoutine() {
     if (!data) return
@@ -946,41 +912,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               <p className="text-[13px] italic text-[#c1c0bb]">
                 Sin notas. Escribí objetivos, preferencias, contexto…
               </p>
-            )}
-          </div>
-
-          {/* Salud — sección estructurada */}
-          <div className="flex flex-col gap-2">
-            <HealthSection
-              value={healthEditing ? healthDraft : healthData}
-              onChange={(next) => {
-                if (!healthEditing) setHealthEditing(true)
-                setHealthDraft(next)
-              }}
-            />
-            {healthEditing && (
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={cancelHealth}
-                  disabled={healthSaving}
-                  className="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
-                >
-                  Descartar
-                </button>
-                <button
-                  type="button"
-                  onClick={saveHealth}
-                  disabled={healthSaving}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-60"
-                >
-                  {healthSaving ? (
-                    <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  ) : (
-                    <><Check className="size-3.5" /> Guardar salud</>
-                  )}
-                </button>
-              </div>
             )}
           </div>
 

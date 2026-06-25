@@ -1,18 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, use } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { toast } from 'sonner'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb, type BreadcrumbItem } from '@/components/shared/breadcrumb-context'
 import { STATUS_CONFIG, FED_STATUS_CONFIG } from '@/components/club/brand'
-import { HealthSection } from '@/components/blox-admin/health-section'
-import { emptyHealthData, isHealthDataEmpty, parseHealthData, type HealthData } from '@/lib/blox-admin/health'
 import {
   Search, Users, HeartPulse, AlertTriangle, ShieldAlert,
   X, Plus, Loader2, ChevronDown,
-  FileText, Stethoscope, ChevronRight,
+  ChevronRight,
   Mail, Phone, Dumbbell, Calendar, Clock, TrendingUp, Zap, MessageCircle,
   Upload, FileSpreadsheet, Check, MoreVertical, Pencil,
 } from 'lucide-react'
@@ -40,19 +37,10 @@ type ClubInfo = {
   reason?: string
   club?:       { id: string; name: string; slug: string; sport: string[] }
   membership?: { role: string }
-  staff?:      { role: string; can_view_medical: boolean; can_edit_roster: boolean }
+  staff?:      { role: string; can_edit_roster: boolean }
 }
 
 type StatusFilter = 'todos' | 'riesgo' | 'sin_ficha' | 'disponible' | 'lesionado' | 'recuperacion' | 'ficha_vencida'
-
-type MedicalRecord = {
-  id: string
-  record_type: string
-  description: string
-  status: string | null
-  date: string
-  estimated_return: string | null
-}
 
 type AddForm = {
   full_name: string
@@ -62,7 +50,6 @@ type AddForm = {
   training_days: number
   goal: string
   notes: string
-  health_data: HealthData
   document_type: string
   document_number: string
   current_squad_id: string
@@ -98,7 +85,6 @@ const DEFAULT_FORM: AddForm = {
   training_days: 3,
   goal: '',
   notes: '',
-  health_data: emptyHealthData(),
   document_type: 'DNI',
   document_number: '',
   current_squad_id: '',
@@ -280,7 +266,7 @@ type ProfileData = {
     document_number?: string | null
     identification_number?: string | null
   }
-  client: { id: string; name: string; email: string | null; whatsapp: string | null; training_days_per_week: number | null; created_at: string; current_routine_name?: string | null; notes: string | null; health_data?: unknown } | null
+  client: { id: string; name: string; email: string | null; whatsapp: string | null; training_days_per_week: number | null; created_at: string; current_routine_name?: string | null; notes: string | null } | null
   sessions: { id: string; logged_at: string; rpe: number | null; duration_minutes: number | null; comments: string | null }[]
   assignment: { routine_id: string; assigned_at: string; routine_name: string } | null
   totalSessions: number
@@ -372,18 +358,14 @@ function formatAssignedAgo(iso: string): string {
 
 function PlayerProfilePanel({
   player,
-  canViewMedical,
   canEditPersonal,
-  supabase,
   token,
   routineBasePath,
   onClose,
   onDelete,
 }: {
   player: Player
-  canViewMedical: boolean
   canEditPersonal: boolean
-  supabase: SupabaseClient
   token: string
   routineBasePath: string
   onClose: () => void
@@ -391,11 +373,8 @@ function PlayerProfilePanel({
 }) {
   const [profileData, setProfileData] = useState<ProfileData | null>(null)
   const [profileLoading, setProfileLoading] = useState(true)
-  const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[] | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [healthDraft, setHealthDraft] = useState<HealthData>(emptyHealthData())
-  const [savingHealth, setSavingHealth] = useState(false)
   const [showEditPersonal, setShowEditPersonal] = useState(false)
   const [personalForm, setPersonalForm] = useState<PersonalForm | null>(null)
   const [savingPersonal, setSavingPersonal] = useState(false)
@@ -413,16 +392,6 @@ function PlayerProfilePanel({
       .catch(() => setProfileLoading(false))
   }, [player.player_id, token])
 
-  // Historial médico desestimado por ahora (dato sensible) — no se trae al browser.
-  // useEffect(() => {
-  //   if (!canViewMedical) return
-  //   void supabase
-  //     .from('player_medical_records')
-  //     .select('id, record_type, description, status, date, estimated_return')
-  //     .eq('player_id', player.player_id)
-  //     .order('date', { ascending: false })
-  //     .then(({ data }) => setMedicalRecords((data as MedicalRecord[] | null) ?? []))
-  // }, [player.player_id, canViewMedical, supabase])
 
   // Datos de entrenamiento — solo cuando hay cliente vinculado
   const pd = profileData
@@ -485,10 +454,6 @@ function PlayerProfilePanel({
   for (let i = 0; i < paddedDays.length; i += 7) heatmapWeeks.push(paddedDays.slice(i, i + 7))
   const lastHeatWeek = heatmapWeeks[heatmapWeeks.length - 1]
   if (lastHeatWeek && lastHeatWeek.length < 7) while (lastHeatWeek.length < 7) lastHeatWeek.push(null)
-
-  useEffect(() => {
-    setHealthDraft(parseHealthData(client?.health_data))
-  }, [client?.id, client?.health_data])
 
   useEffect(() => {
     setNotesDraft((client?.notes ?? profilePlayer?.notes ?? '') as string)
@@ -558,37 +523,6 @@ function PlayerProfilePanel({
       toast.error('Error de red al guardar datos.')
     } finally {
       setSavingPersonal(false)
-    }
-  }
-
-  async function saveHealthData() {
-    setSavingHealth(true)
-    try {
-      const res = await fetch(`/api/club/player-profile?player_id=${player.player_id}`, {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          health_data: isHealthDataEmpty(healthDraft) ? emptyHealthData() : healthDraft,
-        }),
-      })
-      const json = await res.json().catch(() => null) as { error?: string; client?: NonNullable<ProfileData>['client'] } | null
-      if (!res.ok) {
-        toast.error(json?.error ?? 'No se pudieron guardar los datos de salud.')
-        return
-      }
-      setProfileData((prev) => {
-        if (!prev) return prev
-        if (json?.client) return { ...prev, client: json.client }
-        return prev.client ? { ...prev, client: { ...prev.client, health_data: healthDraft } } : prev
-      })
-      toast.success('Datos de salud guardados.')
-    } catch {
-      toast.error('Error de red al guardar salud.')
-    } finally {
-      setSavingHealth(false)
     }
   }
 
@@ -960,13 +894,11 @@ function PlayerProfilePanel({
                 />
               </div>
 
-              {/* Historial médico del plantel — desestimado por ahora (dato sensible). */}
-
               {/* Zona de peligro */}
               <div className="rounded-2xl border border-[#fee2e2] bg-[#fff8f8] p-5">
                 <p className="mb-1 text-[13px] font-bold text-[#dc2626]">Zona de peligro</p>
                 <p className="mb-4 text-[12px] text-[#8f8e8b]">
-                  Al eliminar al jugador lo quitás del plantel. Sus datos de sesiones y salud quedan guardados.
+                  Al eliminar al jugador lo quitás del plantel. Sus sesiones y notas quedan guardadas.
                 </p>
                 <button
                   type="button"
@@ -1219,7 +1151,7 @@ function PlayerProfilePanel({
             </div>
             <h3 className="text-[17px] font-bold text-[#302f2b]">¿Dar de baja a {displayName}?</h3>
             <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
-              Se eliminará del plantel. Sus sesiones y datos de salud quedan guardados en el sistema.
+              Se eliminará del plantel. Sus sesiones y notas quedan guardadas en el sistema.
             </p>
             <div className="mt-5 flex gap-3">
               <button
@@ -1269,80 +1201,6 @@ function ProfileStat({
       </div>
       <p className="text-[28px] font-black leading-tight" style={{ color: valueColor }}>{value}</p>
       <p className="mt-1 text-[12px] text-[#b0b0a8]">{hint}</p>
-    </div>
-  )
-}
-
-function HealthSummary({ health }: { health: HealthData }) {
-  return (
-    <div className="space-y-5">
-      <div className="rounded-xl bg-[#fff8eb] px-4 py-3">
-        <p className="text-[12px] leading-relaxed text-[#92400e]">
-          Datos declarados por el alumno. No reemplazan una evaluación médica profesional.
-        </p>
-      </div>
-
-      <HealthSummaryGroup title="Lesiones" empty="Sin lesiones registradas.">
-        {health.lesiones.map((l) => (
-          <div key={l.id} className="rounded-xl border border-[#e5e7eb] bg-[#fafaf8] p-3">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-[13px] font-semibold text-[#302f2b]">{l.zona || 'Sin zona'}</p>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${l.activa ? 'bg-[#fee2e2] text-[#991b1b]' : 'bg-[#dcfce7] text-[#166534]'}`}>
-                {l.activa ? 'Activa' : 'Resuelta'}
-              </span>
-            </div>
-            {l.descripcion && <p className="mt-1 text-[12px] text-[#5e5d5c]">{l.descripcion}</p>}
-          </div>
-        ))}
-      </HealthSummaryGroup>
-
-      <HealthSummaryGroup title="Condiciones médicas" empty="Sin condiciones registradas.">
-        {health.condiciones.map((c) => (
-          <div key={c.id} className="rounded-xl border border-[#e5e7eb] bg-[#fafaf8] p-3">
-            <p className="text-[13px] font-semibold text-[#302f2b]">{c.tipo || 'Sin tipo'}</p>
-            {c.detalle && <p className="mt-1 text-[12px] text-[#5e5d5c]">{c.detalle}</p>}
-          </div>
-        ))}
-      </HealthSummaryGroup>
-
-      <HealthSummaryGroup title="Medicación" empty="Sin medicación registrada.">
-        {health.medicacion.map((m) => (
-          <div key={m.id} className="rounded-xl border border-[#e5e7eb] bg-[#fafaf8] p-3">
-            <p className="text-[13px] font-semibold text-[#302f2b]">{m.nombre || 'Sin nombre'}</p>
-            {m.notas && <p className="mt-1 text-[12px] text-[#5e5d5c]">{m.notas}</p>}
-          </div>
-        ))}
-      </HealthSummaryGroup>
-
-      {health.observaciones.trim() && (
-        <div>
-          <p className="mb-2 text-[12px] font-bold uppercase tracking-wider text-[#374151]">Observaciones</p>
-          <p className="whitespace-pre-wrap rounded-xl border border-[#e5e7eb] bg-white p-3 text-[13px] leading-relaxed text-[#5e5d5c]">
-            {health.observaciones}
-          </p>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function HealthSummaryGroup({
-  title,
-  empty,
-  children,
-}: {
-  title: string
-  empty: string
-  children: React.ReactNode[]
-}) {
-  return (
-    <div>
-      <p className="mb-2 text-[12px] font-bold uppercase tracking-wider text-[#374151]">{title}</p>
-      {children.length === 0 ? (
-        <p className="text-[12px] italic text-[#c1c0bb]">{empty}</p>
-      ) : (
-        <div className="space-y-2">{children}</div>
-      )}
     </div>
   )
 }
@@ -1996,7 +1854,6 @@ function AddPlayerDrawer({
         training_days_per_week: form.training_days,
         goal:                   form.goal || null,
         notes:                  form.notes || null,
-        health_data:            isHealthDataEmpty(form.health_data) ? null : form.health_data,
         identification_number:  form.document_number ? `${form.document_type} ${form.document_number}`.trim() : null,
         document_type:          form.document_type || null,
         document_number:        form.document_number || null,
@@ -2207,9 +2064,6 @@ function AddPlayerDrawer({
               </div>
             </div>
 
-            {/* Datos de salud — desestimado por ahora (dato sensible). El coach
-                puede dejar un comentario libre en "Notas" del perfil del jugador. */}
-
             {/* Datos del plantel */}
             <div>
               <p className="mb-4 text-[11px] font-bold uppercase tracking-wider text-[#9ca3af]">Datos del plantel</p>
@@ -2389,9 +2243,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     return (
       <PlayerProfilePanel
         player={selectedPlayer}
-        canViewMedical={!!clubInfo?.staff?.can_view_medical}
         canEditPersonal={canEdit}
-        supabase={supabase}
         token={session.access_token}
         routineBasePath={`/club/${slug}/rutinas`}
         onClose={() => setSelectedPlayer(null)}

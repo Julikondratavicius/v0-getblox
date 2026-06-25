@@ -114,7 +114,6 @@ export async function POST(req: NextRequest) {
       training_days_per_week?:  number | null
       goal?:                    string | null
       notes?:                   string | null
-      health_data?:             unknown
       identification_number?:    string | null
       document_type?:            string | null
       document_number?:          string | null
@@ -190,7 +189,6 @@ export async function POST(req: NextRequest) {
       whatsapp:             body.whatsapp?.trim() || null,
       trainingDaysPerWeek:  body.training_days_per_week ?? null,
       notes:                body.notes?.trim() || null,
-      healthData:           body.health_data,
     })
 
     if (clientErr || !clientLink) {
