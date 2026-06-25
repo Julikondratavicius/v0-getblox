@@ -13,6 +13,7 @@ import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { EventCard } from '@/components/club/event-card'
 import { CreateEventModal } from '@/components/club/create-event-modal'
 import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
+import { localDateKey } from '@/lib/timezone'
 
 // ── Tipos locales ────────────────────────────────────────────────────────────
 
@@ -189,7 +190,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   const grouped = useMemo(() => {
     const map = new Map<string, EventWithCallUp[]>()
     for (const event of events) {
-      const day = event.starts_at.slice(0, 10)
+      const day = localDateKey(event.starts_at)
       const callUp = callUps.find((cu) => cu.event_id === event.id) ?? null
       const state  = computeState(event, callUp, isStaff, myPlayerId)
       if (!map.has(day)) map.set(day, [])

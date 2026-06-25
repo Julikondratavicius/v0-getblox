@@ -7,6 +7,12 @@ import {
 } from 'lucide-react'
 import type { ClubEvent, EventPlanItem, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_LABEL } from '@/lib/club/calendar-types'
+import {
+  dateTimeLocalToUtcIso,
+  formatDateTimeLocalInput,
+  getLocalTimeZone,
+  getTimezoneOffsetForDateTimeLocal,
+} from '@/lib/timezone'
 
 interface Squad { id: string; name: string }
 
@@ -50,10 +56,6 @@ interface CreateEventModalProps {
   onUpdate?:    (event: ClubEvent) => void
 }
 
-function toLocalInputValue(value: string | null | undefined) {
-  return value ? value.slice(0, 16) : ''
-}
-
 function newPlanItem(): EventPlanItem {
   return { id: crypto.randomUUID(), duration: '', activity: '', group: '', notes: '' }
 }
@@ -71,8 +73,8 @@ export function CreateEventModal({
   const [type, setType] = useState<EventType>(event?.type ?? availableTypes[0] ?? 'entrenamiento')
   const [title, setTitle] = useState(event?.title ?? '')
   const [description, setDescription] = useState(event?.description ?? '')
-  const [startsAt, setStartsAt] = useState(toLocalInputValue(event?.starts_at))
-  const [endsAt, setEndsAt] = useState(toLocalInputValue(event?.ends_at))
+  const [startsAt, setStartsAt] = useState(formatDateTimeLocalInput(event?.starts_at))
+  const [endsAt, setEndsAt] = useState(formatDateTimeLocalInput(event?.ends_at))
   const [location, setLocation] = useState(event?.location ?? '')
   const [squadId, setSquadId] = useState(event?.squad_id ?? squads[0]?.id ?? '')
   const [planItems, setPlanItems] = useState<EventPlanItem[]>(event?.plan_items?.length ? event.plan_items : [])
@@ -103,6 +105,20 @@ export function CreateEventModal({
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim() || !startsAt) return
+    const startsAtIso = dateTimeLocalToUtcIso(startsAt)
+    const endsAtIso = dateTimeLocalToUtcIso(endsAt)
+    if (!startsAtIso) {
+      setError('Revisá la fecha y hora de inicio.')
+      return
+    }
+    if (endsAt && !endsAtIso) {
+      setError('Revisá la fecha y hora de fin.')
+      return
+    }
+    if (endsAtIso && new Date(endsAtIso).getTime() < new Date(startsAtIso).getTime()) {
+      setError('La hora de fin no puede ser anterior al inicio.')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -112,8 +128,11 @@ export function CreateEventModal({
         type,
         title: title.trim(),
         description: description.trim() || null,
-        starts_at: startsAt,
-        ends_at: endsAt || null,
+        starts_at: startsAtIso,
+        ends_at: endsAtIso,
+        time_zone: getLocalTimeZone(),
+        starts_at_offset_minutes: getTimezoneOffsetForDateTimeLocal(startsAt),
+        ends_at_offset_minutes: getTimezoneOffsetForDateTimeLocal(endsAt),
         location: location.trim() || null,
         plan_items: supportsPlan ? planItems : [],
       }

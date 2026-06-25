@@ -23,6 +23,7 @@ import {
   unarchiveRoutine,
   type RoutineRow,
 } from '@/lib/supabase/routinesRepo'
+import { todayLocalDateKey } from '@/lib/timezone'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { ExcelImportModal } from '@/components/blox-admin/excel-import-modal'
@@ -495,7 +496,7 @@ function UseTemplateModal({
 }) {
   const { trainerId, supabase } = useCoach()
   const [name, setName] = React.useState(template.name)
-  const [startDate, setStartDate] = React.useState(() => new Date().toISOString().slice(0, 10))
+  const [startDate, setStartDate] = React.useState(todayLocalDateKey)
   const [clients, setClients] = React.useState<ClientLite[]>([])
   const [loadingClients, setLoadingClients] = React.useState(true)
   const [sel, setSel] = React.useState<Set<string>>(new Set())

@@ -83,6 +83,37 @@ function normalizePlanItems(value: unknown) {
     .slice(0, 40)
 }
 
+function hasExplicitTimeZone(value: string): boolean {
+  return /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
+}
+
+function dateTimeLocalToUtcIso(value: string, offsetMinutes: unknown): string | null {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/)
+  const offset = typeof offsetMinutes === 'number' && Number.isFinite(offsetMinutes) ? offsetMinutes : null
+  if (!match || offset == null) return null
+  const [, y, mo, d, h, mi, s] = match
+  const utcMs = Date.UTC(
+    Number(y),
+    Number(mo) - 1,
+    Number(d),
+    Number(h),
+    Number(mi),
+    Number(s ?? '0'),
+  ) + offset * 60_000
+  return new Date(utcMs).toISOString()
+}
+
+function normalizeDateTime(value: unknown, offsetMinutes?: unknown): string | null {
+  if (value == null || value === '') return null
+  if (typeof value !== 'string') return null
+  if (!hasExplicitTimeZone(value)) {
+    return dateTimeLocalToUtcIso(value, offsetMinutes)
+  }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toISOString()
+}
+
 async function checkStaffPermission(
   supabase: ReturnType<typeof getAdmin>,
   userId: string,
@@ -265,6 +296,9 @@ export async function POST(req: NextRequest) {
       description?: string | null
       starts_at:  string
       ends_at?:   string | null
+      starts_at_offset_minutes?: number | null
+      ends_at_offset_minutes?: number | null
+      time_zone?: string | null
       location?:  string | null
       // partido
       opponent?:       string | null
@@ -285,6 +319,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Faltan campos obligatorios' }, { status: 400 })
     }
 
+    const normalizedStartsAt = normalizeDateTime(starts_at, body.starts_at_offset_minutes)
+    const normalizedEndsAt = normalizeDateTime(body.ends_at, body.ends_at_offset_minutes)
+    if (!normalizedStartsAt) {
+      return NextResponse.json({ error: 'Fecha de inicio inválida' }, { status: 400 })
+    }
+    if (body.ends_at && !normalizedEndsAt) {
+      return NextResponse.json({ error: 'Fecha de fin inválida' }, { status: 400 })
+    }
+    if (normalizedEndsAt && new Date(normalizedEndsAt).getTime() < new Date(normalizedStartsAt).getTime()) {
+      return NextResponse.json({ error: 'La fecha de fin no puede ser anterior al inicio' }, { status: 400 })
+    }
+
     const hasPermission = await checkStaffPermission(supabase, user.id, club_id, type)
     if (!hasPermission) {
       return NextResponse.json({ error: 'Sin permiso para crear este tipo de evento' }, { status: 403 })
@@ -298,8 +344,8 @@ export async function POST(req: NextRequest) {
         type,
         title:      title.trim(),
         description: body.description?.trim() || null,
-        starts_at,
-        ends_at:    body.ends_at    ?? null,
+        starts_at:  normalizedStartsAt,
+        ends_at:    normalizedEndsAt,
         location:   body.location   ?? null,
         opponent:   body.opponent   ?? null,
         is_home:    body.is_home    ?? null,
@@ -337,7 +383,7 @@ export async function PATCH(req: NextRequest) {
     if (!eventId) return NextResponse.json({ error: 'event_id requerido' }, { status: 400 })
 
     const { data: existing } = await supabase
-      .from('club_events').select('club_id, type').eq('id', eventId).maybeSingle()
+      .from('club_events').select('club_id, type, starts_at, ends_at').eq('id', eventId).maybeSingle()
     if (!existing) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
 
     const hasPermission = await checkStaffPermission(
@@ -362,6 +408,24 @@ export async function PATCH(req: NextRequest) {
     for (const [key, value] of Object.entries(body)) {
       if (!EVENT_UPDATE_FIELDS.has(key)) continue
       update[key] = key === 'plan_items' ? normalizePlanItems(value) : value
+    }
+
+    if ('starts_at' in update) {
+      const normalizedStartsAt = normalizeDateTime(update.starts_at, body.starts_at_offset_minutes)
+      if (!normalizedStartsAt) return NextResponse.json({ error: 'Fecha de inicio inválida' }, { status: 400 })
+      update.starts_at = normalizedStartsAt
+    }
+    if ('ends_at' in update) {
+      const normalizedEndsAt = normalizeDateTime(update.ends_at, body.ends_at_offset_minutes)
+      if (update.ends_at && !normalizedEndsAt) return NextResponse.json({ error: 'Fecha de fin inválida' }, { status: 400 })
+      update.ends_at = normalizedEndsAt
+    }
+    const compareStartsAt = typeof update.starts_at === 'string' ? update.starts_at : existing.starts_at as string
+    const compareEndsAt = typeof update.ends_at === 'string' ? update.ends_at : existing.ends_at as string | null
+    if (compareEndsAt) {
+      if (new Date(compareEndsAt).getTime() < new Date(compareStartsAt).getTime()) {
+        return NextResponse.json({ error: 'La fecha de fin no puede ser anterior al inicio' }, { status: 400 })
+      }
     }
 
     if (typeof update.title === 'string') update.title = update.title.trim()

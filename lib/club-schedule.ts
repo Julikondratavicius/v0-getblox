@@ -5,11 +5,12 @@
  */
 
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
+import { localDateKey } from '@/lib/timezone'
 
 export type ActivityType = 'training' | 'game'
 
 export type ClubActivityDay = {
-  dateStr: string      // 'YYYY-MM-DD' en hora Argentina
+  dateStr: string      // 'YYYY-MM-DD' en la zona local del usuario
   dayOfWeek: number    // 0=dom, 1=lun, 2=mar, 3=mié, 4=jue, 5=vie, 6=sáb
   dayName: string      // 'lunes', 'martes', etc.
   type: ActivityType
@@ -29,21 +30,6 @@ const DAY_NAMES: Record<number, string> = {
   6: 'sábado',
 }
 
-/** Fecha/hora actual en GMT-3 (Argentina) */
-function getArgentinaDate(): Date {
-  const now = new Date()
-  const utcMs = now.getTime() + now.getTimezoneOffset() * 60_000
-  return new Date(utcMs - 3 * 60 * 60_000)
-}
-
-/** 'YYYY-MM-DD' a partir de un Date en Argentina */
-function toDateStr(date: Date): string {
-  const y = date.getFullYear()
-  const m = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}-${m}-${d}`
-}
-
 function subtractDays(date: Date, n: number): Date {
   const result = new Date(date)
   result.setDate(result.getDate() - n)
@@ -55,7 +41,7 @@ function subtractDays(date: Date, n: number): Date {
  * Busca hasta 5 días para cubrir el caso lunes → jueves previo (4 días de diferencia).
  */
 export function getLastClubActivityDay(): ClubActivityDay | null {
-  const now = getArgentinaDate()
+  const now = new Date()
 
   for (let daysBack = 0; daysBack <= 5; daysBack++) {
     const date = subtractDays(now, daysBack)
@@ -63,7 +49,7 @@ export function getLastClubActivityDay(): ClubActivityDay | null {
 
     if (TRAINING_DAYS.has(dow) || GAME_DAYS.has(dow)) {
       return {
-        dateStr: toDateStr(date),
+        dateStr: localDateKey(date),
         dayOfWeek: dow,
         dayName: DAY_NAMES[dow],
         type: GAME_DAYS.has(dow) ? 'game' : 'training',
@@ -75,12 +61,10 @@ export function getLastClubActivityDay(): ClubActivityDay | null {
 }
 
 /**
- * Retorna el dateStr en Argentina de un ISO timestamp de Supabase.
+ * Retorna el dateStr local de un ISO timestamp de Supabase.
  */
-function toArgDateStr(isoStr: string): string {
-  const utcMs = new Date(isoStr).getTime()
-  const argDate = new Date(utcMs - 3 * 60 * 60_000)
-  return toDateStr(argDate)
+function toLocalDateStr(isoStr: string): string {
+  return localDateKey(isoStr)
 }
 
 /**
@@ -88,7 +72,7 @@ function toArgDateStr(isoStr: string): string {
  */
 export function hasRpeForDate(sessions: SessionLogRow[], dateStr: string): boolean {
   return sessions.some(
-    (s) => s.rpe !== null && toArgDateStr(s.logged_at) === dateStr,
+    (s) => s.rpe !== null && toLocalDateStr(s.logged_at) === dateStr,
   )
 }
 

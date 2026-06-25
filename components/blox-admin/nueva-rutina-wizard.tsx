@@ -37,6 +37,7 @@ import { loadClients, saveClients } from '@/lib/blox-admin/storage'
 import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as archiveRoutineRepo } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { todayLocalDateKey } from '@/lib/timezone'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { useFeatures } from '@/hooks/useFeatures'
 import type {
@@ -1294,7 +1295,7 @@ function AssignDrawer({
   hasPlantillas: boolean
 }) {
   const [clientQuery, setClientQuery] = React.useState('')
-  const todayStr = new Date().toISOString().slice(0, 10)
+  const todayStr = todayLocalDateKey()
   const isFuture = startDate > todayStr
 
   const filtered = React.useMemo(() => {
@@ -1594,7 +1595,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
 
   /* ─── Drawer de asignación ─── */
   const [assignOpen, setAssignOpen] = React.useState(false)
-  const [assignStartDate, setAssignStartDate] = React.useState(() => new Date().toISOString().slice(0, 10))
+  const [assignStartDate, setAssignStartDate] = React.useState(todayLocalDateKey)
   const [selClients, setSelClients] = React.useState<Set<string>>(
     () => new Set(initialData?.assignedClientIds ?? []),
   )

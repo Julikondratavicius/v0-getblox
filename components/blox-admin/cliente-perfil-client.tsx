@@ -19,6 +19,7 @@ import type { ClientRow } from '@/lib/supabase/clientsRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import { AssignRoutineModal } from '@/components/blox-admin/assign-routine-modal'
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
+import { localDateKey } from '@/lib/timezone'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -81,7 +82,7 @@ function lastNDays(n: number): string[] {
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date()
     d.setDate(d.getDate() - i)
-    days.push(d.toISOString().slice(0, 10))
+    days.push(localDateKey(d))
   }
   return days
 }
@@ -416,7 +417,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const last84 = lastNDays(84)
 
   const sessionDays = new Set(
-    sessions.map((s) => new Date(s.logged_at).toISOString().slice(0, 10))
+    sessions.map((s) => localDateKey(s.logged_at))
   )
 
   const sessionsInLast28 = last28.filter((d) => sessionDays.has(d)).length

@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { localDateKey } from '@/lib/timezone'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -302,7 +303,7 @@ function lastNDays(n: number): string[] {
   const days: string[] = []
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i)
-    days.push(d.toISOString().slice(0, 10))
+    days.push(localDateKey(d))
   }
   return days
 }

@@ -15,6 +15,7 @@ import {
 import { useEquipoCtx } from '@/components/equipo/equipo-session-context'
 import { initials, formatRelative, formatFullDate, rpeColor, rpeBg } from '@/lib/equipo/format'
 import { AthleteComments } from '@/components/equipo/athlete-comments'
+import { localDateKey } from '@/lib/timezone'
 
 type SessionRow = { logged_at: string; rpe: number | null; comments: string | null; duration_minutes: number | null }
 type AthleteData = {
@@ -37,7 +38,7 @@ type AthleteData = {
 const DOW_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 function lastNDays(n: number): string[] {
   const days: string[] = []
-  for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d.toISOString().slice(0, 10)) }
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(localDateKey(d)) }
   return days
 }
 function getDow(iso: string): number { return (new Date(iso + 'T12:00:00').getDay() + 6) % 7 }
@@ -81,7 +82,7 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
   // Métricas
   const last28 = lastNDays(28)
   const last84 = lastNDays(84)
-  const sessionDays = new Set(sessions.map((s) => new Date(s.logged_at).toISOString().slice(0, 10)))
+  const sessionDays = new Set(sessions.map((s) => localDateKey(s.logged_at)))
   const sessionsInLast28 = last28.filter((d) => sessionDays.has(d)).length
   const expectedIn28 = client.training_days_per_week * 4
   const adherencia = expectedIn28 > 0 ? Math.min(100, Math.round((sessionsInLast28 / expectedIn28) * 100)) : null

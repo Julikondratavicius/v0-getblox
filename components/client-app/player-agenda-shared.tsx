@@ -9,6 +9,7 @@
 import { Dumbbell, Trophy, Zap, Stethoscope, Plane, Building2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR, type EventPlanItem, type EventType } from '@/lib/club/calendar-types'
+import { localDateKey } from '@/lib/timezone'
 
 export { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR }
 export type { EventType }
@@ -73,8 +74,7 @@ export function isToday(iso: string): boolean {
 export function groupByDay(events: PlayerEvent[]): { dayKey: string; iso: string; events: PlayerEvent[] }[] {
   const map = new Map<string, PlayerEvent[]>()
   for (const e of events) {
-    const d = new Date(e.starts_at)
-    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+    const key = localDateKey(e.starts_at)
     const arr = map.get(key)
     if (arr) arr.push(e)
     else map.set(key, [e])

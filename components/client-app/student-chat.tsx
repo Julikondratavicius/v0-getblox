@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Send, MessageCircle, Dumbbell } from 'lucide-react'
 import { toast } from 'sonner'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { localDateKey } from '@/lib/timezone'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -44,7 +45,7 @@ function formatMsgDate(iso: string): string {
 function groupByDate(messages: MessageRow[]): { date: string; items: MessageRow[] }[] {
   const groups: { date: string; items: MessageRow[] }[] = []
   for (const msg of messages) {
-    const dateKey = new Date(msg.sent_at).toISOString().slice(0, 10)
+    const dateKey = localDateKey(msg.sent_at)
     const last = groups[groups.length - 1]
     if (last && last.date === dateKey) last.items.push(msg)
     else groups.push({ date: dateKey, items: [msg] })

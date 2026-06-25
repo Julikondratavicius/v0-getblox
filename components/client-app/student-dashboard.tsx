@@ -16,6 +16,7 @@ import { PwaInstallPrompt } from './pwa-install-prompt'
 import { PlayerWeekAgenda } from './player-week-agenda'
 import { PulseCheckinSlot } from './pulse-checkin-slot'
 import { useFeatures } from '@/hooks/useFeatures'
+import { localDateKey, todayLocalDateKey } from '@/lib/timezone'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -66,8 +67,7 @@ type DashboardData = {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getGreeting(): string {
-  const utcMs = Date.now() + new Date().getTimezoneOffset() * 60_000
-  const h = new Date(utcMs - 3 * 60 * 60_000).getHours()
+  const h = new Date().getHours()
   if (h >= 6 && h < 13) return 'Buenos días'
   if (h >= 13 && h < 20) return 'Buenas tardes'
   return 'Buenas noches'
@@ -86,14 +86,14 @@ function getNextDay(
 }
 
 function calcStreak(sessions: SessionLogRow[]): number {
-  const days = new Set(sessions.map((s) => new Date(s.logged_at).toISOString().slice(0, 10)))
+  const days = new Set(sessions.map((s) => localDateKey(s.logged_at)))
   let streak = 0
   const today = new Date()
   today.setHours(12, 0, 0, 0)
   for (let i = 0; i < 100; i++) {
     const d = new Date(today)
     d.setDate(d.getDate() - i)
-    const key = d.toISOString().slice(0, 10)
+    const key = localDateKey(d)
     if (days.has(key)) {
       streak++
     } else if (i === 0) {
@@ -446,7 +446,7 @@ export function StudentDashboard({ token }: { token: string }) {
   const monthSessions    = sessionsThisMonth(sessions)
   const weekSessions     = sessionsThisWeek(sessions)
   const plannedDaysWeek  = parseTrainingDaysPerWeek(client.training_days)
-  const todayStr         = new Date().toISOString().slice(0, 10)
+  const todayStr         = todayLocalDateKey()
   const isFutureStart    = !!(routine?.start_date && routine.start_date > todayStr)
 
   // Ejercicios del próximo día (preview: hasta 4)
