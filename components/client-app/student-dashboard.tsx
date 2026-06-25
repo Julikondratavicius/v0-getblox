@@ -179,6 +179,54 @@ async function fetchSessionLogsByToken(
   return { data: (data as unknown[] | null) ?? [] }
 }
 
+// Carga el árbol de la rutina activa del atleta (preview del dashboard) por RPC,
+// con fallback a las queries directas si el RPC aún no está desplegado.
+async function loadRoutinePreview(
+  supabase: ReturnType<typeof createBrowserSupabase>,
+  token: string,
+  clientId: string,
+): Promise<Routine | null> {
+  const { data, error } = await supabase.rpc('get_client_routine_preview', { p_token: token })
+  const rpcMissing = !!error && /get_client_routine_preview|PGRST202|does not exist|Could not find the function/i.test(error.message ?? '')
+  if (!rpcMissing) {
+    return (data as Routine | null) ?? null
+  }
+
+  // ── Fallback: queries directas (pre-RLS / RPC no desplegado) ──
+  const { data: assignments } = await supabase
+    .from('routine_assignments').select('routine_id').eq('client_id', clientId).is('unassigned_at', null).limit(1)
+  if (!assignments || assignments.length === 0) return null
+  const routineId = (assignments[0] as { routine_id: string }).routine_id
+  const { data: routineRow } = await supabase
+    .from('routines').select('id, name, duration_weeks, start_date').eq('id', routineId).neq('status', 'archived').maybeSingle()
+  if (!routineRow) return null
+  const { data: days } = await supabase
+    .from('routine_days').select('id, name, order_index').eq('routine_id', routineId).order('order_index')
+  const dayRows = (days ?? []) as Array<{ id: string; name: string | null; order_index: number }>
+  const { data: sections } = dayRows.length
+    ? await supabase.from('routine_sections').select('id, day_id, name').in('day_id', dayRows.map((d) => d.id)).order('order_index')
+    : { data: [] }
+  const { data: exercises } = sections && sections.length
+    ? await supabase.from('routine_exercises').select('id, section_id, name, sets, reps').in('section_id', (sections ?? []).map((s: { id: string }) => s.id)).order('order_index')
+    : { data: [] }
+  const exBySection = new Map<string, typeof exercises>()
+  ;(exercises ?? []).forEach((ex: { section_id: string }) => {
+    const arr = exBySection.get(ex.section_id) ?? []
+    arr.push(ex)
+    exBySection.set(ex.section_id, arr)
+  })
+  const secByDay = new Map<string, typeof sections>()
+  ;(sections ?? []).forEach((s: { day_id: string; id: string }) => {
+    const arr = secByDay.get(s.day_id) ?? []
+    arr.push({ ...s, exercises: exBySection.get(s.id) ?? [] })
+    secByDay.set(s.day_id, arr)
+  })
+  return {
+    ...(routineRow as { id: string; name: string; duration_weeks: number | null; start_date: string | null }),
+    days: dayRows.map((d) => ({ ...d, sections: (secByDay.get(d.id) ?? []) as RoutineDay['sections'] })),
+  }
+}
+
 async function fetchDashboardData(
   supabase: ReturnType<typeof createBrowserSupabase>,
   userId: string,
@@ -223,8 +271,9 @@ async function fetchDashboardData(
   const clientId = client.id
   const trainerId = client.trainer_id
 
-  // Fetch en paralelo: coach, último mensaje, assignments, sesiones, rol coach
-  const [trainerRes, lastMsgRes, assignmentsRes, sessionsRes, coachCheckRes] = await Promise.all([
+  // Fetch en paralelo: coach, último mensaje, sesiones, rol coach.
+  // La rutina se carga aparte con loadRoutinePreview (RPC + fallback).
+  const [trainerRes, lastMsgRes, sessionsRes, coachCheckRes] = await Promise.all([
     // Coach por RPC (solo nombre/avatar, seguro bajo RLS). Si el RPC no está
     // desplegado, data queda null → se muestra el saludo por defecto (cosmético).
     trainerId
@@ -239,12 +288,6 @@ async function fetchDashboardData(
       .order('sent_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    supabase
-      .from('routine_assignments')
-      .select('routine_id')
-      .eq('client_id', clientId)
-      .is('unassigned_at', null)
-      .limit(1),
     fetchSessionLogsByToken(supabase, token, clientId),
     supabase
       .from('trainers')
@@ -257,52 +300,7 @@ async function fetchDashboardData(
   if (trainerRes.data?.name) coachName = (trainerRes.data as { name: string }).name
   const isCoach = !!coachCheckRes.data
 
-  const assignments = assignmentsRes.data
-
-  let routine: Routine | null = null
-  if (assignments && assignments.length > 0) {
-    const routineId = (assignments[0] as { routine_id: string }).routine_id
-    const { data: routineRow } = await supabase
-      .from('routines')
-      .select('id, name, duration_weeks, start_date')
-      .eq('id', routineId)
-      .neq('status', 'archived')
-      .maybeSingle()
-
-    if (routineRow) {
-      const { data: days } = await supabase
-        .from('routine_days')
-        .select('id, name, order_index')
-        .eq('routine_id', routineId)
-        .order('order_index')
-
-      const dayRows = (days ?? []) as Array<{ id: string; name: string | null; order_index: number }>
-      const { data: sections } = dayRows.length
-        ? await supabase.from('routine_sections').select('id, day_id, name').in('day_id', dayRows.map((d) => d.id)).order('order_index')
-        : { data: [] }
-      const { data: exercises } = sections && sections.length
-        ? await supabase.from('routine_exercises').select('id, section_id, name, sets, reps').in('section_id', (sections ?? []).map((s: { id: string }) => s.id)).order('order_index')
-        : { data: [] }
-
-      const exBySection = new Map<string, typeof exercises>()
-      ;(exercises ?? []).forEach((ex: { section_id: string }) => {
-        const arr = exBySection.get(ex.section_id) ?? []
-        arr.push(ex)
-        exBySection.set(ex.section_id, arr)
-      })
-      const secByDay = new Map<string, typeof sections>()
-      ;(sections ?? []).forEach((s: { day_id: string; id: string }) => {
-        const arr = secByDay.get(s.day_id) ?? []
-        arr.push({ ...s, exercises: exBySection.get(s.id) ?? [] })
-        secByDay.set(s.day_id, arr)
-      })
-
-      routine = {
-        ...(routineRow as { id: string; name: string; duration_weeks: number | null; start_date: string | null }),
-        days: dayRows.map((d) => ({ ...d, sections: (secByDay.get(d.id) ?? []) as RoutineDay['sections'] })),
-      }
-    }
-  }
+  const routine: Routine | null = await loadRoutinePreview(supabase, token, clientId)
 
   return {
     client,
