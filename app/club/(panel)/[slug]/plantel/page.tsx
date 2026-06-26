@@ -105,8 +105,8 @@ const RUGBY_POSITIONS = [
   {
     group: 'Tres cuartos',
     positions: [
-      '9 - Medio scrum', '10 - Apertura', '11 - Ala izquierdo',
-      '12 - Centro', '13 - Centro', '14 - Ala derecho', '15 - Fullback',
+      '9 - Medio scrum', '10 - Apertura', '11 - Wing',
+      '12 - Centro', '13 - Centro', '14 - Wing', '15 - Fullback',
     ],
   },
 ]
@@ -1137,6 +1137,10 @@ function PlayerProfilePanel({
                     className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
                   >
                     <option value="">Sin posición</option>
+                    <optgroup label="Solo grupo">
+                      <option value="Forwards">Forwards</option>
+                      <option value="Tres cuartos">Tres cuartos</option>
+                    </optgroup>
                     {RUGBY_POSITIONS.map((g) => (
                       <optgroup key={g.group} label={g.group}>
                         {g.positions.map((pos) => (
@@ -2226,6 +2230,10 @@ function AddPlayerDrawer({
                       className="h-11 rounded-xl border border-[#d1d5db] bg-white px-3 text-[15px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
                     >
                       <option value="">Sin posición</option>
+                      <optgroup label="Solo grupo">
+                        <option value="Forwards">Forwards</option>
+                        <option value="Tres cuartos">Tres cuartos</option>
+                      </optgroup>
                       {RUGBY_POSITIONS.map((g) => (
                         <optgroup key={g.group} label={g.group}>
                           {g.positions.map((pos) => (
