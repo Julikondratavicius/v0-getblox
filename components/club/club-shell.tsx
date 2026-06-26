@@ -13,7 +13,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useParams } from 'next/navigation'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { CalendarDays, Dumbbell, FileText, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Dumbbell, FileText, UserRound, Users, UserCircle2, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { ClubTag } from '@/components/club/brand'
@@ -35,6 +35,13 @@ const LIBRARY_SECTIONS: Section[] = [
 ]
 
 const SECTIONS: Section[] = [...MAIN_SECTIONS, ...LIBRARY_SECTIONS]
+
+// Secciones que se detectan para el breadcrumb pero no aparecen en la nav
+const ALL_SECTIONS: Section[] = [
+  ...MAIN_SECTIONS,
+  ...LIBRARY_SECTIONS,
+  { key: 'perfil', label: 'Mi perfil', icon: UserCircle2 },
+]
 
 export function ClubShell(props: {
   supabase: SupabaseClient
@@ -63,7 +70,7 @@ function ClubShellInner({
   const params = useParams()
   const slug = typeof params?.slug === 'string' ? params.slug : null
 
-  const current = SECTIONS.find((s) => pathname.includes(`/${s.key}`)) ?? null
+  const current = ALL_SECTIONS.find((s) => pathname.includes(`/${s.key}`)) ?? null
 
   async function logout() {
     await supabase.auth.signOut()

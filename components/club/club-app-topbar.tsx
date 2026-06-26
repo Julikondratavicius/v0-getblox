@@ -1,8 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
-import { ChevronLeft, UserRound, LogOut } from 'lucide-react'
+import Link from 'next/link'
+import { useRouter, useParams } from 'next/navigation'
+import { ChevronLeft, UserRound, LogOut, User } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { PanelTopbar } from '@/components/shared/panel-topbar'
 import { LogoutConfirmDialog } from '@/components/shared/logout-confirm-dialog'
@@ -14,6 +15,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
@@ -43,12 +45,15 @@ export function ClubAppTopbar({
   const nav = usePanelNav()
   const { items } = useBreadcrumb()
   const user = useClubUser(session)
+  const params = useParams()
+  const slug = typeof params?.slug === 'string' ? params.slug : null
 
   return (
     <PanelTopbar
       nav={nav}
       breadcrumbItems={items}
       user={user}
+      profileHref={slug ? `/club/${slug}/perfil` : undefined}
       onLogout={onLogout}
       logoutContext="club"
     />
@@ -64,6 +69,8 @@ export function ClubMobileTopbar({
   onLogout: () => void | Promise<void>
 }) {
   const router = useRouter()
+  const params = useParams()
+  const slug = typeof params?.slug === 'string' ? params.slug : null
   const { items } = useBreadcrumb()
   const user = useClubUser(session)
   const [confirmOpen, setConfirmOpen] = React.useState(false)
@@ -134,6 +141,20 @@ export function ClubMobileTopbar({
                 <p className="truncate text-[12px] text-[#8f8e8b]">{user.email}</p>
               </div>
               <div className="my-1 h-px bg-[#edece7]" />
+              {slug && (
+                <>
+                  <DropdownMenuItem
+                    asChild
+                    className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
+                  >
+                    <Link href={`/club/${slug}/perfil`}>
+                      <User className="size-5 shrink-0" strokeWidth={2} aria-hidden />
+                      Perfil
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="my-0 bg-[#edece7]" />
+                </>
+              )}
               <DropdownMenuItem
                 className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
                 onSelect={(e) => {

@@ -1,0 +1,592 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
+import { useParams } from 'next/navigation'
+import {
+  Camera, Check, ChevronDown,
+  User, Phone, Mail, Calendar, FileText,
+  Shield, Loader2, LogOut,
+  Building2, ShieldCheck,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { useCoach } from '@/components/blox-admin/coach-context'
+
+// ─── Tipos ────────────────────────────────────────────────────────────────────
+
+type FormValues = {
+  firstName: string
+  lastName: string
+  email: string
+  documentType: string
+  documentNumber: string
+  birthDate: string
+  phone: string
+  gender: string
+}
+
+type ClubInfo = {
+  clubName: string
+  clubSlug: string
+  sport: string[]
+  role: string | null
+  staffRole: string | null
+}
+
+const EMPTY_FORM: FormValues = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  documentType: '',
+  documentNumber: '',
+  birthDate: '',
+  phone: '',
+  gender: '',
+}
+
+const DOC_TYPES = ['DNI', 'Pasaporte', 'CUIL', 'CUIT', 'Otro']
+const GENDERS   = ['Masculino', 'Femenino', 'No binario', 'Prefiero no decir']
+
+const STAFF_ROLE_LABELS: Record<string, string> = {
+  head_coach:       'Head Coach',
+  assistant_coach:  'Asistente de campo',
+  strength_coach:   'Preparador físico',
+  physio:           'Kinesiólogo',
+  nutritionist:     'Nutricionista',
+  doctor:           'Médico',
+  club_admin:       'Administrador de club',
+}
+
+function staffRoleLabel(role: string | null): string {
+  if (!role) return 'Staff'
+  return STAFF_ROLE_LABELS[role] ?? role
+}
+
+// ─── Subcomponentes ───────────────────────────────────────────────────────────
+
+function FieldRow({
+  label,
+  icon,
+  children,
+}: {
+  label: string
+  icon: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex items-start gap-3 py-4 border-b border-[#f5f5f3] last:border-0">
+      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f5f5f3] text-[#8f8e8b]">
+        {icon}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">{label}</span>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function InlineInput({
+  value,
+  onChange,
+  type = 'text',
+  placeholder,
+}: {
+  value: string
+  onChange: (v: string) => void
+  type?: string
+  placeholder?: string
+}) {
+  return (
+    <input
+      type={type}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder ?? '—'}
+      className="w-full bg-transparent text-[15px] font-semibold text-[#302f2b] placeholder:text-[#c1c0bb] outline-none focus:border-b focus:border-[#2a6b4a] transition-colors"
+    />
+  )
+}
+
+function InlineSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+}: {
+  value: string
+  onChange: (v: string) => void
+  options: string[]
+  placeholder?: string
+}) {
+  return (
+    <div className="flex items-center gap-1">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="flex-1 appearance-none bg-transparent text-[15px] font-semibold text-[#302f2b] outline-none"
+      >
+        <option value="">{placeholder ?? '—'}</option>
+        {options.map((o) => (
+          <option key={o} value={o}>{o}</option>
+        ))}
+      </select>
+      <ChevronDown className="size-4 shrink-0 text-[#c1c0bb] pointer-events-none" />
+    </div>
+  )
+}
+
+// ─── Componente principal ─────────────────────────────────────────────────────
+
+export function ClubPerfilClient() {
+  const { trainerId, supabase, signOut } = useCoach()
+  const params = useParams()
+  const slug = typeof params?.slug === 'string' ? params.slug : ''
+
+  const [form, setForm] = useState<FormValues>(EMPTY_FORM)
+  const initialRef = useRef<FormValues>(EMPTY_FORM)
+  const [clubInfo, setClubInfo] = useState<ClubInfo | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Avatar
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // ── Carga inicial ──────────────────────────────────────────────────────────
+  useEffect(() => {
+    async function load() {
+      try {
+        // Cargar perfil del trainer y datos del club en paralelo
+        const [profileRes, clubRes] = await Promise.all([
+          supabase
+            .from('trainers')
+            .select('name, email, phone, document_type, document_number, birth_date, gender, avatar_url')
+            .eq('id', trainerId)
+            .maybeSingle(),
+          // Buscar el club por slug para obtener el rol del usuario
+          supabase
+            .from('clubs')
+            .select('id, name, slug, sport')
+            .eq('slug', slug)
+            .maybeSingle(),
+        ])
+
+        if (profileRes.data) {
+          const raw = profileRes.data as Record<string, string | null>
+          const parts = (raw.name ?? '').trim().split(/\s+/)
+          const initial: FormValues = {
+            firstName:      parts[0] ?? '',
+            lastName:       parts.slice(1).join(' '),
+            email:          raw.email           ?? '',
+            documentType:   raw.document_type   ?? '',
+            documentNumber: raw.document_number ?? '',
+            birthDate:      raw.birth_date      ?? '',
+            phone:          raw.phone           ?? '',
+            gender:         raw.gender          ?? '',
+          }
+          setForm(initial)
+          initialRef.current = initial
+          if (raw.avatar_url) setAvatarUrl(raw.avatar_url)
+        }
+
+        if (clubRes.data) {
+          const club = clubRes.data as { id: string; name: string; slug: string; sport: string[] }
+          // Buscar membresía + staff role del usuario en este club
+          const [wmRes, staffRes] = await Promise.all([
+            supabase
+              .from('workspace_memberships')
+              .select('role')
+              .eq('user_id', trainerId)
+              .eq('workspace_type', 'club')
+              .eq('workspace_id', club.id)
+              .maybeSingle(),
+            supabase
+              .from('squad_staff')
+              .select('role, squads!inner(club_id, parent_squad_id)')
+              .eq('user_id', trainerId)
+              .filter('squads.club_id', 'eq', club.id)
+              .filter('squads.parent_squad_id', 'is', null)
+              .maybeSingle(),
+          ])
+          setClubInfo({
+            clubName: club.name,
+            clubSlug: club.slug,
+            sport: club.sport,
+            role: (wmRes.data as { role: string } | null)?.role ?? null,
+            staffRole: (staffRes.data as { role: string } | null)?.role ?? null,
+          })
+        }
+      } finally {
+        setLoading(false)
+      }
+    }
+    void load()
+  }, [trainerId, supabase, slug])
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function update(field: keyof FormValues, value: string) {
+    setSaved(false)
+    setError(null)
+    setForm((prev) => ({ ...prev, [field]: value }))
+  }
+
+  const dirty = (Object.keys(form) as (keyof FormValues)[]).some(
+    (k) => form[k] !== initialRef.current[k],
+  )
+
+  // ── Guardar ────────────────────────────────────────────────────────────────
+  async function handleSave() {
+    if (!dirty || saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      const fullName = [form.firstName.trim(), form.lastName.trim()].filter(Boolean).join(' ')
+
+      const { error: dbErr } = await supabase
+        .from('trainers')
+        .update({
+          name:            fullName || null,
+          email:           form.email.trim()          || null,
+          phone:           form.phone.trim()           || null,
+          document_type:   form.documentType           || null,
+          document_number: form.documentNumber.trim()  || null,
+          birth_date:      form.birthDate              || null,
+          gender:          form.gender                 || null,
+        })
+        .eq('id', trainerId)
+
+      if (dbErr) throw dbErr
+
+      initialRef.current = { ...form }
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } catch {
+      setError('No se pudieron guardar los cambios. Intentá de nuevo.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // ── Avatar upload ──────────────────────────────────────────────────────────
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file || !trainerId) return
+    setUploadingAvatar(true)
+    try {
+      const ext = file.name.split('.').pop() ?? 'jpg'
+      const path = `${trainerId}/avatar.${ext}`
+      const { error: upErr } = await supabase.storage
+        .from('avatars')
+        .upload(path, file, { upsert: true, contentType: file.type })
+      if (upErr) throw upErr
+
+      const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path)
+      const urlWithCache = `${publicUrl}?t=${Date.now()}`
+      setAvatarUrl(urlWithCache)
+
+      await supabase
+        .from('trainers')
+        .update({ avatar_url: urlWithCache })
+        .eq('id', trainerId)
+    } catch (err) {
+      console.error('Error al subir avatar:', err)
+    } finally {
+      setUploadingAvatar(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  // ── Loading ────────────────────────────────────────────────────────────────
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+      </div>
+    )
+  }
+
+  // ── Render ─────────────────────────────────────────────────────────────────
+  const displayName = [form.firstName, form.lastName].filter(Boolean).join(' ') || '—'
+  const initials = displayName !== '—'
+    ? displayName.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+    : '?'
+
+  const resolvedRole = clubInfo?.staffRole
+    ? staffRoleLabel(clubInfo.staffRole)
+    : clubInfo?.role
+      ? staffRoleLabel(clubInfo.role)
+      : 'Staff'
+
+  return (
+    <div
+      className="flex flex-col gap-5 px-5 py-6 pb-12 md:px-6"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
+
+      {/* ── Hero card ─────────────────────────────────────────────────────── */}
+      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        {/* Accent bar */}
+        <div
+          className="h-1.5 w-full"
+          style={{ background: 'linear-gradient(90deg, #2a6b4a, #72e0a0)' }}
+        />
+
+        <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:gap-6">
+          {/* Avatar */}
+          <div className="relative size-[72px] shrink-0 sm:size-20">
+            {avatarUrl ? (
+              <div className="size-full overflow-hidden rounded-2xl border-2 border-[#edece7]">
+                <Image
+                  src={avatarUrl}
+                  alt={displayName}
+                  width={80}
+                  height={80}
+                  className="size-full object-cover"
+                  unoptimized
+                />
+              </div>
+            ) : (
+              <div
+                className="flex size-full items-center justify-center rounded-2xl text-[24px] font-black tracking-tight sm:text-[28px]"
+                style={{ background: '#f0f9f4', color: '#2a6b4a' }}
+              >
+                {initials}
+              </div>
+            )}
+            <button
+              type="button"
+              aria-label="Cambiar foto"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingAvatar}
+              className="absolute -bottom-1.5 -right-1.5 flex size-7 items-center justify-center rounded-xl border border-[#edece7] bg-white text-[#8f8e8b] shadow-sm transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a] disabled:opacity-50"
+            >
+              {uploadingAvatar
+                ? <Loader2 className="size-3.5 animate-spin" />
+                : <Camera className="size-3.5" strokeWidth={2} />
+              }
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarChange}
+            />
+          </div>
+
+          {/* Nombre + rol */}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-[22px] font-black leading-tight text-[#302f2b] sm:text-[26px]">
+                {displayName}
+              </h1>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
+                <ShieldCheck className="size-3" />
+                {resolvedRole}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[14px] text-[#8f8e8b]">
+              {form.email || 'Entrenador'}
+            </p>
+            {clubInfo && (
+              <div className="mt-2 flex items-center gap-1.5">
+                <Building2 className="size-3.5 text-[#c1c0bb]" strokeWidth={2} />
+                <span className="text-[12px] text-[#8f8e8b]">{clubInfo.clubName}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* ── Información personal ─────────────────────────────────────────────── */}
+      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        <div className="flex items-center gap-2.5 border-b border-[#f0efea] px-5 py-4">
+          <div className="flex size-8 items-center justify-center rounded-xl bg-[#f5f5f3]">
+            <User className="size-4 text-[#302f2b]" />
+          </div>
+          <span className="text-[15px] font-bold text-[#302f2b]">Información personal</span>
+        </div>
+
+        <div className="px-5">
+          <FieldRow label="Nombre completo" icon={<User className="size-4" />}>
+            <div className="grid grid-cols-2 gap-4">
+              <InlineInput
+                value={form.firstName}
+                onChange={(v) => update('firstName', v)}
+                placeholder="Nombre/s"
+              />
+              <InlineInput
+                value={form.lastName}
+                onChange={(v) => update('lastName', v)}
+                placeholder="Apellido/s"
+              />
+            </div>
+          </FieldRow>
+
+          <FieldRow label="Email" icon={<Mail className="size-4" />}>
+            <InlineInput
+              value={form.email}
+              onChange={(v) => update('email', v)}
+              type="email"
+              placeholder="tu@email.com"
+            />
+          </FieldRow>
+
+          <FieldRow label="Teléfono" icon={<Phone className="size-4" />}>
+            <InlineInput
+              value={form.phone}
+              onChange={(v) => update('phone', v)}
+              type="tel"
+              placeholder="+54 11 0000-0000"
+            />
+          </FieldRow>
+
+          <FieldRow label="Fecha de nacimiento" icon={<Calendar className="size-4" />}>
+            <InlineInput
+              value={form.birthDate}
+              onChange={(v) => update('birthDate', v)}
+              type="date"
+            />
+          </FieldRow>
+
+          <FieldRow label="Documento" icon={<FileText className="size-4" />}>
+            <div className="grid grid-cols-2 gap-4">
+              <InlineSelect
+                value={form.documentType}
+                onChange={(v) => update('documentType', v)}
+                options={DOC_TYPES}
+                placeholder="Tipo"
+              />
+              <InlineInput
+                value={form.documentNumber}
+                onChange={(v) => update('documentNumber', v)}
+                placeholder="Número"
+              />
+            </div>
+          </FieldRow>
+
+          <FieldRow label="Género" icon={<Shield className="size-4" />}>
+            <InlineSelect
+              value={form.gender}
+              onChange={(v) => update('gender', v)}
+              options={GENDERS}
+              placeholder="Seleccioná"
+            />
+          </FieldRow>
+        </div>
+
+        {error && (
+          <p className="mx-5 mb-4 rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-600">
+            {error}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between border-t border-[#f0efea] px-5 py-4">
+          <p className="text-[12px] text-[#c1c0bb]">
+            {dirty ? 'Tenés cambios sin guardar' : saved ? '¡Cambios guardados!' : 'Tus datos están al día.'}
+          </p>
+          <button
+            onClick={handleSave}
+            disabled={!dirty || saving}
+            className={cn(
+              'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-6 text-[14px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40',
+              saved ? 'bg-[#16a34a]' : 'bg-[#2a6b4a] hover:bg-[#235a3e]',
+            )}
+          >
+            {saved ? (
+              <><Check className="size-4" />¡Guardado!</>
+            ) : saving ? (
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            ) : (
+              'Guardar cambios'
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* ── Info del club ─────────────────────────────────────────────────────── */}
+      {clubInfo && (
+        <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+          <div className="flex items-center gap-2.5 border-b border-[#f0efea] px-5 py-4">
+            <div className="flex size-8 items-center justify-center rounded-xl bg-[#f0f9f4]">
+              <Building2 className="size-4 text-[#2a6b4a]" />
+            </div>
+            <span className="text-[15px] font-bold text-[#302f2b]">Tu club</span>
+          </div>
+          <div className="px-5 py-5 flex flex-col gap-3">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f5f5f3] text-[#8f8e8b]">
+                <Building2 className="size-4" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">Institución</p>
+                <p className="text-[15px] font-semibold text-[#302f2b]">{clubInfo.clubName}</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f5f5f3] text-[#8f8e8b]">
+                <ShieldCheck className="size-4" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">Rol en el club</p>
+                <p className="text-[15px] font-semibold text-[#302f2b]">{resolvedRole}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Cerrar sesión ──────────────────────────────────────────────────── */}
+      <button
+        type="button"
+        onClick={() => setConfirmSignOut(true)}
+        className="flex w-full items-center gap-3 rounded-2xl border border-[#fde8e8] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fff5f5] active:bg-[#fee2e2]"
+      >
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#fff0f0]">
+          <LogOut className="size-5 text-[#dc2626]" strokeWidth={1.75} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[14px] font-semibold text-[#dc2626]">Cerrar sesión</p>
+          <p className="text-[12px] text-[#8f8e8b]">Salir de tu cuenta en este dispositivo</p>
+        </div>
+      </button>
+
+      {/* ── Modal de confirmación sign-out ─────────────────────────────────── */}
+      {confirmSignOut && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }}>
+          <div className="w-full max-w-sm rounded-2xl border border-[#edece7] bg-white p-6 shadow-xl">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-[#fff0f0] mx-auto">
+              <LogOut className="size-6 text-[#dc2626]" strokeWidth={1.75} />
+            </div>
+            <p className="mt-4 text-center text-[17px] font-black text-[#302f2b]">¿Cerrar sesión?</p>
+            <p className="mt-1 text-center text-[13px] text-[#8f8e8b]">
+              Vas a salir de tu cuenta de BLOX en este dispositivo.
+            </p>
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmSignOut(false)}
+                className="flex-1 rounded-xl border border-[#edece7] bg-white py-3 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => { setConfirmSignOut(false); void signOut() }}
+                className="flex-1 rounded-xl bg-[#dc2626] py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#b91c1c]"
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  )
+}
