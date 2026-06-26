@@ -24,6 +24,7 @@ export function BloxAdminAppTopbar() {
       user={{ displayName, email, avatarUrl }}
       profileHref="/blox/admin/perfil"
       onLogout={() => void signOut()}
+      logoutContext="coach"
       notificationsSlot={
         features.notificaciones ? (
           <NotificationsDropdown

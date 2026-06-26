@@ -13,23 +13,13 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useParams } from 'next/navigation'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { CalendarDays, Dumbbell, FileText, Loader2, LogOut, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Dumbbell, FileText, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { ClubTag } from '@/components/club/brand'
 import { BreadcrumbProvider } from '@/components/shared/breadcrumb-context'
 import { PanelNavProvider } from '@/components/shared/panel-nav-context'
 import { ClubAppTopbar, ClubMobileTopbar } from '@/components/club/club-app-topbar'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 
 type Section = { key: string; label: string; icon: LucideIcon }
 
@@ -72,23 +62,11 @@ function ClubShellInner({
   const pathname = usePathname()
   const params = useParams()
   const slug = typeof params?.slug === 'string' ? params.slug : null
-  const [confirmLogoutOpen, setConfirmLogoutOpen] = React.useState(false)
-  const [loggingOut, setLoggingOut] = React.useState(false)
 
   const current = SECTIONS.find((s) => pathname.includes(`/${s.key}`)) ?? null
 
-  function requestLogout() {
-    setConfirmLogoutOpen(true)
-  }
-
   async function logout() {
-    setLoggingOut(true)
-    try {
-      await supabase.auth.signOut()
-      setConfirmLogoutOpen(false)
-    } finally {
-      setLoggingOut(false)
-    }
+    await supabase.auth.signOut()
   }
 
   function sectionHref(key: string) {
@@ -137,14 +115,14 @@ function ClubShellInner({
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white">
-          <ClubAppTopbar session={session} onLogout={requestLogout} />
+          <ClubAppTopbar session={session} onLogout={logout} />
           <div className="min-h-0 flex-1 overflow-auto bg-white">{children}</div>
         </main>
       </div>
 
       {/* ── MOBILE ────────────────────────────────────────────────────── */}
       <div className="flex min-h-screen flex-col bg-[#fafaf8] lg:hidden">
-        <ClubMobileTopbar session={session} onLogout={requestLogout} />
+        <ClubMobileTopbar session={session} onLogout={logout} />
         <div
           className="min-h-0 flex-1 overflow-auto"
           style={{ paddingBottom: 'max(80px, calc(64px + env(safe-area-inset-bottom)))' }}
@@ -175,41 +153,6 @@ function ClubShellInner({
         </nav>
       </div>
 
-      <AlertDialog open={confirmLogoutOpen} onOpenChange={(open) => { if (!loggingOut) setConfirmLogoutOpen(open) }}>
-        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-[360px] gap-0 rounded-2xl border-0 bg-white p-0 shadow-[0_24px_70px_rgba(12,30,20,0.22)]">
-          <AlertDialogHeader className="items-center gap-3 px-5 pb-2 pt-5 text-center">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
-              <LogOut className="size-6" strokeWidth={2} aria-hidden />
-            </span>
-            <div>
-              <AlertDialogTitle className="text-[19px] font-black leading-tight text-[#302f2b]">
-                ¿Cerrar sesión?
-              </AlertDialogTitle>
-              <AlertDialogDescription className="mt-1.5 text-[13px] leading-5 text-[#8f8e8b]">
-                Vas a salir del admin de clubes en este dispositivo.
-              </AlertDialogDescription>
-            </div>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-row gap-2 px-5 pb-5 pt-4 sm:justify-stretch">
-            <AlertDialogCancel
-              disabled={loggingOut}
-              className="mt-0 h-11 flex-1 rounded-xl border-[#edece7] bg-white text-[14px] font-black text-[#5f5e59] hover:bg-[#fafaf8] hover:text-[#302f2b]"
-            >
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={loggingOut}
-              onClick={(e) => {
-                e.preventDefault()
-                void logout()
-              }}
-              className="h-11 flex-1 rounded-xl bg-[#2a6b4a] text-[14px] font-black text-white shadow-none hover:bg-[#22573d]"
-            >
-              {loggingOut ? <Loader2 className="size-4 animate-spin" aria-hidden /> : 'Cerrar sesión'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

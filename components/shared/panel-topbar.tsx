@@ -23,6 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { LogoutConfirmDialog } from '@/components/shared/logout-confirm-dialog'
 
 export type BreadcrumbItem = { label: string; href?: string; onClick?: () => void }
 
@@ -40,6 +41,7 @@ export function PanelTopbar({
   profileHref,
   onLogout,
   notificationsSlot,
+  logoutContext,
 }: {
   nav: PanelNav
   breadcrumbItems: BreadcrumbItem[]
@@ -49,11 +51,14 @@ export function PanelTopbar({
   onLogout: () => void | Promise<void>
   /** Componente de notificaciones del panel; si se omite, campana inerte. */
   notificationsSlot?: React.ReactNode
+  logoutContext?: 'coach' | 'club' | 'panel'
 }) {
   const { goBack, goForward, canGoBack, canGoForward } = nav
   const { displayName, email, avatarUrl } = user
+  const [confirmOpen, setConfirmOpen] = React.useState(false)
 
   return (
+    <>
     <header
       className="flex h-[52px] shrink-0 items-center bg-white px-4 py-2"
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
@@ -178,7 +183,7 @@ export function PanelTopbar({
                 className="cursor-pointer gap-3 rounded-lg px-4 py-3 text-[17px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
                 onSelect={(e) => {
                   e.preventDefault()
-                  void onLogout()
+                  setConfirmOpen(true)
                 }}
               >
                 <LogOut className="size-5 shrink-0" strokeWidth={2} aria-hidden />
@@ -189,5 +194,13 @@ export function PanelTopbar({
         </div>
       </div>
     </header>
+
+    <LogoutConfirmDialog
+      open={confirmOpen}
+      onOpenChange={setConfirmOpen}
+      onConfirm={async () => { await onLogout() }}
+      context={logoutContext}
+    />
+    </>
   )
 }
