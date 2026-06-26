@@ -383,25 +383,17 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
       try {
         // 1. Resolver club_id desde slug — mismo patrón que plantel y calendario
         let clubId: string | null = null
-        let clubName = ''
         const { data: rpcId } = await supabase.rpc('get_club_id_by_slug', { p_slug: slug })
         if (typeof rpcId === 'string') {
           clubId = rpcId
         } else {
-          const { data: clubRow } = await supabase.from('clubs').select('id, name').eq('slug', slug).maybeSingle()
+          const { data: clubRow } = await supabase.from('clubs').select('id').eq('slug', slug).maybeSingle()
           clubId = (clubRow?.id as string | undefined) ?? null
-          clubName = (clubRow?.name as string | undefined) ?? ''
         }
 
         if (!clubId) {
           if (!cancelled) setError('Club no encontrado.')
           return
-        }
-
-        // Obtener nombre del club si no vino del fallback
-        if (!clubName) {
-          const { data: cRow } = await supabase.from('clubs').select('name').eq('id', clubId).maybeSingle()
-          clubName = (cRow?.name as string | undefined) ?? ''
         }
 
         // 2. Cargar todo en paralelo
@@ -452,6 +444,8 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         if (cancelled) return
 
         const clubInfo = (infoRes.data as ClubInfo) ?? { ok: false }
+        // El nombre del club viene de get_club_info (SECURITY DEFINER — no falla por RLS)
+        const clubName = clubInfo.club?.name ?? slug
         const upcomingEvents = (eventsRes.data ?? []) as ClubEvent[]
         const todayEvents = (todayEvRes.data ?? []) as ClubEvent[]
 
