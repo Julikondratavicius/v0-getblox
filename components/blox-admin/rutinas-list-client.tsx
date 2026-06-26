@@ -42,6 +42,8 @@ type UiState =
   | { kind: 'ready'; rows: RoutineRow[] }
   | { kind: 'error'; msg: string }
 
+type AssignmentMeta = { count: number; names: string[] }
+
 type ClientLite = { id: string; name: string; email: string; currentRoutineName?: string | null }
 
 function statusLabel(status: RoutineRow['status']) {
@@ -57,6 +59,14 @@ function initialsFromName(name: string) {
 
 // ── Card de rutina ─────────────────────────────────────────────────────────────
 
+function assignmentLabel(meta: AssignmentMeta | undefined): string | null {
+  if (!meta || meta.count === 0) return null
+  if (meta.count > 10) return `${meta.count} clientes`
+  if (meta.count === 1) return meta.names[0] ?? '1 cliente'
+  if (meta.count <= 3) return meta.names.join(', ')
+  return `${meta.names.slice(0, 2).join(', ')} y ${meta.count - 2} más`
+}
+
 function RutinaCard({
   r,
   basePath,
@@ -66,6 +76,7 @@ function RutinaCard({
   duplicating,
   hasPlantillas,
   showCreator,
+  assignment,
 }: {
   r: RoutineRow
   basePath: string
@@ -75,8 +86,10 @@ function RutinaCard({
   duplicating: boolean
   hasPlantillas: boolean
   showCreator: boolean
+  assignment?: AssignmentMeta
 }) {
   const s = statusLabel(r.status)
+  const assignLabel = assignmentLabel(assignment)
 
   return (
     <div
@@ -110,6 +123,12 @@ function RutinaCard({
           </span>
         )}
       </div>
+
+      {assignLabel && (
+        <p className="-mt-1 truncate text-[12px] font-medium text-[#2a6b4a]">
+          Asignada a {assignLabel}
+        </p>
+      )}
 
       {showCreator && r.creator_name && (
         <p className="-mt-1 text-[12px] font-medium text-[#8f8e8b]">
@@ -725,6 +744,7 @@ export function RutinasListClient({
   const [clubId, setClubId] = React.useState<string | null>(null)
   const [clubIdError, setClubIdError] = React.useState<string | null>(null)
   const isClubMode = !!clubSlug
+  const [assignments, setAssignments] = React.useState<Record<string, AssignmentMeta>>({})
 
   // ── Archivadas ─────────────────────────────────────────────────────────────
   const [archived, setArchived] = React.useState<RoutineRow[] | null>(null)
@@ -782,6 +802,25 @@ export function RutinasListClient({
     }
   }
 
+  const loadAssignments = React.useCallback(async (routineIds: string[]) => {
+    if (routineIds.length === 0) return
+    type JoinRow = { routine_id: string; clients: { name: string } | null }
+    const { data } = await supabase
+      .from('routine_assignments')
+      .select('routine_id, clients(name)')
+      .in('routine_id', routineIds)
+      .is('unassigned_at', null)
+    if (!data) return
+    const map: Record<string, AssignmentMeta> = {}
+    for (const row of data as unknown as JoinRow[]) {
+      const name = row.clients?.name ?? ''
+      if (!map[row.routine_id]) map[row.routine_id] = { count: 0, names: [] }
+      map[row.routine_id]!.count++
+      if (name && map[row.routine_id]!.names.length < 3) map[row.routine_id]!.names.push(name)
+    }
+    setAssignments(map)
+  }, [supabase])
+
   const loadRoutines = React.useCallback(async () => {
     if (isClubMode && !clubId) {
       if (clubIdError) setState({ kind: 'error', msg: clubIdError })
@@ -792,10 +831,11 @@ export function RutinasListClient({
         ? await listRoutinesByClub(supabase, clubId)
         : await listRoutinesByTrainer(supabase, trainerId)
       setState(rows.length === 0 ? { kind: 'empty' } : { kind: 'ready', rows })
+      if (rows.length > 0) void loadAssignments(rows.map((r) => r.id))
     } catch (err) {
       setState({ kind: 'error', msg: err instanceof Error ? err.message : 'Error desconocido' })
     }
-  }, [supabase, trainerId, clubId, isClubMode, clubIdError])
+  }, [supabase, trainerId, clubId, isClubMode, clubIdError, loadAssignments])
 
   const loadTemplates = React.useCallback(async () => {
     if (isClubMode && !clubId) {
@@ -961,6 +1001,7 @@ export function RutinasListClient({
                   duplicating={duplicatingId === r.id}
                   hasPlantillas={features.plantillas}
                   showCreator={isClubMode}
+                  assignment={assignments[r.id]}
                 />
               ))}
             </div>

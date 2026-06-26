@@ -94,6 +94,23 @@ const COUNTRY_CODES = [
 
 const OBJECTIVES = ['Fuerza', 'Hipertrofia', 'Pérdida de peso', 'Resistencia', 'Rehabilitación', 'Wellness']
 
+const RUGBY_POSITIONS = [
+  {
+    group: 'Forwards',
+    positions: [
+      '1 - Pilar izquierdo', '2 - Hooker', '3 - Pilar derecho',
+      '4 - Lock', '5 - Lock', '6 - Flanker', '7 - Flanker', '8 - N°8',
+    ],
+  },
+  {
+    group: 'Tres cuartos',
+    positions: [
+      '9 - Medio scrum', '10 - Apertura', '11 - Ala izquierdo',
+      '12 - Centro', '13 - Centro', '14 - Ala derecho', '15 - Fullback',
+    ],
+  },
+]
+
 const TRAINING_DAYS = [1, 2, 3, 4, 5, 6, 7]
 
 const DEFAULT_FORM: AddForm = {
@@ -1114,12 +1131,20 @@ function PlayerProfilePanel({
 
                 <label>
                   <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Posición</span>
-                  <input
+                  <select
                     value={personalForm.playing_position}
                     onChange={(e) => updatePersonal('playing_position', e.target.value)}
-                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
-                    placeholder="Ej: Apertura"
-                  />
+                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                  >
+                    <option value="">Sin posición</option>
+                    {RUGBY_POSITIONS.map((g) => (
+                      <optgroup key={g.group} label={g.group}>
+                        {g.positions.map((pos) => (
+                          <option key={pos} value={pos}>{pos}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
                 </label>
 
                 {squads.length > 0 && (
@@ -2195,13 +2220,20 @@ function AddPlayerDrawer({
                     <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
                       Posición
                     </label>
-                    <input
-                      type="text"
+                    <select
                       value={form.playing_position}
                       onChange={(e) => upd('playing_position', e.target.value)}
-                      placeholder="Ej: Apertura"
-                      className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
-                    />
+                      className="h-11 rounded-xl border border-[#d1d5db] bg-white px-3 text-[15px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                    >
+                      <option value="">Sin posición</option>
+                      {RUGBY_POSITIONS.map((g) => (
+                        <optgroup key={g.group} label={g.group}>
+                          {g.positions.map((pos) => (
+                            <option key={pos} value={pos}>{pos}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>
