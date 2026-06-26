@@ -23,19 +23,19 @@ export async function GET(
     categories: ['health', 'fitness', 'sports'],
     icons: [
       {
-        src: '/pwa-icon?size=192&v=3',
+        src: '/pwa-192.png',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/pwa-icon?size=512&v=3',
+        src: '/pwa-512.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/pwa-icon?size=512&maskable=1&v=3',
+        src: '/pwa-512m.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
