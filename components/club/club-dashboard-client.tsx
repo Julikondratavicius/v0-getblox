@@ -1,0 +1,960 @@
+'use client'
+
+/**
+ * ClubDashboardClient — Centro de mando del cuerpo técnico.
+ *
+ * Diseño: dark card con glassmorphism sobre fondo #fafaf8.
+ * Sin depender de ninguna librería de animaciones — CSS puro + keyframes inline.
+ *
+ * Datos que carga en una sola pasada paralela:
+ *  1. get_club_info → club meta + permisos del usuario
+ *  2. club_events (próximos 14 días) → próximo evento + cuenta regresiva
+ *  3. event_call_ups del próximo partido → disponibilidad declarada
+ *  4. players count por status → semáforo del plantel
+ *  5. players con federation_expiry próxima → alertas de ficha
+ *  6. club_events de hoy → agenda del día
+ */
+
+import * as React from 'react'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { format, isToday, isTomorrow, differenceInHours, differenceInMinutes } from 'date-fns'
+import { es } from 'date-fns/locale'
+import {
+  AlertTriangle, CalendarDays, CheckCircle2,
+  ChevronRight, Clock, MapPin,
+  Shield, Users, Zap, TrendingUp,
+  Circle, Loader2, RefreshCw,
+  ShieldAlert, UserX, FileWarning,
+} from 'lucide-react'
+import { useClubCtx } from '@/components/club/club-session-context'
+import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
+import { STATUS_CONFIG, FED_STATUS_CONFIG } from '@/components/club/brand'
+import { cn } from '@/lib/utils'
+
+// ─── Tipos ────────────────────────────────────────────────────────────────────
+
+type ClubInfo = {
+  ok: boolean
+  club?: { id: string; name: string; slug: string; sport: string[] }
+  membership?: { role: string }
+  staff?: { role: string; can_edit_roster: boolean; can_create_match_events: boolean } | null
+  is_superadmin?: boolean
+}
+
+type ClubEvent = {
+  id: string
+  type: string
+  title: string
+  starts_at: string
+  ends_at: string | null
+  location: string | null
+  opponent: string | null
+  is_home: boolean | null
+  competition: string | null
+  squad_id: string | null
+  availability_window_opened: boolean
+}
+
+type PlayerStatus = {
+  status: string
+  count: number
+}
+
+type FedAlert = {
+  full_name: string
+  federation_expiry: string
+  player_id: string
+}
+
+type AvailabilityStats = {
+  total: number
+  disponible: number
+  no_disponible: number
+  duda: number
+  sin_respuesta: number
+}
+
+type DashboardData = {
+  clubInfo: ClubInfo
+  upcomingEvents: ClubEvent[]
+  todayEvents: ClubEvent[]
+  nextMatchEvent: ClubEvent | null
+  statusCounts: Record<string, number>
+  fedAlerts: FedAlert[]
+  availability: AvailabilityStats | null
+  totalPlayers: number
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const EVENT_TYPE_CONFIG: Record<string, { label: string; color: string; bg: string; dot: string }> = {
+  partido:       { label: 'Partido',       color: '#1d4ed8', bg: '#dbeafe', dot: '#3b82f6' },
+  entrenamiento: { label: 'Entrenamiento', color: '#166534', bg: '#dcfce7', dot: '#22c55e' },
+  gimnasio:      { label: 'Gym / PF',      color: '#7e22ce', bg: '#f3e8ff', dot: '#a855f7' },
+  fisio:         { label: 'Kinesio',       color: '#0f766e', bg: '#ccfbf1', dot: '#14b8a6' },
+  viaje:         { label: 'Viaje',         color: '#92400e', bg: '#fef3c7', dot: '#f59e0b' },
+  institucional: { label: 'Institucional', color: '#374151', bg: '#f3f4f6', dot: '#6b7280' },
+}
+
+function getEventConfig(type: string) {
+  return EVENT_TYPE_CONFIG[type] ?? EVENT_TYPE_CONFIG.institucional!
+}
+
+function formatCountdown(startsAt: string): { label: string; urgent: boolean } {
+  const now = new Date()
+  const start = new Date(startsAt)
+  const hrs = differenceInHours(start, now)
+  const mins = differenceInMinutes(start, now)
+
+  if (mins < 0) return { label: 'En curso', urgent: false }
+  if (mins < 60) return { label: `${mins} min`, urgent: true }
+  if (hrs < 24) return { label: `${hrs}h`, urgent: hrs < 4 }
+  const days = Math.ceil(hrs / 24)
+  return { label: `${days}d`, urgent: days <= 2 }
+}
+
+function formatEventTime(startsAt: string): string {
+  const d = new Date(startsAt)
+  if (isToday(d)) return `Hoy ${format(d, 'HH:mm')}`
+  if (isTomorrow(d)) return `Mañana ${format(d, 'HH:mm')}`
+  return format(d, "EEEE d 'de' MMM · HH:mm", { locale: es })
+}
+
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/)
+  return ((parts[0]?.[0] ?? '') + (parts[parts.length - 1]?.[0] ?? '')).toUpperCase()
+}
+
+function fedDaysLeft(expiry: string): number {
+  const now = new Date()
+  const exp = new Date(expiry)
+  return Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+}
+
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
+
+function SkeletonCard({ className }: { className?: string }) {
+  return (
+    <div className={cn('animate-pulse rounded-2xl bg-[#f0efea]', className)} />
+  )
+}
+
+// ─── Stat Pill ────────────────────────────────────────────────────────────────
+
+function StatPill({
+  value,
+  label,
+  color,
+  bg,
+}: {
+  value: number
+  label: string
+  color: string
+  bg: string
+}) {
+  return (
+    <div
+      className="flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-3 text-center"
+      style={{ background: bg }}
+    >
+      <span className="text-[20px] font-black leading-none" style={{ color }}>{value}</span>
+      <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color, opacity: 0.7 }}>{label}</span>
+    </div>
+  )
+}
+
+// ─── Event Row ────────────────────────────────────────────────────────────────
+
+function EventRow({ event, slug }: { event: ClubEvent; slug: string }) {
+  const cfg = getEventConfig(event.type)
+  const countdown = formatCountdown(event.starts_at)
+
+  return (
+    <Link
+      href={`/club/${slug}/calendario`}
+      className="group flex items-center gap-3 rounded-xl px-4 py-3.5 transition-colors hover:bg-[#fafaf8]"
+    >
+      {/* Tipo dot */}
+      <span
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-black"
+        style={{ background: cfg.bg, color: cfg.color }}
+      >
+        {cfg.label.slice(0, 2).toUpperCase()}
+      </span>
+
+      {/* Info */}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14px] font-bold text-[#302f2b]">{event.title}</p>
+        <div className="mt-0.5 flex items-center gap-2">
+          <span className="text-[12px] text-[#8f8e8b]">{cap(formatEventTime(event.starts_at))}</span>
+          {event.location && (
+            <>
+              <span className="text-[#e0dfda]">·</span>
+              <span className="flex items-center gap-0.5 text-[11px] text-[#b7b6b1]">
+                <MapPin className="size-3" />
+                {event.location}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Countdown badge */}
+      <span
+        className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black"
+        style={{
+          background: countdown.urgent ? '#fee2e2' : '#f0f9f4',
+          color: countdown.urgent ? '#dc2626' : '#2a6b4a',
+        }}
+      >
+        {countdown.label}
+      </span>
+
+      <ChevronRight className="size-4 shrink-0 text-[#e0dfda] transition-colors group-hover:text-[#c1c0bb]" />
+    </Link>
+  )
+}
+
+// ─── Section Header ────────────────────────────────────────────────────────────
+
+function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <div className="mb-3 flex items-center justify-between px-1">
+      <h2 className="text-[11px] font-black uppercase tracking-[0.1em] text-[#b7b6b1]">{title}</h2>
+      {action}
+    </div>
+  )
+}
+
+// ─── Card ─────────────────────────────────────────────────────────────────────
+
+function Card({
+  children,
+  className,
+  noPad,
+}: {
+  children: React.ReactNode
+  className?: string
+  noPad?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        'rounded-2xl border border-[#edece7] bg-white',
+        !noPad && 'p-5',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+// ─── Availability Arc ─────────────────────────────────────────────────────────
+// Mini arco SVG que muestra % de disponibilidad declarada
+
+function AvailabilityArc({ stats }: { stats: AvailabilityStats }) {
+  const pct = stats.total > 0
+    ? Math.round((stats.disponible / stats.total) * 100)
+    : 0
+
+  const r = 28
+  const circ = 2 * Math.PI * r
+  const offset = circ - (pct / 100) * circ
+
+  const color = pct >= 70 ? '#22c55e' : pct >= 40 ? '#f59e0b' : '#ef4444'
+
+  return (
+    <div className="relative flex size-[72px] items-center justify-center">
+      <svg viewBox="0 0 72 72" className="absolute inset-0 -rotate-90">
+        <circle cx={36} cy={36} r={r} fill="none" stroke="#f0efea" strokeWidth={6} />
+        <circle
+          cx={36} cy={36} r={r} fill="none"
+          stroke={color} strokeWidth={6}
+          strokeDasharray={circ}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 0.8s ease' }}
+        />
+      </svg>
+      <span className="text-[16px] font-black" style={{ color }}>{pct}%</span>
+    </div>
+  )
+}
+
+// ─── Metric Card ──────────────────────────────────────────────────────────────
+
+function MetricCard({
+  icon,
+  label,
+  value,
+  sub,
+  accent,
+  alert = false,
+  href,
+  slug,
+}: {
+  icon: React.ReactNode
+  label: string
+  value: number | string
+  sub: string
+  accent: string
+  alert?: boolean
+  href?: string
+  slug: string
+}) {
+  const inner = (
+    <div
+      className={cn(
+        'group flex flex-col gap-3 rounded-2xl border p-4 transition-all',
+        alert
+          ? 'border-[#fde68a] bg-[#fffbeb] hover:shadow-[0_2px_12px_rgba(234,179,8,0.15)]'
+          : 'border-[#edece7] bg-white hover:shadow-[0_2px_12px_rgba(0,0,0,0.06)]',
+      )}
+    >
+      <div className="flex items-start justify-between">
+        <span
+          className="flex size-9 items-center justify-center rounded-xl"
+          style={{ background: alert ? '#fef3c7' : `${accent}18`, color: accent }}
+        >
+          {icon}
+        </span>
+        {href && (
+          <ChevronRight className="size-4 text-[#e0dfda] transition-colors group-hover:text-[#c1c0bb]" />
+        )}
+      </div>
+      <div>
+        <p
+          className="text-[28px] font-black leading-none"
+          style={{ color: alert && Number(value) > 0 ? '#92400e' : '#302f2b' }}
+        >
+          {value}
+        </p>
+        <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[#c1c0bb]">{label}</p>
+        <p className="mt-0.5 text-[12px] text-[#8f8e8b]">{sub}</p>
+      </div>
+    </div>
+  )
+
+  if (href) {
+    return <Link href={`/club/${slug}/${href}`}>{inner}</Link>
+  }
+  return inner
+}
+
+// ─── COMPONENTE PRINCIPAL ─────────────────────────────────────────────────────
+
+export function ClubDashboardClient({ slug }: { slug: string }) {
+  const { supabase, session } = useClubCtx()
+  const { setItems } = useBreadcrumb()
+
+  const [data, setData] = React.useState<DashboardData | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = React.useState(0)
+  const [refreshing, setRefreshing] = React.useState(false)
+
+  // Saludo dinámico
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
+  const firstName = (
+    session.user.user_metadata?.full_name ||
+    session.user.user_metadata?.name ||
+    session.user.email?.split('@')[0] ||
+    'profe'
+  ).split(' ')[0]
+
+  const today = new Date()
+  const dateLabel = cap(format(today, "EEEE d 'de' MMMM", { locale: es }))
+
+  // ── Carga de datos ────────────────────────────────────────────────────────
+  React.useEffect(() => {
+    let cancelled = false
+
+    async function load() {
+      if (refreshKey > 0) setRefreshing(true)
+      setError(null)
+
+      try {
+        // 1. Resolver club_id desde slug — mismo patrón que plantel y calendario
+        let clubId: string | null = null
+        let clubName = ''
+        const { data: rpcId } = await supabase.rpc('get_club_id_by_slug', { p_slug: slug })
+        if (typeof rpcId === 'string') {
+          clubId = rpcId
+        } else {
+          const { data: clubRow } = await supabase.from('clubs').select('id, name').eq('slug', slug).maybeSingle()
+          clubId = (clubRow?.id as string | undefined) ?? null
+          clubName = (clubRow?.name as string | undefined) ?? ''
+        }
+
+        if (!clubId) {
+          if (!cancelled) setError('Club no encontrado.')
+          return
+        }
+
+        // Obtener nombre del club si no vino del fallback
+        if (!clubName) {
+          const { data: cRow } = await supabase.from('clubs').select('name').eq('id', clubId).maybeSingle()
+          clubName = (cRow?.name as string | undefined) ?? ''
+        }
+
+        // 2. Cargar todo en paralelo
+        const now = new Date()
+        const in14Days = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000)
+        const todayStart = new Date(now)
+        todayStart.setHours(0, 0, 0, 0)
+        const todayEnd = new Date(now)
+        todayEnd.setHours(23, 59, 59, 999)
+
+        const [infoRes, eventsRes, todayEvRes, playersRes, fedRes] = await Promise.all([
+          // Info del club + permisos
+          supabase.rpc('get_club_info', { p_club_id: clubId }),
+          // Próximos eventos (14 días)
+          supabase
+            .from('club_events')
+            .select('id, type, title, starts_at, ends_at, location, opponent, is_home, competition, squad_id, availability_window_opened')
+            .eq('club_id', clubId)
+            .gte('starts_at', now.toISOString())
+            .lte('starts_at', in14Days.toISOString())
+            .order('starts_at', { ascending: true })
+            .limit(8),
+          // Eventos de hoy
+          supabase
+            .from('club_events')
+            .select('id, type, title, starts_at, ends_at, location, opponent, is_home, competition, squad_id, availability_window_opened')
+            .eq('club_id', clubId)
+            .gte('starts_at', todayStart.toISOString())
+            .lte('starts_at', todayEnd.toISOString())
+            .order('starts_at', { ascending: true }),
+          // Status del plantel
+          supabase
+            .from('players')
+            .select('player_status')
+            .eq('club_id', clubId),
+          // Fichas por vencer (próximos 30 días)
+          supabase
+            .from('players')
+            .select('player_id:id, full_name, federation_expiry')
+            .eq('club_id', clubId)
+            .not('federation_expiry', 'is', null)
+            .lte('federation_expiry', new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0])
+            .gte('federation_expiry', now.toISOString().split('T')[0])
+            .order('federation_expiry', { ascending: true })
+            .limit(5),
+        ])
+
+        if (cancelled) return
+
+        const clubInfo = (infoRes.data as ClubInfo) ?? { ok: false }
+        const upcomingEvents = (eventsRes.data ?? []) as ClubEvent[]
+        const todayEvents = (todayEvRes.data ?? []) as ClubEvent[]
+
+        // Próximo partido (para disponibilidad)
+        const nextMatchEvent = upcomingEvents.find((e) => e.type === 'partido') ?? null
+
+        // Conteo de status del plantel
+        const statusCounts: Record<string, number> = {}
+        const allPlayers = (playersRes.data ?? []) as { player_status: string }[]
+        for (const p of allPlayers) {
+          statusCounts[p.player_status] = (statusCounts[p.player_status] ?? 0) + 1
+        }
+        const totalPlayers = allPlayers.length
+
+        // Alertas de ficha
+        const fedAlerts = (fedRes.data ?? []) as FedAlert[]
+
+        // Disponibilidad del próximo partido
+        let availability: AvailabilityStats | null = null
+        if (nextMatchEvent) {
+          const { data: callUps } = await supabase
+            .from('event_call_ups')
+            .select('availability_declared')
+            .eq('event_id', nextMatchEvent.id)
+
+          if (!cancelled && callUps) {
+            const av: AvailabilityStats = { total: callUps.length, disponible: 0, no_disponible: 0, duda: 0, sin_respuesta: 0 }
+            for (const cu of callUps as { availability_declared: string | null }[]) {
+              if (cu.availability_declared === 'disponible') av.disponible++
+              else if (cu.availability_declared === 'no_disponible') av.no_disponible++
+              else if (cu.availability_declared === 'duda') av.duda++
+              else av.sin_respuesta++
+            }
+            availability = av
+          }
+        }
+
+        if (!cancelled) {
+          setData({
+            clubInfo,
+            upcomingEvents,
+            todayEvents,
+            nextMatchEvent,
+            statusCounts,
+            fedAlerts,
+            availability,
+            totalPlayers,
+          })
+          setItems([
+            { label: clubName || slug, href: `/club/${slug}/plantel` },
+            { label: 'Dashboard' },
+          ])
+        }
+      } catch {
+        if (!cancelled) setError('No se pudo cargar el dashboard. Intentá de nuevo.')
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+          setRefreshing(false)
+        }
+      }
+    }
+
+    void load()
+    return () => { cancelled = true }
+  }, [supabase, slug, refreshKey, setItems, session])
+
+  // ─── Loading ──────────────────────────────────────────────────────────────
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-5 px-5 py-6 md:px-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+        <div className="mb-2">
+          <SkeletonCard className="h-7 w-48 mb-2" />
+          <SkeletonCard className="h-4 w-32" />
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0,1,2,3].map((i) => <SkeletonCard key={i} className="h-32" />)}
+        </div>
+        <SkeletonCard className="h-48" />
+        <SkeletonCard className="h-64" />
+      </div>
+    )
+  }
+
+  // ─── Error ────────────────────────────────────────────────────────────────
+  if (error || !data) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
+        <div className="flex size-14 items-center justify-center rounded-2xl bg-[#fef2f2]">
+          <AlertTriangle className="size-7 text-[#dc2626]" strokeWidth={1.75} />
+        </div>
+        <p className="text-[15px] font-semibold text-[#302f2b]">{error ?? 'Algo salió mal'}</p>
+        <button
+          onClick={() => setRefreshKey((k) => k + 1)}
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+        >
+          <RefreshCw className="size-4" />
+          Reintentar
+        </button>
+      </div>
+    )
+  }
+
+  const { upcomingEvents, todayEvents, nextMatchEvent, statusCounts, fedAlerts, availability, totalPlayers } = data
+
+  const disponibles = statusCounts.disponible ?? 0
+  const lesionados = statusCounts.lesionado ?? 0
+  const enRecuperacion = statusCounts.recuperacion ?? 0
+  const suspendidos = statusCounts.suspendido ?? 0
+  const bajas = lesionados + enRecuperacion + suspendidos
+
+  // Alertas críticas (jugadores con ficha vencida en ≤7 días)
+  const criticalFed = fedAlerts.filter((f) => fedDaysLeft(f.federation_expiry) <= 7)
+  const warningFed  = fedAlerts.filter((f) => fedDaysLeft(f.federation_expiry) > 7)
+
+  // ─── Render ───────────────────────────────────────────────────────────────
+  return (
+    <div
+      className="flex flex-col gap-5 px-5 py-6 pb-12 md:px-6"
+      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+    >
+
+      {/* ── Header saludo ─────────────────────────────────────────────────── */}
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-[22px] font-black leading-tight text-[#302f2b]">
+            {greeting}, {firstName} 👋
+          </h1>
+          <p className="mt-0.5 text-[13px] text-[#8f8e8b]">{dateLabel}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setRefreshKey((k) => k + 1)}
+          disabled={refreshing}
+          className="flex size-9 items-center justify-center rounded-xl border border-[#edece7] bg-white text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] hover:text-[#302f2b] disabled:opacity-40"
+          aria-label="Actualizar"
+        >
+          <RefreshCw className={cn('size-4', refreshing && 'animate-spin')} />
+        </button>
+      </div>
+
+      {/* ── Agenda de hoy ────────────────────────────────────────────────────── */}
+      {todayEvents.length > 0 && (
+        <div>
+          {/* Banner de evento activo */}
+          {todayEvents.map((event) => {
+            const cfg = getEventConfig(event.type)
+            const countdown = formatCountdown(event.starts_at)
+            return (
+              <Link
+                key={event.id}
+                href={`/club/${slug}/calendario`}
+                className="group mb-3 flex items-center justify-between gap-4 overflow-hidden rounded-2xl p-5 transition-all last:mb-0"
+                style={{
+                  background: `linear-gradient(135deg, #0c1e14 0%, #1a3829 100%)`,
+                  boxShadow: '0 4px 24px rgba(42,107,74,0.2)',
+                }}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex items-center gap-2">
+                    <span
+                      className="rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest"
+                      style={{ background: cfg.bg, color: cfg.color }}
+                    >
+                      {cfg.label}
+                    </span>
+                    {countdown.urgent && (
+                      <span className="flex items-center gap-1 text-[11px] font-bold text-[#72e0a0]">
+                        <Circle className="size-1.5 fill-[#72e0a0]" />
+                        AHORA
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate text-[17px] font-black text-white">{event.title}</p>
+                  {event.opponent && (
+                    <p className="mt-0.5 text-[13px] text-[#72e0a0]/80">
+                      vs. {event.opponent} · {event.is_home ? 'Local' : 'Visitante'}
+                    </p>
+                  )}
+                  {event.location && (
+                    <p className="mt-0.5 flex items-center gap-1 text-[12px] text-white/50">
+                      <MapPin className="size-3" />
+                      {event.location}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span
+                    className="text-[24px] font-black leading-none"
+                    style={{ color: countdown.urgent ? '#72e0a0' : '#ffffff' }}
+                  >
+                    {countdown.label}
+                  </span>
+                  <span className="text-[11px] font-medium text-white/40">
+                    {format(new Date(event.starts_at), 'HH:mm')}
+                  </span>
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      )}
+
+      {/* ── Métricas del plantel ──────────────────────────────────────────── */}
+      <div>
+        <SectionHeader title="Estado del plantel" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <MetricCard
+            icon={<Users className="size-5" strokeWidth={1.75} />}
+            label="Jugadores"
+            value={totalPlayers}
+            sub={`${disponibles} disponibles hoy`}
+            accent="#2a6b4a"
+            href="plantel"
+            slug={slug}
+          />
+          <MetricCard
+            icon={<Zap className="size-5" strokeWidth={1.75} />}
+            label="Disponibles"
+            value={disponibles}
+            sub={totalPlayers > 0 ? `${Math.round((disponibles / totalPlayers) * 100)}% del plantel` : '—'}
+            accent="#16a34a"
+            href="plantel"
+            slug={slug}
+          />
+          <MetricCard
+            icon={<AlertTriangle className="size-5" strokeWidth={1.75} />}
+            label="Bajas"
+            value={bajas}
+            sub={bajas === 0 ? 'Plantel completo 🎉' : `${lesionados} lesionados · ${suspendidos} susp.`}
+            accent={bajas > 0 ? '#dc2626' : '#2a6b4a'}
+            alert={bajas > 0}
+            href="plantel"
+            slug={slug}
+          />
+          <MetricCard
+            icon={<Shield className="size-5" strokeWidth={1.75} />}
+            label="Fichas vencen"
+            value={fedAlerts.length}
+            sub={fedAlerts.length === 0 ? 'Todo al día' : `${criticalFed.length} críticas esta semana`}
+            accent={criticalFed.length > 0 ? '#dc2626' : fedAlerts.length > 0 ? '#d97706' : '#2a6b4a'}
+            alert={criticalFed.length > 0}
+            href="plantel"
+            slug={slug}
+          />
+        </div>
+      </div>
+
+      {/* ── Semáforo del plantel ──────────────────────────────────────────── */}
+      {totalPlayers > 0 && (
+        <Card noPad>
+          <div className="flex items-center justify-between border-b border-[#f0efea] px-5 py-4">
+            <div className="flex items-center gap-2">
+              <div className="flex size-7 items-center justify-center rounded-lg bg-[#f0f9f4]">
+                <TrendingUp className="size-3.5 text-[#2a6b4a]" />
+              </div>
+              <span className="text-[14px] font-bold text-[#302f2b]">Semáforo del plantel</span>
+            </div>
+            <Link
+              href={`/club/${slug}/plantel`}
+              className="text-[12px] font-semibold text-[#2a6b4a] hover:underline"
+            >
+              Ver todos →
+            </Link>
+          </div>
+          <div className="grid grid-cols-5 divide-x divide-[#f0efea]">
+            {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
+              <div key={key} className="flex flex-col items-center gap-1 px-2 py-4 text-center">
+                <span
+                  className="text-[22px] font-black leading-none"
+                  style={{ color: cfg.color }}
+                >
+                  {statusCounts[key] ?? 0}
+                </span>
+                <span
+                  className="text-[9px] font-bold uppercase tracking-wide"
+                  style={{ color: cfg.color, opacity: 0.7 }}
+                >
+                  {cfg.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* ── Disponibilidad del próximo partido ───────────────────────────── */}
+      {nextMatchEvent && availability && availability.total > 0 && (
+        <Card noPad>
+          <div className="flex items-center justify-between border-b border-[#f0efea] px-5 py-4">
+            <div className="flex items-center gap-2">
+              <div className="flex size-7 items-center justify-center rounded-lg bg-[#dbeafe]">
+                <CheckCircle2 className="size-3.5 text-[#1d4ed8]" />
+              </div>
+              <div>
+                <p className="text-[14px] font-bold text-[#302f2b]">Disponibilidad</p>
+                <p className="text-[11px] text-[#8f8e8b]">
+                  {nextMatchEvent.title}
+                  {nextMatchEvent.opponent && ` vs. ${nextMatchEvent.opponent}`}
+                  {' · '}
+                  {format(new Date(nextMatchEvent.starts_at), "d MMM", { locale: es })}
+                </p>
+              </div>
+            </div>
+            <Link
+              href={`/club/${slug}/calendario`}
+              className="text-[12px] font-semibold text-[#2a6b4a] hover:underline"
+            >
+              Ver evento →
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-5 px-5 py-5">
+            <AvailabilityArc stats={availability} />
+
+            <div className="flex flex-1 flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="size-2.5 rounded-full bg-[#22c55e]" />
+                  <span className="text-[13px] text-[#5f5e59]">Disponibles</span>
+                </div>
+                <span className="text-[13px] font-black text-[#302f2b]">{availability.disponible}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="size-2.5 rounded-full bg-[#f59e0b]" />
+                  <span className="text-[13px] text-[#5f5e59]">Duda</span>
+                </div>
+                <span className="text-[13px] font-black text-[#302f2b]">{availability.duda}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="size-2.5 rounded-full bg-[#ef4444]" />
+                  <span className="text-[13px] text-[#5f5e59]">No disponibles</span>
+                </div>
+                <span className="text-[13px] font-black text-[#302f2b]">{availability.no_disponible}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="size-2.5 rounded-full bg-[#e5e7eb]" />
+                  <span className="text-[13px] text-[#8f8e8b]">Sin respuesta</span>
+                </div>
+                <span className="text-[13px] font-black text-[#b7b6b1]">{availability.sin_respuesta}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Barra de progreso */}
+          <div className="mx-5 mb-5 h-2 overflow-hidden rounded-full bg-[#f0efea]">
+            <div className="flex h-full">
+              <div
+                className="h-full bg-[#22c55e] transition-all duration-700"
+                style={{ width: `${availability.total > 0 ? (availability.disponible / availability.total) * 100 : 0}%` }}
+              />
+              <div
+                className="h-full bg-[#f59e0b] transition-all duration-700"
+                style={{ width: `${availability.total > 0 ? (availability.duda / availability.total) * 100 : 0}%` }}
+              />
+              <div
+                className="h-full bg-[#ef4444] transition-all duration-700"
+                style={{ width: `${availability.total > 0 ? (availability.no_disponible / availability.total) * 100 : 0}%` }}
+              />
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* ── Próximos eventos ────────────────────────────────────────────────── */}
+      <div>
+        <SectionHeader
+          title="Próximos eventos"
+          action={
+            <Link
+              href={`/club/${slug}/calendario`}
+              className="text-[12px] font-semibold text-[#2a6b4a] hover:underline"
+            >
+              Ver calendario →
+            </Link>
+          }
+        />
+        {upcomingEvents.length === 0 ? (
+          <Card>
+            <div className="flex flex-col items-center gap-3 py-6 text-center">
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-[#f5f5f3]">
+                <CalendarDays className="size-6 text-[#c1c0bb]" strokeWidth={1.5} />
+              </div>
+              <p className="text-[14px] font-semibold text-[#302f2b]">Sin eventos en los próximos 14 días</p>
+              <p className="text-[12px] text-[#8f8e8b]">Creá un evento desde el calendario para empezar.</p>
+              <Link
+                href={`/club/${slug}/calendario`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+              >
+                Ir al calendario
+              </Link>
+            </div>
+          </Card>
+        ) : (
+          <Card noPad>
+            <div className="divide-y divide-[#f5f5f3]">
+              {upcomingEvents.slice(0, 6).map((event) => (
+                <EventRow key={event.id} event={event} slug={slug} />
+              ))}
+            </div>
+            {upcomingEvents.length > 6 && (
+              <div className="border-t border-[#f5f5f3] px-4 py-3">
+                <Link
+                  href={`/club/${slug}/calendario`}
+                  className="text-[13px] font-semibold text-[#2a6b4a] hover:underline"
+                >
+                  +{upcomingEvents.length - 6} eventos más →
+                </Link>
+              </div>
+            )}
+          </Card>
+        )}
+      </div>
+
+      {/* ── Alertas de ficha federativa ─────────────────────────────────────── */}
+      {fedAlerts.length > 0 && (
+        <div>
+          <SectionHeader
+            title="Alertas de ficha"
+            action={
+              <Link
+                href={`/club/${slug}/plantel`}
+                className="text-[12px] font-semibold text-[#2a6b4a] hover:underline"
+              >
+                Ver plantel →
+              </Link>
+            }
+          />
+          <Card noPad>
+            <div className="divide-y divide-[#f5f5f3]">
+              {criticalFed.map((f) => {
+                const days = fedDaysLeft(f.federation_expiry)
+                return (
+                  <div key={f.player_id} className="flex items-center gap-3 px-4 py-3.5">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#fee2e2] text-[11px] font-black text-[#dc2626]">
+                      {initials(f.full_name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-bold text-[#302f2b]">{f.full_name}</p>
+                      <p className="text-[12px] text-[#dc2626]">
+                        {days === 0 ? 'Vence hoy' : days < 0 ? 'Ficha vencida' : `Vence en ${days}d`}
+                      </p>
+                    </div>
+                    <ShieldAlert className="size-4 shrink-0 text-[#dc2626]" />
+                  </div>
+                )
+              })}
+              {warningFed.map((f) => {
+                const days = fedDaysLeft(f.federation_expiry)
+                return (
+                  <div key={f.player_id} className="flex items-center gap-3 px-4 py-3.5">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#fef3c7] text-[11px] font-black text-[#92400e]">
+                      {initials(f.full_name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-bold text-[#302f2b]">{f.full_name}</p>
+                      <p className="text-[12px] text-[#92400e]">Vence en {days}d · {format(new Date(f.federation_expiry), 'd MMM', { locale: es })}</p>
+                    </div>
+                    <FileWarning className="size-4 shrink-0 text-[#d97706]" />
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* ── Estado vacío global ─────────────────────────────────────────────── */}
+      {totalPlayers === 0 && upcomingEvents.length === 0 && (
+        <Card>
+          <div className="flex flex-col items-center gap-4 py-8 text-center">
+            <div className="flex size-16 items-center justify-center rounded-2xl bg-[#f0f9f4]">
+              <Users className="size-8 text-[#2a6b4a]" strokeWidth={1.5} />
+            </div>
+            <div>
+              <p className="text-[17px] font-black text-[#302f2b]">El panel está listo</p>
+              <p className="mt-1 max-w-[280px] text-[13px] leading-5 text-[#8f8e8b]">
+                Cuando agregues jugadores y eventos, acá vas a ver el estado del club en tiempo real.
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link
+                href={`/club/${slug}/plantel`}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+              >
+                <Users className="size-4" />
+                Ver plantel
+              </Link>
+              <Link
+                href={`/club/${slug}/calendario`}
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#edece7] bg-white px-5 text-[13px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+              >
+                <CalendarDays className="size-4" />
+                Crear evento
+              </Link>
+            </div>
+          </div>
+        </Card>
+      )}
+
+    </div>
+  )
+}
