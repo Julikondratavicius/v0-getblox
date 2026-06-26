@@ -6,5 +6,5 @@ export default async function ClubNuevaRutinaPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  return <NuevaRutinaWizard basePath={`/club/${slug}/rutinas`} />
+  return <NuevaRutinaWizard basePath={`/club/${slug}/rutinas`} clubSlug={slug} />
 }

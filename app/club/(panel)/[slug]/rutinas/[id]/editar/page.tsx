@@ -30,6 +30,7 @@ export default async function ClubEditarRutinaPage({
       initialData={fullRoutineToSavedRoutine(full)}
       routineId={id}
       basePath={`/club/${slug}/rutinas`}
+      clubSlug={slug}
     />
   )
 }

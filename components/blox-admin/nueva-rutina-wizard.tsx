@@ -34,7 +34,7 @@ import {
 } from '@/lib/blox-admin/progression'
 import type { ExerciseProgression, WeekOverride } from '@/lib/blox-admin/types'
 import { loadClients, saveClients } from '@/lib/blox-admin/storage'
-import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
+import { listClientsByClub, listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as archiveRoutineRepo } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { todayLocalDateKey } from '@/lib/timezone'
@@ -1460,14 +1460,40 @@ const DRAFT_KEY = 'blox_draft_routine'
 type DraftData = { name: string; days: RoutineDay[]; durAmt: number; durUnit: 'weeks' | 'months' }
 
 /* ─── Componente principal ─── */
-type Props = { initialData?: SavedRoutine; routineId?: string; basePath?: string }
+type Props = { initialData?: SavedRoutine; routineId?: string; basePath?: string; clubSlug?: string }
 
-export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/admin/rutinas' }: Props = {}) {
+export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/admin/rutinas', clubSlug }: Props = {}) {
   const router = useRouter()
   const { trainerId, supabase } = useCoach()
   const { plantillas: hasPlantillas } = useFeatures()
   const isEditMode = !!routineId
   const { setItems } = useBreadcrumb()
+  const [clubId, setClubId] = React.useState<string | null>(null)
+  const [clubIdError, setClubIdError] = React.useState<string | null>(null)
+  const isClubMode = !!clubSlug
+
+  React.useEffect(() => {
+    if (!clubSlug) {
+      setClubId(null)
+      setClubIdError(null)
+      return
+    }
+
+    let cancelled = false
+    setClubId(null)
+    setClubIdError(null)
+    ;(async () => {
+      const { data, error } = await supabase.rpc('get_club_id_by_slug', { p_slug: clubSlug })
+      if (cancelled) return
+      if (error || !data) {
+        setClubIdError(error?.message ?? 'No se encontró el club')
+        return
+      }
+      setClubId(data as string)
+    })()
+
+    return () => { cancelled = true }
+  }, [clubSlug, supabase])
 
   /* ─── Estado del programa ─── */
   const [name, setName] = React.useState(() => initialData?.name ?? '')
@@ -1571,10 +1597,13 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   /* ─── Clientes ─── */
   const [clients, setClients] = React.useState<BloxClient[]>([])
   React.useEffect(() => {
+    if (isClubMode && !clubId) return
     let cancelled = false
     ;(async () => {
       try {
-        const rows = await listClientsByTrainer(supabase, trainerId)
+        const rows = clubId
+          ? await listClientsByClub(supabase, clubId)
+          : await listClientsByTrainer(supabase, trainerId)
         if (cancelled) return
         setClients(rows.map((r) => ({
           id: r.id,
@@ -1591,7 +1620,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
       }
     })()
     return () => { cancelled = true }
-  }, [trainerId, supabase])
+  }, [trainerId, supabase, clubId, isClubMode])
 
   /* ─── Drawer de asignación ─── */
   const [assignOpen, setAssignOpen] = React.useState(false)
@@ -1768,6 +1797,10 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     const n = name.trim()
     if (!n) { toast.error('Escribí un nombre para el programa'); setAssignOpen(false); return }
     if (days.length === 0) { toast.error('Agregá al menos un día'); return }
+    if (isClubMode && !clubId) {
+      toast.error(clubIdError ?? 'Todavía no se pudo cargar el club')
+      return
+    }
 
     setSaving(true)
     const ids = assign ? [...selClients] : []
@@ -1775,6 +1808,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
 
     const routineInput = {
       trainerId,
+      clubId: isClubMode ? clubId : undefined,
       name: n,
       description: null,
       durationWeeks: durWeeksApprox(),

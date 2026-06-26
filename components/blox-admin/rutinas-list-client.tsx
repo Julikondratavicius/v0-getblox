@@ -521,6 +521,7 @@ function UseTemplateModal({
   const [applying, setApplying] = React.useState(false)
 
   React.useEffect(() => {
+    if (clubId === null && template.club_id !== null) return
     let cancelled = false
     ;(async () => {
       try {

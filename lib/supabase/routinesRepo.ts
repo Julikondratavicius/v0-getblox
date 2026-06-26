@@ -234,20 +234,23 @@ export async function updateRoutine(
   routineId: string,
   input: SaveRoutineInput,
 ): Promise<RoutineRow> {
-  const trainerId = input.trainerId
+  const routineUpdate: Record<string, unknown> = {
+    name: input.name.trim(),
+    description: input.description ?? null,
+    duration_weeks: input.durationWeeks,
+    start_date: input.startDateIso ? input.startDateIso.slice(0, 10) : null,
+    share_token: input.shareToken ?? null,
+    status: input.status ?? 'active',
+  }
+
+  if (input.clubId !== undefined) {
+    routineUpdate.club_id = input.clubId
+  }
 
   // 1) Update routines row
   const { data: routine, error: eRoutine } = await supabase
     .from('routines')
-    .update({
-      club_id: input.clubId ?? null,
-      name: input.name.trim(),
-      description: input.description ?? null,
-      duration_weeks: input.durationWeeks,
-      start_date: input.startDateIso ? input.startDateIso.slice(0, 10) : null,
-      share_token: input.shareToken ?? null,
-      status: input.status ?? 'active',
-    })
+    .update(routineUpdate)
     .eq('id', routineId)
     .select()
     .single()

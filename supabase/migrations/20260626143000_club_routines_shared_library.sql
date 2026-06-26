@@ -288,9 +288,23 @@ CREATE POLICY "routine_assignments_club_staff_select" ON public.routine_assignme
     )
   );
 
-DROP POLICY IF EXISTS "routine_assignments_club_staff_write" ON public.routine_assignments;
-CREATE POLICY "routine_assignments_club_staff_write" ON public.routine_assignments
-  FOR ALL
+DROP POLICY IF EXISTS "routine_assignments_club_staff_insert" ON public.routine_assignments;
+CREATE POLICY "routine_assignments_club_staff_insert" ON public.routine_assignments
+  FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1
+      FROM public.routines r
+      JOIN public.players p ON p.club_id = r.club_id AND p.client_id = routine_assignments.client_id
+      WHERE r.id = routine_assignments.routine_id
+        AND r.club_id IS NOT NULL
+        AND public.can_manage_club_routines(r.club_id)
+    )
+  );
+
+DROP POLICY IF EXISTS "routine_assignments_club_staff_update" ON public.routine_assignments;
+CREATE POLICY "routine_assignments_club_staff_update" ON public.routine_assignments
+  FOR UPDATE
   USING (
     EXISTS (
       SELECT 1 FROM public.routines r
@@ -301,9 +315,19 @@ CREATE POLICY "routine_assignments_club_staff_write" ON public.routine_assignmen
   )
   WITH CHECK (
     EXISTS (
-      SELECT 1
-      FROM public.routines r
-      JOIN public.players p ON p.club_id = r.club_id AND p.client_id = routine_assignments.client_id
+      SELECT 1 FROM public.routines r
+      WHERE r.id = routine_assignments.routine_id
+        AND r.club_id IS NOT NULL
+        AND public.can_manage_club_routines(r.club_id)
+    )
+  );
+
+DROP POLICY IF EXISTS "routine_assignments_club_staff_delete" ON public.routine_assignments;
+CREATE POLICY "routine_assignments_club_staff_delete" ON public.routine_assignments
+  FOR DELETE
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.routines r
       WHERE r.id = routine_assignments.routine_id
         AND r.club_id IS NOT NULL
         AND public.can_manage_club_routines(r.club_id)
