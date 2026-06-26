@@ -1,5 +1,8 @@
 import { ImageResponse } from 'next/og'
 
+// Edge runtime = sin cold start → ícono disponible instantáneo al instalar el PWA
+export const runtime = 'edge'
+
 /**
  * Ícono PWA generado en runtime (no teníamos PNG 192/512, requisito de
  * instalabilidad de Chrome → sin esto el banner "Instalar" nunca aparecía).

@@ -3,16 +3,17 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params
+  // Usar la origin real de la request para que start_url sea absoluto.
+  // URL absoluta evita que iOS < 16.4 o browsers con caching raro caigan
+  // al manifest raíz (getblox.io/) y abran la landing en vez de la app del atleta.
+  const origin = new URL(_req.url).origin
 
   const manifest = {
     name: 'BLOX — Mi Entrenamiento',
     short_name: 'BLOX',
     description: 'Tu entrenamiento personalizado, siempre a mano.',
-    // start_url DEBE estar dentro del scope, o iOS invalida el manifest y cae
-    // al fallback "/" (la landing de getblox.io). Sin trailing slash en ninguno
-    // para evitar un 308 al arrancar (trailingSlash=false en Next).
-    start_url: `/c/${token}`,
-    scope: `/c/${token}`,
+    start_url: `${origin}/c/${token}`,
+    scope: `${origin}/c/${token}`,
     display: 'standalone',
     display_override: ['standalone', 'minimal-ui'],
     background_color: '#0c1e14',
@@ -43,12 +44,12 @@ export async function GET(
     shortcuts: [
       {
         name: 'Mi plan',
-        url: `/c/${token}/rutina`,
+        url: `${origin}/c/${token}/rutina`,
         description: 'Ver mi rutina de entrenamiento',
       },
       {
         name: 'Entrenar ahora',
-        url: `/c/${token}/sesion`,
+        url: `${origin}/c/${token}/sesion`,
         description: 'Iniciar una sesión de entrenamiento',
       },
     ],
