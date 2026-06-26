@@ -284,7 +284,17 @@ type ProfileData = {
     identification_number?: string | null
   }
   client: { id: string; name: string; email: string | null; whatsapp: string | null; training_days_per_week: number | null; created_at: string; current_routine_name?: string | null; notes: string | null } | null
-  sessions: { id: string; logged_at: string; rpe: number | null; duration_minutes: number | null; comments: string | null }[]
+  sessions: {
+    id: string
+    logged_at: string
+    rpe: number | null
+    duration_minutes: number | null
+    comments: string | null
+    source?: 'routine' | 'calendar'
+    event_type?: string | null
+    event_title?: string | null
+    feeling?: number | null
+  }[]
   assignment: { routine_id: string; assigned_at: string; routine_name: string } | null
   totalSessions: number
 } | null
@@ -298,6 +308,7 @@ type PersonalForm = {
   document_number: string
   jersey_number: string
   playing_position: string
+  current_squad_id: string
   notes: string
   goal: string
   federation_status: string
@@ -317,6 +328,7 @@ function buildPersonalForm(data: NonNullable<ProfileData>, fallback: Player): Pe
     document_number:        p.document_number ?? '',
     jersey_number:          p.jersey_number != null ? String(p.jersey_number) : '',
     playing_position:       p.playing_position ?? '',
+    current_squad_id:       p.current_squad_id ?? fallback.current_squad_id ?? '',
     notes:                  c?.notes ?? p.notes ?? '',
     goal:                   p.goal ?? '',
     federation_status:      p.federation_status ?? 'sin_ficha',
@@ -364,6 +376,47 @@ function formatDuration(min: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`
 }
 
+function PlayerRpeTrend({
+  sessions,
+}: {
+  sessions: NonNullable<ProfileData>['sessions']
+}) {
+  const entries = sessions.filter((s) => s.rpe != null).slice(0, 12).reverse()
+  if (entries.length < 2) return null
+
+  const avg = Math.round((entries.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / entries.length) * 10) / 10
+
+  return (
+    <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[13px] font-bold text-[#302f2b]">Tendencia de esfuerzo</p>
+          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">Últimos {entries.length} registros con RPE</p>
+        </div>
+        <div className="rounded-xl bg-[#f0f9f4] px-3 py-2 text-right">
+          <p className="text-[18px] font-black text-[#2a6b4a]">{avg}</p>
+          <p className="text-[9px] font-bold uppercase tracking-wide text-[#2a6b4a]">prom.</p>
+        </div>
+      </div>
+      <div className="flex h-24 items-end gap-1.5">
+        {entries.map((s) => {
+          const rpe = s.rpe ?? 0
+          return (
+            <div key={s.id} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+              <div
+                className="w-full rounded-t-md"
+                style={{ height: `${Math.max(12, rpe * 8)}px`, background: rpeColor(rpe) }}
+                title={`RPE ${rpe}`}
+              />
+              <span className="text-[9px] font-bold tabular-nums text-[#8f8e8b]">{rpe}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function formatAssignedAgo(iso: string): string {
   const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
   if (diff === 0) return 'Asignada hoy'
@@ -378,6 +431,7 @@ function PlayerProfilePanel({
   canEditPersonal,
   token,
   routineBasePath,
+  squads,
   onClose,
   onDelete,
 }: {
@@ -385,6 +439,7 @@ function PlayerProfilePanel({
   canEditPersonal: boolean
   token: string
   routineBasePath: string
+  squads: Squad[]
   onClose: () => void
   onDelete: () => void
 }) {
@@ -510,6 +565,7 @@ function PlayerProfilePanel({
             document_number:        personalForm.document_number.trim() || null,
             jersey_number:          personalForm.jersey_number ? Number(personalForm.jersey_number) : null,
             playing_position:       personalForm.playing_position.trim() || null,
+            current_squad_id:       personalForm.current_squad_id || null,
             notes:                  personalForm.notes.trim() || null,
             goal:                   personalForm.goal.trim() || null,
             federation_status:      personalForm.federation_status || 'sin_ficha',
@@ -741,8 +797,15 @@ function PlayerProfilePanel({
                     {sessions.slice(0, 12).map((s) => (
                       <div key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#f3f4f6] px-4 py-3 transition-colors hover:border-[#e5e5e0]">
                         <div className="min-w-0">
-                          <p className="text-[13px] font-semibold text-[#302f2b]">{fmtRelative(s.logged_at)}</p>
+                          <p className="text-[13px] font-semibold text-[#302f2b]">
+                            {s.source === 'calendar' ? (s.event_title ?? 'Pulse calendario') : fmtRelative(s.logged_at)}
+                          </p>
                           <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                            {s.source === 'calendar' && (
+                              <span className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2a6b4a]">
+                                Calendario
+                              </span>
+                            )}
                             <p className="text-[11px] text-[#8f8e8b]">{fmtDate(s.logged_at)}</p>
                             {s.duration_minutes != null && s.duration_minutes > 0 && (
                               <span className="flex items-center gap-1 text-[11px] text-[#8f8e8b]">
@@ -765,6 +828,8 @@ function PlayerProfilePanel({
                   </div>
                 )}
               </div>
+
+              <PlayerRpeTrend sessions={sessions} />
             </div>
 
             {/* Columna derecha */}
@@ -1056,6 +1121,21 @@ function PlayerProfilePanel({
                     placeholder="Ej: Apertura"
                   />
                 </label>
+
+                {squads.length > 0 && (
+                  <label className="sm:col-span-2">
+                    <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">División</span>
+                    <select
+                      value={personalForm.current_squad_id}
+                      onChange={(e) => updatePersonal('current_squad_id', e.target.value)}
+                      className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    >
+                      {assignableSquads(squads).map((squad) => (
+                        <option key={squad.id} value={squad.id}>{squad.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
 
                 {/* ── Ficha / Fichaje federativo ── */}
                 <div className="mt-1 border-t border-[#f0efeb] pt-3 sm:col-span-2">
@@ -2291,6 +2371,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         canEditPersonal={canEdit}
         token={session.access_token}
         routineBasePath={`/club/${slug}/rutinas`}
+        squads={squads}
         onClose={() => setSelectedPlayer(null)}
         onDelete={() => { setSelectedPlayer(null); void load() }}
       />

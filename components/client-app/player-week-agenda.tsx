@@ -86,11 +86,11 @@ function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) 
       >
         <div className="h-[3px] w-full bg-[#2a6b4a]" />
         <div className="p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-[#72e0a0]/30 bg-[#72e0a0]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#72e0a0]">
               <Trophy className="size-3" strokeWidth={2.5} /> Partido
             </span>
-            <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-[#72e0a0] text-[#0c1e14]' : 'bg-white/10 text-white/80'}`}>
+            <span className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-[#72e0a0] text-[#0c1e14]' : 'bg-white/10 text-white/80'}`}>
               {relativeDayLabel(event.starts_at)} · {formatTime(event.starts_at)}
             </span>
           </div>
@@ -120,14 +120,14 @@ function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) 
         {/* Banda de color a la izquierda */}
         <div className="w-1 shrink-0" style={{ background: colors.text }} />
         <div className="flex-1 p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <span
               className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest"
               style={{ background: colors.bg, color: colors.text }}
             >
               {EVENT_TYPE_ICON[event.type]} {EVENT_TYPE_LABEL[event.type]}
             </span>
-            <span className={`rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efea] text-[#5f5e59]'}`}>
+            <span className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efea] text-[#5f5e59]'}`}>
               {relativeDayLabel(event.starts_at)} · {formatTime(event.starts_at)}
             </span>
           </div>

@@ -31,9 +31,16 @@ export function PulseCheckinSlot({ token }: { token: string }) {
       }),
     ])
 
+    const normalizedCheckins = ((checkins as Array<CheckinState | { last_event_id: string; status: CheckinState['status'] }> | null) ?? [])
+      .map((checkin) => ({
+        lastEventId: 'lastEventId' in checkin ? checkin.lastEventId : checkin.last_event_id,
+        status: checkin.status,
+      }))
+      .filter((checkin): checkin is CheckinState => !!checkin.lastEventId)
+
     const pending = computePendingBlock(
       (events as PlayerEvent[] | null) ?? [],
-      (checkins as CheckinState[] | null) ?? [],
+      normalizedCheckins,
       now,
     )
     setBlock(pending)

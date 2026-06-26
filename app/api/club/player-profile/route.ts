@@ -93,6 +93,62 @@ function cleanSmallInt(value: unknown): number | null {
   return Math.trunc(num)
 }
 
+type TrainingLoadEntry = {
+  id: string
+  logged_at: string
+  rpe: number | null
+  duration_minutes: number | null
+  comments: string | null
+  source?: 'routine' | 'calendar'
+  event_type?: string | null
+  event_title?: string | null
+  feeling?: number | null
+}
+
+type ClubEventRef = { title: string | null; type: string | null }
+
+type EventCheckinRow = {
+  id: string
+  event_type: string
+  rpe: number | null
+  feeling: number | null
+  note: string | null
+  status: string
+  responded_at: string
+  club_events: ClubEventRef | ClubEventRef[] | null
+}
+
+function clubEventRef(value: EventCheckinRow['club_events']): ClubEventRef | null {
+  if (Array.isArray(value)) return value[0] ?? null
+  return value
+}
+
+function mergeTrainingLoadEntries(
+  sessions: TrainingLoadEntry[],
+  checkins: EventCheckinRow[],
+): TrainingLoadEntry[] {
+  const routineEntries = sessions.map((session) => ({ ...session, source: 'routine' as const }))
+  const calendarEntries = checkins
+    .filter((checkin) => checkin.status === 'responded')
+    .map((checkin) => {
+      const event = clubEventRef(checkin.club_events)
+      return {
+        id: `event-checkin:${checkin.id}`,
+        logged_at: checkin.responded_at,
+        rpe: checkin.rpe,
+        duration_minutes: null,
+        comments: checkin.note,
+        source: 'calendar' as const,
+        event_type: event?.type ?? checkin.event_type,
+        event_title: event?.title ?? null,
+        feeling: checkin.feeling,
+      }
+    })
+
+  return [...routineEntries, ...calendarEntries]
+    .sort((a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime())
+}
+
 async function getAccess(
   supabase: ReturnType<typeof getAdmin>,
   userId: string,
@@ -157,6 +213,29 @@ const PLAYER_SELECT = [
   'document_number',
   'identification_number',
 ].join(', ')
+
+type PlayerProfileRow = {
+  id: string
+  user_id: string | null
+  club_id: string
+  full_name: string
+  email: string | null
+  whatsapp: string | null
+  training_days_per_week: number | null
+  notes: string | null
+  goal: string | null
+  jersey_number: number | null
+  playing_position: string | null
+  player_status: string
+  federation_status: string | null
+  federation_id: string | null
+  federation_expiry: string | null
+  current_squad_id: string
+  client_id: string | null
+  document_type: string | null
+  document_number: string | null
+  identification_number: string | null
+}
 
 // Columnas del cliente que pueden no existir según la instancia (ej:
 // training_days_per_week — error 42703 documentado). Nunca descartar 'id'.
@@ -225,15 +304,16 @@ export async function GET(req: NextRequest) {
     const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
     if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-    const { data: player, error: playerErr } = await supabase
+    const { data: playerData, error: playerErr } = await supabase
       .from('players')
       .select(PLAYER_SELECT)
       .eq('id', playerId)
       .maybeSingle()
 
-    if (playerErr || !player) {
+    if (playerErr || !playerData) {
       return NextResponse.json({ error: 'Jugador no encontrado' }, { status: 404 })
     }
+    const player = playerData as unknown as PlayerProfileRow
 
     const access = await getAccess(supabase, user.id, player.club_id)
     if (!access.canAccess) {
@@ -302,7 +382,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ player, client: null, sessions: [], assignment: null, totalSessions: 0 })
     }
 
-    const { count: totalSessions } = await supabase
+    const { count: totalRoutineSessions } = await supabase
       .from('session_logs')
       .select('*', { count: 'exact', head: true })
       .eq('client_id', clientId)
@@ -313,6 +393,25 @@ export async function GET(req: NextRequest) {
       .eq('client_id', clientId)
       .order('logged_at', { ascending: false })
       .limit(84)
+
+    const { count: totalCalendarCheckins } = await supabase
+      .from('event_checkins')
+      .select('*', { count: 'exact', head: true })
+      .eq('player_id', player.id)
+      .eq('status', 'responded')
+
+    const { data: checkins } = await supabase
+      .from('event_checkins')
+      .select('id, event_type, rpe, feeling, note, status, responded_at, club_events(title, type)')
+      .eq('player_id', player.id)
+      .eq('status', 'responded')
+      .order('responded_at', { ascending: false })
+      .limit(84)
+
+    const trainingLoadEntries = mergeTrainingLoadEntries(
+      (sessions ?? []) as TrainingLoadEntry[],
+      (checkins ?? []) as unknown as EventCheckinRow[],
+    ).slice(0, 84)
 
     const { data: assignments } = await supabase
       .from('routine_assignments')
@@ -348,9 +447,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       player,
       client,
-      sessions: sessions ?? [],
+      sessions: trainingLoadEntries,
       assignment,
-      totalSessions: totalSessions ?? 0,
+      totalSessions: (totalRoutineSessions ?? 0) + (totalCalendarCheckins ?? 0),
     })
   } catch (err) {
     console.error('[club/player-profile]', err)
@@ -386,6 +485,7 @@ export async function PATCH(req: NextRequest) {
         document_number?: string | null
         jersey_number?: number | null
         playing_position?: string | null
+        current_squad_id?: string | null
         federation_status?: string | null
         federation_id?: string | null
         federation_expiry?: string | null
@@ -398,15 +498,16 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'No hay cambios para guardar.' }, { status: 400 })
     }
 
-    const { data: player, error: playerErr } = await supabase
+    const { data: playerData, error: playerErr } = await supabase
       .from('players')
       .select(PLAYER_SELECT)
       .eq('id', playerId)
       .maybeSingle()
 
-    if (playerErr || !player) {
+    if (playerErr || !playerData) {
       return NextResponse.json({ error: 'Jugador no encontrado' }, { status: 404 })
     }
+    const player = playerData as unknown as PlayerProfileRow
 
     const access = await getAccess(supabase, user.id, player.club_id)
     if (!access.canAccess) {
@@ -471,7 +572,9 @@ export async function PATCH(req: NextRequest) {
       const federationId = cleanText(profile.federation_id)
       const federationExpiry = cleanText(profile.federation_expiry) // 'YYYY-MM-DD' | null
 
-      const { error: playerUpdateErr } = await updatePlayerAdaptive(supabase, player.id, {
+      const currentSquadId = cleanText(profile.current_squad_id)
+
+      const playerPatch: Record<string, unknown> = {
         full_name:              fullName,
         email,
         whatsapp,
@@ -486,7 +589,20 @@ export async function PATCH(req: NextRequest) {
         federation_status:      federationStatus,
         federation_id:          federationId,
         federation_expiry:      federationExpiry,
-      })
+      }
+
+      if (currentSquadId) {
+        // Verificar que el squad pertenezca al mismo club
+        const { data: squadCheck } = await supabase
+          .from('squads')
+          .select('id')
+          .eq('id', currentSquadId)
+          .eq('club_id', player.club_id)
+          .maybeSingle()
+        if (squadCheck) playerPatch.current_squad_id = currentSquadId
+      }
+
+      const { error: playerUpdateErr } = await updatePlayerAdaptive(supabase, player.id, playerPatch)
 
       if (playerUpdateErr) {
         return NextResponse.json({ error: playerUpdateErr.message }, { status: 500 })

@@ -8,6 +8,7 @@
 
 import { useState } from 'react'
 import { CheckCircle2, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { EVENT_TYPE_LABEL, EVENT_TYPE_ICON } from '@/components/client-app/player-agenda-shared'
 import type { PulseBlock } from '@/components/client-app/pulse-logic'
@@ -50,7 +51,7 @@ export function PulseCheckinCard({
   async function submit(status: 'responded' | 'skipped') {
     setSaving(true)
     const supabase = createBrowserSupabase()
-    await supabase.rpc('submit_event_checkin', {
+    const { data, error } = await supabase.rpc('submit_event_checkin', {
       p_token:         token,
       p_last_event_id: block.lastEventId,
       p_rpe:           status === 'responded' ? rpe : null,
@@ -59,6 +60,11 @@ export function PulseCheckinCard({
       p_status:        status,
     })
     setSaving(false)
+    const result = data as { ok?: boolean; reason?: string } | null
+    if (error || !result?.ok) {
+      toast.error('No pudimos guardar el Pulse. Probá de nuevo.')
+      return
+    }
     if (status === 'responded') {
       setDone(true)
       setTimeout(onDone, 1600)

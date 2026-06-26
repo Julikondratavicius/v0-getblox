@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { getClientAppData } from '@/lib/supabase/clientAppRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import { WeeklySessionsChart } from '@/components/client-app/weekly-sessions-chart'
-import { CheckCircle2, Clock, TrendingUp, Dumbbell, Award } from 'lucide-react'
+import { CheckCircle2, Clock, TrendingUp, Dumbbell, Award, CalendarDays } from 'lucide-react'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -53,11 +53,59 @@ function rpeColor(rpe: number): { text: string; bg: string; label: string } {
   return { text: '#ef4444', bg: '#fef2f2', label: 'Máximo' }
 }
 
+function RpeTrend({ sessions }: { sessions: SessionLogRow[] }) {
+  const entries = sessions.filter((s) => s.rpe != null).slice(0, 12).reverse()
+  if (entries.length < 2) return null
+
+  const avg = Math.round((entries.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / entries.length) * 10) / 10
+  const last = entries[entries.length - 1]?.rpe ?? null
+
+  return (
+    <div className="px-4 pb-5">
+      <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[13px] font-black text-[#302f2b]">Tendencia RPE</p>
+            <p className="mt-0.5 text-[11px] text-[#8f8e8b]">Últimos {entries.length} registros de esfuerzo</p>
+          </div>
+          <div className="rounded-xl bg-[#f0f9f4] px-3 py-2 text-right">
+            <p className="text-[17px] font-black text-[#2a6b4a]">{avg}</p>
+            <p className="text-[9px] font-bold uppercase tracking-wide text-[#2a6b4a]">prom.</p>
+          </div>
+        </div>
+        <div className="flex h-24 items-end gap-1.5">
+          {entries.map((s) => {
+            const rpe = s.rpe ?? 0
+            const tone = rpeColor(rpe)
+            return (
+              <div key={s.id} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                <div
+                  className="w-full rounded-t-md"
+                  style={{ height: `${Math.max(12, rpe * 8)}px`, background: tone.text }}
+                  title={`RPE ${rpe}`}
+                />
+                <span className="text-[9px] font-bold tabular-nums text-[#8f8e8b]">{rpe}</span>
+              </div>
+            )
+          })}
+        </div>
+        {last != null && (
+          <p className="mt-3 text-[12px] text-[#8f8e8b]">
+            Último registro: <span className="font-bold" style={{ color: rpeColor(last).text }}>RPE {last} · {rpeColor(last).label}</span>
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // ─── Session item ─────────────────────────────────────────────────────────────
 
 function SessionItem({ s, isLast }: { s: SessionLogRow; isLast: boolean }) {
   const exList = Array.isArray(s.exercises_completed) ? s.exercises_completed : []
   const rpe = s.rpe
+  const isCalendar = s.source === 'calendar'
+  const title = isCalendar ? (s.event_title ?? 'Entrenamiento del calendario') : null
 
   return (
     <div className="flex gap-3">
@@ -65,9 +113,11 @@ function SessionItem({ s, isLast }: { s: SessionLogRow; isLast: boolean }) {
       <div className="flex flex-col items-center">
         <div
           className="flex size-8 shrink-0 items-center justify-center rounded-full"
-          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+          style={{ background: isCalendar ? '#f0f9f4' : 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
         >
-          <CheckCircle2 className="size-4 text-white" strokeWidth={2} />
+          {isCalendar
+            ? <CalendarDays className="size-4 text-[#2a6b4a]" strokeWidth={2} />
+            : <CheckCircle2 className="size-4 text-white" strokeWidth={2} />}
         </div>
         {!isLast && (
           <div className="mt-1 w-px flex-1 bg-[#edece7]" style={{ minHeight: 24 }} />
@@ -81,9 +131,17 @@ function SessionItem({ s, isLast }: { s: SessionLogRow; isLast: boolean }) {
           <div className="flex items-center justify-between gap-2 px-4 py-3">
             <div className="min-w-0">
               <p className="text-[13px] font-bold capitalize text-[#302f2b]">
-                {formatDateLong(s.logged_at)}
+                {title ?? formatDateLong(s.logged_at)}
               </p>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                {isCalendar && (
+                  <span className="flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#2a6b4a]">
+                    Pulse calendario
+                  </span>
+                )}
+                {isCalendar && (
+                  <span className="text-[11px] capitalize text-[#8f8e8b]">{formatDateLong(s.logged_at)}</span>
+                )}
                 {s.duration_minutes != null && (
                   <span className="flex items-center gap-1 text-[11px] text-[#8f8e8b]">
                     <Clock className="size-3" strokeWidth={1.75} />
@@ -216,6 +274,8 @@ export default async function ClientHistorialPage({
           <WeeklySessionsChart sessions={recentSessions} />
         </div>
       )}
+
+      <RpeTrend sessions={recentSessions} />
 
       {/* ── Timeline ─────────────────────────────────────────────────────────── */}
       {recentSessions.length === 0 ? (

@@ -457,7 +457,7 @@ function EventDetails({
                             href={item.video_url}
                             target="_blank"
                             rel="noreferrer"
-                            className={`mt-2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black transition-[background-color,transform] active:scale-[0.97] ${
+                            className={`mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-black transition-[background-color,transform] active:scale-[0.97] ${
                               dark ? 'bg-white/10 text-[#72e0a0] hover:bg-white/15' : 'bg-[#f0f9f4] text-[#2a6b4a] hover:bg-[#e5f6ec]'
                             }`}
                           >

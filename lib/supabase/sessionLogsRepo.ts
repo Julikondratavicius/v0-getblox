@@ -19,6 +19,10 @@ export type SessionLogRow = {
   duration_minutes: number | null
   comments: string | null
   exercises_completed: ExerciseCompleted[]
+  source?: 'routine' | 'calendar'
+  event_type?: string | null
+  event_title?: string | null
+  feeling?: number | null
 }
 
 export type InsertSessionInput = {

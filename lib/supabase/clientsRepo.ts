@@ -64,6 +64,18 @@ export async function listClientsByTrainer(
   return (data ?? []) as ClientRow[]
 }
 
+export async function listClientsByClub(
+  supabase: SupabaseClient,
+  clubId: string,
+): Promise<ClientRow[]> {
+  const { data, error } = await supabase.rpc('list_club_clients', { p_club_id: clubId })
+  if (error) {
+    console.error('[clientsRepo:listClientsByClub]', error)
+    throw new Error(`listClientsByClub: ${error.message}`)
+  }
+  return (data ?? []) as ClientRow[]
+}
+
 /**
  * Inserta un cliente. Usar solo desde server actions o route handlers con supabase autenticado.
  * @deprecated Preferir insertClientAdaptive directo desde el componente con supabase de useCoach()

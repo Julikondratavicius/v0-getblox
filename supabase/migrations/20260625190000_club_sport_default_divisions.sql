@@ -93,8 +93,15 @@ RETURNS TABLE (
   player_count    bigint
 )
 LANGUAGE plpgsql SECURITY DEFINER STABLE SET search_path = public AS $$
+DECLARE
+  v_is_superadmin boolean := false;
 BEGIN
-  IF NOT public.is_club_member(p_club_id) THEN
+  SELECT coalesce(t.is_superadmin, false)
+  INTO v_is_superadmin
+  FROM public.trainers t
+  WHERE t.id = auth.uid();
+
+  IF NOT public.is_club_member(p_club_id) AND NOT v_is_superadmin THEN
     RAISE EXCEPTION 'access_denied';
   END IF;
 

@@ -14,8 +14,11 @@ import { useFeatures } from '@/hooks/useFeatures'
 import { toast } from 'sonner'
 import {
   listRoutinesByTrainer,
+  listRoutinesByClub,
   listTemplatesByTrainer,
+  listTemplatesByClub,
   listArchivedByTrainer,
+  listArchivedByClub,
   duplicateRoutine,
   saveAsTemplate,
   applyTemplate,
@@ -24,7 +27,7 @@ import {
   type RoutineRow,
 } from '@/lib/supabase/routinesRepo'
 import { todayLocalDateKey } from '@/lib/timezone'
-import { listClientsByTrainer } from '@/lib/supabase/clientsRepo'
+import { listClientsByClub, listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { ExcelImportModal } from '@/components/blox-admin/excel-import-modal'
 import type { RoutineDay } from '@/lib/blox-admin/types'
@@ -62,6 +65,7 @@ function RutinaCard({
   onArchive,
   duplicating,
   hasPlantillas,
+  showCreator,
 }: {
   r: RoutineRow
   basePath: string
@@ -70,6 +74,7 @@ function RutinaCard({
   onArchive: (r: RoutineRow) => void
   duplicating: boolean
   hasPlantillas: boolean
+  showCreator: boolean
 }) {
   const s = statusLabel(r.status)
 
@@ -105,6 +110,12 @@ function RutinaCard({
           </span>
         )}
       </div>
+
+      {showCreator && r.creator_name && (
+        <p className="-mt-1 text-[12px] font-medium text-[#8f8e8b]">
+          Creado por {r.creator_name}
+        </p>
+      )}
 
       <div className="flex items-center gap-2 border-t border-[#f3f4f2] pt-3">
         <Link
@@ -167,11 +178,13 @@ function TemplateCard({
   basePath,
   onUse,
   onArchive,
+  showCreator,
 }: {
   r: RoutineRow
   basePath: string
   onUse: (r: RoutineRow) => void
   onArchive: (r: RoutineRow) => void
+  showCreator: boolean
 }) {
   const [menuOpen, setMenuOpen] = React.useState(false)
   const menuRef = React.useRef<HTMLDivElement>(null)
@@ -239,6 +252,9 @@ function TemplateCard({
           <span className="rounded-full bg-[#f0efe9] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8f8e8b]">
             BLOX
           </span>
+        )}
+        {showCreator && !r.is_global && r.creator_name && (
+          <span>Creado por {r.creator_name}</span>
         )}
       </div>
 
@@ -488,11 +504,12 @@ function SaveAsTemplateModal({
 // ── Modal: usar plantilla (aplicar) ───────────────────────────────────────────────
 
 function UseTemplateModal({
-  template, onClose, onApplied,
+  template, onClose, onApplied, clubId,
 }: {
   template: RoutineRow
   onClose: () => void
   onApplied: (newRoutineId: string) => void
+  clubId?: string | null
 }) {
   const { trainerId, supabase } = useCoach()
   const [name, setName] = React.useState(template.name)
@@ -507,7 +524,9 @@ function UseTemplateModal({
     let cancelled = false
     ;(async () => {
       try {
-        const rows = await listClientsByTrainer(supabase, trainerId)
+        const rows = clubId
+          ? await listClientsByClub(supabase, clubId)
+          : await listClientsByTrainer(supabase, trainerId)
         if (cancelled) return
         setClients(rows.map((r) => ({
           id: r.id, name: r.name, email: r.email ?? '', currentRoutineName: r.current_routine_name,
@@ -517,7 +536,7 @@ function UseTemplateModal({
       }
     })()
     return () => { cancelled = true }
-  }, [supabase, trainerId])
+  }, [supabase, trainerId, clubId])
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -533,6 +552,7 @@ function UseTemplateModal({
         name,
         clientIds: assign ? [...sel] : [],
         startDateIso: new Date(startDate).toISOString(),
+        clubId: clubId ?? undefined,
       })
       toast.success(
         assign && sel.size > 0
@@ -683,7 +703,13 @@ function ModalFooter({ children }: { children: React.ReactNode }) {
 
 // ── Componente principal ──────────────────────────────────────────────────────────
 
-export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePath?: string } = {}) {
+export function RutinasListClient({
+  basePath = '/blox/admin/rutinas',
+  clubSlug,
+}: {
+  basePath?: string
+  clubSlug?: string
+} = {}) {
   const { trainerId, supabase } = useCoach()
   const features = useFeatures()
   const router = useRouter()
@@ -695,6 +721,9 @@ export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePa
   const [saveTemplateFor, setSaveTemplateFor] = React.useState<RoutineRow | null>(null)
   const [useTemplate, setUseTemplate] = React.useState<RoutineRow | null>(null)
   const [archiveTarget, setArchiveTarget] = React.useState<RoutineRow | null>(null)
+  const [clubId, setClubId] = React.useState<string | null>(null)
+  const [clubIdError, setClubIdError] = React.useState<string | null>(null)
+  const isClubMode = !!clubSlug
 
   // ── Archivadas ─────────────────────────────────────────────────────────────
   const [archived, setArchived] = React.useState<RoutineRow[] | null>(null)
@@ -706,6 +735,29 @@ export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePa
     if (!archived) return []
     return archived.filter((r) => tab === 'plantillas' ? r.is_template : !r.is_template)
   }, [archived, tab])
+
+  React.useEffect(() => {
+    if (!clubSlug) {
+      setClubId(null)
+      setClubIdError(null)
+      return
+    }
+
+    let cancelled = false
+    setClubId(null)
+    setClubIdError(null)
+    ;(async () => {
+      const { data, error } = await supabase.rpc('get_club_id_by_slug', { p_slug: clubSlug })
+      if (cancelled) return
+      if (error || !data) {
+        setClubIdError(error?.message ?? 'No se encontró el club')
+        return
+      }
+      setClubId(data as string)
+    })()
+
+    return () => { cancelled = true }
+  }, [clubSlug, supabase])
 
   function handleImport(days: RoutineDay[]) {
     try {
@@ -719,7 +771,7 @@ export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePa
   async function handleDuplicate(id: string) {
     setDuplicatingId(id)
     try {
-      const copy = await duplicateRoutine(supabase, id, trainerId)
+      const copy = await duplicateRoutine(supabase, id, trainerId, clubId)
       toast.success('Rutina duplicada como borrador')
       router.push(`${basePath}/${copy.id}/editar`)
     } catch (err) {
@@ -730,28 +782,42 @@ export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePa
   }
 
   const loadRoutines = React.useCallback(async () => {
+    if (isClubMode && !clubId) {
+      if (clubIdError) setState({ kind: 'error', msg: clubIdError })
+      return
+    }
     try {
-      const rows = await listRoutinesByTrainer(supabase, trainerId)
+      const rows = clubId
+        ? await listRoutinesByClub(supabase, clubId)
+        : await listRoutinesByTrainer(supabase, trainerId)
       setState(rows.length === 0 ? { kind: 'empty' } : { kind: 'ready', rows })
     } catch (err) {
       setState({ kind: 'error', msg: err instanceof Error ? err.message : 'Error desconocido' })
     }
-  }, [supabase, trainerId])
+  }, [supabase, trainerId, clubId, isClubMode, clubIdError])
 
   const loadTemplates = React.useCallback(async () => {
+    if (isClubMode && !clubId) {
+      if (clubIdError) setTemplates({ kind: 'error', msg: clubIdError })
+      return
+    }
     try {
-      const rows = await listTemplatesByTrainer(supabase, trainerId)
+      const rows = clubId
+        ? await listTemplatesByClub(supabase, clubId)
+        : await listTemplatesByTrainer(supabase, trainerId)
       setTemplates(rows.length === 0 ? { kind: 'empty' } : { kind: 'ready', rows })
     } catch (err) {
       setTemplates({ kind: 'error', msg: err instanceof Error ? err.message : 'Error desconocido' })
     }
-  }, [supabase, trainerId])
+  }, [supabase, trainerId, clubId, isClubMode, clubIdError])
 
   async function loadArchived() {
     if (archived !== null) return
     setArchivedLoading(true)
     try {
-      const rows = await listArchivedByTrainer(supabase, trainerId)
+      const rows = clubId
+        ? await listArchivedByClub(supabase, clubId)
+        : await listArchivedByTrainer(supabase, trainerId)
       setArchived(rows)
     } catch {
       setArchived([])
@@ -823,7 +889,7 @@ export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePa
             tab === 'rutinas' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
           }`}
         >
-          Mis rutinas
+            {isClubMode ? 'Rutinas' : 'Mis rutinas'}
         </button>
         <button
           type="button"
@@ -893,6 +959,7 @@ export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePa
                   onArchive={setArchiveTarget}
                   duplicating={duplicatingId === r.id}
                   hasPlantillas={features.plantillas}
+                  showCreator={isClubMode}
                 />
               ))}
             </div>
@@ -969,6 +1036,7 @@ export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePa
                   basePath={basePath}
                   onUse={setUseTemplate}
                   onArchive={setArchiveTarget}
+                  showCreator={isClubMode}
                 />
               ))}
             </div>
@@ -1032,6 +1100,7 @@ export function RutinasListClient({ basePath = '/blox/admin/rutinas' }: { basePa
           template={useTemplate}
           onClose={() => setUseTemplate(null)}
           onApplied={(id) => { setUseTemplate(null); router.push(`${basePath}/${id}/editar`) }}
+          clubId={clubId}
         />
       )}
     </div>

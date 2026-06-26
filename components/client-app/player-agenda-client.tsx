@@ -333,7 +333,7 @@ function EventDetailSheet({ event, onClose }: { event: PlayerEvent; onClose: () 
                           href={item.video_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-[#f0f9f4] px-2.5 text-[12px] font-black text-[#2a6b4a] transition-transform active:scale-[0.97]"
+                          className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#f0f9f4] px-3 text-[12px] font-black text-[#2a6b4a] transition-transform active:scale-[0.97]"
                         >
                           Ver video <ExternalLink className="size-3.5" />
                         </a>

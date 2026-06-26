@@ -221,7 +221,7 @@ export function CreateEventModal({
           </button>
         </div>
 
-        <form id="create-event-form" onSubmit={(e) => { void submit(e) }} className="flex-1 overflow-y-auto px-5 py-5">
+        <form id="create-event-form" onSubmit={(e) => { void submit(e) }} className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
           <div className="mb-5">
             <p className="mb-2 text-[12px] font-bold uppercase tracking-widest text-[#8f8e8b]">Tipo</p>
             <div className="flex flex-wrap gap-2">
@@ -428,7 +428,10 @@ export function CreateEventModal({
           )}
         </form>
 
-        <div className="flex gap-3 border-t border-[#f0efea] px-5 py-4">
+        <div
+          className="flex gap-3 border-t border-[#f0efea] px-5 py-4"
+          style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+        >
           <button
             type="button"
             onClick={onClose}
@@ -473,24 +476,24 @@ function PlanItemEditor({
           <Trash2 className="size-4" />
         </button>
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[100px_1fr_130px]">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[100px_minmax(0,1fr)_130px]">
         <input
           value={item.duration ?? ''}
           onChange={(e) => onChange({ duration: e.target.value })}
           placeholder="10 min"
-          className="rounded-xl border border-[#edece7] px-3 py-2.5 text-[14px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+          className="min-h-[44px] rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
         />
         <input
           value={item.activity}
           onChange={(e) => onChange({ activity: e.target.value })}
           placeholder="Actividad o ejercicio"
-          className="rounded-xl border border-[#edece7] px-3 py-2.5 text-[14px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+          className="min-h-[44px] rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
         />
         <input
           value={item.group ?? ''}
           onChange={(e) => onChange({ group: e.target.value })}
           placeholder="Grupo"
-          className="rounded-xl border border-[#edece7] px-3 py-2.5 text-[14px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+          className="min-h-[44px] rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
         />
       </div>
       <textarea
@@ -498,9 +501,9 @@ function PlanItemEditor({
         onChange={(e) => onChange({ notes: e.target.value })}
         placeholder="Notas o consignas puntuales"
         rows={2}
-        className="mt-2 w-full resize-none rounded-xl border border-[#edece7] px-3 py-2.5 text-[14px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+        className="mt-2 w-full resize-none rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
       />
-      <div className="mt-2 flex items-center gap-2 rounded-xl border border-[#edece7] px-3 py-2.5 focus-within:border-[#2a6b4a] focus-within:ring-1 focus-within:ring-[#2a6b4a]">
+      <div className="mt-2 flex min-h-[44px] items-center gap-2 rounded-xl border border-[#edece7] px-3 py-2.5 focus-within:border-[#2a6b4a] focus-within:ring-1 focus-within:ring-[#2a6b4a]">
         <PlayCircle className="size-4 shrink-0 text-[#2a6b4a]" />
         <input
           type="url"
@@ -510,7 +513,7 @@ function PlanItemEditor({
           value={item.video_url ?? ''}
           onChange={(e) => onChange({ video_url: e.target.value })}
           placeholder="https:// video o jugada"
-          className="min-w-0 flex-1 border-0 p-0 text-[14px] outline-none placeholder:text-[#c1c0bb]"
+          className="min-w-0 flex-1 border-0 p-0 text-[16px] outline-none placeholder:text-[#c1c0bb] sm:text-[14px]"
         />
       </div>
     </div>

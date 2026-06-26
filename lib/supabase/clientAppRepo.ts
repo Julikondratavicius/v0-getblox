@@ -32,6 +32,57 @@ export type ClientAppData = {
   recentSessions: SessionLogRow[]
 }
 
+type ClubEventRef = { title: string | null; type: string | null }
+
+type EventCheckinRow = {
+  id: string
+  player_id: string
+  last_event_id: string
+  event_type: string
+  rpe: number | null
+  feeling: number | null
+  note: string | null
+  status: string
+  responded_at: string
+  club_events: ClubEventRef | ClubEventRef[] | null
+}
+
+function clubEventRef(value: EventCheckinRow['club_events']): ClubEventRef | null {
+  if (Array.isArray(value)) return value[0] ?? null
+  return value
+}
+
+function mergeTrainingLoadEntries(
+  sessions: SessionLogRow[],
+  checkins: EventCheckinRow[],
+  clientId: string,
+): SessionLogRow[] {
+  const routineEntries = sessions.map((session) => ({ ...session, source: 'routine' as const }))
+  const calendarEntries = checkins
+    .filter((checkin) => checkin.status === 'responded')
+    .map((checkin) => {
+      const event = clubEventRef(checkin.club_events)
+      return {
+        id: `event-checkin:${checkin.id}`,
+        client_id: clientId,
+        routine_id: null,
+        routine_day_id: null,
+        logged_at: checkin.responded_at,
+        rpe: checkin.rpe,
+        duration_minutes: null,
+        comments: checkin.note,
+        exercises_completed: [],
+        source: 'calendar' as const,
+        event_type: event?.type ?? checkin.event_type,
+        event_title: event?.title ?? null,
+        feeling: checkin.feeling,
+      }
+    })
+
+  return [...routineEntries, ...calendarEntries]
+    .sort((a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime())
+}
+
 // ─── Helper: Supabase server client ──────────────────────────────────────────
 
 function getServerSupabase() {
@@ -57,8 +108,15 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
 
   if (eClient || !client) return null
 
-  // 2) Assignments + sesiones en paralelo
-  const [{ data: assignments }, { data: sessionRows }] = await Promise.all([
+  const { data: linkedPlayers } = await supabase
+    .from('players')
+    .select('id')
+    .eq('client_id', client.id)
+
+  const playerIds = ((linkedPlayers ?? []) as { id: string }[]).map((player) => player.id)
+
+  // 2) Assignments + sesiones + Pulse de calendario en paralelo
+  const [{ data: assignments }, { data: sessionRows }, { data: checkinRows }] = await Promise.all([
     supabase
       .from('routine_assignments')
       .select('routine_id, assigned_at')
@@ -72,6 +130,15 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
       .eq('client_id', client.id)
       .order('logged_at', { ascending: false })
       .limit(100),
+    playerIds.length > 0
+      ? supabase
+        .from('event_checkins')
+        .select('id, player_id, last_event_id, event_type, rpe, feeling, note, status, responded_at, club_events(title, type)')
+        .in('player_id', playerIds)
+        .eq('status', 'responded')
+        .order('responded_at', { ascending: false })
+        .limit(100)
+      : Promise.resolve({ data: [] }),
   ])
 
   let routine: ClientAppRoutine | null = null
@@ -159,6 +226,10 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
       trainer_name: (client.trainers as { name?: string } | null)?.name ?? null,
     } as ClientAppProfile,
     routine,
-    recentSessions: (sessionRows ?? []) as SessionLogRow[],
+    recentSessions: mergeTrainingLoadEntries(
+      (sessionRows ?? []) as SessionLogRow[],
+      (checkinRows ?? []) as unknown as EventCheckinRow[],
+      client.id,
+    ).slice(0, 100),
   }
 }

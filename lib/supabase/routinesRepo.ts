@@ -8,6 +8,7 @@ import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightT
 export type RoutineRow = {
   id: string
   trainer_id: string
+  club_id: string | null
   name: string
   description: string | null
   duration_weeks: number
@@ -20,6 +21,7 @@ export type RoutineRow = {
   has_template: boolean
   created_at: string
   updated_at: string
+  creator_name?: string | null
 }
 
 export type RoutineDayRow = {
@@ -83,6 +85,7 @@ export function supabaseErr(action: string, err: unknown): Error {
 
 export type SaveRoutineInput = {
   trainerId: string
+  clubId?: string | null
   name: string
   description?: string | null
   durationWeeks: number
@@ -111,6 +114,7 @@ export async function saveRoutine(
     .from('routines')
     .insert({
       trainer_id: trainerId,
+      club_id: input.clubId ?? null,
       name: input.name.trim(),
       description: input.description ?? null,
       duration_weeks: input.durationWeeks,
@@ -236,7 +240,7 @@ export async function updateRoutine(
   const { data: routine, error: eRoutine } = await supabase
     .from('routines')
     .update({
-      trainer_id: trainerId,
+      club_id: input.clubId ?? null,
       name: input.name.trim(),
       description: input.description ?? null,
       duration_weeks: input.durationWeeks,
@@ -352,12 +356,14 @@ export async function duplicateRoutine(
   supabase: SupabaseClient,
   routineId: string,
   trainerId: string,
+  clubId?: string | null,
 ): Promise<RoutineRow> {
   const full = await getFullRoutine(supabase, routineId)
   if (!full) throw new Error('Rutina no encontrada')
 
   return saveRoutine(supabase, {
     trainerId,
+    clubId: clubId ?? full.routine.club_id ?? null,
     name: `Copia de ${full.routine.name}`,
     description: full.routine.description,
     durationWeeks: full.routine.duration_weeks,
@@ -574,6 +580,15 @@ export async function listRoutinesByTrainer(
   return (data ?? []) as RoutineRow[]
 }
 
+export async function listRoutinesByClub(
+  supabase: SupabaseClient,
+  clubId: string,
+): Promise<RoutineRow[]> {
+  const { data, error } = await supabase.rpc('list_club_routines', { p_club_id: clubId })
+  if (error) throw supabaseErr('listRoutinesByClub', error)
+  return (data ?? []) as RoutineRow[]
+}
+
 // ──────────────────────────────────────────────────────────────
 // PLANTILLAS (mesociclos reutilizables)
 // Una plantilla es una rutina con is_template=true sin asignaciones.
@@ -597,6 +612,15 @@ export async function listTemplatesByTrainer(
   return (data ?? []) as RoutineRow[]
 }
 
+export async function listTemplatesByClub(
+  supabase: SupabaseClient,
+  clubId: string,
+): Promise<RoutineRow[]> {
+  const { data, error } = await supabase.rpc('list_club_routine_templates', { p_club_id: clubId })
+  if (error) throw supabaseErr('listTemplatesByClub', error)
+  return (data ?? []) as RoutineRow[]
+}
+
 /**
  * Guarda una rutina existente como plantilla reutilizable.
  * Copia el árbol completo, sin asignaciones ni share token.
@@ -605,13 +629,14 @@ export async function saveAsTemplate(
   supabase: SupabaseClient,
   routineId: string,
   trainerId: string,
-  opts?: { name?: string; category?: string | null },
+  opts?: { name?: string; category?: string | null; clubId?: string | null },
 ): Promise<RoutineRow> {
   const full = await getFullRoutine(supabase, routineId)
   if (!full) throw new Error('Rutina no encontrada')
 
   const template = await saveRoutine(supabase, {
     trainerId,
+    clubId: opts?.clubId ?? full.routine.club_id ?? null,
     name: opts?.name?.trim() || full.routine.name,
     description: full.routine.description,
     durationWeeks: full.routine.duration_weeks,
@@ -642,13 +667,14 @@ export async function applyTemplate(
   supabase: SupabaseClient,
   templateId: string,
   trainerId: string,
-  opts: { name?: string; clientIds?: string[]; startDateIso?: string | null },
+  opts: { name?: string; clientIds?: string[]; startDateIso?: string | null; clubId?: string | null },
 ): Promise<RoutineRow> {
   const full = await getFullRoutine(supabase, templateId)
   if (!full) throw new Error('Plantilla no encontrada')
 
   return saveRoutine(supabase, {
     trainerId,
+    clubId: opts.clubId ?? full.routine.club_id ?? null,
     name: opts.name?.trim() || full.routine.name,
     description: full.routine.description,
     durationWeeks: full.routine.duration_weeks,
@@ -858,6 +884,15 @@ export async function listArchivedByTrainer(
     .eq('status', 'archived')
     .order('updated_at', { ascending: false })
   if (error) throw supabaseErr('listArchivedByTrainer', error)
+  return (data ?? []) as RoutineRow[]
+}
+
+export async function listArchivedByClub(
+  supabase: SupabaseClient,
+  clubId: string,
+): Promise<RoutineRow[]> {
+  const { data, error } = await supabase.rpc('list_club_archived_routines', { p_club_id: clubId })
+  if (error) throw supabaseErr('listArchivedByClub', error)
   return (data ?? []) as RoutineRow[]
 }
 
