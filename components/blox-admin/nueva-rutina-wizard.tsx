@@ -1255,12 +1255,25 @@ function DayEditor({
 }
 
 /* ─── Drawer de asignación ─── */
+
+function posGroupFrom(pos: string | null | undefined): 'Forwards' | 'Tres cuartos' | null {
+  if (!pos) return null
+  if (pos === 'Forwards') return 'Forwards'
+  if (pos === 'Tres cuartos') return 'Tres cuartos'
+  const n = parseInt(pos)
+  if (!isNaN(n) && n >= 1 && n <= 8) return 'Forwards'
+  if (!isNaN(n) && n >= 9 && n <= 15) return 'Tres cuartos'
+  return null
+}
+
 function AssignDrawer({
   open,
   onClose,
   clients,
   selClients,
   onToggleClient,
+  onBulkToggle,
+  positionGroups,
   name,
   saving,
   onSave,
@@ -1280,6 +1293,8 @@ function AssignDrawer({
   clients: BloxClient[]
   selClients: Set<string>
   onToggleClient: (id: string) => void
+  onBulkToggle?: (ids: string[]) => void
+  positionGroups?: Map<string, string>
   name: string
   saving: boolean
   onSave: (assign: boolean) => void
@@ -1303,6 +1318,17 @@ function AssignDrawer({
     if (!q) return clients
     return clients.filter((c) => c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q))
   }, [clients, clientQuery])
+
+  const groupData = React.useMemo(() => {
+    if (!positionGroups || positionGroups.size === 0) return null
+    const buckets: Record<'Forwards' | 'Tres cuartos', string[]> = { Forwards: [], 'Tres cuartos': [] }
+    for (const c of clients) {
+      const grp = posGroupFrom(positionGroups.get(c.id))
+      if (grp) buckets[grp].push(c.id)
+    }
+    if (buckets.Forwards.length === 0 && buckets['Tres cuartos'].length === 0) return null
+    return buckets
+  }, [clients, positionGroups])
 
   return (
     <>
@@ -1387,6 +1413,45 @@ function AssignDrawer({
                 <p className="text-[11px] text-[#8f8e8b]">Disponible en el plan Pro</p>
               </div>
             </button>
+          )}
+
+          {/* Grupos de posición (solo modo club con jugadores cargados) */}
+          {groupData && onBulkToggle && (
+            <div>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Asignar por grupo</p>
+              <div className="flex flex-wrap gap-2">
+                {(['Forwards', 'Tres cuartos'] as const).map((grp) => {
+                  const ids = groupData[grp]
+                  if (ids.length === 0) return null
+                  const selectedCount = ids.filter((id) => selClients.has(id)).length
+                  const allSelected = selectedCount === ids.length
+                  const someSelected = selectedCount > 0 && !allSelected
+                  return (
+                    <button
+                      key={grp}
+                      type="button"
+                      onClick={() => onBulkToggle(ids)}
+                      className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[13px] font-semibold transition-all ${
+                        allSelected
+                          ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
+                          : someSelected
+                          ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
+                          : 'border-[#edece7] bg-[#fafaf8] text-[#5e5d5c] hover:border-[#2a6b4a]'
+                      }`}
+                    >
+                      {grp}
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          allSelected ? 'bg-white/25 text-white' : 'bg-[#2a6b4a]/10 text-[#2a6b4a]'
+                        }`}
+                      >
+                        {selectedCount}/{ids.length}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           )}
 
           {/* Clientes */}
@@ -1621,6 +1686,28 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     })()
     return () => { cancelled = true }
   }, [trainerId, supabase, clubId, isClubMode])
+
+  /* ─── Posiciones de jugadores (solo modo club) ─── */
+  const [playerPositions, setPlayerPositions] = React.useState<Map<string, string>>(new Map())
+  React.useEffect(() => {
+    if (!clubId) { setPlayerPositions(new Map()); return }
+    let cancelled = false
+    ;(async () => {
+      const { data } = await supabase
+        .from('players')
+        .select('client_id, playing_position')
+        .eq('club_id', clubId)
+        .not('client_id', 'is', null)
+        .not('playing_position', 'is', null)
+      if (cancelled || !data) return
+      const map = new Map<string, string>()
+      for (const p of data as { client_id: string; playing_position: string }[]) {
+        if (p.client_id && p.playing_position) map.set(p.client_id, p.playing_position)
+      }
+      setPlayerPositions(map)
+    })()
+    return () => { cancelled = true }
+  }, [clubId, supabase])
 
   /* ─── Drawer de asignación ─── */
   const [assignOpen, setAssignOpen] = React.useState(false)
@@ -2012,6 +2099,14 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
         clients={clients}
         selClients={selClients}
         onToggleClient={(id) => setSelClients((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })}
+        onBulkToggle={isClubMode ? (ids) => setSelClients((s) => {
+          const n = new Set(s)
+          const allSel = ids.every((id) => n.has(id))
+          if (allSel) ids.forEach((id) => n.delete(id))
+          else ids.forEach((id) => n.add(id))
+          return n
+        }) : undefined}
+        positionGroups={isClubMode ? playerPositions : undefined}
         name={name}
         saving={saving}
         onSave={saveRoutine}
