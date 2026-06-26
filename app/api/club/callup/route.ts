@@ -105,44 +105,20 @@ export async function POST(req: NextRequest) {
     if (!body.event_id) return NextResponse.json({ error: 'event_id requerido' }, { status: 400 })
 
     const { data: event } = await supabase
-      .from('club_events').select('id, club_id, squad_id').eq('id', body.event_id).maybeSingle()
+      .from('club_events').select('id, club_id').eq('id', body.event_id).maybeSingle()
     if (!event) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
 
     const isStaff = await isStaffForClub(supabase, user.id, event.club_id as string)
     if (!isStaff) return NextResponse.json({ error: 'Sin acceso' }, { status: 403 })
 
-    // Traer todos los jugadores activos del squad del evento
-    const { data: players } = await supabase
-      .from('players')
-      .select('id')
-      .eq('current_squad_id', event.squad_id as string)
-      .eq('player_status', 'disponible')
-
-    if (!players?.length) {
-      return NextResponse.json({ ok: true, created: 0, message: 'No hay jugadores disponibles en el squad' })
-    }
-
-    // Upsert para no duplicar si ya existen algunas filas
-    const rows = players.map((p) => ({
-      event_id:       body.event_id,
-      player_id:      p.id,
-      call_up_status: 'pendiente',
-    }))
-
-    const { error, count } = await supabase
-      .from('event_call_ups')
-      .upsert(rows, { onConflict: 'event_id,player_id', ignoreDuplicates: true })
-      .select('id')
+    const { data: created, error } = await supabase.rpc('sync_event_availability_callups', {
+      p_event_id: body.event_id,
+      p_mark_opened: true,
+    })
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // Marcar ventana abierta
-    await supabase
-      .from('club_events')
-      .update({ availability_window_opened: true })
-      .eq('id', body.event_id)
-
-    return NextResponse.json({ ok: true, created: count ?? rows.length })
+    return NextResponse.json({ ok: true, created: created ?? 0 })
   } catch (err) {
     console.error('[club/callup POST]', err)
     return NextResponse.json({ error: 'Error interno' }, { status: 500 })

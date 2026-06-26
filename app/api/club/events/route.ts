@@ -34,6 +34,23 @@ async function getAuthUser(req: NextRequest) {
   return { user, supabase }
 }
 
+async function syncMatchAvailability(
+  supabase: ReturnType<typeof getAdmin>,
+  eventId: string,
+  markOpened = false,
+) {
+  const { error } = await supabase.rpc('sync_event_availability_callups', {
+    p_event_id: eventId,
+    p_mark_opened: markOpened,
+  })
+
+  if (error) {
+    console.error('[club/events] sync availability error:', error)
+  }
+
+  return error
+}
+
 // Mapea tipo de evento al permiso requerido en squad_staff
 const EVENT_TYPE_PERMISSION: Record<string, string> = {
   partido:        'can_create_match_events',
@@ -367,7 +384,7 @@ export async function POST(req: NextRequest) {
         departure_time:    body.departure_time    ?? null,
         return_time:       body.return_time       ?? null,
         transport_details: body.transport_details ?? null,
-        availability_window_days: body.availability_window_days ?? 4,
+        availability_window_days: body.availability_window_days ?? 2,
         plan_items: normalizePlanItems(body.plan_items),
         created_by: user.id,
       })
@@ -378,6 +395,9 @@ export async function POST(req: NextRequest) {
       console.error('[club/events POST]', error)
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
+
+    const syncError = await syncMatchAvailability(supabase, event.id as string)
+    if (syncError) return NextResponse.json({ error: syncError.message }, { status: 500 })
 
     return NextResponse.json({ ok: true, event })
   } catch (err) {
@@ -451,6 +471,9 @@ export async function PATCH(req: NextRequest) {
       .from('club_events').update(update).eq('id', eventId).select().single()
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    const syncError = await syncMatchAvailability(supabase, eventId)
+    if (syncError) return NextResponse.json({ error: syncError.message }, { status: 500 })
 
     return NextResponse.json({ ok: true, event })
   } catch (err) {

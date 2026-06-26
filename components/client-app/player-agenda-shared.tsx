@@ -31,6 +31,18 @@ export interface PlayerEvent {
   club_name:   string | null
   squad_name:  string | null
   plan_items:  EventPlanItem[]
+  player_id:   string | null
+  availability_window_days:   number | null
+  availability_opens_at:      string | null
+  availability_window_opened: boolean | null
+  call_up_id: string | null
+  availability_declared:    'disponible' | 'no_disponible' | 'duda' | null
+  availability_declared_at: string | null
+  availability_note:        string | null
+  call_up_status:           'pendiente' | 'convocado' | 'no_convocado' | null
+  call_up_decided_at:       string | null
+  status:                   'confirmado' | 'rechazado' | null
+  responded_at:             string | null
 }
 
 export const EVENT_TYPE_ICON: Record<EventType, ReactNode> = {

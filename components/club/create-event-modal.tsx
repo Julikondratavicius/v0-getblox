@@ -93,7 +93,7 @@ export function CreateEventModal({
   const [opponent, setOpponent] = useState(event?.opponent ?? '')
   const [isHome, setIsHome] = useState(event?.is_home ?? true)
   const [competition, setCompetition] = useState(event?.competition ?? '')
-  const [availDays, setAvailDays] = useState(event?.availability_window_days ?? 4)
+  const [availDays, setAvailDays] = useState(event?.availability_window_days ?? 2)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -322,7 +322,7 @@ export function CreateEventModal({
                 )}
               </select>
               <p className="mt-1.5 text-[12px] leading-5 text-[#8f8e8b]">
-                Usá todo el club para anuncios generales o una división para entrenamientos específicos.
+                Usá todo el club para anuncios generales o una división para entrenamientos y partidos específicos.
               </p>
             </div>
           )}
