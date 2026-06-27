@@ -485,6 +485,7 @@ export async function PATCH(req: NextRequest) {
         document_number?: string | null
         jersey_number?: number | null
         playing_position?: string | null
+        player_status?: string | null
         current_squad_id?: string | null
         federation_status?: string | null
         federation_id?: string | null
@@ -574,6 +575,16 @@ export async function PATCH(req: NextRequest) {
 
       const currentSquadId = cleanText(profile.current_squad_id)
 
+      // Estado operativo del jugador (semáforo). Si llega un valor inválido o
+      // ausente, no tocamos la columna para no pisar el estado actual.
+      const PLAYER_STATUSES = new Set([
+        'disponible', 'disponible_restriccion', 'lesionado',
+        'recuperacion', 'suspendido', 'ausente', 'no_seleccionado',
+      ])
+      const playerStatus = PLAYER_STATUSES.has(profile.player_status ?? '')
+        ? profile.player_status!
+        : null
+
       const playerPatch: Record<string, unknown> = {
         full_name:              fullName,
         email,
@@ -590,6 +601,7 @@ export async function PATCH(req: NextRequest) {
         federation_id:          federationId,
         federation_expiry:      federationExpiry,
       }
+      if (playerStatus) playerPatch.player_status = playerStatus
 
       if (currentSquadId) {
         // Verificar que el squad pertenezca al mismo club

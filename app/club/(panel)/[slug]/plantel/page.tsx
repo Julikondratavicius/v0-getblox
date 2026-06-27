@@ -327,6 +327,7 @@ type PersonalForm = {
   jersey_number: string
   playing_position: string
   current_squad_id: string
+  player_status: string
   notes: string
   goal: string
   federation_status: string
@@ -347,6 +348,7 @@ function buildPersonalForm(data: NonNullable<ProfileData>, fallback: Player): Pe
     jersey_number:          p.jersey_number != null ? String(p.jersey_number) : '',
     playing_position:       p.playing_position ?? '',
     current_squad_id:       p.current_squad_id ?? fallback.current_squad_id ?? '',
+    player_status:          p.player_status ?? fallback.player_status ?? 'disponible',
     notes:                  c?.notes ?? p.notes ?? '',
     goal:                   p.goal ?? '',
     federation_status:      p.federation_status ?? 'sin_ficha',
@@ -561,6 +563,7 @@ function PlayerProfilePanel({
             jersey_number:          personalForm.jersey_number ? Number(personalForm.jersey_number) : null,
             playing_position:       personalForm.playing_position.trim() || null,
             current_squad_id:       personalForm.current_squad_id || null,
+            player_status:          personalForm.player_status || null,
             notes:                  personalForm.notes.trim() || null,
             goal:                   personalForm.goal.trim() || null,
             federation_status:      personalForm.federation_status || 'sin_ficha',
@@ -1143,6 +1146,32 @@ function PlayerProfilePanel({
                     </select>
                   </label>
                 )}
+
+                {/* ── Estado en el plantel (semáforo) ── */}
+                <div className="flex flex-col gap-2 sm:col-span-2">
+                  <span className="text-[12px] font-bold uppercase tracking-wider text-[#374151]">Estado en el plantel</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {Object.entries(STATUS_CONFIG).filter(([k]) => k !== 'no_seleccionado').map(([key, cfg]) => {
+                      const active = personalForm.player_status === key
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => updatePersonal('player_status', key)}
+                          className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                            active ? 'shadow-sm' : 'border-[#d1d5db] bg-white hover:border-[#2a6b4a]/30'
+                          }`}
+                          style={active ? { background: cfg.bg, borderColor: cfg.color } : {}}
+                        >
+                          <span className="size-2.5 shrink-0 rounded-full" style={{ background: active ? cfg.color : '#d1d5db' }} />
+                          <span className="text-[13px] font-semibold" style={{ color: active ? cfg.color : '#374151' }}>
+                            {cfg.label}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
 
                 {/* ── Ficha / Fichaje federativo ── */}
                 <div className="mt-1 border-t border-[#f0efeb] pt-3 sm:col-span-2">
