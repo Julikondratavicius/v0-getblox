@@ -60,7 +60,13 @@ type ClubInfo = {
   staff?:      { role: string; can_edit_roster: boolean }
 }
 
-type StatusFilter = 'todos' | 'riesgo' | 'sin_ficha' | 'disponible' | 'lesionado' | 'recuperacion' | 'ficha_vencida'
+type StatusFilter = 'todos' | 'bajas' | 'sin_ficha' | 'disponible' | 'lesionado' | 'recuperacion' | 'ficha_vencida'
+
+// Bajas: jugadores que no podés contar para jugar (no es lo administrativo).
+const BAJA_STATUSES = ['lesionado', 'recuperacion', 'suspendido']
+function isPlayerBaja(p: Player): boolean {
+  return BAJA_STATUSES.includes(p.player_status)
+}
 
 type AddForm = {
   full_name: string
@@ -168,10 +174,6 @@ function playerSearchText(p: Player): string {
   ].filter(Boolean).join(' ').toLowerCase()
 }
 
-function isPlayerAtRisk(p: Player): boolean {
-  return p.player_status !== 'disponible' || p.federation_status === 'vencida'
-}
-
 function isPlayerWithoutFederation(p: Player): boolean {
   return !p.federation_status || p.federation_status === 'sin_ficha'
 }
@@ -180,7 +182,7 @@ function matches(p: Player, filter: StatusFilter, search: string): boolean {
   const normalizedSearch = search.trim().toLowerCase()
   if (normalizedSearch && !playerSearchText(p).includes(normalizedSearch)) return false
   if (filter === 'todos') return true
-  if (filter === 'riesgo') return isPlayerAtRisk(p)
+  if (filter === 'bajas') return isPlayerBaja(p)
   if (filter === 'sin_ficha') return isPlayerWithoutFederation(p)
   if (filter === 'ficha_vencida') return p.federation_status === 'vencida'
   return p.player_status === filter
@@ -2399,7 +2401,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     return {
       total:         all.length,
       disponibles:   all.filter((p) => p.player_status === 'disponible').length,
-      atencion:      all.filter(isPlayerAtRisk).length,
+      bajas:         all.filter(isPlayerBaja).length,
       sinFicha:      all.filter(isPlayerWithoutFederation).length,
     }
   }, [roster])
@@ -2512,6 +2514,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
               hint: 'jugadores cargados',
               icon: <Users className="size-5" strokeWidth={1.75} />,
               accent: '#2a6b4a',
+              filter: 'todos' as StatusFilter,
             },
             {
               label: 'Disponibles',
@@ -2519,14 +2522,16 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
               hint: stats.total > 0 ? `${Math.round((stats.disponibles / stats.total) * 100)}% del plantel` : 'sin datos',
               icon: <Check className="size-5" strokeWidth={1.75} />,
               accent: '#0d9488',
+              filter: 'disponible' as StatusFilter,
             },
             {
-              label: 'A revisar',
-              value: stats.atencion,
-              hint: 'estado o ficha vencida',
+              label: 'Bajas',
+              value: stats.bajas,
+              hint: 'lesión, recup. o susp.',
               icon: <AlertTriangle className="size-5" strokeWidth={1.75} />,
-              accent: stats.atencion > 0 ? '#b45309' : '#2a6b4a',
-              highlight: stats.atencion > 0,
+              accent: stats.bajas > 0 ? '#b45309' : '#2a6b4a',
+              highlight: stats.bajas > 0,
+              filter: 'bajas' as StatusFilter,
             },
             {
               label: 'No fichados',
@@ -2534,22 +2539,35 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
               hint: 'pendientes administrativos',
               icon: <ShieldAlert className="size-5" strokeWidth={1.75} />,
               accent: stats.sinFicha > 0 ? '#6b7280' : '#2a6b4a',
+              filter: 'sin_ficha' as StatusFilter,
             },
-          ].map((card) => (
-            <div
-              key={card.label}
-              className={`rounded-xl border bg-white p-4 ${card.highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#e5e7eb]'}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-[#f0f9f4]" style={{ color: card.accent }}>
-                  {card.icon}
+          ].map((card) => {
+            const isActive = statusFilter === card.filter && card.filter !== 'todos'
+            return (
+              <button
+                key={card.label}
+                type="button"
+                onClick={() => setStatusFilter((prev) => (prev === card.filter ? 'todos' : card.filter))}
+                aria-pressed={isActive}
+                className={`min-h-[44px] rounded-xl border bg-white p-4 text-left transition-[transform,border-color,background-color] active:scale-[0.98] ${
+                  isActive
+                    ? 'border-[#2a6b4a] ring-1 ring-[#2a6b4a]'
+                    : card.highlight
+                    ? 'border-[#fde68a] bg-[#fffbeb] hover:border-[#fcd34d]'
+                    : 'border-[#e5e7eb] hover:border-[#d1d5db]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex size-9 items-center justify-center rounded-lg bg-[#f0f9f4]" style={{ color: card.accent }}>
+                    {card.icon}
+                  </div>
+                  <p className="text-[26px] font-black leading-none text-[#302f2b]">{card.value}</p>
                 </div>
-                <p className="text-[26px] font-black leading-none text-[#302f2b]">{card.value}</p>
-              </div>
-              <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#6b7280]">{card.label}</p>
-              <p className="mt-1 text-[12px] text-[#9ca3af]">{card.hint}</p>
-            </div>
-          ))}
+                <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-[#6b7280]">{card.label}</p>
+                <p className="mt-1 text-[12px] text-[#9ca3af]">{card.hint}</p>
+              </button>
+            )
+          })}
         </div>
 
         {/* ── Controles ─────────────────────────────────────────────────────── */}
@@ -2584,7 +2602,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
               <option value="suspendido">Suspendidos</option>
               <option value="ausente">Ausentes</option>
               <option value="ficha_vencida">Ficha vencida</option>
-              <option value="riesgo">A revisar</option>
+              <option value="bajas">Bajas</option>
               <option value="sin_ficha">Sin ficha</option>
             </select>
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#c1c0bb]" />
