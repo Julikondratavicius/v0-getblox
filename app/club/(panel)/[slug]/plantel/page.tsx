@@ -2457,7 +2457,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         token={session.access_token}
         routineBasePath={`/club/${slug}/rutinas`}
         squads={squads}
-        onClose={() => setSelectedPlayer(null)}
+        onClose={() => { setSelectedPlayer(null); void load() }}
         onDelete={() => { setSelectedPlayer(null); void load() }}
       />
     )
