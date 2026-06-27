@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createServerSupabase } from '@/lib/supabase/server'
-import { AthleteDashboardClient } from './dashboard-client'
+import { AthleteDashboardClient, type PR } from './dashboard-client'
 
 export const metadata: Metadata = { title: 'Mi perfil' }
 
@@ -25,5 +25,5 @@ export default async function AthletesDashboardPage() {
     .order('created_at', { ascending: false })
     .limit(10)
 
-  return <AthleteDashboardClient athlete={athlete} user={user} prs={prs ?? []} />
+  return <AthleteDashboardClient athlete={athlete} user={user} prs={(prs ?? []) as unknown as PR[]} />
 }

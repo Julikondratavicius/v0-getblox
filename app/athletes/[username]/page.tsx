@@ -89,7 +89,7 @@ export default async function AthleteProfilePage({
 
   // Build top 3 stats from PRs (best per category)
   type PRRow = { id: string; value: number; achieved_at: string; athlete_movements: { name: string; category: string; measurement: string } | null }
-  const typedPrs = (prs ?? []) as PRRow[]
+  const typedPrs = (prs ?? []) as unknown as PRRow[]
 
   const bestByCategory = new Map<string, PRRow>()
   for (const pr of typedPrs) {

@@ -33,7 +33,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
       .limit(1)
 
     const pr = prs?.[0]
-    const mov = pr?.athlete_movements as { name: string; measurement: string } | null
+    const mov = pr?.athlete_movements as unknown as { name: string; measurement: string } | null
     if (pr && mov) {
       const val = mov.measurement === 'weight_kg' ? `${pr.value} kg` : String(pr.value)
       topPrLabel = `${val} · ${mov.name}`

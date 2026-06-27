@@ -206,24 +206,30 @@ async function loadRoutinePreview(
   const { data: sections } = dayRows.length
     ? await supabase.from('routine_sections').select('id, day_id, name').in('day_id', dayRows.map((d) => d.id)).order('order_index')
     : { data: [] }
-  const { data: exercises } = sections && sections.length
-    ? await supabase.from('routine_exercises').select('id, section_id, name, sets, reps').in('section_id', (sections ?? []).map((s: { id: string }) => s.id)).order('order_index')
+  type SectionRow = { id: string; day_id: string; name: string | null }
+  type ExerciseRow = { id: string; section_id: string; name: string; sets: number | null; reps: number | null }
+  const sectionRows = (sections ?? []) as unknown as SectionRow[]
+  const { data: exercises } = sectionRows.length
+    ? await supabase.from('routine_exercises').select('id, section_id, name, sets, reps').in('section_id', sectionRows.map((s) => s.id)).order('order_index')
     : { data: [] }
-  const exBySection = new Map<string, typeof exercises>()
-  ;(exercises ?? []).forEach((ex: { section_id: string }) => {
+  const exerciseRows = (exercises ?? []) as unknown as ExerciseRow[]
+
+  type Section = RoutineDay['sections'][number]
+  const exBySection = new Map<string, Section['exercises']>()
+  for (const ex of exerciseRows) {
     const arr = exBySection.get(ex.section_id) ?? []
-    arr.push(ex)
+    arr.push({ id: ex.id, name: ex.name, sets: ex.sets, reps: ex.reps })
     exBySection.set(ex.section_id, arr)
-  })
-  const secByDay = new Map<string, typeof sections>()
-  ;(sections ?? []).forEach((s: { day_id: string; id: string }) => {
+  }
+  const secByDay = new Map<string, RoutineDay['sections']>()
+  for (const s of sectionRows) {
     const arr = secByDay.get(s.day_id) ?? []
-    arr.push({ ...s, exercises: exBySection.get(s.id) ?? [] })
+    arr.push({ id: s.id, name: s.name ?? '', exercises: exBySection.get(s.id) ?? [] })
     secByDay.set(s.day_id, arr)
-  })
+  }
   return {
     ...(routineRow as { id: string; name: string; duration_weeks: number | null; start_date: string | null }),
-    days: dayRows.map((d) => ({ ...d, sections: (secByDay.get(d.id) ?? []) as RoutineDay['sections'] })),
+    days: dayRows.map((d) => ({ ...d, sections: secByDay.get(d.id) ?? [] })),
   }
 }
 

@@ -36,6 +36,9 @@ export default function EditarContrasenaPage() {
   }
 
   const dirty = next.length >= 6 && next === confirm
+  // state ya está estrechado a 'ready' acá; lo capturamos para que el closure de
+  // handleSave conserve el tipo (TS no propaga el narrowing dentro de la función).
+  const userEmail = state.user.email ?? ''
 
   async function handleSave() {
     if (!dirty || saving) return
@@ -55,7 +58,7 @@ export default function EditarContrasenaPage() {
     try {
       // Verificar contraseña actual re-autenticando
       const { error: reAuthErr } = await supabase.auth.signInWithPassword({
-        email: state.user.email ?? '',
+        email: userEmail,
         password: current,
       })
 

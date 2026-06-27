@@ -28,7 +28,7 @@ function formatValue(value: number, measurement: string): string {
   return String(value)
 }
 
-type PR = {
+export type PR = {
   id: string
   value: number
   achieved_at: string

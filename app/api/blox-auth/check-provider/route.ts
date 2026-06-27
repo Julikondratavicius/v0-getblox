@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 
 /**
  * POST /api/blox-auth/check-provider
  *
  * Dado un email, devuelve los providers de autenticación asociados.
  *
- * SEGURIDAD: usa getUserByEmail (1 query) en lugar de listUsers (hasta 1000 rows).
- * listUsers cargaba la tabla entera de usuarios en cada llamada y permitía
- * enumeración masiva de cuentas. getUserByEmail es O(1) y no escala el ataque.
+ * SEGURIDAD: usa el endpoint admin de GoTrue con `filter` (filtra server-side por
+ * email) en lugar de listUsers sin filtro, que cargaba la tabla entera de usuarios
+ * en cada llamada y permitía enumeración masiva de cuentas. supabase-js no expone
+ * el parámetro `filter`, así que pegamos directo al endpoint REST con el service role.
  */
 export async function POST(request: Request) {
   try {
@@ -25,15 +25,26 @@ export async function POST(request: Request) {
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!url || !key) return NextResponse.json({ providers: [] })
 
-    const supabase = createClient(url, key, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    })
+    // GoTrue filtra por email server-side; no descarga toda la tabla de usuarios.
+    const res = await fetch(
+      `${url}/auth/v1/admin/users?filter=${encodeURIComponent(normalized)}`,
+      {
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        cache: 'no-store',
+      },
+    )
+    if (!res.ok) return NextResponse.json({ providers: [] })
 
-    // getUserByEmail: una sola query, no expone otros usuarios
-    const { data, error } = await supabase.auth.admin.getUserByEmail(normalized)
-    if (error || !data?.user) return NextResponse.json({ providers: [] })
+    const data = (await res.json()) as {
+      users?: Array<{ email?: string; identities?: Array<{ provider?: string }> }>
+    }
 
-    const providers = data.user.identities?.map((i) => i.provider).filter(Boolean) ?? []
+    // El filtro de GoTrue es un ILIKE parcial: nos quedamos con el match exacto.
+    const user = data.users?.find((u) => u.email?.toLowerCase() === normalized)
+    if (!user) return NextResponse.json({ providers: [] })
+
+    const providers =
+      user.identities?.map((i) => i.provider).filter((p): p is string => Boolean(p)) ?? []
     return NextResponse.json({ providers })
   } catch {
     // Nunca exponer detalles del error al cliente
