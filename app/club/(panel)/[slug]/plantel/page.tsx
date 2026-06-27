@@ -1158,7 +1158,7 @@ function PlayerProfilePanel({
                           key={key}
                           type="button"
                           onClick={() => updatePersonal('player_status', key)}
-                          className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                          className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-[transform,background-color,border-color] active:scale-[0.98] ${
                             active ? 'shadow-sm' : 'border-[#d1d5db] bg-white hover:border-[#2a6b4a]/30'
                           }`}
                           style={active ? { background: cfg.bg, borderColor: cfg.color } : {}}
@@ -2264,7 +2264,7 @@ function AddPlayerDrawer({
                     key={key}
                     type="button"
                     onClick={() => upd('player_status', key)}
-                    className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-[transform,background-color,border-color] active:scale-[0.98] ${
                       form.player_status === key
                         ? 'shadow-sm'
                         : 'border-[#d1d5db] bg-white hover:border-[#2a6b4a]/30'
