@@ -20,6 +20,7 @@ import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import { AssignRoutineModal } from '@/components/blox-admin/assign-routine-modal'
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { localDateKey } from '@/lib/timezone'
+import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -634,6 +635,17 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               ))}
             </div>
           </div>
+
+          {/* Tendencia de esfuerzo (RPE) — filtro semanal/mensual */}
+          {sessions.some((s) => s.rpe != null) && (
+            <RpeTrendChart
+              sessions={sessions
+                .filter((s) => s.rpe != null)
+                .map((s) => ({ id: s.id, rpe: s.rpe!, logged_at: s.logged_at }))}
+              title="Tendencia de esfuerzo"
+              showFilter
+            />
+          )}
 
           {/* Historial de sesiones */}
           <div className="rounded-2xl border border-[#edece7] bg-white p-5">

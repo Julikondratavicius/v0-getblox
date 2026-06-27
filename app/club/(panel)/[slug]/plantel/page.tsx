@@ -6,7 +6,7 @@ import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb, type BreadcrumbItem } from '@/components/shared/breadcrumb-context'
 import { STATUS_CONFIG, FED_STATUS_CONFIG } from '@/components/club/brand'
-import { RpeTrendChart } from '@/components/club/rpe-trend-chart'
+import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import {
   Search, Users, AlertTriangle, ShieldAlert,
   X, Plus, Loader2, ChevronDown,

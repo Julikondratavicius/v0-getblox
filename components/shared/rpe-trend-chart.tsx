@@ -162,10 +162,15 @@ export function RpeTrendChart({
   const [filter, setFilter] = React.useState<'semanal' | 'mensual'>('mensual')
   const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null)
 
-  // ── Filtrar sesiones según período ────────────────────────────────────────
+  // ── Filtrar sesiones según período + ordenar cronológico (viejo → nuevo) ────
+  // Ordenamos acá adentro para que el eje X lea siempre izquierda = pasado,
+  // sin importar en qué orden lleguen las sesiones (club/coach/atleta difieren).
   const cutoff = filter === 'semanal' ? subDays(new Date(), 7) : subMonths(new Date(), 1)
   const filtered = React.useMemo(
-    () => sessions.filter((s) => s.rpe != null && isAfter(parseISO(s.logged_at), cutoff)),
+    () =>
+      sessions
+        .filter((s) => s.rpe != null && isAfter(parseISO(s.logged_at), cutoff))
+        .sort((a, b) => parseISO(a.logged_at).getTime() - parseISO(b.logged_at).getTime()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sessions, filter],
   )

@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { getClientAppData } from '@/lib/supabase/clientAppRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import { WeeklySessionsChart } from '@/components/client-app/weekly-sessions-chart'
+import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { CheckCircle2, Clock, TrendingUp, Dumbbell, Award, CalendarDays } from 'lucide-react'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -54,47 +55,16 @@ function rpeColor(rpe: number): { text: string; bg: string; label: string } {
 }
 
 function RpeTrend({ sessions }: { sessions: SessionLogRow[] }) {
-  const entries = sessions.filter((s) => s.rpe != null).slice(0, 12).reverse()
+  const entries = sessions.filter((s) => s.rpe != null)
   if (entries.length < 2) return null
-
-  const avg = Math.round((entries.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / entries.length) * 10) / 10
-  const last = entries[entries.length - 1]?.rpe ?? null
 
   return (
     <div className="px-4 pb-5">
-      <div className="rounded-2xl border border-[#edece7] bg-white p-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[13px] font-black text-[#302f2b]">Tendencia RPE</p>
-            <p className="mt-0.5 text-[11px] text-[#8f8e8b]">Últimos {entries.length} registros de esfuerzo</p>
-          </div>
-          <div className="rounded-xl bg-[#f0f9f4] px-3 py-2 text-right">
-            <p className="text-[17px] font-black text-[#2a6b4a]">{avg}</p>
-            <p className="text-[9px] font-bold uppercase tracking-wide text-[#2a6b4a]">prom.</p>
-          </div>
-        </div>
-        <div className="flex h-24 items-end gap-1.5">
-          {entries.map((s) => {
-            const rpe = s.rpe ?? 0
-            const tone = rpeColor(rpe)
-            return (
-              <div key={s.id} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                <div
-                  className="w-full rounded-t-md"
-                  style={{ height: `${Math.max(12, rpe * 8)}px`, background: tone.text }}
-                  title={`RPE ${rpe}`}
-                />
-                <span className="text-[9px] font-bold tabular-nums text-[#8f8e8b]">{rpe}</span>
-              </div>
-            )
-          })}
-        </div>
-        {last != null && (
-          <p className="mt-3 text-[12px] text-[#8f8e8b]">
-            Último registro: <span className="font-bold" style={{ color: rpeColor(last).text }}>RPE {last} · {rpeColor(last).label}</span>
-          </p>
-        )}
-      </div>
+      <RpeTrendChart
+        sessions={entries.map((s) => ({ id: s.id, rpe: s.rpe!, logged_at: s.logged_at }))}
+        title="Tendencia RPE"
+        showFilter
+      />
     </div>
   )
 }

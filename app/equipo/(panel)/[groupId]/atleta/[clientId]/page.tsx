@@ -15,6 +15,7 @@ import {
 import { useEquipoCtx } from '@/components/equipo/equipo-session-context'
 import { initials, formatRelative, formatFullDate, rpeColor, rpeBg } from '@/lib/equipo/format'
 import { AthleteComments } from '@/components/equipo/athlete-comments'
+import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { localDateKey } from '@/lib/timezone'
 
 type SessionRow = { logged_at: string; rpe: number | null; comments: string | null; duration_minutes: number | null }
@@ -166,6 +167,19 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
             ))}
           </div>
         </div>
+
+        {/* Tendencia de esfuerzo (RPE) — filtro semanal/mensual */}
+        {sessions.some((s) => s.rpe != null) && (
+          <div className="mt-4">
+            <RpeTrendChart
+              sessions={sessions
+                .filter((s) => s.rpe != null)
+                .map((s) => ({ rpe: s.rpe!, logged_at: s.logged_at }))}
+              title="Tendencia de esfuerzo"
+              showFilter
+            />
+          </div>
+        )}
 
         {/* Historial de sesiones */}
         <div className="mt-4 rounded-2xl border border-[#edece7] bg-white p-5">
