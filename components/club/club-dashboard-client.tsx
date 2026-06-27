@@ -371,6 +371,9 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   const [error, setError] = React.useState<string | null>(null)
   const [refreshKey, setRefreshKey] = React.useState(0)
   const [refreshing, setRefreshing] = React.useState(false)
+  // Estado del modal de disponibilidad. Tiene que vivir acá arriba —antes de
+  // cualquier early return— para no violar las reglas de hooks (React #310).
+  const [showAvailDetail, setShowAvailDetail] = React.useState(false)
 
   // Saludo dinámico
   const hour = new Date().getHours()
@@ -594,9 +597,6 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   const enRecuperacion = statusCounts.recuperacion ?? 0
   const suspendidos = statusCounts.suspendido ?? 0
   const bajas = lesionados + enRecuperacion + suspendidos
-
-  // Estado del modal de disponibilidad
-  const [showAvailDetail, setShowAvailDetail] = React.useState(false)
 
   // Alertas críticas (jugadores con ficha vencida en ≤7 días)
   const criticalFed = fedAlerts.filter((f) => fedDaysLeft(f.federation_expiry) <= 7)
