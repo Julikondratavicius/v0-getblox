@@ -25,11 +25,11 @@ import {
   ChevronRight, Clock, MapPin,
   Shield, Users, Zap, TrendingUp,
   Circle, Loader2, RefreshCw,
-  ShieldAlert, UserX, FileWarning,
+  ShieldAlert, UserX, FileWarning, X,
 } from 'lucide-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
-import { STATUS_CONFIG, FED_STATUS_CONFIG } from '@/components/club/brand'
+import { STATUS_CONFIG, FED_STATUS_CONFIG, AVAILABILITY_OPTIONS } from '@/components/club/brand'
 import { cn } from '@/lib/utils'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -70,9 +70,20 @@ type FedAlert = {
 type AvailabilityStats = {
   total: number
   disponible: number
-  no_disponible: number
-  duda: number
+  disponible_restriccion: number
+  lesionado: number
+  recuperacion: number
+  suspendido: number
+  ausente: number
+  no_disponible: number  // legacy
+  duda: number           // legacy
   sin_respuesta: number
+}
+
+type AvailabilityResponse = {
+  player_name: string
+  availability_declared: string
+  availability_declared_at: string | null
 }
 
 type DashboardData = {
@@ -84,6 +95,8 @@ type DashboardData = {
   fedAlerts: FedAlert[]
   availability: AvailabilityStats | null
   totalPlayers: number
+  last5Responses: AvailabilityResponse[]
+  allResponses: AvailabilityResponse[]
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -465,21 +478,44 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
 
         // Disponibilidad del próximo partido
         let availability: AvailabilityStats | null = null
+        let last5Responses: AvailabilityResponse[] = []
+        let allResponses: AvailabilityResponse[] = []
         if (nextMatchEvent) {
           const { data: callUps } = await supabase
             .from('event_call_ups')
-            .select('availability_declared')
+            .select('availability_declared, availability_declared_at, players!inner(full_name)')
             .eq('event_id', nextMatchEvent.id)
+            .order('availability_declared_at', { ascending: false, nullsFirst: false })
 
           if (!cancelled && callUps) {
-            const av: AvailabilityStats = { total: callUps.length, disponible: 0, no_disponible: 0, duda: 0, sin_respuesta: 0 }
-            for (const cu of callUps as { availability_declared: string | null }[]) {
-              if (cu.availability_declared === 'disponible') av.disponible++
-              else if (cu.availability_declared === 'no_disponible') av.no_disponible++
-              else if (cu.availability_declared === 'duda') av.duda++
+            const av: AvailabilityStats = {
+              total: callUps.length,
+              disponible: 0, disponible_restriccion: 0,
+              lesionado: 0, recuperacion: 0,
+              suspendido: 0, ausente: 0,
+              no_disponible: 0, duda: 0,
+              sin_respuesta: 0,
+            }
+            const responses: AvailabilityResponse[] = []
+            for (const cu of callUps as { availability_declared: string | null; availability_declared_at: string | null; players: { full_name: string } | { full_name: string }[] }[]) {
+              const d = cu.availability_declared
+              const playerName = Array.isArray(cu.players) ? (cu.players[0]?.full_name ?? '?') : cu.players.full_name
+              if (d === 'disponible') av.disponible++
+              else if (d === 'disponible_restriccion') av.disponible_restriccion++
+              else if (d === 'lesionado') av.lesionado++
+              else if (d === 'recuperacion') av.recuperacion++
+              else if (d === 'suspendido') av.suspendido++
+              else if (d === 'ausente') av.ausente++
+              else if (d === 'no_disponible') av.no_disponible++
+              else if (d === 'duda') av.duda++
               else av.sin_respuesta++
+              if (d) {
+                responses.push({ player_name: playerName, availability_declared: d, availability_declared_at: cu.availability_declared_at })
+              }
             }
             availability = av
+            allResponses = responses
+            last5Responses = responses.slice(0, 5)
           }
         }
 
@@ -493,6 +529,8 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             fedAlerts,
             availability,
             totalPlayers,
+            last5Responses,
+            allResponses,
           })
           setItems([
             { label: clubName || slug, href: `/club/${slug}/plantel` },
@@ -549,13 +587,16 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
     )
   }
 
-  const { upcomingEvents, todayEvents, nextMatchEvent, statusCounts, fedAlerts, availability, totalPlayers } = data
+  const { upcomingEvents, todayEvents, nextMatchEvent, statusCounts, fedAlerts, availability, totalPlayers, last5Responses, allResponses } = data
 
   const disponibles = statusCounts.disponible ?? 0
   const lesionados = statusCounts.lesionado ?? 0
   const enRecuperacion = statusCounts.recuperacion ?? 0
   const suspendidos = statusCounts.suspendido ?? 0
   const bajas = lesionados + enRecuperacion + suspendidos
+
+  // Estado del modal de disponibilidad
+  const [showAvailDetail, setShowAvailDetail] = React.useState(false)
 
   // Alertas críticas (jugadores con ficha vencida en ≤7 días)
   const criticalFed = fedAlerts.filter((f) => fedDaysLeft(f.federation_expiry) <= 7)
@@ -711,17 +752,17 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
               Ver todos →
             </Link>
           </div>
-          <div className="grid grid-cols-5 divide-x divide-[#f0efea]">
+          <div className="grid grid-cols-4 divide-x divide-[#f0efea] sm:grid-cols-7">
             {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
-              <div key={key} className="flex flex-col items-center gap-1 px-2 py-4 text-center">
+              <div key={key} className="flex flex-col items-center gap-1 px-1.5 py-4 text-center">
                 <span
-                  className="text-[22px] font-black leading-none"
+                  className="text-[20px] font-black leading-none"
                   style={{ color: cfg.color }}
                 >
                   {statusCounts[key] ?? 0}
                 </span>
                 <span
-                  className="text-[9px] font-bold uppercase tracking-wide"
+                  className="text-[9px] font-bold uppercase leading-tight tracking-wide"
                   style={{ color: cfg.color, opacity: 0.7 }}
                 >
                   {cfg.label}
@@ -734,84 +775,130 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
 
       {/* ── Disponibilidad del próximo partido ───────────────────────────── */}
       {nextMatchEvent && availability && availability.total > 0 && (
-        <Card noPad>
-          <div className="flex items-center justify-between border-b border-[#f0efea] px-5 py-4">
-            <div className="flex items-center gap-2">
-              <div className="flex size-7 items-center justify-center rounded-lg bg-[#dbeafe]">
-                <CheckCircle2 className="size-3.5 text-[#1d4ed8]" />
+        <>
+          <Card noPad>
+            <div className="flex items-center justify-between border-b border-[#f0efea] px-5 py-4">
+              <div className="flex items-center gap-2">
+                <div className="flex size-7 items-center justify-center rounded-lg bg-[#dbeafe]">
+                  <CheckCircle2 className="size-3.5 text-[#1d4ed8]" />
+                </div>
+                <div>
+                  <p className="text-[14px] font-bold text-[#302f2b]">Disponibilidad</p>
+                  <p className="text-[11px] text-[#8f8e8b]">
+                    {nextMatchEvent.title}
+                    {nextMatchEvent.opponent && ` vs. ${nextMatchEvent.opponent}`}
+                    {' · '}
+                    {format(new Date(nextMatchEvent.starts_at), "d MMM", { locale: es })}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-[14px] font-bold text-[#302f2b]">Disponibilidad</p>
-                <p className="text-[11px] text-[#8f8e8b]">
-                  {nextMatchEvent.title}
-                  {nextMatchEvent.opponent && ` vs. ${nextMatchEvent.opponent}`}
-                  {' · '}
-                  {format(new Date(nextMatchEvent.starts_at), "d MMM", { locale: es })}
-                </p>
+              <Link
+                href={`/club/${slug}/calendario`}
+                className="text-[12px] font-semibold text-[#2a6b4a] hover:underline"
+              >
+                Ver evento →
+              </Link>
+            </div>
+
+            {/* 2 columnas */}
+            <div className="grid grid-cols-1 gap-0 sm:grid-cols-2">
+
+              {/* Col izquierda: arco + stats + total */}
+              <div className="flex flex-col items-center gap-4 border-b border-[#f0efea] px-5 py-5 sm:border-b-0 sm:border-r">
+                <AvailabilityArc stats={availability} />
+                {/* Counters de cada estado */}
+                <div className="w-full space-y-1.5">
+                  {AVAILABILITY_OPTIONS.map((opt) => {
+                    const count = (availability as Record<string, number>)[opt.value] ?? 0
+                    return (
+                      <div key={opt.value} className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[13px]">{opt.emoji}</span>
+                          <span className="text-[12px] text-[#5f5e59]">{opt.label}</span>
+                        </div>
+                        <span
+                          className="text-[13px] font-black"
+                          style={{ color: count > 0 ? opt.color : '#c1c0bb' }}
+                        >
+                          {count}
+                        </span>
+                      </div>
+                    )
+                  })}
+                  {/* Total sin respuesta */}
+                  <div className="flex items-center justify-between border-t border-[#f0efea] pt-1.5">
+                    <span className="text-[12px] text-[#8f8e8b]">Sin respuesta</span>
+                    <span className="text-[13px] font-black text-[#c1c0bb]">{availability.sin_respuesta}</span>
+                  </div>
+                </div>
+                {/* Total convocados */}
+                <div className="w-full rounded-xl bg-[#f0f9f4] px-4 py-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] font-bold text-[#2a6b4a]">Total convocados</span>
+                    <span className="text-[18px] font-black text-[#2a6b4a]">{availability.total}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Col derecha: últimas respuestas */}
+              <div className="flex flex-col gap-0 px-5 py-5">
+                <p className="mb-3 text-[11px] font-black uppercase tracking-widest text-[#b7b6b1]">Últimas respuestas</p>
+                {last5Responses.length === 0 ? (
+                  <div className="flex flex-1 items-center justify-center py-6">
+                    <p className="text-[12px] text-[#c1c0bb]">Sin respuestas todavía</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {last5Responses.map((r, i) => {
+                      const opt = AVAILABILITY_OPTIONS.find((o) => o.value === r.availability_declared)
+                      return (
+                        <div key={i} className="flex items-center gap-2.5">
+                          <span
+                            className="flex size-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-black"
+                            style={{ background: opt?.bg ?? '#f3f4f6', color: opt?.color ?? '#6b7280' }}
+                          >
+                            {r.player_name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[12px] font-bold text-[#302f2b]">{r.player_name}</p>
+                          </div>
+                          <span
+                            className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black"
+                            style={{ background: opt?.bg ?? '#f3f4f6', color: opt?.color ?? '#6b7280' }}
+                          >
+                            {opt?.emoji ?? ''} {opt?.label ?? r.availability_declared}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+                {allResponses.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAvailDetail(true)}
+                    className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#2a6b4a]/20 bg-[#f0f9f4] py-2.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#e6f4ed]"
+                  >
+                    <Users className="size-3.5" />
+                    Ver detalle completo ({allResponses.length})
+                  </button>
+                )}
               </div>
             </div>
-            <Link
-              href={`/club/${slug}/calendario`}
-              className="text-[12px] font-semibold text-[#2a6b4a] hover:underline"
-            >
-              Ver evento →
-            </Link>
-          </div>
+          </Card>
 
-          <div className="flex items-center gap-5 px-5 py-5">
-            <AvailabilityArc stats={availability} />
-
-            <div className="flex flex-1 flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full bg-[#22c55e]" />
-                  <span className="text-[13px] text-[#5f5e59]">Disponibles</span>
-                </div>
-                <span className="text-[13px] font-black text-[#302f2b]">{availability.disponible}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full bg-[#f59e0b]" />
-                  <span className="text-[13px] text-[#5f5e59]">Duda</span>
-                </div>
-                <span className="text-[13px] font-black text-[#302f2b]">{availability.duda}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full bg-[#ef4444]" />
-                  <span className="text-[13px] text-[#5f5e59]">No disponibles</span>
-                </div>
-                <span className="text-[13px] font-black text-[#302f2b]">{availability.no_disponible}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full bg-[#e5e7eb]" />
-                  <span className="text-[13px] text-[#8f8e8b]">Sin respuesta</span>
-                </div>
-                <span className="text-[13px] font-black text-[#b7b6b1]">{availability.sin_respuesta}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Barra de progreso */}
-          <div className="mx-5 mb-5 h-2 overflow-hidden rounded-full bg-[#f0efea]">
-            <div className="flex h-full">
-              <div
-                className="h-full bg-[#22c55e] transition-all duration-700"
-                style={{ width: `${availability.total > 0 ? (availability.disponible / availability.total) * 100 : 0}%` }}
-              />
-              <div
-                className="h-full bg-[#f59e0b] transition-all duration-700"
-                style={{ width: `${availability.total > 0 ? (availability.duda / availability.total) * 100 : 0}%` }}
-              />
-              <div
-                className="h-full bg-[#ef4444] transition-all duration-700"
-                style={{ width: `${availability.total > 0 ? (availability.no_disponible / availability.total) * 100 : 0}%` }}
-              />
-            </div>
-          </div>
-        </Card>
+          {/* Modal de detalle de disponibilidad */}
+          {showAvailDetail && (
+            <AvailabilityDetailModal
+              event={nextMatchEvent}
+              responses={allResponses}
+              onClose={() => setShowAvailDetail(false)}
+              slug={slug}
+            />
+          )}
+        </>
       )}
+
 
       {/* ── Próximos eventos ────────────────────────────────────────────────── */}
       <div>
@@ -949,6 +1036,162 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         </Card>
       )}
 
+    </div>
+  )
+}
+
+// ─── Modal de detalle de disponibilidad ──────────────────────────────────────
+
+type AvailabilityFilterTab = 'todos' | 'disponibles' | 'bajas' | 'sin_respuesta'
+
+function AvailabilityDetailModal({
+  event,
+  responses,
+  onClose,
+  slug,
+}: {
+  event: ClubEvent
+  responses: { player_name: string; availability_declared: string; availability_declared_at: string | null }[]
+  onClose: () => void
+  slug: string
+}) {
+  const [tab, setTab] = React.useState<AvailabilityFilterTab>('todos')
+
+  const POSITIVE = ['disponible', 'disponible_restriccion']
+  const NEGATIVE = ['lesionado', 'recuperacion', 'suspendido', 'ausente', 'no_disponible']
+
+  const filtered = responses.filter((r) => {
+    if (tab === 'todos') return true
+    if (tab === 'disponibles') return POSITIVE.includes(r.availability_declared)
+    if (tab === 'bajas') return NEGATIVE.includes(r.availability_declared)
+    if (tab === 'sin_respuesta') return !r.availability_declared
+    return true
+  })
+
+  const tabs: { value: AvailabilityFilterTab; label: string; count: number }[] = [
+    { value: 'todos', label: 'Todos', count: responses.length },
+    { value: 'disponibles', label: 'Disponibles', count: responses.filter((r) => POSITIVE.includes(r.availability_declared)).length },
+    { value: 'bajas', label: 'Bajas', count: responses.filter((r) => NEGATIVE.includes(r.availability_declared)).length },
+  ]
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+      role="presentation"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[#edece7] bg-white shadow-2xl sm:max-w-lg sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between border-b border-[#f0efea] px-5 py-4">
+          <div>
+            <p className="text-[16px] font-black text-[#302f2b]">Detalle de disponibilidad</p>
+            <p className="text-[11px] text-[#8f8e8b]">
+              {event.title}
+              {event.opponent && ` vs. ${event.opponent}`}
+              {' · '}
+              {format(new Date(event.starts_at), "d MMM", { locale: es })}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#f0efea] hover:text-[#302f2b]"
+            aria-label="Cerrar"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex gap-1 border-b border-[#f0efea] px-5 pt-3 pb-0">
+          {tabs.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              onClick={() => setTab(t.value)}
+              className={cn(
+                'flex items-center gap-1.5 rounded-t-lg px-3 py-2 text-[12px] font-bold transition-colors',
+                tab === t.value
+                  ? 'border-b-2 border-[#2a6b4a] text-[#2a6b4a]'
+                  : 'text-[#8f8e8b] hover:text-[#302f2b]',
+              )}
+            >
+              {t.label}
+              <span
+                className="rounded-full px-1.5 py-0.5 text-[10px] font-black"
+                style={{
+                  background: tab === t.value ? '#dcfce7' : '#f3f4f6',
+                  color: tab === t.value ? '#166534' : '#6b7280',
+                }}
+              >
+                {t.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Lista */}
+        <div className="overflow-y-auto">
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+              <Users className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+              <p className="text-[13px] text-[#8f8e8b]">Sin respuestas en esta categoría</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#f5f5f3]">
+              {filtered.map((r, i) => {
+                const opt = AVAILABILITY_OPTIONS.find((o) => o.value === r.availability_declared)
+                return (
+                  <div key={i} className="flex items-center gap-3 px-5 py-3.5">
+                    {/* Avatar */}
+                    <span
+                      className="flex size-9 shrink-0 items-center justify-center rounded-xl text-[12px] font-black"
+                      style={{ background: opt?.bg ?? '#f3f4f6', color: opt?.color ?? '#6b7280' }}
+                    >
+                      {r.player_name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-bold text-[#302f2b]">{r.player_name}</p>
+                      {r.availability_declared_at && (
+                        <p className="text-[11px] text-[#b7b6b1]">
+                          {format(new Date(r.availability_declared_at), "d MMM · HH:mm", { locale: es })}
+                        </p>
+                      )}
+                    </div>
+                    <span
+                      className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black"
+                      style={{ background: opt?.bg ?? '#f3f4f6', color: opt?.color ?? '#6b7280' }}
+                    >
+                      {opt?.emoji ?? ''} {opt?.label ?? r.availability_declared}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="border-t border-[#f0efea] px-5 py-4">
+          <Link
+            href={`/club/${slug}/calendario`}
+            className="flex w-full items-center justify-center rounded-xl bg-[#2a6b4a] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          >
+            Ver evento en calendario
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }

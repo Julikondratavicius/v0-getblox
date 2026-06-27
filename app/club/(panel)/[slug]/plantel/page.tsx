@@ -6,6 +6,7 @@ import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb, type BreadcrumbItem } from '@/components/shared/breadcrumb-context'
 import { STATUS_CONFIG, FED_STATUS_CONFIG } from '@/components/club/brand'
+import { RpeTrendChart } from '@/components/club/rpe-trend-chart'
 import {
   Search, Users, AlertTriangle, ShieldAlert,
   X, Plus, Loader2, ChevronDown,
@@ -398,39 +399,16 @@ function PlayerRpeTrend({
 }: {
   sessions: NonNullable<ProfileData>['sessions']
 }) {
-  const entries = sessions.filter((s) => s.rpe != null).slice(0, 12).reverse()
+  const entries = sessions.filter((s) => s.rpe != null)
   if (entries.length < 2) return null
 
-  const avg = Math.round((entries.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / entries.length) * 10) / 10
-
   return (
-    <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[13px] font-bold text-[#302f2b]">Tendencia de esfuerzo</p>
-          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">Últimos {entries.length} registros con RPE</p>
-        </div>
-        <div className="rounded-xl bg-[#f0f9f4] px-3 py-2 text-right">
-          <p className="text-[18px] font-black text-[#2a6b4a]">{avg}</p>
-          <p className="text-[9px] font-bold uppercase tracking-wide text-[#2a6b4a]">prom.</p>
-        </div>
-      </div>
-      <div className="flex h-24 items-end gap-1.5">
-        {entries.map((s) => {
-          const rpe = s.rpe ?? 0
-          return (
-            <div key={s.id} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-              <div
-                className="w-full rounded-t-md"
-                style={{ height: `${Math.max(12, rpe * 8)}px`, background: rpeColor(rpe) }}
-                title={`RPE ${rpe}`}
-              />
-              <span className="text-[9px] font-bold tabular-nums text-[#8f8e8b]">{rpe}</span>
-            </div>
-          )
-        })}
-      </div>
-    </div>
+    <RpeTrendChart
+      sessions={entries.map((s) => ({ id: s.id, rpe: s.rpe!, logged_at: s.logged_at }))}
+      title="Tendencia de esfuerzo"
+      showFilter
+      className=""
+    />
   )
 }
 
@@ -2246,6 +2224,42 @@ function AddPlayerDrawer({
                 </div>
               </div>
             </div>
+            {/* Estado del jugador */}
+            <div className="flex flex-col gap-2">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                Estado en el plantel
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {Object.entries(STATUS_CONFIG).filter(([k]) => k !== 'no_seleccionado').map(([key, cfg]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => upd('player_status', key)}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                      form.player_status === key
+                        ? 'shadow-sm'
+                        : 'border-[#d1d5db] bg-white hover:border-[#2a6b4a]/30'
+                    }`}
+                    style={
+                      form.player_status === key
+                        ? { background: cfg.bg, borderColor: cfg.color }
+                        : {}
+                    }
+                  >
+                    <span
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ background: form.player_status === key ? cfg.color : '#d1d5db' }}
+                    />
+                    <span
+                      className="text-[13px] font-semibold"
+                      style={{ color: form.player_status === key ? cfg.color : '#374151' }}
+                    >
+                      {cfg.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {error && (
               <p className="rounded-xl border border-[#fecaca] bg-[#fff5f5] px-4 py-3 text-[13px] text-[#dc2626]">
@@ -2537,7 +2551,12 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
               <option value="disponible">Disponibles</option>
               <option value="lesionado">Lesionados</option>
               <option value="recuperacion">Recuperación</option>
+              <option value="disponible_restriccion">Con restricción</option>
+              <option value="suspendido">Suspendidos</option>
+              <option value="ausente">Ausentes</option>
               <option value="ficha_vencida">Ficha vencida</option>
+              <option value="riesgo">A revisar</option>
+              <option value="sin_ficha">Sin ficha</option>
             </select>
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#c1c0bb]" />
           </div>

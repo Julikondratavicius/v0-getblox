@@ -6,12 +6,13 @@ import {
   Dumbbell, Trophy, Zap, Stethoscope, Plane, Building2,
   MapPin, CheckCircle2, XCircle, HelpCircle, Clock, Users,
   Check, X, AlertCircle, Home, ExternalLink, Pencil, Trash2, ChevronDown,
-  Activity,
+  Activity, Loader2,
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_COLOR, EVENT_TYPE_LABEL, PARTIDO_GRADIENT } from '@/lib/club/calendar-types'
+import { AVAILABILITY_OPTIONS } from '@/components/club/brand'
 
 const EVENT_ICON: Record<EventType, React.ReactNode> = {
   entrenamiento: <Dumbbell    className="size-4" strokeWidth={2} />,
@@ -54,7 +55,7 @@ export function EventCard({
   const colors = EVENT_TYPE_COLOR[event.type]
   const hasDetails = !!event.description || (event.plan_items?.length ?? 0) > 0
 
-  async function declareAvailability(declared: 'disponible' | 'no_disponible' | 'duda') {
+  async function declareAvailability(declared: string) {
     if (!playerId || submitting) return
     setSubmitting(true)
     setError('')
@@ -483,7 +484,7 @@ function PlayerCallUpZone({
   state:      EventCardState
   callUp:     CallUp | null
   submitting: boolean
-  onDeclare:  (v: 'disponible' | 'no_disponible' | 'duda') => void
+  onDeclare:  (v: string) => void
   onConfirm:  (v: 'confirmado' | 'rechazado') => void
 }) {
   if (state === 'no_callup' || state === 'staff_view') return null
@@ -491,18 +492,28 @@ function PlayerCallUpZone({
   // A — ventana abierta, sin respuesta
   if (state === 'pending_availability') {
     return (
-      <div className="border-t border-white/10 pt-3">
-        <p className="mb-2.5 text-[12px] font-semibold text-white/80">¿Vas a estar disponible?</p>
-        <div className="flex gap-2">
-          <AvailBtn label="Disponible" icon={<CheckCircle2 className="size-4" />}
-            loading={submitting} onClick={() => onDeclare('disponible')}
-            bg="#22c55e" text="#fff" />
-          <AvailBtn label="No puedo" icon={<XCircle className="size-4" />}
-            loading={submitting} onClick={() => onDeclare('no_disponible')}
-            bg="rgba(255,255,255,0.12)" text="rgba(255,255,255,0.9)" />
-          <AvailBtn label="Duda" icon={<HelpCircle className="size-4" />}
-            loading={submitting} onClick={() => onDeclare('duda')}
-            bg="rgba(255,255,255,0.12)" text="rgba(255,255,255,0.9)" />
+      <div className="border-t border-white/10 pt-4">
+        <p className="mb-3 text-[12px] font-bold uppercase tracking-widest text-white/60">¿Vas a estar disponible?</p>
+        <div className="grid grid-cols-2 gap-2">
+          {AVAILABILITY_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              disabled={submitting}
+              onClick={() => onDeclare(opt.value)}
+              className="flex items-start gap-2.5 rounded-xl px-3 py-3 text-left transition-all active:scale-[0.97] disabled:opacity-60 hover:brightness-110"
+              style={{ background: `${opt.bg}18`, border: `1.5px solid ${opt.color}28` }}
+            >
+              <span className="mt-0.5 text-[18px] leading-none">{opt.emoji}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-bold leading-tight" style={{ color: opt.color }}>{opt.label}</p>
+                <p className="mt-0.5 text-[11px] leading-tight text-white/45">{opt.sublabel}</p>
+              </div>
+              {submitting && (
+                <Loader2 className="size-3.5 shrink-0 animate-spin self-center" style={{ color: opt.color }} />
+              )}
+            </button>
+          ))}
         </div>
       </div>
     )
@@ -511,16 +522,21 @@ function PlayerCallUpZone({
   // B — respondió, esperando convocatoria
   if (state === 'availability_declared' && callUp) {
     const d = callUp.availability_declared
-    const icon = d === 'disponible'
-      ? <CheckCircle2 className="size-4 text-[#4ade80]" />
-      : d === 'no_disponible'
-        ? <XCircle className="size-4 text-[#fca5a5]" />
-        : <HelpCircle className="size-4 text-[#fbbf24]" />
-    const label = d === 'disponible' ? 'Disponible' : d === 'no_disponible' ? 'No disponible' : 'Tengo duda'
+    // Buscar en las opciones de disponibilidad
+    const opt = AVAILABILITY_OPTIONS.find((o) => o.value === d)
+    const emoji = opt?.emoji ?? (d === 'no_disponible' ? '❌' : d === 'duda' ? '❓' : '❓')
+    const label = opt?.label ?? (d === 'no_disponible' ? 'No disponible' : d === 'duda' ? 'Tengo duda' : d ?? '—')
+    const color = opt?.color ?? (d === 'no_disponible' ? '#fca5a5' : '#fbbf24')
     return (
-      <div className="flex items-center gap-2 border-t border-white/10 pt-3 text-[13px] text-white/80">
-        {icon}<span>Respondiste: <strong>{label}</strong></span>
-        <span className="ml-auto text-[11px] text-white/45">Esperando convocatoria</span>
+      <div
+        className="flex items-center gap-2.5 rounded-xl border border-white/10 px-3 py-2.5 text-[13px]"
+        style={{ background: `${opt?.bg ?? '#ffffff'}14` }}
+      >
+        <span className="text-[16px]">{emoji}</span>
+        <div>
+          <p className="font-bold" style={{ color }}>Respondiste: {label}</p>
+          <p className="text-[11px] text-white/40">Esperando convocatoria del cuerpo técnico</p>
+        </div>
       </div>
     )
   }

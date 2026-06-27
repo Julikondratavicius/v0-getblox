@@ -8,7 +8,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-type AvailabilityValue = 'disponible' | 'no_disponible' | 'duda'
+type AvailabilityValue =
+  | 'disponible'
+  | 'disponible_restriccion'
+  | 'lesionado'
+  | 'recuperacion'
+  | 'suspendido'
+  | 'ausente'
+  // legacy values
+  | 'no_disponible'
+  | 'duda'
 
 function getAdmin() {
   return createClient(
@@ -35,7 +44,12 @@ export async function PATCH(req: NextRequest) {
       client_token?: string
     }
 
-    const valid: AvailabilityValue[] = ['disponible', 'no_disponible', 'duda']
+    const valid: AvailabilityValue[] = [
+      'disponible', 'disponible_restriccion',
+      'lesionado', 'recuperacion',
+      'suspendido', 'ausente',
+      'no_disponible', 'duda',
+    ]
     if (!valid.includes(body.availability_declared)) {
       return NextResponse.json({ error: 'availability_declared invalido' }, { status: 400 })
     }
