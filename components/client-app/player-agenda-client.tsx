@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, MapPin, CalendarDays, Trophy, X, Clock3, ListChecks, ExternalLink } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import {
@@ -58,7 +57,6 @@ function isPastEvent(event: PlayerEvent) {
 }
 
 export function PlayerAgendaClient({ token }: { token: string }) {
-  const router = useRouter()
   const [monthDate, setMonthDate] = useState(() => {
     const n = new Date()
     return new Date(n.getFullYear(), n.getMonth(), 1)
@@ -142,20 +140,11 @@ export function PlayerAgendaClient({ token }: { token: string }) {
         className="sticky top-0 z-20 border-b border-[#143321] px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]"
         style={{ background: '#0c1e14' }}
       >
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => router.back()}
-            aria-label="Volver"
-            className="flex size-9 items-center justify-center rounded-full bg-white/10 text-white transition-transform active:scale-95"
-          >
-            <ChevronLeft className="size-5" />
-          </button>
-          <div className="min-w-0 flex-1">
-            <h1 className="flex items-center gap-1.5 text-[18px] font-black text-white">
-              <CalendarDays className="size-4 text-[#72e0a0]" strokeWidth={2.5} /> Agenda
-            </h1>
-            {clubName && <p className="truncate text-[12px] text-white/55">{clubName}</p>}
-          </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="flex items-center gap-1.5 text-[18px] font-black text-white">
+            <CalendarDays className="size-4 text-[#72e0a0]" strokeWidth={2.5} /> Agenda
+          </h1>
+          {clubName && <p className="truncate text-[12px] text-white/55">{clubName}</p>}
         </div>
 
         {/* Navegador de mes */}
