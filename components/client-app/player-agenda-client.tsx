@@ -136,15 +136,12 @@ export function PlayerAgendaClient({ token }: { token: string }) {
   return (
     <div className="min-h-screen bg-[#fafaf8]">
       {/* ── Header ───────────────────────────────────────────────────────── */}
-      <header
-        className="sticky top-0 z-20 border-b border-[#143321] px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]"
-        style={{ background: '#0c1e14' }}
-      >
+      <header className="sticky top-0 z-20 border-b border-[#edece7] bg-[#fafaf8]/90 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur">
         <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-1.5 text-[18px] font-black text-white">
-            <CalendarDays className="size-4 text-[#72e0a0]" strokeWidth={2.5} /> Agenda
+          <h1 className="flex items-center gap-1.5 text-[20px] font-black text-[#302f2b]">
+            <CalendarDays className="size-[18px] text-[#2a6b4a]" strokeWidth={2.5} /> Agenda
           </h1>
-          {clubName && <p className="truncate text-[12px] text-white/55">{clubName}</p>}
+          {clubName && <p className="truncate text-[12px] text-[#8f8e8b]">{clubName}</p>}
         </div>
 
         {/* Navegador de mes */}
@@ -152,17 +149,17 @@ export function PlayerAgendaClient({ token }: { token: string }) {
           <button
             onClick={goPrev}
             aria-label="Mes anterior"
-            className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-white/80 transition-transform active:scale-95"
+            className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-transform active:scale-95"
           >
             <ChevronLeft className="size-4" />
           </button>
-          <p className="text-[15px] font-black text-white">
+          <p className="text-[15px] font-black text-[#302f2b]">
             {MONTHS[monthDate.getMonth()]} {monthDate.getFullYear()}
           </p>
           <button
             onClick={goNext}
             aria-label="Mes siguiente"
-            className="flex size-8 items-center justify-center rounded-lg bg-white/10 text-white/80 transition-transform active:scale-95"
+            className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-transform active:scale-95"
           >
             <ChevronRight className="size-4" />
           </button>

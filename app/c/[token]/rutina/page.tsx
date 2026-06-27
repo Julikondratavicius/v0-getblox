@@ -45,36 +45,27 @@ export default async function ClientRutinaPage({
       className="pb-[100px]"
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
     >
-      {/* ── Header ────────────────────────────────────────────────────────────── */}
+      {/* ── Header (light) ──────────────────────────────────────────────────── */}
       <div
-        className="relative overflow-hidden px-5 pb-6"
-        style={{
-          background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a6b4a 100%)',
-          paddingTop: 'max(40px, env(safe-area-inset-top, 40px))',
-        }}
+        className="px-5 pb-6"
+        style={{ paddingTop: 'max(28px, env(safe-area-inset-top, 28px))' }}
       >
-        {/* Decorative */}
-        <div
-          className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.10), transparent)' }}
-        />
-
-        <p className="relative text-[11px] font-bold uppercase tracking-widest text-[#72e0a0]">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-[#2a6b4a]">
           Mi plan
         </p>
-        <h1 className="relative mt-1.5 text-[24px] font-black leading-tight text-white">
+        <h1 className="mt-1.5 text-[24px] font-black leading-tight text-[#302f2b]">
           {routine.name}
         </h1>
-        <div className="relative mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           {routine.duration_weeks && (
-            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
+            <span className="rounded-full border border-[#edece7] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5f5e59]">
               {routine.duration_weeks} semanas
             </span>
           )}
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
+          <span className="rounded-full border border-[#edece7] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5f5e59]">
             {routine.days.length} días
           </span>
-          <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
+          <span className="rounded-full border border-[#edece7] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5f5e59]">
             {totalEx} ejercicios
           </span>
         </div>

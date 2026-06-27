@@ -34,35 +34,27 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
       className="min-h-screen"
       style={{ background: '#fafaf8', fontFamily: "'Satoshi', system-ui, sans-serif" }}
     >
-      {/* ── Hero ─────────────────────────────────────────────────────────────── */}
+      {/* ── Hero (light) ──────────────────────────────────────────────────────── */}
       <div
-        className="relative overflow-hidden px-5 pb-8"
-        style={{
-          background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
-          paddingTop: 'max(44px, env(safe-area-inset-top, 44px))',
-        }}
+        className="px-5 pb-8"
+        style={{ paddingTop: 'max(32px, env(safe-area-inset-top, 32px))' }}
       >
-        <div
-          className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.07), transparent)' }}
-        />
-
-        <div className="relative flex items-start justify-between">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-white/40">BLOX</p>
+        <div className="flex items-start justify-between">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[#2a6b4a]">BLOX</p>
           <button
             onClick={onSignOut}
-            className="flex size-8 items-center justify-center rounded-full text-white/40 transition-colors hover:text-white/70 active:bg-white/10"
+            className="flex size-8 items-center justify-center rounded-full text-[#b0afa9] transition-colors hover:text-[#5f5e59] active:bg-[#f0efea]"
             aria-label="Cerrar sesión"
           >
             <LogOut className="size-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="relative mt-3">
-          <h1 className="text-[36px] font-black leading-none tracking-tight text-white">
+        <div className="mt-3">
+          <h1 className="text-[34px] font-black leading-none tracking-tight text-[#302f2b]">
             {firstName}
           </h1>
-          <p className="mt-2 text-[14px] text-white/50">Bienvenido a BLOX 👋</p>
+          <p className="mt-2 text-[14px] text-[#8f8e8b]">Bienvenido a BLOX 👋</p>
         </div>
       </div>
 

@@ -392,13 +392,10 @@ export function StudentDashboard({ token }: { token: string }) {
 
   if (authState === 'loading' || dataLoading) {
     return (
-      <div
-        className="flex min-h-screen items-center justify-center"
-        style={{ background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)' }}
-      >
+      <div className="flex min-h-screen items-center justify-center bg-[#fafaf8]">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/20 border-t-[#72e0a0]" />
-          <p className="text-[13px] font-semibold text-white/40">Cargando tu entrenamiento…</p>
+          <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#e5e4df] border-t-[#2a6b4a]" />
+          <p className="text-[13px] font-semibold text-[#8f8e8b]">Cargando tu entrenamiento…</p>
         </div>
       </div>
     )
@@ -471,34 +468,20 @@ export function StudentDashboard({ token }: { token: string }) {
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
     >
 
-      {/* ── Hero ─────────────────────────────────────────────────────────── */}
+      {/* ── Hero (light) ─────────────────────────────────────────────────── */}
       <div
-        className="relative overflow-hidden px-5 pb-7"
-        style={{
-          background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
-          paddingTop: 'max(40px, env(safe-area-inset-top, 40px))',
-        }}
+        className="px-5 pb-5"
+        style={{ paddingTop: 'max(28px, env(safe-area-inset-top, 28px))' }}
       >
-        {/* Decorative blobs */}
-        <div
-          className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.07), transparent)' }}
-        />
-        <div
-          className="pointer-events-none absolute -left-10 bottom-0 size-48 rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.04), transparent)' }}
-        />
-
         {/* Top row: greeting + avatar */}
-        <div className="relative flex items-center justify-between gap-3">
-          <p className="text-[12px] font-semibold uppercase tracking-widest text-white/40">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-[#8f8e8b]">
             {getGreeting()}
           </p>
           {/* Avatar → navega al perfil */}
           <Link
             href={`/c/${token}/perfil`}
-            className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-[12px] font-black text-white/90 transition-opacity active:opacity-70"
-            style={{ background: 'rgba(255,255,255,0.10)' }}
+            className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f0f9f4] text-[12px] font-black text-[#2a6b4a] transition-opacity active:opacity-70"
             aria-label="Mi perfil"
           >
             {client.avatar_url ? (
@@ -515,15 +498,14 @@ export function StudentDashboard({ token }: { token: string }) {
         </div>
 
         {/* Nombre grande */}
-        <div className="relative mt-2">
-          <h1 className="text-[38px] font-black leading-none tracking-tight text-white">
+        <div className="mt-2">
+          <h1 className="text-[34px] font-black leading-none tracking-tight text-[#302f2b]">
             {firstName}
           </h1>
           {isCoach && (
             <Link
               href="/blox/admin/clientes"
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider transition-opacity active:opacity-70"
-              style={{ background: 'rgba(114,224,160,0.15)', color: '#72e0a0' }}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f0f9f4] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#2a6b4a] transition-opacity active:opacity-70"
             >
               <LayoutGrid className="size-3" strokeWidth={2.5} />
               Panel de coach
@@ -532,27 +514,21 @@ export function StudentDashboard({ token }: { token: string }) {
         </div>
 
         {/* Stats chips */}
-        <div className="relative mt-5 grid grid-cols-2 gap-2">
-          <div
-            className="flex items-center gap-2.5 rounded-xl px-3.5 py-3"
-            style={{ background: 'rgba(255,255,255,0.07)' }}
-          >
-            <Dumbbell className="size-4 shrink-0 text-[#72e0a0]" />
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <div className="flex items-center gap-2.5 rounded-xl border border-[#edece7] bg-white px-3.5 py-3">
+            <Dumbbell className="size-4 shrink-0 text-[#2a6b4a]" />
             <div>
-              <p className="text-[17px] font-black leading-none text-white">{monthSessions}</p>
-              <p className="mt-0.5 text-[10px] text-white/40">sesiones este mes</p>
+              <p className="text-[17px] font-black leading-none text-[#302f2b]">{monthSessions}</p>
+              <p className="mt-0.5 text-[10px] text-[#8f8e8b]">sesiones este mes</p>
             </div>
           </div>
-          <div
-            className="flex items-center gap-2.5 rounded-xl px-3.5 py-3"
-            style={{ background: 'rgba(255,255,255,0.07)' }}
-          >
-            <Flame className="size-4 shrink-0 text-[#72e0a0]" />
+          <div className="flex items-center gap-2.5 rounded-xl border border-[#edece7] bg-white px-3.5 py-3">
+            <Flame className="size-4 shrink-0 text-[#2a6b4a]" />
             <div>
-              <p className="text-[17px] font-black leading-none text-white">
+              <p className="text-[17px] font-black leading-none text-[#302f2b]">
                 {plannedDaysWeek ? `${weekSessions}/${plannedDaysWeek}` : weekSessions}
               </p>
-              <p className="mt-0.5 text-[10px] text-white/40">
+              <p className="mt-0.5 text-[10px] text-[#8f8e8b]">
                 {plannedDaysWeek ? 'días completados' : 'días esta semana'}
               </p>
             </div>

@@ -63,14 +63,11 @@ export function AppEntry() {
   if (state === 'loading' || state === 'redirecting') {
     return (
       <div
-        className="flex min-h-screen flex-col items-center justify-center gap-4"
-        style={{
-          background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
-          fontFamily: "'Satoshi', system-ui, sans-serif",
-        }}
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#fafaf8]"
+        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
-        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/20 border-t-[#72e0a0]" />
-        <p className="text-[13px] font-semibold text-white/40">Cargando…</p>
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#e5e4df] border-t-[#2a6b4a]" />
+        <p className="text-[13px] font-semibold text-[#8f8e8b]">Cargando…</p>
       </div>
     )
   }
