@@ -44,11 +44,24 @@ interface BuilderPlayer {
   full_name: string
   jersey_number: number | null
   playing_position: string | null
+  player_status: string | null
   availability_declared: string | null
   squad_name: string | null
   is_other_squad: boolean
   decision: Decision
 }
+
+type FilterKey = 'todos' | 'disponibles' | 'sin_responder' | 'bajas'
+
+const DISPONIBLE_VALUES = ['disponible', 'disponible_restriccion']
+const BAJA_STATUSES     = ['lesionado', 'recuperacion', 'suspendido']
+
+const FILTERS: { key: FilterKey; label: string }[] = [
+  { key: 'todos',         label: 'Todos' },
+  { key: 'disponibles',   label: 'Disponibles' },
+  { key: 'sin_responder', label: 'Sin responder' },
+  { key: 'bajas',         label: 'Bajas' },
+]
 
 interface ConvocatoriaBuilderProps {
   event:     ClubEvent
@@ -80,6 +93,8 @@ export function ConvocatoriaBuilder({
   const [savedCount, setSavedCount] = useState<number | null>(null)
   const [showAdd, setShowAdd]   = useState(false)
   const [addQuery, setAddQuery] = useState('')
+  const [search, setSearch]     = useState('')
+  const [filter, setFilter]     = useState<FilterKey>('todos')
 
   // ── Carga inicial: abre la ventana si hace falta y trae las call-ups ──────────
   const load = useCallback(async () => {
@@ -112,6 +127,7 @@ export function ConvocatoriaBuilder({
         full_name:             cu.players?.full_name ?? 'Jugador',
         jersey_number:         cu.players?.jersey_number ?? null,
         playing_position:      cu.players?.playing_position ?? null,
+        player_status:         cu.players?.player_status ?? null,
         availability_declared: cu.availability_declared,
         squad_name:            null,
         is_other_squad:        cu.players?.current_squad_id !== event.squad_id,
@@ -154,6 +170,16 @@ export function ConvocatoriaBuilder({
     ))
   }
 
+  function convocarDisponibles() {
+    setPlayers((prev) => prev.map((p) =>
+      DISPONIBLE_VALUES.includes(p.availability_declared ?? '') ? { ...p, decision: 'convocado' } : p,
+    ))
+  }
+
+  function limpiar() {
+    setPlayers((prev) => prev.map((p) => ({ ...p, decision: 'no_convocado' })))
+  }
+
   function addFromRoster(r: RosterRow) {
     setPlayers((prev) => {
       if (prev.some((p) => p.player_id === r.player_id)) return prev
@@ -162,6 +188,7 @@ export function ConvocatoriaBuilder({
         full_name:             r.full_name,
         jersey_number:         r.jersey_number,
         playing_position:      r.playing_position,
+        player_status:         r.player_status,
         availability_declared: null,
         squad_name:            r.current_squad_name,
         is_other_squad:        true,
@@ -186,6 +213,21 @@ export function ConvocatoriaBuilder({
       return a.full_name.localeCompare(b.full_name)
     })
   }, [players])
+
+  const filteredPlayers = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return sortedPlayers.filter((p) => {
+      if (q) {
+        const matchName = p.full_name.toLowerCase().includes(q)
+        const matchNum  = p.jersey_number != null && String(p.jersey_number).includes(q)
+        if (!matchName && !matchNum) return false
+      }
+      if (filter === 'disponibles')   return DISPONIBLE_VALUES.includes(p.availability_declared ?? '')
+      if (filter === 'sin_responder') return !p.availability_declared
+      if (filter === 'bajas')         return BAJA_STATUSES.includes(p.player_status ?? '')
+      return true
+    })
+  }, [sortedPlayers, search, filter])
 
   const addCandidates = useMemo(() => {
     const present = new Set(players.map((p) => p.player_id))
@@ -227,7 +269,13 @@ export function ConvocatoriaBuilder({
   function buildWhatsappText(): string {
     const date = format(new Date(event.starts_at), "EEEE d 'de' MMMM · HH:mm 'hs'", { locale: es })
     const dateCap = date.charAt(0).toUpperCase() + date.slice(1)
-    const link = `${window.location.origin}/club/${slug}/calendario`
+    // El link va a la app del JUGADOR (dominio principal), no al panel del staff.
+    // El staff está en club.getblox.io → derivamos getblox.io quitando el prefijo "club.".
+    const host = window.location.host
+    const playerOrigin = host.startsWith('club.')
+      ? `${window.location.protocol}//${host.slice(5)}`
+      : window.location.origin
+    const link = `${playerOrigin}/e/${event.id}`
 
     const lines: string[] = []
     lines.push(`🏉 *Convocatoria · ${event.title}*`)
@@ -269,7 +317,7 @@ export function ConvocatoriaBuilder({
         role="dialog"
         aria-modal="true"
         aria-label="Armar convocatoria"
-        className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white sm:max-w-md sm:rounded-2xl"
+        className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white sm:max-h-[88vh] sm:max-w-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -325,6 +373,58 @@ export function ConvocatoriaBuilder({
           </div>
         ) : (
           <>
+            {/* Barra fija: búsqueda + filtros + atajos */}
+            {players.length > 0 && (
+              <div className="border-b border-[#f0efea] px-4 py-3">
+                <div className="flex items-center gap-2 rounded-lg border border-[#edece7] bg-white px-2.5">
+                  <Search className="size-4 shrink-0 text-[#b8b7b2]" />
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar por nombre o número…"
+                    className="min-h-[40px] w-full bg-transparent text-[14px] text-[#302f2b] outline-none placeholder:text-[#b8b7b2]"
+                  />
+                  {search && (
+                    <button type="button" onClick={() => setSearch('')} aria-label="Limpiar búsqueda" className="text-[#b8b7b2]">
+                      <X className="size-4" />
+                    </button>
+                  )}
+                </div>
+                <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => setFilter(f.key)}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
+                        filter === f.key
+                          ? 'bg-[#2a6b4a] text-white'
+                          : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                  <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={convocarDisponibles}
+                      className="rounded-full bg-[#f0f9f4] px-3 py-1.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#e5f6ec]"
+                    >
+                      Convocar disponibles
+                    </button>
+                    <button
+                      type="button"
+                      onClick={limpiar}
+                      className="rounded-full px-2.5 py-1.5 text-[12px] font-bold text-[#8f8e8b] transition-colors hover:bg-[#f0efea]"
+                    >
+                      Limpiar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Lista de jugadores */}
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
               {error && (
@@ -340,9 +440,13 @@ export function ConvocatoriaBuilder({
                     Este partido todavía no tiene jugadores en la categoría. Sumalos abajo.
                   </p>
                 </div>
+              ) : filteredPlayers.length === 0 ? (
+                <p className="py-8 text-center text-[13px] text-[#8f8e8b]">
+                  Nadie coincide con la búsqueda o el filtro.
+                </p>
               ) : (
                 <ul className="flex flex-col gap-1.5">
-                  {sortedPlayers.map((p) => {
+                  {filteredPlayers.map((p) => {
                     const hint = availabilityHint(p.availability_declared)
                     const on = p.decision === 'convocado'
                     return (

@@ -65,6 +65,13 @@ export function PlayerAgendaClient({ token }: { token: string }) {
   const [clubName, setClubName] = useState<string | null>(null)
   const [selectedEvent, setSelectedEvent] = useState<PlayerEvent | null>(null)
   const [savingAvailabilityId, setSavingAvailabilityId] = useState<string | null>(null)
+  const [deepLinkHandled, setDeepLinkHandled] = useState(false)
+
+  // Guardar el token en el device: permite que el link genérico /e/[id] abra
+  // la app directo, sin pedir email, la próxima vez.
+  useEffect(() => {
+    try { localStorage.setItem('blox_ct', token) } catch { /* storage no disponible */ }
+  }, [token])
 
   useEffect(() => {
     const supabase = createBrowserSupabase()
@@ -100,6 +107,18 @@ export function PlayerAgendaClient({ token }: { token: string }) {
         if (list[0]?.club_name) setClubName(list[0].club_name)
       })
   }, [token, monthDate])
+
+  // Deep-link: si vino /agenda?event=[id], abrir el detalle de ese partido.
+  useEffect(() => {
+    if (deepLinkHandled || !events) return
+    const evId = new URLSearchParams(window.location.search).get('event')
+    if (!evId) { setDeepLinkHandled(true); return }
+    const match = events.find((e) => e.id === evId)
+    if (match) {
+      setSelectedEvent(match)
+      setDeepLinkHandled(true)
+    }
+  }, [events, deepLinkHandled])
 
   const grouped = useMemo(() => (events ? groupByDay(events) : []), [events])
 
