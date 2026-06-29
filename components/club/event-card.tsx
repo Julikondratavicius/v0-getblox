@@ -6,13 +6,14 @@ import {
   Dumbbell, Trophy, Zap, Stethoscope, Plane, Building2,
   MapPin, CheckCircle2, XCircle, HelpCircle, Clock, Users,
   Check, X, AlertCircle, Home, ExternalLink, Pencil, Trash2, ChevronDown,
-  Activity, Loader2,
+  Activity, Loader2, ClipboardList,
 } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_COLOR, EVENT_TYPE_LABEL, PARTIDO_GRADIENT } from '@/lib/club/calendar-types'
 import { AVAILABILITY_OPTIONS } from '@/components/club/brand'
+import { ConvocatoriaBuilder } from '@/components/club/convocatoria-builder'
 
 const EVENT_ICON: Record<EventType, React.ReactNode> = {
   entrenamiento: <Dumbbell    className="size-4" strokeWidth={2} />,
@@ -39,17 +40,26 @@ interface EventCardProps {
   canManage?: boolean
   onEdit?: (event: ClubEvent) => void
   onDelete?: (event: ClubEvent) => void
+  // Armado de convocatoria (solo staff, partido)
+  clubId?:   string
+  slug?:     string
+  clubName?: string
+  onConvocatoriaSaved?: (eventId: string, convocados: number) => void
 }
 
 export function EventCard({
   event, callUp, state, isStaff, isPast = false, playerId, token, onCallUpChange,
   canManage = false, onEdit, onDelete,
+  clubId, slug, clubName, onConvocatoriaSaved,
 }: EventCardProps) {
   const [localState, setLocalState] = useState<EventCardState>(state)
   const [localCallUp, setLocalCallUp] = useState<CallUp | null>(callUp ?? null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [expanded, setExpanded] = useState(false)
+  const [showConvocatoria, setShowConvocatoria] = useState(false)
+
+  const canBuildCallUp = isStaff && canManage && event.type === 'partido' && !!clubId && !!slug
 
   const isPartido = event.type === 'partido'
   const colors = EVENT_TYPE_COLOR[event.type]
@@ -114,6 +124,7 @@ export function EventCard({
   // ── Card de partido (destacada, gradiente brand) ──────────────────────────
   if (isPartido) {
     return (
+      <>
       <motion.div
         layout
         initial={{ opacity: 0, y: 6 }}
@@ -184,6 +195,18 @@ export function EventCard({
             </div>
           )}
 
+          {/* Armar / editar convocatoria — solo staff */}
+          {canBuildCallUp && (
+            <button
+              type="button"
+              onClick={() => setShowConvocatoria(true)}
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#72e0a0] px-4 text-[14px] font-bold text-[#0c1e14] transition-[background-color,transform] hover:bg-[#5fd690] active:scale-[0.98]"
+            >
+              <ClipboardList className="size-4" />
+              {event.call_up_summary && event.call_up_summary.convocados > 0 ? 'Editar convocatoria' : 'Armar convocatoria'}
+            </button>
+          )}
+
           {/* Resumen de Pulse — solo staff */}
           {isStaff && event.checkin_summary && (
             <CheckinSummary summary={event.checkin_summary} dark />
@@ -227,6 +250,18 @@ export function EventCard({
           )}
         </div>
       </motion.div>
+
+      {showConvocatoria && clubId && slug && (
+        <ConvocatoriaBuilder
+          event={event}
+          clubId={clubId}
+          slug={slug}
+          clubName={clubName ?? 'tu club'}
+          onClose={() => setShowConvocatoria(false)}
+          onSaved={onConvocatoriaSaved}
+        />
+      )}
+      </>
     )
   }
 

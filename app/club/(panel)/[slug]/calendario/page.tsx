@@ -283,6 +283,21 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
     })
   }
 
+  function handleConvocatoriaSaved(eventId: string, convocados: number) {
+    setEvents((prev) => prev.map((e) => {
+      if (e.id !== eventId) return e
+      const confirmados = e.call_up_summary?.confirmados ?? 0
+      return {
+        ...e,
+        call_up_summary: {
+          convocados,
+          confirmados,
+          sin_responder: Math.max(0, convocados - confirmados),
+        },
+      }
+    }))
+  }
+
   // ── Render ────────────────────────────────────────────────────────────────
 
   if (loading && !clubInfo) {
@@ -417,6 +432,10 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
                         token={session.access_token}
                         onCallUpChange={handleCallUpChange}
                         canManage={canManageEvent(event)}
+                        clubId={clubInfo.club?.id}
+                        slug={slug}
+                        clubName={clubInfo.club?.name}
+                        onConvocatoriaSaved={handleConvocatoriaSaved}
                         onEdit={setEditingEvent}
                         onDelete={(selected) => {
                           setDeleteError('')

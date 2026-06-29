@@ -1,0 +1,466 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { format } from 'date-fns'
+import { es } from 'date-fns/locale'
+import {
+  X, Loader2, Check, AlertCircle, Search, Plus, Send, Users, ArrowUpRight,
+} from 'lucide-react'
+import { useClubCtx } from '@/components/club/club-session-context'
+import { AVAILABILITY_OPTIONS } from '@/components/club/brand'
+import type { ClubEvent } from '@/lib/club/calendar-types'
+
+// ── Tipos ─────────────────────────────────────────────────────────────────────
+
+type Decision = 'convocado' | 'no_convocado'
+
+interface CallUpRow {
+  id:        string
+  player_id: string
+  availability_declared: string | null
+  call_up_status: 'pendiente' | 'convocado' | 'no_convocado'
+  players: {
+    id: string
+    full_name: string
+    jersey_number: number | null
+    playing_position: string | null
+    player_status: string | null
+    current_squad_id: string | null
+  } | null
+}
+
+interface RosterRow {
+  player_id: string
+  full_name: string
+  jersey_number: number | null
+  playing_position: string | null
+  player_status: string
+  current_squad_id: string
+  current_squad_name: string
+}
+
+interface BuilderPlayer {
+  player_id: string
+  full_name: string
+  jersey_number: number | null
+  playing_position: string | null
+  availability_declared: string | null
+  squad_name: string | null
+  is_other_squad: boolean
+  decision: Decision
+}
+
+interface ConvocatoriaBuilderProps {
+  event:     ClubEvent
+  clubId:    string
+  slug:      string
+  clubName:  string
+  onClose:   () => void
+  onSaved?:  (eventId: string, convocados: number) => void
+}
+
+function availabilityHint(value: string | null) {
+  if (!value) return null
+  return AVAILABILITY_OPTIONS.find((o) => o.value === value) ?? null
+}
+
+// ── Componente ─────────────────────────────────────────────────────────────────
+
+export function ConvocatoriaBuilder({
+  event, clubId, slug, clubName, onClose, onSaved,
+}: ConvocatoriaBuilderProps) {
+  const { supabase, session } = useClubCtx()
+  const token = session.access_token
+
+  const [loading, setLoading]   = useState(true)
+  const [players, setPlayers]   = useState<BuilderPlayer[]>([])
+  const [roster, setRoster]     = useState<RosterRow[]>([])
+  const [error, setError]       = useState('')
+  const [saving, setSaving]     = useState(false)
+  const [savedCount, setSavedCount] = useState<number | null>(null)
+  const [showAdd, setShowAdd]   = useState(false)
+  const [addQuery, setAddQuery] = useState('')
+
+  // ── Carga inicial: abre la ventana si hace falta y trae las call-ups ──────────
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const fetchCallUps = async () => {
+        const res = await fetch(`/api/club/callup?event_id=${event.id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        const data = await res.json() as { call_ups?: CallUpRow[]; error?: string }
+        if (!res.ok) throw new Error(data.error ?? 'No se pudo cargar la convocatoria.')
+        return data.call_ups ?? []
+      }
+
+      let callUps = await fetchCallUps()
+
+      // Si todavía no hay filas, abrir la ventana crea una por cada jugador del squad.
+      if (callUps.length === 0 && event.squad_id) {
+        await fetch('/api/club/callup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ event_id: event.id }),
+        })
+        callUps = await fetchCallUps()
+      }
+
+      const mapped: BuilderPlayer[] = callUps.map((cu) => ({
+        player_id:             cu.player_id,
+        full_name:             cu.players?.full_name ?? 'Jugador',
+        jersey_number:         cu.players?.jersey_number ?? null,
+        playing_position:      cu.players?.playing_position ?? null,
+        availability_declared: cu.availability_declared,
+        squad_name:            null,
+        is_other_squad:        cu.players?.current_squad_id !== event.squad_id,
+        decision:              cu.call_up_status === 'convocado' ? 'convocado' : 'no_convocado',
+      }))
+
+      setPlayers(mapped)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Sin conexión. Probá de nuevo.')
+    } finally {
+      setLoading(false)
+    }
+  }, [event.id, event.squad_id, token])
+
+  useEffect(() => { void load() }, [load])
+
+  // Roster completo del club (para sumar jugadores de otras categorías).
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const { data } = await supabase.rpc('get_club_roster', { p_club_id: clubId })
+      if (active && Array.isArray(data)) setRoster(data as RosterRow[])
+    })()
+    return () => { active = false }
+  }, [supabase, clubId])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !saving) onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose, saving])
+
+  // ── Acciones ──────────────────────────────────────────────────────────────────
+
+  function toggle(playerId: string) {
+    setPlayers((prev) => prev.map((p) =>
+      p.player_id === playerId
+        ? { ...p, decision: p.decision === 'convocado' ? 'no_convocado' : 'convocado' }
+        : p,
+    ))
+  }
+
+  function addFromRoster(r: RosterRow) {
+    setPlayers((prev) => {
+      if (prev.some((p) => p.player_id === r.player_id)) return prev
+      return [...prev, {
+        player_id:             r.player_id,
+        full_name:             r.full_name,
+        jersey_number:         r.jersey_number,
+        playing_position:      r.playing_position,
+        availability_declared: null,
+        squad_name:            r.current_squad_name,
+        is_other_squad:        true,
+        decision:              'convocado',
+      }]
+    })
+    setShowAdd(false)
+    setAddQuery('')
+  }
+
+  const convocados = useMemo(
+    () => players.filter((p) => p.decision === 'convocado'),
+    [players],
+  )
+
+  const sortedPlayers = useMemo(() => {
+    return [...players].sort((a, b) => {
+      if (a.decision !== b.decision) return a.decision === 'convocado' ? -1 : 1
+      const ja = a.jersey_number ?? 999
+      const jb = b.jersey_number ?? 999
+      if (ja !== jb) return ja - jb
+      return a.full_name.localeCompare(b.full_name)
+    })
+  }, [players])
+
+  const addCandidates = useMemo(() => {
+    const present = new Set(players.map((p) => p.player_id))
+    const q = addQuery.trim().toLowerCase()
+    return roster
+      .filter((r) => !present.has(r.player_id))
+      .filter((r) => !q || r.full_name.toLowerCase().includes(q))
+      .slice(0, 30)
+  }, [roster, players, addQuery])
+
+  async function save() {
+    if (saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const res = await fetch('/api/club/callup', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          event_id:  event.id,
+          decisions: players.map((p) => ({ player_id: p.player_id, call_up_status: p.decision })),
+        }),
+      })
+      const data = await res.json() as { ok?: boolean; convocados?: number; error?: string }
+      if (!res.ok) {
+        setError(data.error ?? 'No se pudo guardar. Probá de nuevo.')
+        return
+      }
+      const count = data.convocados ?? convocados.length
+      setSavedCount(count)
+      onSaved?.(event.id, count)
+    } catch {
+      setError('Sin conexión. Probá de nuevo.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function buildWhatsappText(): string {
+    const date = format(new Date(event.starts_at), "EEEE d 'de' MMMM · HH:mm 'hs'", { locale: es })
+    const dateCap = date.charAt(0).toUpperCase() + date.slice(1)
+    const link = `${window.location.origin}/club/${slug}/calendario`
+
+    const lines: string[] = []
+    lines.push(`🏉 *Convocatoria · ${event.title}*`)
+    if (event.opponent) lines.push(`🆚 ${event.opponent}${event.is_home === false ? ' (visitante)' : event.is_home ? ' (local)' : ''}`)
+    lines.push(`📅 ${dateCap}`)
+    if (event.location) lines.push(`📍 ${event.location}`)
+    lines.push('')
+    lines.push(`*CONVOCADOS (${convocados.length}):*`)
+    convocados
+      .slice()
+      .sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999) || a.full_name.localeCompare(b.full_name))
+      .forEach((p) => {
+        const num = p.jersey_number != null ? `${p.jersey_number}. ` : '• '
+        lines.push(`${num}${p.full_name}`)
+      })
+    lines.push('')
+    lines.push(`Confirmá tu asistencia 👉 ${link}`)
+    lines.push(`— ${clubName} · vía BLOX`)
+    return lines.join('\n')
+  }
+
+  function shareWhatsapp() {
+    const text = buildWhatsappText()
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+
+  const eventDate = format(new Date(event.starts_at), "EEE d MMM · HH:mm", { locale: es })
+
+  return (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
+      style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
+      onClick={(e) => { if (e.target === e.currentTarget && !saving) onClose() }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Armar convocatoria"
+        className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white sm:max-w-md sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 border-b border-[#f0efea] px-5 py-4">
+          <div className="min-w-0">
+            <p className="text-[11px] font-black uppercase tracking-widest text-[#2a6b4a]">Convocatoria</p>
+            <p className="mt-0.5 truncate text-[17px] font-black text-[#302f2b]">{event.title}</p>
+            <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+              {event.opponent ? `vs ${event.opponent} · ` : ''}{eventDate}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => { if (!saving) onClose() }}
+            aria-label="Cerrar"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97]"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        {/* Estado guardado → pantalla de compartir */}
+        {savedCount !== null ? (
+          <div className="flex flex-col items-center gap-5 px-6 py-10 text-center">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
+              <Check className="size-7" strokeWidth={2.5} />
+            </span>
+            <div>
+              <p className="text-[17px] font-black text-[#302f2b]">Convocatoria guardada</p>
+              <p className="mt-1 text-[13px] text-[#8f8e8b]">
+                {savedCount} {savedCount === 1 ? 'jugador convocado' : 'jugadores convocados'}. Compartila en el grupo del equipo.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={shareWhatsapp}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-5 text-[15px] font-bold text-white transition-[background-color,transform] hover:bg-[#1ea950] active:scale-[0.98]"
+            >
+              <Send className="size-4" /> Compartir por WhatsApp
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+            >
+              Listo
+            </button>
+          </div>
+        ) : loading ? (
+          <div className="flex min-h-[280px] flex-col items-center justify-center gap-3">
+            <Loader2 className="size-6 animate-spin text-[#2a6b4a]" />
+            <p className="text-[13px] font-semibold text-[#8f8e8b]">Cargando plantel…</p>
+          </div>
+        ) : (
+          <>
+            {/* Lista de jugadores */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+              {error && (
+                <p className="mb-3 flex items-center gap-1.5 rounded-lg bg-[#fee2e2] px-3 py-2 text-[12px] text-[#dc2626]">
+                  <AlertCircle className="size-3.5 shrink-0" />{error}
+                </p>
+              )}
+
+              {players.length === 0 ? (
+                <div className="flex flex-col items-center gap-2 py-10 text-center">
+                  <Users className="size-7 text-[#c1c0bb]" strokeWidth={1.5} />
+                  <p className="text-[13px] text-[#8f8e8b]">
+                    Este partido todavía no tiene jugadores en la categoría. Sumalos abajo.
+                  </p>
+                </div>
+              ) : (
+                <ul className="flex flex-col gap-1.5">
+                  {sortedPlayers.map((p) => {
+                    const hint = availabilityHint(p.availability_declared)
+                    const on = p.decision === 'convocado'
+                    return (
+                      <li key={p.player_id}>
+                        <button
+                          type="button"
+                          onClick={() => toggle(p.player_id)}
+                          className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-[background-color,border-color,transform] active:scale-[0.99] ${
+                            on
+                              ? 'border-[#2a6b4a]/30 bg-[#f0f9f4]'
+                              : 'border-[#edece7] bg-white'
+                          }`}
+                        >
+                          <span
+                            className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-[13px] font-black tabular-nums ${
+                              on ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efea] text-[#8f8e8b]'
+                            }`}
+                          >
+                            {p.jersey_number ?? '–'}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="flex items-center gap-1.5 truncate text-[14px] font-bold text-[#302f2b]">
+                              {p.full_name}
+                              {p.is_other_squad && (
+                                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#ede9fe] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#5b21b6]">
+                                  <ArrowUpRight className="size-2.5" />{p.squad_name ?? 'Otra cat.'}
+                                </span>
+                              )}
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#8f8e8b]">
+                              {p.playing_position && <span className="truncate">{p.playing_position}</span>}
+                              {hint && (
+                                <span className="inline-flex items-center gap-0.5" style={{ color: hint.color }}>
+                                  {hint.emoji} {hint.label}
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                          <span
+                            className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
+                              on ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white' : 'border-[#d6d5d0] bg-white'
+                            }`}
+                          >
+                            {on && <Check className="size-3.5" strokeWidth={3} />}
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+
+              {/* Sumar jugador de otra categoría */}
+              <div className="mt-3">
+                {showAdd ? (
+                  <div className="rounded-xl border border-[#edece7] bg-[#fafaf8] p-2.5">
+                    <div className="flex items-center gap-2 rounded-lg border border-[#edece7] bg-white px-2.5">
+                      <Search className="size-4 shrink-0 text-[#b8b7b2]" />
+                      <input
+                        autoFocus
+                        value={addQuery}
+                        onChange={(e) => setAddQuery(e.target.value)}
+                        placeholder="Buscar jugador de otra categoría…"
+                        className="min-h-[40px] w-full bg-transparent text-[14px] text-[#302f2b] outline-none placeholder:text-[#b8b7b2]"
+                      />
+                      <button type="button" onClick={() => { setShowAdd(false); setAddQuery('') }} aria-label="Cancelar" className="text-[#b8b7b2]">
+                        <X className="size-4" />
+                      </button>
+                    </div>
+                    {addCandidates.length > 0 && (
+                      <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto">
+                        {addCandidates.map((r) => (
+                          <li key={r.player_id}>
+                            <button
+                              type="button"
+                              onClick={() => addFromRoster(r)}
+                              className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white"
+                            >
+                              <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[#f0efea] text-[11px] font-black tabular-nums text-[#8f8e8b]">
+                                {r.jersey_number ?? '–'}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#302f2b]">{r.full_name}</span>
+                              <span className="shrink-0 text-[11px] text-[#8f8e8b]">{r.current_squad_name}</span>
+                              <Plus className="size-4 shrink-0 text-[#2a6b4a]" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowAdd(true)}
+                    className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#d6d5d0] text-[13px] font-bold text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#f0f9f4] active:scale-[0.99]"
+                  >
+                    <Plus className="size-4" /> Sumar jugador de otra categoría
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="border-t border-[#f0efea] px-4 py-3">
+              <button
+                type="button"
+                onClick={() => void save()}
+                disabled={saving}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[15px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] disabled:opacity-60"
+              >
+                {saving
+                  ? <Loader2 className="size-4 animate-spin" />
+                  : <>Guardar convocatoria · {convocados.length} convocado{convocados.length === 1 ? '' : 's'}</>}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

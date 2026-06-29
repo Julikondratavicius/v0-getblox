@@ -7,6 +7,13 @@
  *   Crea filas vacías en event_call_ups para todos los jugadores del squad del evento.
  *   Equivale a "abrir la ventana de disponibilidad manualmente".
  *   Body: { event_id: string }
+ *   — o, si se pasa player_id, suma UN jugador de otra categoría a la convocatoria
+ *     (caso "subir un jugador de Reserva a Primera").
+ *   Body: { event_id: string, player_id: string }
+ *
+ * PUT /api/club/callup
+ *   Guarda en bloque la convocatoria armada por el Head Coach (Fase 2).
+ *   Body: { event_id: string, decisions: { player_id: string, call_up_status: 'convocado' | 'no_convocado' | 'pendiente' }[] }
  *
  * PATCH /api/club/callup?call_up_id=xxx
  *   Head Coach decide la convocatoria formal (Fase 2).
@@ -101,7 +108,7 @@ export async function POST(req: NextRequest) {
     const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
     if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-    const body = await req.json() as { event_id: string }
+    const body = await req.json() as { event_id: string; player_id?: string }
     if (!body.event_id) return NextResponse.json({ error: 'event_id requerido' }, { status: 400 })
 
     const { data: event } = await supabase
@@ -110,6 +117,40 @@ export async function POST(req: NextRequest) {
 
     const isStaff = await isStaffForClub(supabase, user.id, event.club_id as string)
     if (!isStaff) return NextResponse.json({ error: 'Sin acceso' }, { status: 403 })
+
+    // Sumar UN jugador de otra categoría a la convocatoria (subir de Reserva a Primera).
+    if (body.player_id) {
+      // Validar que el jugador pertenezca al mismo club que el evento.
+      const { data: player } = await supabase
+        .from('players').select('id, club_id').eq('id', body.player_id).maybeSingle()
+      if (!player || player.club_id !== event.club_id) {
+        return NextResponse.json({ error: 'El jugador no pertenece a este club.' }, { status: 400 })
+      }
+
+      // Insertar sin pisar una fila existente (puede ya haber declarado disponibilidad).
+      const { error: upErr } = await supabase
+        .from('event_call_ups')
+        .upsert(
+          {
+            event_id:           body.event_id,
+            player_id:          body.player_id,
+            call_up_status:     'convocado',
+            call_up_decided_at: new Date().toISOString(),
+            call_up_decided_by: user.id,
+          },
+          { onConflict: 'event_id,player_id', ignoreDuplicates: true },
+        )
+      if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 })
+
+      const { data: row } = await supabase
+        .from('event_call_ups')
+        .select('id, event_id, player_id, call_up_status')
+        .eq('event_id', body.event_id)
+        .eq('player_id', body.player_id)
+        .maybeSingle()
+
+      return NextResponse.json({ ok: true, call_up: row })
+    }
 
     const { data: created, error } = await supabase.rpc('sync_event_availability_callups', {
       p_event_id: body.event_id,
@@ -121,6 +162,60 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, created: created ?? 0 })
   } catch (err) {
     console.error('[club/callup POST]', err)
+    return NextResponse.json({ error: 'Error interno' }, { status: 500 })
+  }
+}
+
+// ── PUT: guardado en bloque de la convocatoria (Fase 2) ──────────────────────
+export async function PUT(req: NextRequest) {
+  try {
+    const supabase = getAdmin()
+    const token = req.headers.get('Authorization')?.replace('Bearer ', '')
+    if (!token) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
+    if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const body = await req.json() as {
+      event_id: string
+      decisions: { player_id: string; call_up_status: 'convocado' | 'no_convocado' | 'pendiente' }[]
+    }
+    if (!body.event_id || !Array.isArray(body.decisions)) {
+      return NextResponse.json({ error: 'event_id y decisions requeridos' }, { status: 400 })
+    }
+
+    const { data: event } = await supabase
+      .from('club_events').select('id, club_id').eq('id', body.event_id).maybeSingle()
+    if (!event) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
+
+    const isStaff = await isStaffForClub(supabase, user.id, event.club_id as string)
+    if (!isStaff) return NextResponse.json({ error: 'Sin permiso para convocar' }, { status: 403 })
+
+    const valid = ['convocado', 'no_convocado', 'pendiente']
+    const now = new Date().toISOString()
+    const rows = body.decisions
+      .filter((d) => d.player_id && valid.includes(d.call_up_status))
+      .map((d) => ({
+        event_id:           body.event_id,
+        player_id:          d.player_id,
+        call_up_status:     d.call_up_status,
+        call_up_decided_at: now,
+        call_up_decided_by: user.id,
+      }))
+
+    if (rows.length === 0) return NextResponse.json({ error: 'Nada que guardar' }, { status: 400 })
+
+    // Upsert: actualiza call_up_status sin tocar la disponibilidad ya declarada.
+    const { error } = await supabase
+      .from('event_call_ups')
+      .upsert(rows, { onConflict: 'event_id,player_id' })
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    const convocados = rows.filter((r) => r.call_up_status === 'convocado').length
+    return NextResponse.json({ ok: true, saved: rows.length, convocados })
+  } catch (err) {
+    console.error('[club/callup PUT]', err)
     return NextResponse.json({ error: 'Error interno' }, { status: 500 })
   }
 }
