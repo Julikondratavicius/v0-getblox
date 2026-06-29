@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, MapPin, CalendarDays, Trophy, X, Clock3, ListChecks, ExternalLink } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import {
@@ -152,6 +152,44 @@ export function PlayerAgendaClient({ token }: { token: string }) {
     return monthDate.getFullYear() === n.getFullYear() && monthDate.getMonth() === n.getMonth()
   })()
 
+  // Día al que conviene llevar al jugador al entrar: hoy si tiene eventos,
+  // si no el próximo evento futuro, y si todo ya pasó, el más reciente.
+  const focusDayKey = useMemo(() => {
+    if (!isCurrentMonth || grouped.length === 0) return null
+    const today = grouped.find((d) => isToday(d.iso))
+    if (today) return today.dayKey
+    const todayStart = startOfLocalDay(new Date())
+    const future = grouped.find((d) => startOfLocalDay(new Date(d.iso)) >= todayStart)
+    if (future) return future.dayKey
+    return grouped[grouped.length - 1]?.dayKey ?? null
+  }, [grouped, isCurrentMonth])
+
+  const focusRef = useRef<HTMLDivElement | null>(null)
+  const scrolledMonthRef = useRef<string | null>(null)
+  const monthId = `${monthDate.getFullYear()}-${monthDate.getMonth()}`
+
+  // Auto-scroll al día foco una vez por mes cargado (solo en el mes actual).
+  useEffect(() => {
+    if (!focusDayKey || scrolledMonthRef.current === monthId) return
+    const id = requestAnimationFrame(() => {
+      focusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      scrolledMonthRef.current = monthId
+    })
+    return () => cancelAnimationFrame(id)
+  }, [focusDayKey, monthId])
+
+  function goToday() {
+    const now = new Date()
+    const targetMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+    if (!isCurrentMonth) {
+      // Cambiar de mes dispara recarga + auto-scroll al volver al mes actual.
+      scrolledMonthRef.current = null
+      setMonthDate(targetMonth)
+      return
+    }
+    focusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
     <div className="min-h-screen bg-[#fafaf8]">
       {/* ── Header ───────────────────────────────────────────────────────── */}
@@ -164,23 +202,31 @@ export function PlayerAgendaClient({ token }: { token: string }) {
         </div>
 
         {/* Navegador de mes */}
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
+            <button
+              onClick={goPrev}
+              aria-label="Mes anterior"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-transform active:scale-95"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <p className="min-w-[136px] text-center text-[15px] font-black text-[#302f2b]">
+              {MONTHS[monthDate.getMonth()]} {monthDate.getFullYear()}
+            </p>
+            <button
+              onClick={goNext}
+              aria-label="Mes siguiente"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-transform active:scale-95"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
           <button
-            onClick={goPrev}
-            aria-label="Mes anterior"
-            className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-transform active:scale-95"
+            onClick={goToday}
+            className="min-h-9 rounded-lg border border-[#c8ecd8] bg-[#f0f9f4] px-3.5 text-[12px] font-bold text-[#2a6b4a] transition-transform active:scale-95"
           >
-            <ChevronLeft className="size-4" />
-          </button>
-          <p className="text-[15px] font-black text-[#302f2b]">
-            {MONTHS[monthDate.getMonth()]} {monthDate.getFullYear()}
-          </p>
-          <button
-            onClick={goNext}
-            aria-label="Mes siguiente"
-            className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-transform active:scale-95"
-          >
-            <ChevronRight className="size-4" />
+            Hoy
           </button>
         </div>
       </header>
@@ -194,14 +240,19 @@ export function PlayerAgendaClient({ token }: { token: string }) {
         ) : (
           <div className="flex flex-col gap-4">
             {grouped.map((day) => (
-              <DayGroup
+              <div
                 key={day.dayKey}
-                iso={day.iso}
-                events={day.events}
-                onSelect={setSelectedEvent}
-                onDeclareAvailability={declareAvailability}
-                savingAvailabilityId={savingAvailabilityId}
-              />
+                ref={day.dayKey === focusDayKey ? focusRef : undefined}
+                className="scroll-mt-36"
+              >
+                <DayGroup
+                  iso={day.iso}
+                  events={day.events}
+                  onSelect={setSelectedEvent}
+                  onDeclareAvailability={declareAvailability}
+                  savingAvailabilityId={savingAvailabilityId}
+                />
+              </div>
             ))}
           </div>
         )}
