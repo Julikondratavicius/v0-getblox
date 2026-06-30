@@ -51,17 +51,27 @@ interface BuilderPlayer {
   decision: Decision
 }
 
-type FilterKey = 'todos' | 'disponibles' | 'sin_responder' | 'bajas'
+type FilterKey = 'todos' | 'disponibles' | 'duda' | 'no' | 'sin_responder' | 'bajas'
 
 const DISPONIBLE_VALUES = ['disponible', 'disponible_restriccion']
 const BAJA_STATUSES     = ['lesionado', 'recuperacion', 'suspendido']
 
-const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: 'todos',         label: 'Todos' },
-  { key: 'disponibles',   label: 'Disponibles' },
-  { key: 'sin_responder', label: 'Sin responder' },
-  { key: 'bajas',         label: 'Bajas' },
+// Desglose de respuestas (cada card filtra al tocarse).
+const RESPONSE_STATS: { key: FilterKey; label: string; bg: string; fg: string }[] = [
+  { key: 'disponibles',   label: 'Sí',        bg: '#f0f9f4', fg: '#166534' },
+  { key: 'duda',          label: 'Duda',      bg: '#fef9ec', fg: '#92400e' },
+  { key: 'no',            label: 'No',        bg: '#fdf0f0', fg: '#991b1b' },
+  { key: 'sin_responder', label: 'Sin resp.', bg: '#f4f4f2', fg: '#6b7280' },
 ]
+
+/** Bucket de respuesta de disponibilidad de un jugador. */
+function responseBucket(availability: string | null): 'disponibles' | 'duda' | 'no' | 'sin_responder' {
+  const a = availability ?? ''
+  if (!a) return 'sin_responder'
+  if (DISPONIBLE_VALUES.includes(a)) return 'disponibles'
+  if (a === 'duda') return 'duda'
+  return 'no'
+}
 
 interface ConvocatoriaBuilderProps {
   event:     ClubEvent
@@ -204,6 +214,17 @@ export function ConvocatoriaBuilder({
     [players],
   )
 
+  const counts = useMemo(() => {
+    const c: Record<FilterKey, number> = {
+      todos: players.length, disponibles: 0, duda: 0, no: 0, sin_responder: 0, bajas: 0,
+    }
+    for (const p of players) {
+      c[responseBucket(p.availability_declared)]++
+      if (BAJA_STATUSES.includes(p.player_status ?? '')) c.bajas++
+    }
+    return c
+  }, [players])
+
   const sortedPlayers = useMemo(() => {
     return [...players].sort((a, b) => {
       if (a.decision !== b.decision) return a.decision === 'convocado' ? -1 : 1
@@ -222,10 +243,9 @@ export function ConvocatoriaBuilder({
         const matchNum  = p.jersey_number != null && String(p.jersey_number).includes(q)
         if (!matchName && !matchNum) return false
       }
-      if (filter === 'disponibles')   return DISPONIBLE_VALUES.includes(p.availability_declared ?? '')
-      if (filter === 'sin_responder') return !p.availability_declared
-      if (filter === 'bajas')         return BAJA_STATUSES.includes(p.player_status ?? '')
-      return true
+      if (filter === 'bajas') return BAJA_STATUSES.includes(p.player_status ?? '')
+      if (filter === 'todos') return true
+      return responseBucket(p.availability_declared) === filter
     })
   }, [sortedPlayers, search, filter])
 
@@ -376,6 +396,24 @@ export function ConvocatoriaBuilder({
             {/* Barra fija: búsqueda + filtros + atajos */}
             {players.length > 0 && (
               <div className="border-b border-[#f0efea] px-4 py-3">
+                {/* Desglose de respuestas — tocá una card para filtrar */}
+                <div className="mb-2.5 grid grid-cols-4 gap-1.5">
+                  {RESPONSE_STATS.map((s) => {
+                    const active = filter === s.key
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        onClick={() => setFilter(active ? 'todos' : s.key)}
+                        className="flex flex-col items-center gap-0.5 rounded-xl py-2 transition-transform active:scale-[0.97]"
+                        style={{ background: s.bg, boxShadow: active ? `inset 0 0 0 2px ${s.fg}` : 'none' }}
+                      >
+                        <span className="text-[18px] font-black leading-none tabular-nums" style={{ color: s.fg }}>{counts[s.key]}</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color: s.fg }}>{s.label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
                 <div className="flex items-center gap-2 rounded-lg border border-[#edece7] bg-white px-2.5">
                   <Search className="size-4 shrink-0 text-[#b8b7b2]" />
                   <input
@@ -390,21 +428,27 @@ export function ConvocatoriaBuilder({
                     </button>
                   )}
                 </div>
-                <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                  {FILTERS.map((f) => (
+                <div className="mt-2.5 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setFilter('todos')}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
+                      filter === 'todos' ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
+                    }`}
+                  >
+                    Todos
+                  </button>
+                  {counts.bajas > 0 && (
                     <button
-                      key={f.key}
                       type="button"
-                      onClick={() => setFilter(f.key)}
+                      onClick={() => setFilter(filter === 'bajas' ? 'todos' : 'bajas')}
                       className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
-                        filter === f.key
-                          ? 'bg-[#2a6b4a] text-white'
-                          : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
+                        filter === 'bajas' ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
                       }`}
                     >
-                      {f.label}
+                      Bajas {counts.bajas}
                     </button>
-                  ))}
+                  )}
                   <div className="ml-auto flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
