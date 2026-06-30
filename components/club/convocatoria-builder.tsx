@@ -335,7 +335,7 @@ export function ConvocatoriaBuilder({
         role="dialog"
         aria-modal="true"
         aria-label="Armar convocatoria"
-        className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white sm:max-h-[88vh] sm:max-w-lg sm:rounded-2xl"
+        className="flex h-[90vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white sm:h-[640px] sm:max-h-[88vh] sm:max-w-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -359,7 +359,7 @@ export function ConvocatoriaBuilder({
 
         {/* Estado guardado → pantalla de compartir */}
         {savedCount !== null ? (
-          <div className="flex flex-col items-center gap-5 px-6 py-10 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 py-10 text-center">
             <span className="flex size-14 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
               <Check className="size-7" strokeWidth={2.5} />
             </span>
@@ -385,7 +385,7 @@ export function ConvocatoriaBuilder({
             </button>
           </div>
         ) : loading ? (
-          <div className="flex min-h-[280px] flex-col items-center justify-center gap-3">
+          <div className="flex flex-1 flex-col items-center justify-center gap-3">
             <Loader2 className="size-6 animate-spin text-[#2a6b4a]" />
             <p className="text-[13px] font-semibold text-[#8f8e8b]">Cargando plantel…</p>
           </div>
