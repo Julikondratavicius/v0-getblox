@@ -101,8 +101,8 @@ export async function PATCH(req: NextRequest) {
       .maybeSingle()
 
     if (!event) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
-    if (event.type !== 'partido') {
-      return NextResponse.json({ error: 'La disponibilidad solo aplica a partidos' }, { status: 400 })
+    if (event.type !== 'partido' && event.type !== 'entrenamiento') {
+      return NextResponse.json({ error: 'La disponibilidad solo aplica a partidos y entrenamientos' }, { status: 400 })
     }
     if (event.club_id !== player.club_id) {
       return NextResponse.json({ error: 'Sin permiso' }, { status: 403 })

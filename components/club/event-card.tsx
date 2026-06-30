@@ -60,6 +60,8 @@ export function EventCard({
   const [showConvocatoria, setShowConvocatoria] = useState(false)
 
   const canBuildCallUp = isStaff && canManage && event.type === 'partido' && !!clubId && !!slug
+  // En entrenamiento el staff ve las respuestas de disponibilidad (solo lectura).
+  const canSeeResponses = isStaff && event.type === 'entrenamiento' && !!clubId && !!slug
 
   const isPartido = event.type === 'partido'
   const colors = EVENT_TYPE_COLOR[event.type]
@@ -267,6 +269,7 @@ export function EventCard({
 
   // ── Card normal (blanca, compacta) ────────────────────────────────────────
   return (
+    <>
     <motion.div
       layout
       initial={{ opacity: 0, y: 6 }}
@@ -322,7 +325,28 @@ export function EventCard({
           <CheckinSummary summary={event.checkin_summary} dark={false} />
         </div>
       )}
+      {canSeeResponses && (
+        <button
+          type="button"
+          onClick={() => setShowConvocatoria(true)}
+          className="mt-3 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl bg-[#f0f9f4] text-[13px] font-bold text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#e5f6ec] active:scale-[0.99]"
+        >
+          <ClipboardList className="size-4" /> Ver respuestas
+        </button>
+      )}
     </motion.div>
+
+    {showConvocatoria && clubId && slug && (
+      <ConvocatoriaBuilder
+        event={event}
+        clubId={clubId}
+        slug={slug}
+        clubName={clubName ?? 'tu club'}
+        mode="respuestas"
+        onClose={() => setShowConvocatoria(false)}
+      />
+    )}
+    </>
   )
 }
 

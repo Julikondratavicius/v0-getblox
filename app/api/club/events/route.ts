@@ -396,7 +396,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
-    const syncError = await syncMatchAvailability(supabase, event.id as string)
+    // En entrenamiento la disponibilidad abre apenas se crea (mark_opened=true);
+    // en partido abre N días antes según availability_opens_at.
+    const syncError = await syncMatchAvailability(supabase, event.id as string, type === 'entrenamiento')
     if (syncError) return NextResponse.json({ error: syncError.message }, { status: 500 })
 
     return NextResponse.json({ ok: true, event })

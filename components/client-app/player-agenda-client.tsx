@@ -24,7 +24,7 @@ const AVAILABILITY_LABEL: Record<AvailabilityValue, string> = {
 }
 
 function availabilityWindowIsOpen(event: PlayerEvent) {
-  if (event.type !== 'partido') return false
+  if (event.type !== 'partido' && event.type !== 'entrenamiento') return false
   if (event.availability_window_opened) return true
   if (!event.availability_opens_at) return false
   return new Date(event.availability_opens_at).getTime() <= Date.now()
@@ -405,6 +405,16 @@ function AgendaEventCard({
           {formatTime(event.starts_at)}
         </span>
       </button>
+      {event.type === 'entrenamiento' && (
+        <div className="px-3.5 pb-3.5">
+          <AvailabilityPrompt
+            event={event}
+            variant="light"
+            saving={saving}
+            onDeclareAvailability={onDeclareAvailability}
+          />
+        </div>
+      )}
     </li>
   )
 }
@@ -420,7 +430,7 @@ function AvailabilityPrompt({
   saving: boolean
   onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue) => Promise<void>
 }) {
-  if (event.type !== 'partido' || !event.player_id) return null
+  if ((event.type !== 'partido' && event.type !== 'entrenamiento') || !event.player_id) return null
   if (!availabilityWindowIsOpen(event) && !event.availability_declared) return null
   if (event.call_up_status === 'no_convocado') return null
 
