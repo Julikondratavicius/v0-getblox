@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { localDateKey } from '@/lib/timezone'
 import { Avatar } from '@/components/shared/avatar'
+import { ListPagination, usePaginated } from '@/components/shared/list-pagination'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -2404,6 +2405,12 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     [roster, statusFilter, search],
   )
 
+  // Paginación (25/pág) sobre el set filtrado; vuelve a la pág. 1 al buscar/filtrar.
+  const { page, setPage, pageCount, pageItems: pagedPlayers } = usePaginated(
+    filtered,
+    `${search}|${statusFilter}`,
+  )
+
   const stats = useMemo(() => {
     const all = roster ?? []
     return {
@@ -2643,7 +2650,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((p) => (
+                  {pagedPlayers.map((p) => (
                     <tr
                       key={p.player_id}
                       role="button"
@@ -2659,9 +2666,13 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
                     >
                       <td className="px-5 py-3.5 align-middle">
                         <div className="flex items-center gap-3">
-                          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#eef8f2] text-[12px] font-bold text-[#2a6b4a]">
+                          <Avatar
+                            src={p.avatar_url}
+                            alt={p.full_name}
+                            className="size-10 rounded-full bg-[#eef8f2] text-[12px] font-bold text-[#2a6b4a]"
+                          >
                             {p.jersey_number != null ? p.jersey_number : initials(p.full_name)}
-                          </span>
+                          </Avatar>
                           <div className="min-w-0">
                             <p className="truncate text-[15px] font-medium leading-5 text-[#111827]">
                               {p.full_name}
@@ -2761,9 +2772,13 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
           </div>
         )}
         {roster.length > 0 && (
-          <p className="mt-3 text-right text-[13px] text-[#9ca3af]">
-            {filtered.length} de {roster.length} jugadores
-          </p>
+          <ListPagination
+            page={page}
+            pageCount={pageCount}
+            total={filtered.length}
+            noun="jugadores"
+            onPageChange={setPage}
+          />
         )}
       </div>
 

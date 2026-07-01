@@ -15,6 +15,7 @@ import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { Avatar } from '@/components/shared/avatar'
+import { ListPagination, usePaginated } from '@/components/shared/list-pagination'
 import type { BloxClient } from '@/lib/blox-admin/types'
 
 // URL base siempre apunta a getblox.io (no al subdominio coach)
@@ -683,6 +684,12 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
     )
   }, [activeClients, search, activeFilter, sessionMap])
 
+  // Paginación (25/pág) sobre el set filtrado; vuelve a la pág. 1 al buscar/filtrar.
+  const { page, setPage, pageCount, pageItems: pagedClients } = usePaginated(
+    filtered,
+    `${search}|${activeFilter}`,
+  )
+
   const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 
   // ── Cargando ────────────────────────────────────────────────────────────────
@@ -835,7 +842,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
             Ningún cliente coincide con la búsqueda.
           </p>
         ) : (
-          filtered.map((client) => (
+          pagedClients.map((client) => (
             <ClientCard
               key={client.id}
               client={client}
@@ -872,7 +879,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                   </td>
                 </tr>
               ) : (
-                filtered.map((client) => (
+                pagedClients.map((client) => (
                   <tr
                     key={client.id}
                     role="button"
@@ -1078,11 +1085,15 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
         </div>
       </div>
 
-      {/* Contador */}
+      {/* Paginación + contador */}
       {clients.length > 0 && (
-        <p className="mt-3 text-right text-[13px] text-[#9ca3af]">
-          {filtered.length} de {clients.length} clientes
-        </p>
+        <ListPagination
+          page={page}
+          pageCount={pageCount}
+          total={filtered.length}
+          noun="clientes"
+          onPageChange={setPage}
+        />
       )}
 
       {/* ── Dropdown contextual (portal — escapa overflow de la tabla) ─────── */}
