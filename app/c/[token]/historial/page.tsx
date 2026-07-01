@@ -5,6 +5,9 @@ import { WeeklySessionsChart } from '@/components/client-app/weekly-sessions-cha
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { CheckCircle2, Clock, TrendingUp, Dumbbell, Award, CalendarDays } from 'lucide-react'
 
+// Ventana de historial que se le muestra al atleta (en meses).
+const VISIBLE_MONTHS = 6
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatDateLong(iso: string) {
@@ -141,26 +144,6 @@ function SessionItem({ s, isLast }: { s: SessionLogRow; isLast: boolean }) {
             )}
           </div>
 
-          {/* Exercises */}
-          {exList.length > 0 && (
-            <div className="border-t border-[#f3f4f2] px-4 py-3">
-              <div className="space-y-1.5">
-                {exList.slice(0, 5).map((ex, i) => (
-                  <div key={i} className="flex items-center justify-between gap-2 text-[12px]">
-                    <span className="truncate text-[#5e5d5c]">{ex.exercise_name}</span>
-                    <span className="shrink-0 font-semibold text-[#8f8e8b]">
-                      {ex.sets_done > 0 ? `${ex.sets_done} series` : ''}
-                      {ex.weight_used ? ` · ${ex.weight_used} kg` : ''}
-                    </span>
-                  </div>
-                ))}
-                {exList.length > 5 && (
-                  <p className="text-[11px] text-[#c1c0bb]">+{exList.length - 5} más</p>
-                )}
-              </div>
-            </div>
-          )}
-
           {/* Comment */}
           {s.comments && (
             <div className="border-t border-[#f3f4f2] px-4 py-3">
@@ -186,16 +169,24 @@ export default async function ClientHistorialPage({
 
   const { recentSessions } = data
 
+  // ── Ventana visible: últimos 6 meses ──────────────────────────────────────
+  // Regla simple para acotar el historial. Stats, charts y lista usan esta
+  // misma ventana para que todo sea consistente.
+  const cutoff = new Date()
+  cutoff.setMonth(cutoff.getMonth() - VISIBLE_MONTHS)
+  const sessions = recentSessions.filter((s) => new Date(s.logged_at) >= cutoff)
+  const hasOlder = sessions.length < recentSessions.length
+
   // ── Stats generales ────────────────────────────────────────────────────────
-  const withRpe = recentSessions.filter((s) => s.rpe != null)
+  const withRpe = sessions.filter((s) => s.rpe != null)
   const avgRpe = withRpe.length
     ? Math.round(withRpe.reduce((n, s) => n + (s.rpe ?? 0), 0) / withRpe.length * 10) / 10
     : null
-  const totalMinutes = recentSessions
+  const totalMinutes = sessions
     .filter((s) => s.duration_minutes != null)
     .reduce((n, s) => n + (s.duration_minutes ?? 0), 0)
 
-  const grouped = groupByMonth(recentSessions)
+  const grouped = groupByMonth(sessions)
 
   return (
     <div
@@ -212,12 +203,12 @@ export default async function ClientHistorialPage({
       </div>
 
       {/* ── Stats rápidas ────────────────────────────────────────────────────── */}
-      {recentSessions.length > 0 && (
+      {sessions.length > 0 && (
         <div className="px-4 pb-5">
           <div className="grid grid-cols-3 gap-2">
             <div className="flex flex-col items-center gap-1 rounded-2xl border border-[#edece7] bg-white py-4">
               <Dumbbell className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
-              <p className="text-[20px] font-black text-[#302f2b]">{recentSessions.length}</p>
+              <p className="text-[20px] font-black text-[#302f2b]">{sessions.length}</p>
               <p className="text-[10px] font-medium text-[#8f8e8b]">sesiones</p>
             </div>
             <div className="flex flex-col items-center gap-1 rounded-2xl border border-[#edece7] bg-white py-4">
@@ -239,16 +230,16 @@ export default async function ClientHistorialPage({
       )}
 
       {/* ── Constancia (sesiones por semana) ─────────────────────────────────── */}
-      {recentSessions.length > 0 && (
+      {sessions.length > 0 && (
         <div className="px-4 pb-5">
-          <WeeklySessionsChart sessions={recentSessions} />
+          <WeeklySessionsChart sessions={sessions} />
         </div>
       )}
 
-      <RpeTrend sessions={recentSessions} />
+      <RpeTrend sessions={sessions} />
 
       {/* ── Timeline ─────────────────────────────────────────────────────────── */}
-      {recentSessions.length === 0 ? (
+      {sessions.length === 0 ? (
         <div className="mx-4 rounded-2xl border border-dashed border-[#edece7] px-5 py-14 text-center">
           <div
             className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl"
@@ -287,6 +278,12 @@ export default async function ClientHistorialPage({
               </div>
             </div>
           ))}
+
+          {hasOlder && (
+            <p className="pb-2 pt-1 text-center text-[12px] text-[#c1c0bb]">
+              Mostrando los últimos {VISIBLE_MONTHS} meses
+            </p>
+          )}
         </div>
       )}
     </div>
