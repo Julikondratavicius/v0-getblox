@@ -23,5 +23,6 @@ credentials.json
 
 # Common ignores
 node_modules
+.pnpm-store/
 .next/
 .DS_Store

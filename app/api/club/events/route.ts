@@ -17,6 +17,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { sendPushToUsers } from '@/lib/push/webpush'
 
 function getAdmin() {
   return createClient(
@@ -400,6 +401,41 @@ export async function POST(req: NextRequest) {
     // en partido abre N días antes según availability_opens_at.
     const syncError = await syncMatchAvailability(supabase, event.id as string, type === 'entrenamiento')
     if (syncError) return NextResponse.json({ error: syncError.message }, { status: 500 })
+
+    // Aviso push al plantel (best-effort — no bloquea la creación del evento).
+    if (type === 'partido' || type === 'entrenamiento') {
+      try {
+        const { data: callUps } = await supabase
+          .from('event_call_ups')
+          .select('players!inner(user_id)')
+          .eq('event_id', event.id)
+
+        const rows = (callUps ?? []) as unknown as { players: { user_id: string | null } | null }[]
+        const userIds = Array.from(new Set(rows.map((r) => r.players?.user_id).filter(Boolean))) as string[]
+
+        if (userIds.length > 0) {
+          const title = type === 'partido'
+            ? `⚽ Nuevo partido${event.opponent ? ` vs ${event.opponent}` : ''}`
+            : '🏋️ Nuevo entrenamiento'
+          await sendPushToUsers(userIds, {
+            title,
+            body: '¿Vas a estar? Tocá para responder tu disponibilidad.',
+            url:  `/e/${event.id}`,
+            tag:  `event-${event.id}`,
+          })
+          await supabase.from('event_notifications_sent').upsert(
+            userIds.map((uid) => ({
+              event_id: event.id,
+              user_id: uid,
+              notification_type: 'disponibilidad_abierta',
+            })),
+            { onConflict: 'event_id,user_id,notification_type' },
+          )
+        }
+      } catch (e) {
+        console.error('[club/events POST] push notify:', e)
+      }
+    }
 
     return NextResponse.json({ ok: true, event })
   } catch (err) {

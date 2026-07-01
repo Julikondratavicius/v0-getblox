@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, MapPin, CalendarDays, Trophy, X, Clock3, ListChecks, ExternalLink } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { PushActivation } from '@/components/client-app/push-activation'
 import {
   type PlayerEvent,
   EVENT_TYPE_ICON,
@@ -233,6 +234,7 @@ export function PlayerAgendaClient({ token }: { token: string }) {
 
       {/* ── Contenido ────────────────────────────────────────────────────── */}
       <div className="px-4 py-4 pb-28">
+        <PushActivation />
         {events === null ? (
           <AgendaSkeleton />
         ) : grouped.length === 0 ? (
