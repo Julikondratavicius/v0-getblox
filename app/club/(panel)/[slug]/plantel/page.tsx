@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { localDateKey } from '@/lib/timezone'
+import { Avatar } from '@/components/shared/avatar'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -36,6 +37,7 @@ type Player = {
   current_squad_id: string
   current_squad_name: string
   position_group_names: string[]
+  avatar_url: string | null
 }
 
 type Squad = {
@@ -229,14 +231,16 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
       className="flex w-full items-center gap-4 rounded-2xl border px-5 py-4 text-left transition-all hover:shadow-sm active:scale-[0.99]"
       style={{ borderColor, background: bgColor }}
     >
-      {/* Avatar / número */}
-      <div
-        className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#e8f5ee]"
+      {/* Avatar: foto del atleta si la cargó, si no número o iniciales */}
+      <Avatar
+        src={player.avatar_url}
+        alt={player.full_name}
+        className="size-12 rounded-xl bg-[#e8f5ee]"
       >
         {player.jersey_number != null
           ? <span className="text-[17px] font-black text-[#1a3829]">{player.jersey_number}</span>
           : <span className="text-[15px] font-black text-[#2a6b4a]">{initials(player.full_name)}</span>}
-      </div>
+      </Avatar>
 
       {/* Info */}
       <div className="min-w-0 flex-1">
@@ -680,9 +684,13 @@ function PlayerProfilePanel({
             <div className="h-1.5 bg-[#2a6b4a]" />
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div className="flex min-w-0 items-center gap-4">
-                <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-[#e8f5ee] text-[20px] font-black text-[#2a6b4a]">
+                <Avatar
+                  src={player.avatar_url}
+                  alt={displayName}
+                  className="size-16 rounded-2xl bg-[#e8f5ee] text-[20px] font-black text-[#2a6b4a]"
+                >
                   {displayJersey != null ? displayJersey : initials(displayName)}
-                </div>
+                </Avatar>
                 <div className="min-w-0">
                   <h2 className="truncate text-[20px] font-black leading-tight text-[#302f2b]">
                     {displayName}

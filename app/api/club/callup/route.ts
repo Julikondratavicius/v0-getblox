@@ -83,7 +83,8 @@ export async function GET(req: NextRequest) {
         status, responded_at,
         players (
           id, full_name, jersey_number, playing_position, player_status,
-          current_squad_id
+          current_squad_id,
+          client:clients ( avatar_url )
         )
       `)
       .eq('event_id', eventId)

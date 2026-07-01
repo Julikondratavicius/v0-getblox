@@ -14,6 +14,7 @@ import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib
 import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { Avatar } from '@/components/shared/avatar'
 import type { BloxClient } from '@/lib/blox-admin/types'
 
 // URL base siempre apunta a getblox.io (no al subdominio coach)
@@ -193,12 +194,14 @@ function ClientCard({
 
       {/* Identidad */}
       <div className="mb-3 flex items-center gap-3">
-        <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
+        <Avatar
+          src={client.avatarUrl}
+          alt={client.name}
+          className="size-10 rounded-full text-[13px] font-bold"
           style={{ background: ac.bg, color: ac.color }}
         >
           {initials(client.name)}
-        </span>
+        </Avatar>
         <div className="min-w-0">
           <Link
             href={`/blox/admin/clientes/${client.id}`}
@@ -889,14 +892,16 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                         {(() => {
                           const ac = avatarColor(client.id)
                           return (
-                            <span
-                              className="flex size-9 shrink-0 items-center justify-center rounded-full"
+                            <Avatar
+                              src={client.avatarUrl}
+                              alt={client.name}
+                              className="size-9 rounded-full"
                               style={{ background: ac.bg, color: ac.color }}
                             >
                               <span className="text-[12px] font-bold leading-none">
                                 {initials(client.name)}
                               </span>
-                            </span>
+                            </Avatar>
                           )
                         })()}
                         <div className="min-w-0">
