@@ -31,11 +31,63 @@ export function pushPermission(): NotificationPermission | null {
 
 export type SubscribeResult = 'ok' | 'denied' | 'unsupported' | 'error'
 
+type SubscribeOptions = {
+  accessToken?: string
+  clientToken?: string
+}
+
+type StoredSubscription = { endpoint?: string; keys?: { p256dh?: string; auth?: string } }
+
+function subscriptionToStored(sub: PushSubscription): StoredSubscription | null {
+  const json = sub.toJSON() as StoredSubscription
+  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return null
+  return json
+}
+
+async function saveSubscription(sub: PushSubscription, options: SubscribeOptions): Promise<boolean> {
+  const json = subscriptionToStored(sub)
+  if (!json) return false
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`
+
+  const res = await fetch('/api/push/subscribe', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      subscription: { endpoint: json.endpoint, keys: { p256dh: json.keys!.p256dh, auth: json.keys!.auth } },
+      client_token: options.clientToken,
+      user_agent: navigator.userAgent,
+    }),
+  })
+
+  return res.ok
+}
+
+export async function getExistingPushSubscription(): Promise<PushSubscription | null> {
+  if (!pushSupported()) return null
+  const reg = await navigator.serviceWorker.ready
+  return await reg.pushManager.getSubscription()
+}
+
+export async function syncExistingPushSubscription(options: SubscribeOptions): Promise<SubscribeResult> {
+  if (!pushSupported()) return 'unsupported'
+  if (pushPermission() !== 'granted') return 'denied'
+
+  try {
+    const existing = await getExistingPushSubscription()
+    if (!existing) return 'error'
+    return await saveSubscription(existing, options) ? 'ok' : 'error'
+  } catch {
+    return 'error'
+  }
+}
+
 /**
  * Pide permiso y suscribe el device. Devuelve el resultado para que la UI
  * muestre el estado. `token` = access_token de Supabase del usuario logueado.
  */
-export async function subscribeToPush(token: string): Promise<SubscribeResult> {
+export async function subscribeToPush(options: SubscribeOptions): Promise<SubscribeResult> {
   if (!pushSupported()) return 'unsupported'
 
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
@@ -52,18 +104,7 @@ export async function subscribeToPush(token: string): Promise<SubscribeResult> {
       applicationServerKey: urlBase64ToUint8Array(publicKey),
     })
 
-    const json = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } }
-    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return 'error'
-
-    const res = await fetch('/api/push/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        subscription: { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } },
-        user_agent: navigator.userAgent,
-      }),
-    })
-    return res.ok ? 'ok' : 'error'
+    return await saveSubscription(sub, options) ? 'ok' : 'error'
   } catch {
     return 'error'
   }

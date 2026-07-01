@@ -407,30 +407,50 @@ export async function POST(req: NextRequest) {
       try {
         const { data: callUps } = await supabase
           .from('event_call_ups')
-          .select('players!inner(user_id)')
+          .select('players!inner(user_id, client_id)')
           .eq('event_id', event.id)
 
-        const rows = (callUps ?? []) as unknown as { players: { user_id: string | null } | null }[]
-        const userIds = Array.from(new Set(rows.map((r) => r.players?.user_id).filter(Boolean))) as string[]
+        const rows = (callUps ?? []) as unknown as {
+          players: { user_id: string | null; client_id: string | null } | null
+        }[]
+        const directUserIds = rows.map((r) => r.players?.user_id).filter(Boolean) as string[]
+        const clientIds = Array.from(new Set(rows
+          .filter((r) => !r.players?.user_id && r.players?.client_id)
+          .map((r) => r.players!.client_id!)))
+
+        let linkedUserIds: string[] = []
+        if (clientIds.length > 0) {
+          const { data: clients } = await supabase
+            .from('clients')
+            .select('user_id')
+            .in('id', clientIds)
+          linkedUserIds = ((clients ?? []) as { user_id: string | null }[])
+            .map((c) => c.user_id)
+            .filter(Boolean) as string[]
+        }
+
+        const userIds = Array.from(new Set([...directUserIds, ...linkedUserIds]))
 
         if (userIds.length > 0) {
           const title = type === 'partido'
             ? `⚽ Nuevo partido${event.opponent ? ` vs ${event.opponent}` : ''}`
             : '🏋️ Nuevo entrenamiento'
-          await sendPushToUsers(userIds, {
+          const push = await sendPushToUsers(userIds, {
             title,
             body: '¿Vas a estar? Tocá para responder tu disponibilidad.',
             url:  `/e/${event.id}`,
             tag:  `event-${event.id}`,
           })
-          await supabase.from('event_notifications_sent').upsert(
-            userIds.map((uid) => ({
-              event_id: event.id,
-              user_id: uid,
-              notification_type: 'disponibilidad_abierta',
-            })),
-            { onConflict: 'event_id,user_id,notification_type' },
-          )
+          if (push.sentUserIds.length > 0) {
+            await supabase.from('event_notifications_sent').upsert(
+              push.sentUserIds.map((uid) => ({
+                event_id: event.id,
+                user_id: uid,
+                notification_type: 'disponibilidad_abierta',
+              })),
+              { onConflict: 'event_id,user_id,notification_type' },
+            )
+          }
         }
       } catch (e) {
         console.error('[club/events POST] push notify:', e)

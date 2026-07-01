@@ -3,7 +3,13 @@
 import { useEffect, useState } from 'react'
 import { Bell, X, Check, Loader2 } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
-import { pushSupported, pushPermission, subscribeToPush } from '@/lib/push/client'
+import {
+  getExistingPushSubscription,
+  pushSupported,
+  pushPermission,
+  subscribeToPush,
+  syncExistingPushSubscription,
+} from '@/lib/push/client'
 
 const DISMISS_KEY = 'blox_push_dismissed'
 
@@ -12,24 +18,50 @@ const DISMISS_KEY = 'blox_push_dismissed'
  * Solo aparece si el navegador soporta push y el permiso está sin decidir.
  * En iPhone solo funciona con la PWA instalada (iOS 16.4+).
  */
-export function PushActivation() {
+export function PushActivation({ clientToken }: { clientToken?: string }) {
   const [show, setShow] = useState(false)
   const [status, setStatus] = useState<'idle' | 'working' | 'denied' | 'error'>('idle')
 
   useEffect(() => {
     if (!pushSupported()) return
-    if (pushPermission() !== 'default') return
-    try { if (localStorage.getItem(DISMISS_KEY)) return } catch { /* ignore */ }
-    setShow(true)
-  }, [])
+
+    let cancelled = false
+    void (async () => {
+      const permission = pushPermission()
+      if (permission === 'denied') return
+
+      const supabase = createBrowserSupabase()
+      const { data: { session } } = await supabase.auth.getSession()
+      const auth = { accessToken: session?.access_token, clientToken }
+
+      if (permission === 'granted') {
+        const existing = await getExistingPushSubscription()
+        if (cancelled) return
+        if (existing) {
+          const result = await syncExistingPushSubscription(auth)
+          if (result !== 'ok' && !cancelled) {
+            setStatus('error')
+            setShow(true)
+          }
+          return
+        }
+        setShow(true)
+        return
+      }
+
+      try { if (localStorage.getItem(DISMISS_KEY)) return } catch { /* ignore */ }
+      if (!cancelled) setShow(true)
+    })()
+
+    return () => { cancelled = true }
+  }, [clientToken])
 
   async function activate() {
     setStatus('working')
     try {
       const supabase = createBrowserSupabase()
       const { data: { session } } = await supabase.auth.getSession()
-      if (!session) { setStatus('error'); return }
-      const r = await subscribeToPush(session.access_token)
+      const r = await subscribeToPush({ accessToken: session?.access_token, clientToken })
       if (r === 'ok') { setShow(false); return }
       setStatus(r === 'denied' ? 'denied' : 'error')
     } catch {

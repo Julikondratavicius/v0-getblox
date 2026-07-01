@@ -234,7 +234,7 @@ export function PlayerAgendaClient({ token }: { token: string }) {
 
       {/* ── Contenido ────────────────────────────────────────────────────── */}
       <div className="px-4 py-4 pb-28">
-        <PushActivation />
+        <PushActivation clientToken={token} />
         {events === null ? (
           <AgendaSkeleton />
         ) : grouped.length === 0 ? (

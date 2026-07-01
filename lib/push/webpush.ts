@@ -41,27 +41,28 @@ function admin() {
   )
 }
 
-type SubRow = { id: string; endpoint: string; p256dh: string; auth: string }
+type SubRow = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string }
 
 /**
  * Envía `payload` a todos los devices suscriptos de los `userIds` dados.
  * Limpia las suscripciones muertas (404/410). Nunca tira: si falla, loguea.
  */
-export async function sendPushToUsers(userIds: string[], payload: PushPayload): Promise<{ sent: number }> {
+export async function sendPushToUsers(userIds: string[], payload: PushPayload): Promise<{ sent: number; sentUserIds: string[] }> {
   const unique = Array.from(new Set(userIds.filter(Boolean)))
-  if (unique.length === 0 || !ensureConfigured()) return { sent: 0 }
+  if (unique.length === 0 || !ensureConfigured()) return { sent: 0, sentUserIds: [] }
 
   const supabase = admin()
   const { data: subs } = await supabase
     .from('push_subscriptions')
-    .select('id, endpoint, p256dh, auth')
+    .select('id, user_id, endpoint, p256dh, auth')
     .in('user_id', unique)
 
   const rows = (subs ?? []) as SubRow[]
-  if (rows.length === 0) return { sent: 0 }
+  if (rows.length === 0) return { sent: 0, sentUserIds: [] }
 
   const body = JSON.stringify(payload)
   const stale: string[] = []
+  const sentUsers = new Set<string>()
   let sent = 0
 
   await Promise.all(rows.map(async (s) => {
@@ -71,6 +72,7 @@ export async function sendPushToUsers(userIds: string[], payload: PushPayload): 
         body,
       )
       sent++
+      sentUsers.add(s.user_id)
     } catch (err) {
       const status = (err as { statusCode?: number })?.statusCode
       if (status === 404 || status === 410) stale.push(s.id)
@@ -82,5 +84,5 @@ export async function sendPushToUsers(userIds: string[], payload: PushPayload): 
     await supabase.from('push_subscriptions').delete().in('id', stale)
   }
 
-  return { sent }
+  return { sent, sentUserIds: Array.from(sentUsers) }
 }
