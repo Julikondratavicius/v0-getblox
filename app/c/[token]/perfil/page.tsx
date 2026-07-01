@@ -7,6 +7,7 @@ import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Camera, MessageSquareHe
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
 import { FeedbackModal } from '@/components/feedback/feedback-modal'
+import { StudentAuthScreen } from '@/components/client-app/student-auth-screen'
 import { useParams } from 'next/navigation'
 
 export default function PerfilPage() {
@@ -31,6 +32,13 @@ export default function PerfilPage() {
         <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
       </div>
     )
+  }
+
+  // Sin sesión (recién cerró sesión o expiró): mostrar el login, no un error.
+  // StudentAuthScreen con token detecta si la cuenta existe (login) o si es
+  // primera vez (crear contraseña) — mismo flujo que la invitación por mail.
+  if (state.status === 'unauthenticated') {
+    return <StudentAuthScreen token={params.token} onSuccess={reload} />
   }
 
   if (state.status !== 'ready') {
@@ -96,7 +104,10 @@ export default function PerfilPage() {
   async function handleLogoutConfirmed() {
     setLoggingOut(true)
     await supabase.auth.signOut()
-    router.refresh()
+    setShowLogoutConfirm(false)
+    // Re-evaluar la sesión: sin sesión → estado 'unauthenticated' → pantalla de login.
+    await reload()
+    setLoggingOut(false)
   }
 
   function toggleNotif() {
