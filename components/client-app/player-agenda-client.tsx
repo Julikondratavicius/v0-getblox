@@ -436,9 +436,11 @@ function AvailabilityPrompt({
 
   const dark = variant === 'dark'
   const selected = event.availability_declared
+  // La pregunta se adapta al tipo de evento (solo partido/entrenamiento llegan acá).
+  const noun = event.type === 'partido' ? 'partido' : 'entrenamiento'
   const title = selected
     ? `Respondido: ${AVAILABILITY_LABEL[selected]}`
-    : '¿Estás disponible para este partido?'
+    : `¿Estás disponible para este ${noun}?`
 
   return (
     <div className={dark ? 'border-t border-white/10 px-4 pb-4 pt-3' : 'mt-5 rounded-2xl border border-[#dff2e7] bg-[#f7fbf8] p-4'}>

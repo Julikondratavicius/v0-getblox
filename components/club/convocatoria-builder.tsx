@@ -63,6 +63,14 @@ const RESPONSE_STATS: { key: FilterKey; label: string; bg: string; fg: string }[
   { key: 'sin_responder', label: 'Sin resp.', bg: '#f4f4f2', fg: '#6b7280' },
 ]
 
+/** Iniciales del jugador para el chip cuando no tiene dorsal cargado. */
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
 /** Bucket de respuesta de disponibilidad de un jugador. */
 function responseBucket(availability: string | null): 'disponibles' | 'duda' | 'no' | 'sin_responder' {
   const a = availability ?? ''
@@ -138,7 +146,9 @@ export function ConvocatoriaBuilder({
         player_status:         cu.players?.player_status ?? null,
         availability_declared: cu.availability_declared,
         squad_name:            null,
-        is_other_squad:        cu.players?.current_squad_id !== event.squad_id,
+        // Solo tiene sentido marcar "otra categoría" cuando el evento está atado a
+        // un squad. Si es para todo el club (squad_id null), nadie es de otra cat.
+        is_other_squad:        event.squad_id != null && cu.players?.current_squad_id !== event.squad_id,
         decision:              cu.call_up_status === 'convocado' ? 'convocado' : 'no_convocado',
       }))
 
@@ -199,7 +209,7 @@ export function ConvocatoriaBuilder({
         player_status:         r.player_status,
         availability_declared: null,
         squad_name:            r.current_squad_name,
-        is_other_squad:        true,
+        is_other_squad:        event.squad_id != null,
         decision:              'convocado',
       }]
     })
@@ -498,11 +508,11 @@ export function ConvocatoriaBuilder({
                     const inner = (
                       <>
                         <span
-                          className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-[13px] font-black tabular-nums ${
+                          className={`flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black tracking-tight ${
                             !readOnly && on ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efea] text-[#8f8e8b]'
                           }`}
                         >
-                          {p.jersey_number ?? '–'}
+                          {initials(p.full_name)}
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="flex items-center gap-1.5 truncate text-[14px] font-bold text-[#302f2b]">
@@ -584,8 +594,8 @@ export function ConvocatoriaBuilder({
                               onClick={() => addFromRoster(r)}
                               className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-white"
                             >
-                              <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-[#f0efea] text-[11px] font-black tabular-nums text-[#8f8e8b]">
-                                {r.jersey_number ?? '–'}
+                              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#f0efea] text-[10px] font-black tracking-tight text-[#8f8e8b]">
+                                {initials(r.full_name)}
                               </span>
                               <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#302f2b]">{r.full_name}</span>
                               <span className="shrink-0 text-[11px] text-[#8f8e8b]">{r.current_squad_name}</span>
