@@ -126,16 +126,22 @@ export async function ensurePlayerClientLink(
     }
   }
 
+  // `clients` tiene email/whatsapp/notes como NOT NULL (whatsapp y notes con
+  // default ''). Pasar null explícito viola el constraint, así que espejamos el
+  // alta del coach: email cae a '' cuando el jugador no tiene mail, y whatsapp/
+  // notes se omiten cuando están vacíos para que aplique el default de la DB.
   const insertRow: Record<string, unknown> = {
     name: input.fullName.trim(),
-    email,
+    email: email ?? '',
     trainer_id: input.trainerId,
-    whatsapp: input.whatsapp?.trim() || null,
-    training_days_per_week: input.trainingDaysPerWeek ?? null,
-    training_days: input.trainingDaysPerWeek != null ? String(input.trainingDaysPerWeek) : null,
-    notes: input.notes?.trim() || null,
   }
 
+  if (input.trainingDaysPerWeek != null) {
+    insertRow.training_days_per_week = input.trainingDaysPerWeek
+    insertRow.training_days = String(input.trainingDaysPerWeek)
+  }
+  if (input.whatsapp?.trim()) insertRow.whatsapp = input.whatsapp.trim()
+  if (input.notes?.trim()) insertRow.notes = input.notes.trim()
   if (authUserId) insertRow.user_id = authUserId
 
   const { data, error } = await insertClientAdaptive(supabase, insertRow)
