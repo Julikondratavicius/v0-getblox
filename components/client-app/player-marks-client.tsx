@@ -16,6 +16,7 @@ import {
   ArrowLeft, Plus, Check, Trash2, ShieldCheck, Clock, X,
 } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { MARK_EXERCISES, markLabel, markEmoji, markExercise } from '@/lib/marks/catalog'
 
 const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
@@ -75,11 +76,27 @@ function repsSuffix(reps: number | null): string {
   return reps ? ` × ${reps} reps` : ''
 }
 
+// Traduce errores de RPC / motivos a un texto claro para el jugador.
+function friendlyError(raw: string): string {
+  const s = (raw ?? '').toLowerCase()
+  if (s.includes('not_a_club_player')) return 'Tu usuario todavía no está vinculado a un jugador del club. Avisale a tu coach.'
+  if (s.includes('invalid_value')) return 'El peso ingresado no es válido.'
+  if (s.includes('pgrst202') || s.includes('could not find the function') || s.includes('does not exist')) {
+    return 'Falta correr la migración de marcas en la base. (Función no encontrada)'
+  }
+  return raw || 'Ocurrió un error.'
+}
+
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export function PlayerMarksClient({ token }: { token: string }) {
   const router = useRouter()
   const supabase = useRef(createBrowserSupabase()).current
+
+  // 1RM ya cargados en el perfil de Fuerza Base (clients.strength_data) — para
+  // no hacer recargar lo que el jugador ya tiene y ofrecer publicarlo al ranking.
+  const { state: profileState } = useStudentProfile(token)
+  const strengthData = profileState.status === 'ready' ? (profileState.profile.strength_data ?? null) : null
 
   const [tab, setTab] = useState<Tab>('ranking')
   const [isClubPlayer, setIsClubPlayer] = useState<boolean | null>(null)
@@ -88,6 +105,7 @@ export function PlayerMarksClient({ token }: { token: string }) {
   const [leaders, setLeaders] = useState<LeaderRow[] | null>(null)
   const [myMarks, setMyMarks] = useState<MyMark[] | null>(null)
   const [toValidate, setToValidate] = useState<ToValidate[] | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const [showForm, setShowForm] = useState(false)
 
@@ -98,24 +116,59 @@ export function PlayerMarksClient({ token }: { token: string }) {
     })
   }, [token, supabase])
 
-  // ── Loaders ─────────────────────────────────────────────────────────────────
+  // ── Loaders (con error visible en vez de quedar en blanco) ──────────────────
   const loadLeaders = useCallback(async (key: string) => {
-    const { data } = await supabase.rpc('get_club_leaderboard', { p_token: token, p_exercise_key: key })
+    const { data, error } = await supabase.rpc('get_club_leaderboard', { p_token: token, p_exercise_key: key })
+    if (error) { setLoadError(friendlyError(error.message)); setLeaders([]); return }
     setLeaders((data as LeaderRow[] | null) ?? [])
   }, [supabase, token])
 
   const loadMyMarks = useCallback(async () => {
-    const { data } = await supabase.rpc('get_my_club_marks', { p_token: token })
+    const { data, error } = await supabase.rpc('get_my_club_marks', { p_token: token })
+    if (error) { setLoadError(friendlyError(error.message)); setMyMarks([]); return }
     setMyMarks((data as MyMark[] | null) ?? [])
   }, [supabase, token])
 
   const loadToValidate = useCallback(async () => {
-    const { data } = await supabase.rpc('get_marks_to_validate', { p_token: token })
+    const { data, error } = await supabase.rpc('get_marks_to_validate', { p_token: token })
+    if (error) { setLoadError(friendlyError(error.message)); setToValidate([]); return }
     setToValidate((data as ToValidate[] | null) ?? [])
   }, [supabase, token])
 
   useEffect(() => { if (isClubPlayer) void loadLeaders(exercise) }, [isClubPlayer, exercise, loadLeaders])
   useEffect(() => { if (isClubPlayer) { void loadMyMarks(); void loadToValidate() } }, [isClubPlayer, loadMyMarks, loadToValidate])
+
+  // ── Cargar una marca (robusto: reintenta sin reps si esa migración no está) ──
+  const logMark = useCallback(async (
+    exerciseKey: string,
+    valueKg: number,
+    reps: number | null,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    let res = await supabase.rpc('log_player_mark', {
+      p_token: token, p_exercise_key: exerciseKey, p_value_kg: valueKg, p_reps: reps,
+    })
+    const repsMissing = !!res.error && /p_reps|PGRST202|Could not find the function|does not exist/i.test(res.error.message ?? '')
+    if (repsMissing) {
+      res = await supabase.rpc('log_player_mark', {
+        p_token: token, p_exercise_key: exerciseKey, p_value_kg: valueKg,
+      })
+    }
+    if (res.error) return { ok: false, error: friendlyError(res.error.message) }
+    const payload = res.data as { ok?: boolean; reason?: string } | null
+    if (!payload?.ok) return { ok: false, error: friendlyError(payload?.reason ?? 'unknown') }
+    return { ok: true }
+  }, [supabase, token])
+
+  // Publicar al ranking (usado por el sheet y por "importar de Fuerza Base")
+  async function publishMark(exerciseKey: string, valueKg: number, reps: number | null) {
+    const r = await logMark(exerciseKey, valueKg, reps)
+    if (r.ok) {
+      setTab('mias')
+      void loadMyMarks()
+      void loadLeaders(exercise)
+    }
+    return r
+  }
 
   // ── Mutaciones ────────────────────────────────────────────────────────────────
   async function handleValidate(markId: string) {
@@ -181,6 +234,13 @@ export function PlayerMarksClient({ token }: { token: string }) {
         </div>
       </div>
 
+      {/* ── Banner de error (no dejar la pantalla en blanco sin explicación) ── */}
+      {loadError && (
+        <div className="mx-4 mt-3 flex items-start gap-2 rounded-xl bg-[#fef4e6] px-3.5 py-2.5">
+          <p className="text-[12px] leading-relaxed text-[#c07f28]">{loadError}</p>
+        </div>
+      )}
+
       {/* ── Contenido ───────────────────────────────────────────────────────── */}
       <div className="px-4 pt-4">
         {tab === 'ranking' && (
@@ -194,8 +254,10 @@ export function PlayerMarksClient({ token }: { token: string }) {
         {tab === 'mias' && (
           <MyMarksTab
             marks={myMarks}
+            strengthData={strengthData}
             onNew={() => setShowForm(true)}
             onDelete={handleDelete}
+            onPublish={publishMark}
           />
         )}
 
@@ -208,14 +270,9 @@ export function PlayerMarksClient({ token }: { token: string }) {
       {showForm && (
         <NewMarkSheet
           onClose={() => setShowForm(false)}
-          onSaved={() => {
-            setShowForm(false)
-            setTab('mias')
-            void loadMyMarks()
-            void loadLeaders(exercise)
-          }}
-          supabase={supabase}
-          token={token}
+          onSubmit={publishMark}
+          strengthData={strengthData}
+          onDone={() => setShowForm(false)}
         />
       )}
     </div>
@@ -355,12 +412,20 @@ function LeaderCard({ row, rank }: { row: LeaderRow; rank: number }) {
 // ─── Mis marcas ─────────────────────────────────────────────────────────────
 
 function MyMarksTab({
-  marks, onNew, onDelete,
+  marks, strengthData, onNew, onDelete, onPublish,
 }: {
   marks: MyMark[] | null
+  strengthData: Record<string, number> | null
   onNew: () => void
   onDelete: (id: string) => void
+  onPublish: (exerciseKey: string, valueKg: number, reps: number | null) => Promise<{ ok: boolean; error?: string }>
 }) {
+  // 1RM del perfil (Fuerza Base) que todavía no publicaste al ranking.
+  const publishedKeys = new Set((marks ?? []).map((m) => m.exercise_key))
+  const importable = MARK_EXERCISES
+    .filter((ex) => strengthData && strengthData[ex.key] && strengthData[ex.key]! > 0 && !publishedKeys.has(ex.key))
+    .map((ex) => ({ key: ex.key, value: strengthData![ex.key]! }))
+
   return (
     <div>
       <button
@@ -372,22 +437,86 @@ function MyMarksTab({
         Cargar marca
       </button>
 
+      {/* Marcas ya publicadas */}
       {marks === null ? (
         <ListSkeleton />
-      ) : marks.length === 0 ? (
-        <EmptyState
-          emoji="💪"
-          title="Todavía no cargaste marcas"
-          subtitle="Cargá tu primer PR y pedile al plantel (o a tu coach) que te lo valide."
-        />
-      ) : (
+      ) : marks.length > 0 ? (
         <ul className="space-y-2">
           {marks.map((m) => (
             <MyMarkCard key={m.id} mark={m} onDelete={() => onDelete(m.id)} />
           ))}
         </ul>
+      ) : importable.length === 0 ? (
+        <EmptyState
+          emoji="💪"
+          title="Todavía no cargaste marcas"
+          subtitle="Cargá tu primer PR y pedile al plantel (o a tu coach) que te lo valide."
+        />
+      ) : null}
+
+      {/* Importar desde Fuerza Base (lo que ya cargaste en tu perfil) */}
+      {importable.length > 0 && (
+        <div className="mt-5">
+          <div className="mb-2 flex items-center gap-2 px-1">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">
+              Desde tu Fuerza Base
+            </p>
+          </div>
+          <p className="mb-2.5 px-1 text-[12px] leading-relaxed text-(color:--app-text-muted)">
+            Estos 1RM ya los tenés en tu perfil. Publicalos al ranking con un toque para que el plantel te los valide.
+          </p>
+          <ul className="space-y-2">
+            {importable.map((it) => (
+              <ImportableRow key={it.key} exerciseKey={it.key} value={it.value} onPublish={onPublish} />
+            ))}
+          </ul>
+        </div>
       )}
     </div>
+  )
+}
+
+// Fila de un 1RM del perfil pendiente de publicar al ranking.
+function ImportableRow({
+  exerciseKey, value, onPublish,
+}: {
+  exerciseKey: string
+  value: number
+  onPublish: (exerciseKey: string, valueKg: number, reps: number | null) => Promise<{ ok: boolean; error?: string }>
+}) {
+  const [publishing, setPublishing] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function publish() {
+    if (publishing) return
+    setPublishing(true)
+    setErr(null)
+    const r = await onPublish(exerciseKey, value, null)
+    if (!r.ok) { setErr(r.error ?? 'No se pudo publicar'); setPublishing(false) }
+    // Si sale ok, la fila desaparece sola al recargar marks (queda publishedKeys).
+  }
+
+  return (
+    <li className="flex items-center gap-3 rounded-2xl border border-(color:--app-border) border-dashed bg-(--app-surface) px-3.5 py-3">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-3) text-[19px]">
+        {markEmoji(exerciseKey)}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14px] font-bold text-(color:--app-text)">{markLabel(exerciseKey)}</p>
+        <p className="mt-0.5 text-[12px] text-(color:--app-text-muted)">
+          {fmtKg(value)} kg{err ? ` · ${err}` : ''}
+        </p>
+      </div>
+      <button
+        onClick={publish}
+        disabled={publishing}
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--app-accent) px-3.5 text-[13px] font-black text-white transition-all active:scale-95 disabled:opacity-50"
+      >
+        {publishing
+          ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+          : 'Publicar'}
+      </button>
+    </li>
   )
 }
 
@@ -506,22 +635,30 @@ function ValidateCard({ mark, onValidate }: { mark: ToValidate; onValidate: () =
 // ─── Sheet: cargar marca ──────────────────────────────────────────────────────
 
 function NewMarkSheet({
-  onClose, onSaved, supabase, token,
+  onClose, onSubmit, onDone, strengthData,
 }: {
   onClose: () => void
-  onSaved: () => void
-  supabase: ReturnType<typeof createBrowserSupabase>
-  token: string
+  onSubmit: (exerciseKey: string, valueKg: number, reps: number | null) => Promise<{ ok: boolean; error?: string }>
+  onDone: () => void
+  strengthData: Record<string, number> | null
 }) {
   const [exercise, setExercise] = useState(MARK_EXERCISES[0]!.key)
   const [value, setValue] = useState('')
   const [reps, setReps] = useState('')
+  const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const ex = markExercise(exercise)
   const withReps = !!ex?.withReps
   const weightLabel = ex?.weightLabel ?? 'Peso (1RM)'
+
+  // Pre-carga el peso con el 1RM del perfil (Fuerza Base) del ejercicio elegido,
+  // mientras el jugador no haya editado el campo manualmente.
+  const prefill = strengthData?.[exercise]
+  useEffect(() => {
+    if (!touched) setValue(prefill && prefill > 0 ? String(prefill) : '')
+  }, [exercise, prefill, touched])
 
   async function save() {
     const kg = parseFloat(value.replace(',', '.'))
@@ -539,19 +676,13 @@ function NewMarkSheet({
     }
     setSaving(true)
     setError(null)
-    const { data, error: rpcErr } = await supabase.rpc('log_player_mark', {
-      p_token: token,
-      p_exercise_key: exercise,
-      p_value_kg: kg,
-      p_reps: repsVal,
-    })
+    const r = await onSubmit(exercise, kg, repsVal)
     setSaving(false)
-    const ok = !rpcErr && (data as { ok?: boolean } | null)?.ok
-    if (!ok) {
-      setError('No se pudo cargar la marca. Probá de nuevo.')
+    if (!r.ok) {
+      setError(r.error ?? 'No se pudo cargar la marca. Probá de nuevo.')
       return
     }
-    onSaved()
+    onDone()
   }
 
   return (
@@ -574,7 +705,7 @@ function NewMarkSheet({
             return (
               <button
                 key={ex.key}
-                onClick={() => setExercise(ex.key)}
+                onClick={() => { setExercise(ex.key); setTouched(false); setError(null) }}
                 className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-bold transition-all ${
                   active ? 'border-(color:--app-accent) bg-(--app-accent) text-white' : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft)'
                 }`}
@@ -594,7 +725,7 @@ function NewMarkSheet({
             inputMode="decimal"
             autoFocus
             value={value}
-            onChange={(e) => { setError(null); setValue(e.target.value) }}
+            onChange={(e) => { setError(null); setTouched(true); setValue(e.target.value) }}
             placeholder="0"
             className="h-14 flex-1 rounded-xl border border-(color:--app-border) bg-(--app-bg) px-4 text-center text-[24px] font-black text-(color:--app-text) placeholder:text-(color:--app-text-faint) focus:border-(color:--app-accent) focus:bg-(--app-surface) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
           />
