@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useParams } from 'next/navigation'
-import { ChevronLeft, UserRound, LogOut, User } from 'lucide-react'
+import { ChevronLeft, UserRound, LogOut, User, Briefcase } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { PanelTopbar } from '@/components/shared/panel-topbar'
 import { LogoutConfirmDialog } from '@/components/shared/logout-confirm-dialog'
@@ -64,9 +64,12 @@ export function ClubAppTopbar({
 export function ClubMobileTopbar({
   session,
   onLogout,
+  coachHref,
 }: {
   session: Session
   onLogout: () => void | Promise<void>
+  /** Si el usuario tiene negocio propio de coach, link para volver a ese panel. */
+  coachHref?: string | null
 }) {
   const router = useRouter()
   const params = useParams()
@@ -141,6 +144,20 @@ export function ClubMobileTopbar({
                 <p className="truncate text-[12px] text-[#8f8e8b]">{user.email}</p>
               </div>
               <div className="my-1 h-px bg-[#edece7]" />
+              {coachHref && (
+                <>
+                  <DropdownMenuItem
+                    asChild
+                    className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#2a6b4a] focus:bg-[#f0f9f4]"
+                  >
+                    <a href={coachHref}>
+                      <Briefcase className="size-5 shrink-0" strokeWidth={2} aria-hidden />
+                      Mi negocio
+                    </a>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="my-0 bg-[#edece7]" />
+                </>
+              )}
               {slug && (
                 <>
                   <DropdownMenuItem

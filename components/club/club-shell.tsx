@@ -13,13 +13,27 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useParams } from 'next/navigation'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { CalendarDays, Dumbbell, FileText, LayoutDashboard, UserRound, Users, UserCircle2, type LucideIcon } from 'lucide-react'
+import { Briefcase, CalendarDays, Dumbbell, FileText, LayoutDashboard, UserRound, Users, UserCircle2, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { ClubTag } from '@/components/club/brand'
 import { BreadcrumbProvider } from '@/components/shared/breadcrumb-context'
 import { PanelNavProvider } from '@/components/shared/panel-nav-context'
+import { WorkspaceSwitchCard } from '@/components/shared/workspace-switch-card'
 import { ClubAppTopbar, ClubMobileTopbar } from '@/components/club/club-app-topbar'
+
+/**
+ * URL del panel de coach (negocio propio) desde el club. El panel de club vive
+ * en club.getblox.io y el admin del coach en coach.getblox.io, así que en prod
+ * hace falta link absoluto. En local/preview (mismo host) alcanza la ruta
+ * relativa /blox/admin/clientes.
+ */
+function coachPanelHref(): string {
+  if (typeof window !== 'undefined' && window.location.host === 'club.getblox.io') {
+    return 'https://coach.getblox.io/clientes'
+  }
+  return '/blox/admin/clientes'
+}
 
 type Section = { key: string; label: string; icon: LucideIcon }
 
@@ -73,6 +87,24 @@ function ClubShellInner({
 
   const current = ALL_SECTIONS.find((s) => pathname.includes(`/${s.key}`)) ?? null
 
+  // ¿El usuario tiene además su negocio propio de coach? (≥1 cliente). Solo así
+  // le mostramos el switch de vuelta al panel de coach — un médico/kine del club
+  // que nunca usó el producto de coach no ve el acceso.
+  const [hasBusiness, setHasBusiness] = React.useState(false)
+  React.useEffect(() => {
+    let active = true
+    void supabase
+      .from('clients')
+      .select('id', { count: 'exact', head: true })
+      .eq('trainer_id', session.user.id)
+      .then(({ count }) => {
+        if (active) setHasBusiness((count ?? 0) > 0)
+      })
+    return () => {
+      active = false
+    }
+  }, [supabase, session.user.id])
+
   async function logout() {
     await supabase.auth.signOut()
   }
@@ -120,6 +152,19 @@ function ClubShellInner({
               ))}
             </div>
           </nav>
+
+          {/* Cambio de espacio: vuelta al negocio propio de coach */}
+          {hasBusiness && (
+            <div className="mt-auto flex flex-col gap-2 pt-4" style={{ borderTop: '1px solid #f0efea' }}>
+              <p className="px-2 text-xs font-medium text-[#c1c0bb]">Espacios</p>
+              <WorkspaceSwitchCard
+                href={coachPanelHref()}
+                emblem={<Briefcase className="size-5" strokeWidth={2} aria-hidden />}
+                title="Mi negocio"
+                subtitle="Panel de coach"
+              />
+            </div>
+          )}
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white">
@@ -130,7 +175,7 @@ function ClubShellInner({
 
       {/* ── MOBILE ────────────────────────────────────────────────────── */}
       <div className="flex min-h-screen flex-col bg-[#fafaf8] lg:hidden">
-        <ClubMobileTopbar session={session} onLogout={logout} />
+        <ClubMobileTopbar session={session} onLogout={logout} coachHref={hasBusiness ? coachPanelHref() : null} />
         <div
           className="min-h-0 flex-1 overflow-auto"
           style={{ paddingBottom: 'max(80px, calc(64px + env(safe-area-inset-bottom)))' }}
