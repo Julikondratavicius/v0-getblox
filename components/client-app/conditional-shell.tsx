@@ -55,7 +55,7 @@ export function ConditionalShell({
   if (expiredLink) {
     return (
       <div
-        className="min-h-screen bg-[#fafaf8] flex items-center justify-center p-6"
+        className="min-h-screen bg-(--app-bg) flex items-center justify-center p-6"
         style={FONT}
       >
         <div className="max-w-sm w-full text-center">
@@ -82,7 +82,7 @@ export function ConditionalShell({
                     window.location.pathname + window.location.search,
                   )
                 }}
-                className="inline-block bg-[#2a6b4a] text-white font-semibold py-3 px-8 rounded-xl text-sm hover:bg-[#235a3e] transition-colors"
+                className="inline-block bg-(--app-accent) text-white font-semibold py-3 px-8 rounded-xl text-sm hover:bg-[#235a3e] transition-colors"
               >
                 Ir a mi rutina →
               </button>
@@ -118,7 +118,7 @@ export function ConditionalShell({
   // ── Sin sesión → sin navbar, fondo limpio ──────────────────────────────────
   if (!authenticated) {
     return (
-      <div className="min-h-screen bg-[#fafaf8]" style={FONT}>
+      <div className="min-h-screen bg-(--app-bg)" style={FONT}>
         {children}
       </div>
     )

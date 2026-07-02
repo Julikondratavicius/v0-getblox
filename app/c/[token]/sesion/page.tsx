@@ -19,8 +19,8 @@ export default async function ClientSesionPage({
   if (!routine || routine.days.length === 0) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-        <p className="text-[16px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
-        <p className="mt-2 text-[13px] text-[#8f8e8b]">
+        <p className="text-[16px] font-semibold text-(color:--app-text)">Sin rutina asignada</p>
+        <p className="mt-2 text-[13px] text-(color:--app-text-muted)">
           Tu entrenador todavía no te asignó una rutina.
         </p>
       </div>

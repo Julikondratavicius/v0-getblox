@@ -116,15 +116,15 @@ export function PwaInstallPrompt({
     return (
       <div
         className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
-        style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)', border: '1px solid #c8eeda' }}
+        style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))', border: '1px solid #c8eeda' }}
       >
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl text-[18px]"
-          style={{ background: '#dcf5e8' }}>
+          style={{ background: 'var(--app-accent-soft-2)' }}>
           ✅
         </div>
         <div>
-          <p className="text-[13px] font-bold text-[#1f5233]">BLOX instalado</p>
-          <p className="text-[11px] text-[#2a6b4a]/70">La app está en tu pantalla de inicio</p>
+          <p className="text-[13px] font-bold text-(color:--app-accent-strong-text)">BLOX instalado</p>
+          <p className="text-[11px] text-(color:--app-accent-fg)/70">La app está en tu pantalla de inicio</p>
         </div>
       </div>
     )
@@ -138,30 +138,30 @@ export function PwaInstallPrompt({
 
   if (state === 'android-manual') {
     return (
-      <div className="relative rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+      <div className="relative rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4">
         <button
           onClick={handleDismiss}
-          className="absolute right-3 top-3 flex size-6 items-center justify-center rounded-full text-[#c1c0bb] hover:bg-[#f5f5f3]"
+          className="absolute right-3 top-3 flex size-6 items-center justify-center rounded-full text-(color:--app-text-faint) hover:bg-(--app-surface-3)"
         >
           <X className="size-3.5" />
         </button>
         <div className="flex items-start gap-3">
           <div
             className="flex size-10 shrink-0 items-center justify-center rounded-xl text-[18px]"
-            style={{ background: '#f0f9f4' }}
+            style={{ background: 'var(--app-accent-soft)' }}
           >
             📲
           </div>
           <div className="min-w-0 pr-4">
-            <p className="text-[13px] font-bold text-[#302f2b]">Instalá BLOX en tu celular</p>
-            <p className="mt-1 text-[12px] leading-relaxed text-[#8f8e8b]">
+            <p className="text-[13px] font-bold text-(color:--app-text)">Instalá BLOX en tu celular</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-(color:--app-text-muted)">
               Tocá el menú{' '}
-              <span className="inline-flex items-center gap-0.5 font-semibold text-[#302f2b]">
+              <span className="inline-flex items-center gap-0.5 font-semibold text-(color:--app-text)">
                 <MoreVertical className="inline size-3" /> arriba a la derecha
               </span>
               {' '}y elegí{' '}
-              <span className="font-semibold text-[#302f2b]">"Instalar app"</span> o{' '}
-              <span className="font-semibold text-[#302f2b]">"Agregar a la pantalla principal"</span>.
+              <span className="font-semibold text-(color:--app-text)">"Instalar app"</span> o{' '}
+              <span className="font-semibold text-(color:--app-text)">"Agregar a la pantalla principal"</span>.
             </p>
           </div>
         </div>
@@ -173,21 +173,21 @@ export function PwaInstallPrompt({
     return (
       <div
         className="relative flex items-center gap-3 rounded-2xl border border-[#c8eeda] px-4 py-4"
-        style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)' }}
+        style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
       >
         <div
           className="flex size-10 shrink-0 items-center justify-center rounded-xl"
-          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+          style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
         >
           <Download className="size-5 text-white" strokeWidth={2} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-bold text-[#1f5233]">Instalá BLOX en tu celular</p>
-          <p className="text-[11px] text-[#2a6b4a]/70">Acceso rápido sin abrir el navegador</p>
+          <p className="text-[13px] font-bold text-(color:--app-accent-strong-text)">Instalá BLOX en tu celular</p>
+          <p className="text-[11px] text-(color:--app-accent-fg)/70">Acceso rápido sin abrir el navegador</p>
         </div>
         <button
           onClick={handleInstall}
-          className="shrink-0 rounded-lg bg-[#2a6b4a] px-3 py-1.5 text-[11px] font-bold text-white transition-opacity active:opacity-80"
+          className="shrink-0 rounded-lg bg-(--app-accent) px-3 py-1.5 text-[11px] font-bold text-white transition-opacity active:opacity-80"
         >
           Instalar
         </button>
@@ -195,7 +195,7 @@ export function PwaInstallPrompt({
           <button
             onClick={handleDismiss}
             aria-label="Cerrar"
-            className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full border border-[#edece7] bg-white text-[#c1c0bb] shadow-sm hover:text-[#8f8e8b]"
+            className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full border border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-faint) shadow-sm hover:text-(color:--app-text-muted)"
           >
             <X className="size-3.5" />
           </button>

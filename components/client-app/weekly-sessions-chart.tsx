@@ -43,27 +43,27 @@ export function WeeklySessionsChart({ sessions }: { sessions: { logged_at: strin
   const thisWeek = buckets[buckets.length - 1]!.count
 
   return (
-    <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+    <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) p-4">
       {/* Headline */}
       <div className="mb-4 flex items-end justify-between">
         <div>
-          <p className="text-[13px] font-black text-[#302f2b]">Tu constancia</p>
-          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+          <p className="text-[13px] font-black text-(color:--app-text)">Tu constancia</p>
+          <p className="mt-0.5 text-[12px] text-(color:--app-text-muted)">
             {thisWeek > 0
               ? `${thisWeek} ${thisWeek === 1 ? 'sesión' : 'sesiones'} esta semana`
               : 'Todavía sin sesiones esta semana'}
           </p>
         </div>
         {streak >= 1 ? (
-          <div className="flex items-center gap-1.5 rounded-full bg-[#f0f9f4] px-3 py-1.5">
+          <div className="flex items-center gap-1.5 rounded-full bg-(--app-accent-soft) px-3 py-1.5">
             <span className="text-[15px] leading-none">🔥</span>
-            <span className="text-[13px] font-black text-[#2a6b4a]">
+            <span className="text-[13px] font-black text-(color:--app-accent-fg)">
               {streak} {streak === 1 ? 'semana' : 'semanas'}
             </span>
           </div>
         ) : (
-          <div className="rounded-full bg-[#fafaf8] px-3 py-1.5">
-            <span className="text-[12px] font-bold text-[#8f8e8b]">Empezá tu racha</span>
+          <div className="rounded-full bg-(--app-bg) px-3 py-1.5">
+            <span className="text-[12px] font-bold text-(color:--app-text-muted)">Empezá tu racha</span>
           </div>
         )}
       </div>
@@ -76,7 +76,7 @@ export function WeeklySessionsChart({ sessions }: { sessions: { logged_at: strin
           return (
             <div key={idx} className="flex flex-1 flex-col items-center justify-end gap-1">
               {b.count > 0 && (
-                <span className={`text-[10px] font-black ${isCurrent ? 'text-[#2a6b4a]' : 'text-[#b8b7b2]'}`}>
+                <span className={`text-[10px] font-black ${isCurrent ? 'text-(color:--app-accent-fg)' : 'text-(color:--app-text-faint)'}`}>
                   {b.count}
                 </span>
               )}
@@ -85,9 +85,9 @@ export function WeeklySessionsChart({ sessions }: { sessions: { logged_at: strin
                 style={{
                   height: h,
                   background: b.count === 0
-                    ? '#f0efea'
+                    ? 'var(--app-surface-4)'
                     : isCurrent
-                      ? 'linear-gradient(180deg, #3db870 0%, #2a6b4a 100%)'
+                      ? 'linear-gradient(180deg, #3db870 0%, var(--app-accent) 100%)'
                       : '#c8ecd8',
                 }}
               />
@@ -97,9 +97,9 @@ export function WeeklySessionsChart({ sessions }: { sessions: { logged_at: strin
       </div>
 
       {/* Eje: etiqueta de semana inicial y "Esta semana" */}
-      <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#b8b7b2]">
+      <div className="mt-1.5 flex items-center justify-between text-[10px] text-(color:--app-text-faint)">
         <span>{buckets[0]!.start.getDate()} {MONTHS[buckets[0]!.start.getMonth()]}</span>
-        <span className="font-semibold text-[#2a6b4a]">Esta semana</span>
+        <span className="font-semibold text-(color:--app-accent-fg)">Esta semana</span>
       </div>
     </div>
   )

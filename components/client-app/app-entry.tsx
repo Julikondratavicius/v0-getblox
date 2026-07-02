@@ -63,11 +63,11 @@ export function AppEntry() {
   if (state === 'loading' || state === 'redirecting') {
     return (
       <div
-        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#fafaf8]"
+        className="flex min-h-screen flex-col items-center justify-center gap-4 bg-(--app-bg)"
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
-        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#e5e4df] border-t-[#2a6b4a]" />
-        <p className="text-[13px] font-semibold text-[#8f8e8b]">Cargando…</p>
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-(color:--app-border-3) border-t-(color:--app-accent)" />
+        <p className="text-[13px] font-semibold text-(color:--app-text-muted)">Cargando…</p>
       </div>
     )
   }

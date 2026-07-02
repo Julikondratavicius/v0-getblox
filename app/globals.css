@@ -41,10 +41,53 @@
   --input: var(--color-border);
   --ring: var(--color-primary);
   --radius: 0.75rem;
+
+  /* ─── App del jugador (/c/[token]) — superficies, texto y acento ───
+     Light = valores actuales exactos (la app no cambia ni un píxel).
+     El modo noche flipea estos mismos tokens en .dark. Nada hardcodeado. */
+  --app-bg:                 #fafaf8;
+  --app-surface:            #ffffff;
+  --app-surface-2:          #f9f9f7;
+  --app-surface-3:          #f5f5f3;
+  --app-surface-4:          #f0efea;
+  --app-border:             #edece7;
+  --app-border-2:           #f0efea;
+  --app-border-3:           #e8e7e2;
+  --app-text:               #302f2b;
+  --app-text-muted:         #8f8e8b;
+  --app-text-soft:          #5f5e59;
+  --app-text-faint:         #c1c0bb;
+  --app-accent:             #2a6b4a;
+  --app-accent-fg:          #2a6b4a;
+  --app-accent-soft:        #f0f9f4;
+  --app-accent-soft-2:      #e6f7ee;
+  --app-accent-strong-text: #1f5233;
+  --app-nav-bg:             rgba(255, 255, 255, 0.92);
+  --app-nav-border:         rgba(255, 255, 255, 0.6);
 }
 
 /* ─── Dark mode tokens — alineados con Athletes design system ─── */
 .dark {
+  /* App del jugador — modo noche (brand green-black, acentos más luminosos) */
+  --app-bg:                 #0b1310;
+  --app-surface:            #141b16;
+  --app-surface-2:          #18201a;
+  --app-surface-3:          #1c241e;
+  --app-surface-4:          #222c24;
+  --app-border:             rgba(233, 240, 233, 0.09);
+  --app-border-2:           rgba(233, 240, 233, 0.055);
+  --app-border-3:           rgba(233, 240, 233, 0.12);
+  --app-text:               #eef1ec;
+  --app-text-muted:         #9aa39a;
+  --app-text-soft:          #b7bdb5;
+  --app-text-faint:         #6b736a;
+  --app-accent:             #3d8f63;
+  --app-accent-fg:          #72e0a0;
+  --app-accent-soft:        rgba(61, 143, 99, 0.15);
+  --app-accent-soft-2:      rgba(61, 143, 99, 0.22);
+  --app-accent-strong-text: #8fe6b4;
+  --app-nav-bg:             rgba(16, 22, 18, 0.88);
+  --app-nav-border:         rgba(114, 224, 160, 0.14);
   /* Backgrounds — de athletes.css */
   --color-bg:          #0C0E0B;
   --color-surface:     #141814;

@@ -393,10 +393,10 @@ export function StudentDashboard({ token }: { token: string }) {
 
   if (authState === 'loading' || dataLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fafaf8]">
+      <div className="flex min-h-screen items-center justify-center bg-(--app-bg)">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#e5e4df] border-t-[#2a6b4a]" />
-          <p className="text-[13px] font-semibold text-[#8f8e8b]">Cargando tu entrenamiento…</p>
+          <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-(color:--app-border-3) border-t-(color:--app-accent)" />
+          <p className="text-[13px] font-semibold text-(color:--app-text-muted)">Cargando tu entrenamiento…</p>
         </div>
       </div>
     )
@@ -415,22 +415,22 @@ export function StudentDashboard({ token }: { token: string }) {
     return (
       // fixed + z-50 para tapar la navbar del shell cuando hay error
       <div
-        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#fafaf8] px-6 text-center"
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-(--app-bg) px-6 text-center"
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
         <div
           className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl"
-          style={{ background: '#f0f9f4' }}
+          style={{ background: 'var(--app-accent-soft)' }}
         >
           <span className="text-3xl">🔗</span>
         </div>
-        <p className="text-[18px] font-bold text-[#302f2b]">Link sin acceso</p>
-        <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-[#8f8e8b]">
+        <p className="text-[18px] font-bold text-(color:--app-text)">Link sin acceso</p>
+        <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-(color:--app-text-muted)">
           Este link no está asociado a tu cuenta. Pedile a tu entrenador que te reenvíe tu link personal.
         </p>
         <button
           onClick={handleLogout}
-          className="mt-6 rounded-xl border border-[#edece7] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#302f2b] shadow-sm transition-colors hover:bg-[#f5f5f3]"
+          className="mt-6 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-5 py-2.5 text-[13px] font-semibold text-(color:--app-text) shadow-sm transition-colors hover:bg-(--app-surface-3)"
         >
           Cerrar sesión
         </button>
@@ -476,13 +476,13 @@ export function StudentDashboard({ token }: { token: string }) {
       >
         {/* Top row: greeting + avatar */}
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[12px] font-semibold uppercase tracking-widest text-[#8f8e8b]">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-(color:--app-text-muted)">
             {getGreeting()}
           </p>
           {/* Avatar → navega al perfil */}
           <Link
             href={`/c/${token}/perfil`}
-            className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f0f9f4] text-[12px] font-black text-[#2a6b4a] transition-opacity active:opacity-70"
+            className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-(--app-accent-soft) text-[12px] font-black text-(color:--app-accent-fg) transition-opacity active:opacity-70"
             aria-label="Mi perfil"
           >
             {client.avatar_url ? (
@@ -500,13 +500,13 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* Nombre grande */}
         <div className="mt-2">
-          <h1 className="text-[34px] font-black leading-none tracking-tight text-[#302f2b]">
+          <h1 className="text-[34px] font-black leading-none tracking-tight text-(color:--app-text)">
             {firstName}
           </h1>
           {isCoach && (
             <Link
               href="/blox/admin/clientes"
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#f0f9f4] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#2a6b4a] transition-opacity active:opacity-70"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-(--app-accent-soft) px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-(color:--app-accent-fg) transition-opacity active:opacity-70"
             >
               <LayoutGrid className="size-3" strokeWidth={2.5} />
               Panel de coach
@@ -516,20 +516,20 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* Stats chips */}
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#edece7] bg-white px-3.5 py-3">
-            <Dumbbell className="size-4 shrink-0 text-[#2a6b4a]" />
+          <div className="flex items-center gap-2.5 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
+            <Dumbbell className="size-4 shrink-0 text-(color:--app-accent-fg)" />
             <div>
-              <p className="text-[17px] font-black leading-none text-[#302f2b]">{monthSessions}</p>
-              <p className="mt-0.5 text-[10px] text-[#8f8e8b]">sesiones este mes</p>
+              <p className="text-[17px] font-black leading-none text-(color:--app-text)">{monthSessions}</p>
+              <p className="mt-0.5 text-[10px] text-(color:--app-text-muted)">sesiones este mes</p>
             </div>
           </div>
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#edece7] bg-white px-3.5 py-3">
-            <Flame className="size-4 shrink-0 text-[#2a6b4a]" />
+          <div className="flex items-center gap-2.5 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
+            <Flame className="size-4 shrink-0 text-(color:--app-accent-fg)" />
             <div>
-              <p className="text-[17px] font-black leading-none text-[#302f2b]">
+              <p className="text-[17px] font-black leading-none text-(color:--app-text)">
                 {plannedDaysWeek ? `${weekSessions}/${plannedDaysWeek}` : weekSessions}
               </p>
-              <p className="mt-0.5 text-[10px] text-[#8f8e8b]">
+              <p className="mt-0.5 text-[10px] text-(color:--app-text-muted)">
                 {plannedDaysWeek ? 'días completados' : 'días esta semana'}
               </p>
             </div>
@@ -574,10 +574,10 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* ── Rutina programada (start_date futuro) ─────────────────────── */}
         {isFutureStart && routine && (
-          <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
             <div
               className="flex items-center gap-3 px-5 py-5"
-              style={{ background: 'linear-gradient(135deg, #1a3829 0%, #2a6b4a 100%)' }}
+              style={{ background: 'linear-gradient(135deg, #1a3829 0%, var(--app-accent) 100%)' }}
             >
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
                 <CalendarClock className="size-5 text-[#72e0a0]" strokeWidth={1.75} />
@@ -599,11 +599,11 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* ── Próximo entrenamiento ──────────────────────────────────────── */}
         {!isFutureStart && routine && nextDayResult ? (
-          <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
             {/* Header del día */}
             <div
               className="relative overflow-hidden px-5 py-5"
-              style={{ background: 'linear-gradient(135deg, #1a3829 0%, #2a6b4a 100%)' }}
+              style={{ background: 'linear-gradient(135deg, #1a3829 0%, var(--app-accent) 100%)' }}
             >
               <div
                 className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full"
@@ -633,20 +633,20 @@ export function StudentDashboard({ token }: { token: string }) {
                     <li key={ex.id} className="flex items-center gap-2">
                       <div
                         className="flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black"
-                        style={{ background: '#f0f9f4', color: '#2a6b4a' }}
+                        style={{ background: 'var(--app-accent-soft)', color: 'var(--app-accent)' }}
                       >
                         {i + 1}
                       </div>
-                      <span className="flex-1 truncate text-[13px] text-[#302f2b]">{ex.name}</span>
+                      <span className="flex-1 truncate text-[13px] text-(color:--app-text)">{ex.name}</span>
                       {ex.sets && ex.reps && (
-                        <span className="shrink-0 text-[11px] font-semibold text-[#8f8e8b]">
+                        <span className="shrink-0 text-[11px] font-semibold text-(color:--app-text-muted)">
                           {ex.sets}×{ex.reps}
                         </span>
                       )}
                     </li>
                   ))}
                   {totalExercises > 4 && (
-                    <li className="text-[12px] font-medium text-[#8f8e8b]">
+                    <li className="text-[12px] font-medium text-(color:--app-text-muted)">
                       +{totalExercises - 4} ejercicios más…
                     </li>
                   )}
@@ -659,31 +659,31 @@ export function StudentDashboard({ token }: { token: string }) {
               <Link
                 href={`/c/${token}/sesion?dia=${nextDayResult.index}`}
                 className="group flex h-[50px] w-full items-center justify-center gap-2 overflow-hidden rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
-                style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+                style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
               >
                 <Play className="size-4 fill-white" strokeWidth={0} />
                 Comenzar entrenamiento
               </Link>
               <Link
                 href={`/c/${token}/rutina`}
-                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#edece7] text-[13px] font-semibold text-[#302f2b] transition-colors hover:bg-[#f9f9f7]"
+                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-(color:--app-border) text-[13px] font-semibold text-(color:--app-text) transition-colors hover:bg-(--app-surface-2)"
               >
                 Ver plan completo
-                <ChevronRight className="size-4 text-[#c1c0bb]" />
+                <ChevronRight className="size-4 text-(color:--app-text-faint)" />
               </Link>
             </div>
           </div>
         ) : !routine ? (
           <>
-            <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-8 text-center">
+            <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-5 py-8 text-center">
               <div
                 className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl"
-                style={{ background: '#f0f9f4' }}
+                style={{ background: 'var(--app-accent-soft)' }}
               >
-                <Dumbbell className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
+                <Dumbbell className="size-6 text-(color:--app-accent-fg)" strokeWidth={1.75} />
               </div>
-              <p className="text-[15px] font-bold text-[#302f2b]">Sin rutina asignada</p>
-              <p className="mt-1 text-[13px] text-[#8f8e8b]">
+              <p className="text-[15px] font-bold text-(color:--app-text)">Sin rutina asignada</p>
+              <p className="mt-1 text-[13px] text-(color:--app-text-muted)">
                 {coachName.split(' ')[0]} todavía no te asignó una rutina.
               </p>
             </div>
@@ -691,9 +691,9 @@ export function StudentDashboard({ token }: { token: string }) {
             {/* CTA marketplace — visible cuando no hay rutina */}
             <div
               className="rounded-2xl px-5 py-5"
-              style={{ background: 'linear-gradient(135deg, #f5fbf7, #eaf6ef)', border: '1px solid #c8eeda' }}
+              style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft))', border: '1px solid #c8eeda' }}
             >
-              <p className="text-[14px] font-bold text-[#1f5233]">¿Todavía no tenés entrenador?</p>
+              <p className="text-[14px] font-bold text-(color:--app-accent-strong-text)">¿Todavía no tenés entrenador?</p>
               <p className="mt-1 text-[13px] leading-relaxed text-[#4a7c5e]">
                 Próximamente vas a poder explorar el marketplace de coaches verificados de BLOX y conectarte con uno.
               </p>
@@ -705,24 +705,24 @@ export function StudentDashboard({ token }: { token: string }) {
         {features.mensajes && lastCoachMsg && (
           <Link
             href={`/c/${token}/mensajes`}
-            className="group flex items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-4 py-4 transition-all active:scale-[0.98]"
+            className="group flex items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4 transition-all active:scale-[0.98]"
           >
             <div
-              className="flex size-10 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]"
-              style={{ background: '#f0f9f4' }}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-(color:--app-accent-fg)"
+              style={{ background: 'var(--app-accent-soft)' }}
             >
               {nameInitials(coachName)}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[13px] font-bold text-[#302f2b]">{coachName.split(' ')[0]}</p>
-                <span className="shrink-0 text-[11px] text-[#c1c0bb]">{relativeTime(lastCoachMsg.sent_at)}</span>
+                <p className="text-[13px] font-bold text-(color:--app-text)">{coachName.split(' ')[0]}</p>
+                <span className="shrink-0 text-[11px] text-(color:--app-text-faint)">{relativeTime(lastCoachMsg.sent_at)}</span>
               </div>
-              <p className="mt-0.5 truncate text-[13px] text-[#8f8e8b]">{lastCoachMsg.body}</p>
+              <p className="mt-0.5 truncate text-[13px] text-(color:--app-text-muted)">{lastCoachMsg.body}</p>
             </div>
             <div
               className="flex size-8 shrink-0 items-center justify-center rounded-full"
-              style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+              style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
             >
               <MessageCircle className="size-4 text-white" strokeWidth={1.75} />
             </div>
@@ -733,10 +733,10 @@ export function StudentDashboard({ token }: { token: string }) {
         {!pendingRpeSession && sessions.length > 0 && (!features.mensajes || !lastCoachMsg) && (
           <div
             className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
-            style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)', border: '1px solid #c8eeda' }}
+            style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))', border: '1px solid #c8eeda' }}
           >
             <span className="text-[22px] leading-none">🔥</span>
-            <p className="text-[13px] font-semibold text-[#1f5233]">
+            <p className="text-[13px] font-semibold text-(color:--app-accent-strong-text)">
               {monthSessions > 0
                 ? `${monthSessions} sesión${monthSessions > 1 ? 'es' : ''} este mes. ¡Seguí así!`
                 : 'Empezá el mes con todo. Tu entrenamiento te espera.'}

@@ -33,7 +33,7 @@ export function MarksHomeCard({ token }: { token: string }) {
   return (
     <Link
       href={`/c/${token}/marcas`}
-      className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-[#edece7] bg-white px-4 py-4 transition-transform active:scale-[0.98]"
+      className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4 transition-transform active:scale-[0.98]"
     >
       <div
         className="flex size-11 shrink-0 items-center justify-center rounded-xl"
@@ -43,8 +43,8 @@ export function MarksHomeCard({ token }: { token: string }) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-black text-[#302f2b]">Marcas del plantel</p>
-        <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+        <p className="text-[14px] font-black text-(color:--app-text)">Marcas del plantel</p>
+        <p className="mt-0.5 text-[12px] text-(color:--app-text-muted)">
           {toValidate > 0
             ? `${toValidate} marca${toValidate > 1 ? 's' : ''} de compañeros para validar`
             : 'Cargá tus PR y competí en el ranking'}
@@ -56,7 +56,7 @@ export function MarksHomeCard({ token }: { token: string }) {
           {toValidate > 9 ? '9+' : toValidate}
         </span>
       )}
-      <ChevronRight className="size-5 shrink-0 text-[#c1c0bb]" />
+      <ChevronRight className="size-5 shrink-0 text-(color:--app-text-faint)" />
     </Link>
   )
 }

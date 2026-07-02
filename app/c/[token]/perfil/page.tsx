@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Medal, Camera, MessageSquareHeart } from 'lucide-react'
+import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Medal, Camera, MessageSquareHeart, Moon, Sun } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
 import { FeedbackModal } from '@/components/feedback/feedback-modal'
 import { StudentAuthScreen } from '@/components/client-app/student-auth-screen'
+import { useAppTheme } from '@/components/client-app/app-theme'
 import { useParams } from 'next/navigation'
 
 export default function PerfilPage() {
@@ -22,6 +23,8 @@ export default function PerfilPage() {
   const [loggingOut, setLoggingOut] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [isClubPlayer, setIsClubPlayer] = useState(false)
+  const { theme, toggle: toggleTheme } = useAppTheme()
+  const dark = theme === 'dark'
 
   useEffect(() => {
     setNotif(localStorage.getItem('blox_notif') !== 'false')
@@ -37,7 +40,7 @@ export default function PerfilPage() {
   if (state.status === 'loading') {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-(color:--app-border) border-t-(color:--app-accent)" />
       </div>
     )
   }
@@ -52,7 +55,7 @@ export default function PerfilPage() {
   if (state.status !== 'ready') {
     return (
       <div className="flex min-h-[60vh] items-center justify-center px-6 text-center">
-        <p className="text-sm text-[#8f8e8b]">No se pudo cargar tu perfil.</p>
+        <p className="text-sm text-(color:--app-text-muted)">No se pudo cargar tu perfil.</p>
       </div>
     )
   }
@@ -171,15 +174,15 @@ export default function PerfilPage() {
         className="px-5 pb-4 pt-10"
         style={{ paddingTop: 'max(40px, env(safe-area-inset-top, 40px))' }}
       >
-        <p className="text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">Mi perfil</p>
+        <p className="text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">Mi perfil</p>
       </div>
 
       {/* ── Hero del perfil ─────────────────────────────────────────────────── */}
-      <div className="mx-4 mb-4 overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      <div className="mx-4 mb-4 overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
         {/* Gradient accent bar */}
         <div
           className="h-1.5 w-full"
-          style={{ background: 'linear-gradient(90deg, #2a6b4a, #72e0a0)' }}
+          style={{ background: 'linear-gradient(90deg, var(--app-accent), #72e0a0)' }}
         />
         <div className="flex items-center gap-4 px-4 py-5">
           {/* Avatar con upload */}
@@ -200,7 +203,7 @@ export default function PerfilPage() {
               />
             ) : (
               <span className="flex h-full w-full items-center justify-center text-xl font-black text-white"
-                style={{ background: 'linear-gradient(135deg, #1a3829, #2a6b4a)' }}>
+                style={{ background: 'linear-gradient(135deg, #1a3829, var(--app-accent))' }}>
                 {initials}
               </span>
             )}
@@ -210,7 +213,7 @@ export default function PerfilPage() {
               </div>
             )}
             {/* Badge cámara — indica que se puede cargar/cambiar la foto */}
-            <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#2a6b4a] shadow-sm">
+            <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-(--app-accent) shadow-sm">
               <Camera className="size-3 text-white" strokeWidth={2.25} />
             </div>
           </button>
@@ -223,8 +226,8 @@ export default function PerfilPage() {
           />
 
           <div className="flex-1 min-w-0">
-            <p className="truncate text-[19px] font-black text-[#302f2b]">{profile.name}</p>
-            <p className="truncate text-[13px] text-[#8f8e8b]">
+            <p className="truncate text-[19px] font-black text-(color:--app-text)">{profile.name}</p>
+            <p className="truncate text-[13px] text-(color:--app-text-muted)">
               {profile.email ?? 'Sin email registrado'}
             </p>
             {uploadError && (
@@ -234,6 +237,47 @@ export default function PerfilPage() {
         </div>
       </div>
 
+      {/* ── Modo noche ──────────────────────────────────────────────────────── */}
+      <div className="px-4 mb-4">
+        <p className="mb-2.5 px-1 text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">
+          Modo noche
+        </p>
+        <button
+          onClick={toggleTheme}
+          className="flex w-full items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4 text-left transition-colors active:bg-(--app-surface-3)"
+          aria-pressed={dark}
+        >
+          <div
+            className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-colors duration-300"
+            style={{ background: dark ? 'linear-gradient(135deg, #1a3829, #2a6b4a)' : '#eef1fb' }}
+          >
+            {dark
+              ? <Moon className="size-5 text-[#72e0a0]" strokeWidth={1.75} />
+              : <Sun className="size-5 text-indigo-400" strokeWidth={1.75} />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-[14px] font-semibold text-(color:--app-text)">Modo noche</p>
+            <p className="text-[12px] text-(color:--app-text-muted)">
+              {dark ? 'Activado — descansá tus ojos' : 'Pasá la app a fondo oscuro'}
+            </p>
+          </div>
+          {/* Switch sol → luna */}
+          <div
+            className="relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300"
+            style={{ backgroundColor: dark ? '#2a6b4a' : '#d1d5db' }}
+          >
+            <div
+              className="absolute top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow transition-transform duration-300"
+              style={{ transform: dark ? 'translateX(20px)' : 'translateX(2px)' }}
+            >
+              {dark
+                ? <Moon className="size-3.5 text-[#2a6b4a]" strokeWidth={2.25} />
+                : <Sun className="size-3.5 text-amber-400" strokeWidth={2.25} />}
+            </div>
+          </div>
+        </button>
+      </div>
+
       {/* ── Instalar app ────────────────────────────────────────────────────── */}
       <div className="px-4 mb-4">
         <PwaInstallPrompt />
@@ -241,28 +285,28 @@ export default function PerfilPage() {
 
       {/* ── Configuración ───────────────────────────────────────────────────── */}
       <div className="px-4 mb-4">
-        <p className="mb-2.5 px-1 text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+        <p className="mb-2.5 px-1 text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">
           Configuración
         </p>
 
-        <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
           {/* Notificaciones — toggle */}
           <div className="flex items-center gap-3 px-4 py-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-yellow-50">
               <Bell className="size-5 text-yellow-500" strokeWidth={1.75} />
             </div>
             <div className="flex-1">
-              <p className="text-[14px] font-semibold text-[#302f2b]">Notificaciones</p>
-              <p className="text-[12px] text-[#8f8e8b]">Recordatorios de entrenos</p>
+              <p className="text-[14px] font-semibold text-(color:--app-text)">Notificaciones</p>
+              <p className="text-[12px] text-(color:--app-text-muted)">Recordatorios de entrenos</p>
             </div>
             <button
               onClick={toggleNotif}
               className="relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200"
-              style={{ backgroundColor: notif ? '#2a6b4a' : '#d1d5db' }}
+              style={{ backgroundColor: notif ? 'var(--app-accent)' : '#d1d5db' }}
               aria-label={notif ? 'Desactivar notificaciones' : 'Activar notificaciones'}
             >
               <div
-                className="absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200"
+                className="absolute top-0.5 h-6 w-6 rounded-full bg-(--app-surface) shadow transition-transform duration-200"
                 style={{ transform: notif ? 'translateX(20px)' : 'translateX(2px)' }}
               />
             </button>
@@ -274,16 +318,16 @@ export default function PerfilPage() {
               key={label}
               onClick={() => href && router.push(href)}
               disabled={!href}
-              className="flex w-full items-center gap-3 border-t border-[#f0efea] px-4 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2] disabled:cursor-default"
+              className="flex w-full items-center gap-3 border-t border-(color:--app-border-2) px-4 py-4 text-left transition-colors hover:bg-(--app-bg) active:bg-(--app-surface-3) disabled:cursor-default"
             >
               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${iconBg}`}>
                 <Icon className={`size-5 ${iconColor}`} strokeWidth={1.75} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-semibold text-[#302f2b]">{label}</p>
-                {sublabel && <p className="text-[12px] text-[#8f8e8b]">{sublabel}</p>}
+                <p className="text-[14px] font-semibold text-(color:--app-text)">{label}</p>
+                {sublabel && <p className="text-[12px] text-(color:--app-text-muted)">{sublabel}</p>}
               </div>
-              {href && <ChevronRight className="size-4 shrink-0 text-[#c0bfbc]" />}
+              {href && <ChevronRight className="size-4 shrink-0 text-(color:--app-text-faint)" />}
             </button>
           ))}
         </div>
@@ -293,16 +337,16 @@ export default function PerfilPage() {
       <div className="px-4 mb-4">
         <button
           onClick={() => setFeedbackOpen(true)}
-          className="flex w-full items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-4 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2]"
+          className="flex w-full items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4 text-left transition-colors hover:bg-(--app-bg) active:bg-(--app-surface-3)"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#f0f9f4]">
-            <MessageSquareHeart className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-(--app-accent-soft)">
+            <MessageSquareHeart className="size-5 text-(color:--app-accent-fg)" strokeWidth={1.75} />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[14px] font-semibold text-[#302f2b]">Enviar feedback</p>
-            <p className="text-[12px] text-[#8f8e8b]">Contanos qué mejorarías de la app</p>
+            <p className="text-[14px] font-semibold text-(color:--app-text)">Enviar feedback</p>
+            <p className="text-[12px] text-(color:--app-text-muted)">Contanos qué mejorarías de la app</p>
           </div>
-          <ChevronRight className="size-4 shrink-0 text-[#c0bfbc]" />
+          <ChevronRight className="size-4 shrink-0 text-(color:--app-text-faint)" />
         </button>
       </div>
 
@@ -310,7 +354,7 @@ export default function PerfilPage() {
       <div className="px-4 mb-5">
         <button
           onClick={() => setShowLogoutConfirm(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-100 bg-white py-4 text-[14px] font-semibold text-red-500 transition-colors hover:bg-red-50 active:bg-red-100"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-100 bg-(--app-surface) py-4 text-[14px] font-semibold text-red-500 transition-colors hover:bg-red-50 active:bg-red-100"
         >
           <LogOut className="size-4" strokeWidth={2} />
           Cerrar sesión
@@ -324,13 +368,13 @@ export default function PerfilPage() {
             className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
             onClick={() => !loggingOut && setShowLogoutConfirm(false)}
           />
-          <div className="relative w-full max-w-[320px] overflow-hidden rounded-2xl bg-white shadow-xl">
+          <div className="relative w-full max-w-[320px] overflow-hidden rounded-2xl bg-(--app-surface) shadow-xl">
             <div className="px-6 pb-2 pt-6 text-center">
               <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-red-50">
                 <span className="text-[22px]">👋</span>
               </div>
-              <p className="text-[17px] font-black text-[#302f2b]">¿Cerrar sesión?</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#8f8e8b]">
+              <p className="text-[17px] font-black text-(color:--app-text)">¿Cerrar sesión?</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-(color:--app-text-muted)">
                 Vas a tener que volver a ingresar con tu email y contraseña.
               </p>
             </div>
@@ -349,7 +393,7 @@ export default function PerfilPage() {
                 type="button"
                 disabled={loggingOut}
                 onClick={() => setShowLogoutConfirm(false)}
-                className="flex h-12 w-full items-center justify-center rounded-xl border border-[#edece7] bg-white text-[14px] font-semibold text-[#302f2b] transition-colors active:bg-[#f5f5f3] disabled:opacity-60"
+                className="flex h-12 w-full items-center justify-center rounded-xl border border-(color:--app-border) bg-(--app-surface) text-[14px] font-semibold text-(color:--app-text) transition-colors active:bg-(--app-surface-3) disabled:opacity-60"
               >
                 No, quedarme
               </button>
@@ -359,7 +403,7 @@ export default function PerfilPage() {
       )}
 
       {/* ── Versión ─────────────────────────────────────────────────────────── */}
-      <p className="text-center text-[11px] text-[#c0bfbc]">BLOX v1.0 · Hecho en LATAM 🌎</p>
+      <p className="text-center text-[11px] text-(color:--app-text-faint)">BLOX v1.0 · Hecho en LATAM 🌎</p>
 
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} source="athlete" />
     </div>

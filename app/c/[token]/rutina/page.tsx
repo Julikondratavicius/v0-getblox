@@ -23,12 +23,12 @@ export default async function ClientRutinaPage({
       >
         <div
           className="mb-4 flex size-14 items-center justify-center rounded-2xl"
-          style={{ background: '#f0f9f4' }}
+          style={{ background: 'var(--app-accent-soft)' }}
         >
-          <BookOpen className="size-7 text-[#2a6b4a]" strokeWidth={1.5} />
+          <BookOpen className="size-7 text-(color:--app-accent-fg)" strokeWidth={1.5} />
         </div>
-        <p className="text-[16px] font-bold text-[#302f2b]">Sin rutina asignada</p>
-        <p className="mt-2 text-[13px] text-[#8f8e8b]">
+        <p className="text-[16px] font-bold text-(color:--app-text)">Sin rutina asignada</p>
+        <p className="mt-2 text-[13px] text-(color:--app-text-muted)">
           Tu entrenador todavía no te asignó una rutina.
         </p>
       </div>
@@ -50,22 +50,22 @@ export default async function ClientRutinaPage({
         className="px-5 pb-6"
         style={{ paddingTop: 'max(28px, env(safe-area-inset-top, 28px))' }}
       >
-        <p className="text-[11px] font-bold uppercase tracking-widest text-[#2a6b4a]">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-(color:--app-accent-fg)">
           Mi plan
         </p>
-        <h1 className="mt-1.5 text-[24px] font-black leading-tight text-[#302f2b]">
+        <h1 className="mt-1.5 text-[24px] font-black leading-tight text-(color:--app-text)">
           {routine.name}
         </h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {routine.duration_weeks && (
-            <span className="rounded-full border border-[#edece7] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5f5e59]">
+            <span className="rounded-full border border-(color:--app-border) bg-(--app-surface) px-2.5 py-0.5 text-[11px] font-semibold text-(color:--app-text-soft)">
               {routine.duration_weeks} semanas
             </span>
           )}
-          <span className="rounded-full border border-[#edece7] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5f5e59]">
+          <span className="rounded-full border border-(color:--app-border) bg-(--app-surface) px-2.5 py-0.5 text-[11px] font-semibold text-(color:--app-text-soft)">
             {routine.days.length} días
           </span>
-          <span className="rounded-full border border-[#edece7] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#5f5e59]">
+          <span className="rounded-full border border-(color:--app-border) bg-(--app-surface) px-2.5 py-0.5 text-[11px] font-semibold text-(color:--app-text-soft)">
             {totalEx} ejercicios
           </span>
         </div>
@@ -78,14 +78,14 @@ export default async function ClientRutinaPage({
 
       {/* ── CTA sticky ────────────────────────────────────────────────────────── */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#edece7] bg-white px-4 py-3"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-(color:--app-border) bg-(--app-surface) px-4 py-3"
         style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
       >
         <div className="mx-auto max-w-[430px]">
           <Link
             href={`/c/${token}/sesion`}
             className="flex h-[50px] w-full items-center justify-center gap-2 rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+            style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
           >
             <Play className="size-4 fill-white" strokeWidth={0} />
             Empezar entrenamiento

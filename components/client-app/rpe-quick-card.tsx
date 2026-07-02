@@ -24,14 +24,14 @@ const RPE_LABELS: Record<number, string> = {
 }
 
 function rpeColor(rpe: number): string {
-  if (rpe <= 3) return '#2a6b4a'
+  if (rpe <= 3) return 'var(--app-accent)'
   if (rpe <= 6) return '#d4a024'
   if (rpe <= 8) return '#e07a2a'
   return '#e04a6b'
 }
 
 function rpeBg(rpe: number): string {
-  if (rpe <= 3) return '#f0f9f4'
+  if (rpe <= 3) return 'var(--app-accent-soft)'
   if (rpe <= 6) return '#fdf8ec'
   if (rpe <= 8) return '#fdf3ec'
   return '#fdf0f3'
@@ -61,14 +61,14 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
       <div
         className="mb-5 rounded-2xl border p-5"
         style={{
-          borderColor: rpe ? rpeColor(rpe) + '40' : '#edece7',
-          backgroundColor: rpe ? rpeBg(rpe) : '#f9f9f7',
+          borderColor: rpe ? rpeColor(rpe) + '40' : 'var(--app-border)',
+          backgroundColor: rpe ? rpeBg(rpe) : 'var(--app-surface-2)',
         }}
       >
         <div className="flex items-center gap-3">
-          <CheckCircle2 className="size-6 shrink-0" style={{ color: '#2a6b4a' }} />
+          <CheckCircle2 className="size-6 shrink-0" style={{ color: 'var(--app-accent)' }} />
           <div>
-            <p className="text-[14px] font-semibold text-[#302f2b]">
+            <p className="text-[14px] font-semibold text-(color:--app-text)">
               RPE registrado
             </p>
             {rpe && (
@@ -84,9 +84,9 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
 
   // ── Estado: seleccionar RPE ────────────────────────────────────────────────
   return (
-    <div className="mb-5 overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+    <div className="mb-5 overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
       {/* Header */}
-      <div className="bg-[#2a6b4a] px-5 py-4">
+      <div className="bg-(--app-accent) px-5 py-4">
         <p className="text-[11px] font-semibold uppercase tracking-widest text-[#a8d8bc]">
           {dateLabel ? 'Registro pendiente' : 'Registro de hoy'}
         </p>
@@ -108,9 +108,9 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
                 onClick={() => setSelected(n)}
                 className="flex h-12 items-center justify-center rounded-xl border-2 text-[17px] font-bold transition-all active:scale-95"
                 style={{
-                  borderColor: isSelected ? rpeColor(n) : '#edece7',
-                  backgroundColor: isSelected ? rpeColor(n) : '#fafaf8',
-                  color: isSelected ? '#ffffff' : '#302f2b',
+                  borderColor: isSelected ? rpeColor(n) : 'var(--app-border)',
+                  backgroundColor: isSelected ? rpeColor(n) : 'var(--app-bg)',
+                  color: isSelected ? 'var(--app-surface)' : 'var(--app-text)',
                 }}
               >
                 {n}
@@ -120,7 +120,7 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
         </div>
 
         {/* Etiqueta RPE */}
-        <div className="mb-4 flex justify-between text-[11px] text-[#8f8e8b]">
+        <div className="mb-4 flex justify-between text-[11px] text-(color:--app-text-muted)">
           <span>Muy fácil</span>
           {selected && (
             <span className="font-semibold" style={{ color: rpeColor(selected) }}>
@@ -133,7 +133,7 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
         {/* Comentario opcional */}
         {selected && (
           <textarea
-            className="mb-4 w-full resize-none rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-3 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+            className="mb-4 w-full resize-none rounded-xl border border-(color:--app-border) bg-(--app-bg) px-4 py-3 text-[14px] text-(color:--app-text) placeholder:text-(color:--app-text-muted) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
             placeholder="¿Algo que quieras contarle a tu entrenador?"
             rows={2}
             value={comment}
@@ -146,7 +146,7 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
           onClick={handleSave}
           disabled={!selected || saving}
           className="h-12 w-full rounded-xl text-[15px] font-bold text-white transition-opacity disabled:opacity-40"
-          style={{ backgroundColor: selected ? rpeColor(selected) : '#2a6b4a' }}
+          style={{ backgroundColor: selected ? rpeColor(selected) : 'var(--app-accent)' }}
         >
           {saving ? 'Guardando...' : 'Registrar esfuerzo →'}
         </button>

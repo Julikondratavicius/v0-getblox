@@ -22,19 +22,19 @@ export function AppBanner({ token }: Props) {
   if (!visible) return null
 
   return (
-    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-[#2a6b4a]/20 bg-[#f0f9f4] px-4 py-3">
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-(color:--app-accent)/20 bg-(--app-accent-soft) px-4 py-3">
       <div className="flex items-center gap-2.5">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2a6b4a]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--app-accent)">
           <Smartphone className="size-4 text-white" />
         </div>
         <div>
-          <p className="text-[13px] font-semibold text-[#302f2b]">¿Tenés la app Blox?</p>
-          <p className="text-[12px] text-[#8f8e8b]">Mejor experiencia de entrenamiento</p>
+          <p className="text-[13px] font-semibold text-(color:--app-text)">¿Tenés la app Blox?</p>
+          <p className="text-[12px] text-(color:--app-text-muted)">Mejor experiencia de entrenamiento</p>
         </div>
       </div>
       <a
         href={`blox://c/${token}`}
-        className="shrink-0 rounded-xl bg-[#2a6b4a] px-4 py-2 text-[13px] font-bold text-white"
+        className="shrink-0 rounded-xl bg-(--app-accent) px-4 py-2 text-[13px] font-bold text-white"
       >
         Abrir →
       </a>

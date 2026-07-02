@@ -15,7 +15,7 @@ type Props = {
 const BG = 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)'
 const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
 const inputCls =
-  'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+  'h-11 w-full rounded-xl border border-(color:--app-border) bg-(--app-bg) px-4 text-[14px] text-(color:--app-text) placeholder:text-(color:--app-text-muted) focus:border-(color:--app-accent) focus:outline-none focus:ring-1 focus:ring-(--app-accent)'
 const WRAP = 'flex min-h-screen flex-col items-center justify-start px-4 pb-12 pt-10'
 
 function GoogleG() {
@@ -263,7 +263,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   function renderGoogleBtn() {
     return (
       <button type="button" onClick={handleGoogle} disabled={loading}
-        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-white text-[14px] font-semibold text-[#302f2b] shadow-sm transition-all active:scale-[0.98] disabled:opacity-60">
+        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-(--app-surface) text-[14px] font-semibold text-(color:--app-text) shadow-sm transition-all active:scale-[0.98] disabled:opacity-60">
         <GoogleG />
         Continuar con Google
       </button>
@@ -283,7 +283,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   function renderSubmitBtn(label: string) {
     return (
       <button type="submit" disabled={loading}
-        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity disabled:opacity-60">
+        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[15px] font-bold text-white transition-opacity disabled:opacity-60">
         {loading ? renderSpinner() : label}
       </button>
     )
@@ -339,18 +339,18 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <div className="rounded-2xl bg-(--app-surface) p-6 shadow-sm">
             {/* Email de solo lectura */}
             {email && (
-              <div className="mb-4 rounded-xl bg-[#f5f5f2] px-4 py-2.5">
-                <p className="text-[11px] font-semibold text-[#8f8e8b]">Tu email</p>
-                <p className="text-[14px] font-semibold text-[#302f2b]">{email}</p>
+              <div className="mb-4 rounded-xl bg-(--app-surface-2) px-4 py-2.5">
+                <p className="text-[11px] font-semibold text-(color:--app-text-muted)">Tu email</p>
+                <p className="text-[14px] font-semibold text-(color:--app-text)">{email}</p>
               </div>
             )}
 
             <form onSubmit={handleSetup} className="flex flex-col gap-3">
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
+                <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">
                   Contraseña
                 </label>
                 <div className="relative">
@@ -363,13 +363,13 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
                     className={`${inputCls} pr-11`}
                   />
                   <button type="button" tabIndex={-1} onClick={() => setShowPass(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-(color:--app-text-muted)">
                     {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
+                <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">
                   Confirmar contraseña
                 </label>
                 <div className="relative">
@@ -382,7 +382,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
                     className={`${inputCls} pr-11`}
                   />
                   <button type="button" tabIndex={-1} onClick={() => setShowConfirm(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-(color:--app-text-muted)">
                     {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
@@ -391,7 +391,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
               <button
                 type="submit"
                 disabled={loading || !password || !confirm}
-                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity disabled:opacity-60"
+                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[15px] font-bold text-white transition-opacity disabled:opacity-60"
               >
                 {loading ? renderSpinner() : 'Crear contraseña y entrar →'}
               </button>
@@ -473,21 +473,21 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
           {renderGoogleBtn()}
           <div className="my-4">{renderDivider()}</div>
 
-          <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl bg-(--app-surface) shadow-sm">
             <form onSubmit={handleLogin} className="flex flex-col gap-3 p-6">
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
+                <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Email</label>
                 <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(null) }}
                   placeholder="tu@email.com" autoComplete="email" className={inputCls} />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Contraseña</label>
+                <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Contraseña</label>
                 <div className="relative">
                   <input type={showPass ? 'text' : 'password'} value={password}
                     onChange={e => { setPassword(e.target.value); setError(null) }}
                     placeholder="••••••••" autoComplete="current-password" className={`${inputCls} pr-11`} />
                   <button type="button" tabIndex={-1} onClick={() => setShowPass(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-(color:--app-text-muted)">
                     {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
@@ -495,9 +495,9 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
               {renderError()}
               {renderSubmitBtn('Ingresar →')}
             </form>
-            <div className="border-t border-[#f0efea] px-6 py-4 text-center">
+            <div className="border-t border-(color:--app-border-2) px-6 py-4 text-center">
               <button type="button" onClick={() => go('forgot')}
-                className="text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#2a6b4a]">
+                className="text-[13px] font-semibold text-(color:--app-text-muted) transition-colors hover:text-(color:--app-accent-fg)">
                 ¿Olvidaste tu contraseña?
               </button>
             </div>
@@ -530,33 +530,33 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
           {renderGoogleBtn()}
           <div className="my-4">{renderDivider()}</div>
 
-          <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl bg-(--app-surface) shadow-sm">
             <form onSubmit={handleRegister} className="flex flex-col gap-3 p-6">
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
+                <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Email</label>
                 <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(null) }}
                   placeholder="tu@email.com" autoComplete="email" className={inputCls} />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Contraseña</label>
+                <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Contraseña</label>
                 <div className="relative">
                   <input type={showPass ? 'text' : 'password'} value={password}
                     onChange={e => { setPassword(e.target.value); setError(null) }}
                     placeholder="Mínimo 6 caracteres" autoComplete="new-password" className={`${inputCls} pr-11`} />
                   <button type="button" tabIndex={-1} onClick={() => setShowPass(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-(color:--app-text-muted)">
                     {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Repetir contraseña</label>
+                <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Repetir contraseña</label>
                 <div className="relative">
                   <input type={showConfirm ? 'text' : 'password'} value={confirm}
                     onChange={e => { setConfirm(e.target.value); setError(null) }}
                     placeholder="••••••••" autoComplete="new-password" className={`${inputCls} pr-11`} />
                   <button type="button" tabIndex={-1} onClick={() => setShowConfirm(v => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-(color:--app-text-muted)">
                     {showConfirm ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
@@ -594,7 +594,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl bg-(--app-surface) shadow-sm">
             <form onSubmit={handleVerifyOtp} className="flex flex-col gap-5 p-6" onPaste={handleOtpPaste}>
               {/* 6 cajas OTP */}
               <div className="flex justify-center gap-2">
@@ -610,8 +610,8 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
                     onKeyDown={e => handleOtpKeyDown(i, e)}
                     autoFocus={i === 0}
                     autoComplete={i === 0 ? 'one-time-code' : 'off'}
-                    className="h-[58px] w-[44px] rounded-xl border-2 bg-[#fafaf8] text-center text-[26px] font-black text-[#302f2b] transition-all focus:outline-none focus:scale-105"
-                    style={{ borderColor: d ? '#2a6b4a' : '#edece7' }}
+                    className="h-[58px] w-[44px] rounded-xl border-2 bg-(--app-bg) text-center text-[26px] font-black text-(color:--app-text) transition-all focus:outline-none focus:scale-105"
+                    style={{ borderColor: d ? 'var(--app-accent)' : 'var(--app-border)' }}
                   />
                 ))}
               </div>
@@ -620,14 +620,14 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
               {renderSubmitBtn('Verificar →')}
             </form>
 
-            <div className="border-t border-[#f0efea] px-6 py-4 text-center">
+            <div className="border-t border-(color:--app-border-2) px-6 py-4 text-center">
               {resendCd > 0 ? (
-                <p className="text-[13px] text-[#8f8e8b]">
-                  Podés pedir otro código en <span className="font-semibold text-[#302f2b]">{resendCd}s</span>
+                <p className="text-[13px] text-(color:--app-text-muted)">
+                  Podés pedir otro código en <span className="font-semibold text-(color:--app-text)">{resendCd}s</span>
                 </p>
               ) : (
                 <button onClick={handleResendOtp} disabled={loading}
-                  className="text-[13px] font-semibold text-[#2a6b4a] disabled:opacity-50">
+                  className="text-[13px] font-semibold text-(color:--app-accent-fg) disabled:opacity-50">
                   Reenviar código
                 </button>
               )}
@@ -647,14 +647,14 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   if (screen === 'forgot-sent') {
     return (
       <div className="flex min-h-screen items-center justify-center px-4" style={{ background: BG, ...FONT }}>
-        <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center">
+        <div className="w-full max-w-sm rounded-2xl bg-(--app-surface) p-8 text-center">
           <p className="text-5xl">📬</p>
-          <p className="mt-4 text-[20px] font-bold text-[#302f2b]">Revisá tu email</p>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#8f8e8b]">
+          <p className="mt-4 text-[20px] font-bold text-(color:--app-text)">Revisá tu email</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-(color:--app-text-muted)">
             Si hay una cuenta con ese email, te mandamos un link para restablecer tu contraseña.
           </p>
           <button onClick={() => go('login')}
-            className="mt-6 text-[13px] font-semibold text-[#2a6b4a] underline-offset-2 hover:underline">
+            className="mt-6 text-[13px] font-semibold text-(color:--app-accent-fg) underline-offset-2 hover:underline">
             ← Volver al inicio de sesión
           </button>
         </div>
@@ -677,10 +677,10 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
             </p>
           </div>
         </div>
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl bg-(--app-surface) shadow-sm">
           <form onSubmit={handleForgot} className="flex flex-col gap-3 p-6">
             <div>
-              <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">Email</label>
+              <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Email</label>
               <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(null) }}
                 placeholder="tu@email.com" autoComplete="email" className={inputCls} />
             </div>

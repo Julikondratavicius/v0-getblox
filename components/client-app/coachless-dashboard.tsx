@@ -32,7 +32,7 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
   return (
     <div
       className="min-h-screen"
-      style={{ background: '#fafaf8', fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ background: 'var(--app-bg)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
     >
       {/* ── Hero (light) ──────────────────────────────────────────────────────── */}
       <div
@@ -40,10 +40,10 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
         style={{ paddingTop: 'max(32px, env(safe-area-inset-top, 32px))' }}
       >
         <div className="flex items-start justify-between">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#2a6b4a]">BLOX</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-(color:--app-accent-fg)">BLOX</p>
           <button
             onClick={onSignOut}
-            className="flex size-8 items-center justify-center rounded-full text-[#b0afa9] transition-colors hover:text-[#5f5e59] active:bg-[#f0efea]"
+            className="flex size-8 items-center justify-center rounded-full text-(color:--app-text-faint) transition-colors hover:text-(color:--app-text-soft) active:bg-(--app-surface-4)"
             aria-label="Cerrar sesión"
           >
             <LogOut className="size-4" strokeWidth={1.75} />
@@ -51,10 +51,10 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
         </div>
 
         <div className="mt-3">
-          <h1 className="text-[34px] font-black leading-none tracking-tight text-[#302f2b]">
+          <h1 className="text-[34px] font-black leading-none tracking-tight text-(color:--app-text)">
             {firstName}
           </h1>
-          <p className="mt-2 text-[14px] text-[#8f8e8b]">Bienvenido a BLOX 👋</p>
+          <p className="mt-2 text-[14px] text-(color:--app-text-muted)">Bienvenido a BLOX 👋</p>
         </div>
       </div>
 
@@ -62,15 +62,15 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
       <div className="flex flex-col gap-3 px-4 pb-10 pt-4">
 
         {/* Sin entrenador — info card */}
-        <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-7 text-center">
+        <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-5 py-7 text-center">
           <div
             className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl"
-            style={{ background: '#f0f9f4' }}
+            style={{ background: 'var(--app-accent-soft)' }}
           >
-            <Dumbbell className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
+            <Dumbbell className="size-6 text-(color:--app-accent-fg)" strokeWidth={1.75} />
           </div>
-          <p className="text-[15px] font-bold text-[#302f2b]">Todavía no tenés entrenador</p>
-          <p className="mt-1.5 max-w-[260px] mx-auto text-[13px] leading-relaxed text-[#8f8e8b]">
+          <p className="text-[15px] font-bold text-(color:--app-text)">Todavía no tenés entrenador</p>
+          <p className="mt-1.5 max-w-[260px] mx-auto text-[13px] leading-relaxed text-(color:--app-text-muted)">
             Para ver tu plan necesitás que un coach te asigne una rutina, o podés buscar uno en el marketplace.
           </p>
         </div>
@@ -99,29 +99,29 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
         </div>
 
         {/* Unirme a una rutina */}
-        <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+        <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
           <button
             onClick={() => { setShowJoin(v => !v); setJoinMsg(null) }}
-            className="flex w-full items-center gap-3 px-5 py-4 transition-colors active:bg-[#f9f9f7]"
+            className="flex w-full items-center gap-3 px-5 py-4 transition-colors active:bg-(--app-surface-2)"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50">
               <Users className="size-5 text-blue-500" strokeWidth={1.75} />
             </div>
             <div className="flex-1 text-left">
-              <p className="text-[14px] font-semibold text-[#302f2b]">Unirme a una rutina</p>
-              <p className="text-[12px] text-[#8f8e8b]">Tengo un código de invitación</p>
+              <p className="text-[14px] font-semibold text-(color:--app-text)">Unirme a una rutina</p>
+              <p className="text-[12px] text-(color:--app-text-muted)">Tengo un código de invitación</p>
             </div>
             <ChevronRight
-              className="size-4 shrink-0 text-[#c0bfbc] transition-transform duration-200"
+              className="size-4 shrink-0 text-(color:--app-text-faint) transition-transform duration-200"
               style={{ transform: showJoin ? 'rotate(90deg)' : 'none' }}
             />
           </button>
 
           {showJoin && (
-            <div className="border-t border-[#f0efea] px-5 pb-5 pt-4">
+            <div className="border-t border-(color:--app-border-2) px-5 pb-5 pt-4">
               <form onSubmit={handleJoin} className="flex flex-col gap-3">
                 <div>
-                  <label className="mb-1 block text-[12px] font-semibold text-[#302f2b]">
+                  <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">
                     Código de invitación
                   </label>
                   <input
@@ -129,7 +129,7 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
                     value={joinCode}
                     onChange={e => { setJoinCode(e.target.value.toUpperCase()); setJoinMsg(null) }}
                     placeholder="Ej: ABC-1234"
-                    className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] font-semibold tracking-widest text-[#302f2b] placeholder:font-normal placeholder:text-[#8f8e8b] placeholder:tracking-normal focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                    className="h-11 w-full rounded-xl border border-(color:--app-border) bg-(--app-bg) px-4 text-[14px] font-semibold tracking-widest text-(color:--app-text) placeholder:font-normal placeholder:text-(color:--app-text-muted) placeholder:tracking-normal focus:border-(color:--app-accent) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
                   />
                 </div>
                 {joinMsg && (
@@ -140,7 +140,7 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
                 <button
                   type="submit"
                   disabled={!joinCode.trim() || joining}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] text-[14px] font-bold text-white disabled:opacity-50"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[14px] font-bold text-white disabled:opacity-50"
                 >
                   {joining
                     ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

@@ -130,7 +130,7 @@ export function PlayerMarksClient({ token }: { token: string }) {
   if (isClubPlayer === null) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center" style={FONT}>
-        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-(color:--app-border) border-t-(color:--app-accent)" />
       </div>
     )
   }
@@ -138,9 +138,9 @@ export function PlayerMarksClient({ token }: { token: string }) {
   if (!isClubPlayer) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center px-8 text-center" style={FONT}>
-        <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-[#f0f9f4] text-2xl">🏆</div>
-        <p className="text-[16px] font-bold text-[#302f2b]">Marcas del plantel</p>
-        <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-[#8f8e8b]">
+        <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-(--app-accent-soft) text-2xl">🏆</div>
+        <p className="text-[16px] font-bold text-(color:--app-text)">Marcas del plantel</p>
+        <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-(color:--app-text-muted)">
           Esta sección es para jugadores de un club. Cuando tu club esté en BLOX vas a poder competir en el ranking.
         </p>
       </div>
@@ -148,25 +148,25 @@ export function PlayerMarksClient({ token }: { token: string }) {
   }
 
   return (
-    <div className="min-h-screen pb-28" style={{ background: '#fafaf8', ...FONT }}>
+    <div className="min-h-screen pb-28" style={{ background: 'var(--app-bg)', ...FONT }}>
       {/* ── Header ──────────────────────────────────────────────────────────── */}
       <div className="px-4" style={{ paddingTop: 'max(20px, env(safe-area-inset-top, 20px))' }}>
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.back()}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#edece7] bg-white transition-colors active:bg-[#edece7]"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-(color:--app-border) bg-(--app-surface) transition-colors active:bg-(--app-border)"
             aria-label="Volver"
           >
-            <ArrowLeft className="size-4 text-[#302f2b]" />
+            <ArrowLeft className="size-4 text-(color:--app-text)" />
           </button>
           <div>
-            <h1 className="text-[20px] font-black leading-none tracking-tight text-[#302f2b]">Marcas del plantel</h1>
-            <p className="mt-1 text-[12px] text-[#8f8e8b]">Cargá tus PR y competí con el club</p>
+            <h1 className="text-[20px] font-black leading-none tracking-tight text-(color:--app-text)">Marcas del plantel</h1>
+            <p className="mt-1 text-[12px] text-(color:--app-text-muted)">Cargá tus PR y competí con el club</p>
           </div>
         </div>
 
         {/* ── Tabs ──────────────────────────────────────────────────────────── */}
-        <div className="mt-4 flex gap-1 rounded-xl bg-[#f0efea] p-1">
+        <div className="mt-4 flex gap-1 rounded-xl bg-(--app-surface-4) p-1">
           <TabButton active={tab === 'ranking'} onClick={() => setTab('ranking')} label="Ranking" />
           <TabButton active={tab === 'mias'} onClick={() => setTab('mias')} label="Mis marcas" />
           <TabButton active={tab === 'validar'} onClick={() => setTab('validar')} label="Validar" badge={pendingToValidate} />
@@ -222,7 +222,7 @@ function TabButton({
     <button
       onClick={onClick}
       className={`relative flex-1 rounded-lg py-2 text-[13px] font-bold transition-all ${
-        active ? 'bg-white text-[#2a6b4a] shadow-sm' : 'text-[#8f8e8b]'
+        active ? 'bg-(--app-surface) text-(color:--app-accent-fg) shadow-sm' : 'text-(color:--app-text-muted)'
       }`}
     >
       {label}
@@ -256,8 +256,8 @@ function RankingTab({
               onClick={() => onExercise(ex.key)}
               className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold transition-all ${
                 active
-                  ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
-                  : 'border-[#edece7] bg-white text-[#5f5e59]'
+                  ? 'border-(color:--app-accent) bg-(--app-accent) text-white'
+                  : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft)'
               }`}
             >
               <span className="text-[14px] leading-none">{ex.emoji}</span>
@@ -297,7 +297,7 @@ function LeaderCard({ row, rank }: { row: LeaderRow; rank: number }) {
   return (
     <li
       className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${
-        row.is_me ? 'border-[#2a6b4a] bg-[#f0f9f4]' : 'border-[#edece7] bg-white'
+        row.is_me ? 'border-(color:--app-accent) bg-(--app-accent-soft)' : 'border-(color:--app-border) bg-(--app-surface)'
       }`}
     >
       {/* Rank / medalla */}
@@ -305,14 +305,14 @@ function LeaderCard({ row, rank }: { row: LeaderRow; rank: number }) {
         {medal ? (
           <span className="text-[20px] leading-none">{medal.label}</span>
         ) : (
-          <span className="text-[15px] font-black text-[#b0afa9]">{rank}</span>
+          <span className="text-[15px] font-black text-(color:--app-text-faint)">{rank}</span>
         )}
       </div>
 
       {/* Avatar */}
       <div
-        className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[13px] font-black text-[#2a6b4a]"
-        style={{ background: '#e6f7ee', boxShadow: medal ? `0 0 0 2px ${medal.ring}` : undefined }}
+        className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[13px] font-black text-(color:--app-accent-fg)"
+        style={{ background: 'var(--app-accent-soft-2)', boxShadow: medal ? `0 0 0 2px ${medal.ring}` : undefined }}
       >
         {row.avatar_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -324,16 +324,16 @@ function LeaderCard({ row, rank }: { row: LeaderRow; rank: number }) {
 
       {/* Nombre */}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-bold text-[#302f2b]">
+        <p className="truncate text-[14px] font-bold text-(color:--app-text)">
           {row.full_name}
-          {row.is_me && <span className="ml-1.5 text-[11px] font-black text-[#2a6b4a]">· Vos</span>}
+          {row.is_me && <span className="ml-1.5 text-[11px] font-black text-(color:--app-accent-fg)">· Vos</span>}
         </p>
       </div>
 
       {/* Valor */}
       <div className="shrink-0 text-right">
-        <p className="text-[17px] font-black leading-none text-[#302f2b]">
-          {fmtKg(row.value_kg)}<span className="ml-0.5 text-[11px] font-bold text-[#8f8e8b]">kg</span>
+        <p className="text-[17px] font-black leading-none text-(color:--app-text)">
+          {fmtKg(row.value_kg)}<span className="ml-0.5 text-[11px] font-bold text-(color:--app-text-muted)">kg</span>
         </p>
       </div>
     </li>
@@ -354,7 +354,7 @@ function MyMarksTab({
       <button
         onClick={onNew}
         className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
-        style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+        style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
       >
         <Plus className="size-5" strokeWidth={2.5} />
         Cargar marca
@@ -382,16 +382,16 @@ function MyMarksTab({
 function MyMarkCard({ mark, onDelete }: { mark: MyMark; onDelete: () => void }) {
   const validated = mark.status === 'validated'
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-3.5 py-3">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f5f5f3] text-[19px]">
+    <li className="flex items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-3) text-[19px]">
         {markEmoji(mark.exercise_key)}
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-bold text-[#302f2b]">{markLabel(mark.exercise_key)}</p>
+        <p className="truncate text-[14px] font-bold text-(color:--app-text)">{markLabel(mark.exercise_key)}</p>
         <div className="mt-1">
           {validated ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f7ee] px-2 py-0.5 text-[11px] font-black text-[#2a6b4a]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-(--app-accent-soft-2) px-2 py-0.5 text-[11px] font-black text-(color:--app-accent-fg)">
               {mark.coach_validated ? <ShieldCheck className="size-3" strokeWidth={2.5} /> : <Check className="size-3" strokeWidth={3} />}
               {mark.coach_validated ? 'Validada por el coach' : 'Validada por el plantel'}
             </span>
@@ -404,13 +404,13 @@ function MyMarkCard({ mark, onDelete }: { mark: MyMark; onDelete: () => void }) 
         </div>
       </div>
 
-      <p className="shrink-0 text-[17px] font-black leading-none text-[#302f2b]">
-        {fmtKg(mark.value_kg)}<span className="ml-0.5 text-[11px] font-bold text-[#8f8e8b]">kg</span>
+      <p className="shrink-0 text-[17px] font-black leading-none text-(color:--app-text)">
+        {fmtKg(mark.value_kg)}<span className="ml-0.5 text-[11px] font-bold text-(color:--app-text-muted)">kg</span>
       </p>
 
       <button
         onClick={onDelete}
-        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#c1c0bb] transition-colors active:bg-[#f5f5f3] active:text-[#ef4444]"
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-(color:--app-text-faint) transition-colors active:bg-(--app-surface-3) active:text-[#ef4444]"
         aria-label="Borrar marca"
       >
         <Trash2 className="size-4" />
@@ -439,7 +439,7 @@ function ValidateTab({
   }
   return (
     <div>
-      <p className="mb-3 rounded-xl bg-[#f0f9f4] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#4a7c5e]">
+      <p className="mb-3 rounded-xl bg-(--app-accent-soft) px-3.5 py-2.5 text-[12px] leading-relaxed text-[#4a7c5e]">
         Confirmá solo las marcas que viste de verdad. Con <b>{items[0]!.threshold} validaciones</b> (o la de un coach) la marca entra al ranking.
       </p>
       <ul className="space-y-2">
@@ -453,10 +453,10 @@ function ValidateTab({
 
 function ValidateCard({ mark, onValidate }: { mark: ToValidate; onValidate: () => void }) {
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-3.5 py-3">
+    <li className="flex items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
       <div
-        className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[12px] font-black text-[#2a6b4a]"
-        style={{ background: '#e6f7ee' }}
+        className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[12px] font-black text-(color:--app-accent-fg)"
+        style={{ background: 'var(--app-accent-soft-2)' }}
       >
         {mark.avatar_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -467,17 +467,17 @@ function ValidateCard({ mark, onValidate }: { mark: ToValidate; onValidate: () =
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-bold text-[#302f2b]">{mark.full_name}</p>
-        <p className="mt-0.5 truncate text-[12px] text-[#8f8e8b]">
+        <p className="truncate text-[14px] font-bold text-(color:--app-text)">{mark.full_name}</p>
+        <p className="mt-0.5 truncate text-[12px] text-(color:--app-text-muted)">
           {markEmoji(mark.exercise_key)} {markLabel(mark.exercise_key)} ·{' '}
-          <b className="text-[#302f2b]">{fmtKg(mark.value_kg)} kg</b>
-          <span className="ml-1 text-[#b0afa9]">({mark.player_validations}/{mark.threshold})</span>
+          <b className="text-(color:--app-text)">{fmtKg(mark.value_kg)} kg</b>
+          <span className="ml-1 text-(color:--app-text-faint)">({mark.player_validations}/{mark.threshold})</span>
         </p>
       </div>
 
       <button
         onClick={onValidate}
-        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-3.5 text-[13px] font-black text-white transition-all active:scale-95"
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--app-accent) px-3.5 text-[13px] font-black text-white transition-all active:scale-95"
       >
         <Check className="size-4" strokeWidth={3} />
         Validar
@@ -526,17 +526,17 @@ function NewMarkSheet({
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" style={FONT}>
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative w-full max-w-[430px] rounded-t-3xl bg-white px-5 pb-8 pt-4 shadow-2xl">
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#e5e4df]" />
+      <div className="relative w-full max-w-[430px] rounded-t-3xl bg-(--app-surface) px-5 pb-8 pt-4 shadow-2xl">
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-(--app-border-3)" />
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[18px] font-black text-[#302f2b]">Cargar marca</h2>
-          <button onClick={onClose} className="flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] active:bg-[#f5f5f3]">
+          <h2 className="text-[18px] font-black text-(color:--app-text)">Cargar marca</h2>
+          <button onClick={onClose} className="flex size-8 items-center justify-center rounded-lg text-(color:--app-text-muted) active:bg-(--app-surface-3)">
             <X className="size-5" />
           </button>
         </div>
 
         {/* Ejercicio */}
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">Ejercicio</p>
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">Ejercicio</p>
         <div className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {MARK_EXERCISES.map((ex) => {
             const active = ex.key === exercise
@@ -545,7 +545,7 @@ function NewMarkSheet({
                 key={ex.key}
                 onClick={() => setExercise(ex.key)}
                 className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-bold transition-all ${
-                  active ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white' : 'border-[#edece7] bg-white text-[#5f5e59]'
+                  active ? 'border-(color:--app-accent) bg-(--app-accent) text-white' : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft)'
                 }`}
               >
                 <span className="text-[14px] leading-none">{ex.emoji}</span>
@@ -556,7 +556,7 @@ function NewMarkSheet({
         </div>
 
         {/* Valor */}
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">Peso (1RM)</p>
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">Peso (1RM)</p>
         <div className="flex items-center gap-2">
           <input
             type="number"
@@ -565,9 +565,9 @@ function NewMarkSheet({
             value={value}
             onChange={(e) => { setError(null); setValue(e.target.value) }}
             placeholder="0"
-            className="h-14 flex-1 rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-center text-[24px] font-black text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+            className="h-14 flex-1 rounded-xl border border-(color:--app-border) bg-(--app-bg) px-4 text-center text-[24px] font-black text-(color:--app-text) placeholder:text-(color:--app-text-faint) focus:border-(color:--app-accent) focus:bg-(--app-surface) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
           />
-          <span className="text-[16px] font-bold text-[#8f8e8b]">kg</span>
+          <span className="text-[16px] font-bold text-(color:--app-text-muted)">kg</span>
         </div>
 
         {error && <p className="mt-3 rounded-xl bg-red-50 px-4 py-2.5 text-[13px] text-red-600">{error}</p>}
@@ -576,7 +576,7 @@ function NewMarkSheet({
           onClick={save}
           disabled={saving}
           className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98] disabled:opacity-50"
-          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+          style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
         >
           {saving ? (
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -584,7 +584,7 @@ function NewMarkSheet({
             <>Cargar marca</>
           )}
         </button>
-        <p className="mt-2.5 text-center text-[12px] leading-relaxed text-[#8f8e8b]">
+        <p className="mt-2.5 text-center text-[12px] leading-relaxed text-(color:--app-text-muted)">
           Queda <b>pendiente</b> hasta que te validen. La confirma tu coach, o al menos 5 compañeros.
         </p>
       </div>
@@ -598,7 +598,7 @@ function ListSkeleton() {
   return (
     <ul className="space-y-2">
       {[0, 1, 2, 3].map((i) => (
-        <li key={i} className="h-[64px] animate-pulse rounded-2xl border border-[#edece7] bg-white" />
+        <li key={i} className="h-[64px] animate-pulse rounded-2xl border border-(color:--app-border) bg-(--app-surface)" />
       ))}
     </ul>
   )
@@ -606,10 +606,10 @@ function ListSkeleton() {
 
 function EmptyState({ emoji, title, subtitle }: { emoji: string; title: string; subtitle: string }) {
   return (
-    <div className="rounded-2xl border border-[#edece7] bg-white px-6 py-10 text-center">
-      <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4] text-2xl">{emoji}</div>
-      <p className="text-[15px] font-bold text-[#302f2b]">{title}</p>
-      <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-[#8f8e8b]">{subtitle}</p>
+    <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-6 py-10 text-center">
+      <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-(--app-accent-soft) text-2xl">{emoji}</div>
+      <p className="text-[15px] font-bold text-(color:--app-text)">{title}</p>
+      <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-(color:--app-text-muted)">{subtitle}</p>
     </div>
   )
 }

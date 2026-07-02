@@ -172,7 +172,7 @@ export function ClientAppShell({
   return (
     <div
       className="relative min-h-screen"
-      style={{ background: '#fafaf8', ...FONT }}
+      style={{ background: 'var(--app-bg)', ...FONT }}
     >
       {/* Contenido con padding inferior para el nav flotante */}
       <div className={cn(
@@ -191,9 +191,10 @@ export function ClientAppShell({
         >
           <div className="mx-auto max-w-[430px]">
             <div
-              className="overflow-hidden rounded-2xl border border-white/60"
+              className="overflow-hidden rounded-2xl border"
               style={{
-                background: 'rgba(255,255,255,0.92)',
+                background: 'var(--app-nav-bg)',
+                borderColor: 'var(--app-nav-border)',
                 backdropFilter: 'blur(20px) saturate(1.8)',
                 WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
                 boxShadow: 'none',
@@ -213,7 +214,7 @@ export function ClientAppShell({
                         {active && (
                           <div
                             className="absolute inset-x-1.5 inset-y-1.5 rounded-xl"
-                            style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)' }}
+                            style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
                           />
                         )}
 
@@ -222,7 +223,7 @@ export function ClientAppShell({
                             <Icon
                               className={cn(
                                 'size-[21px] transition-all duration-200',
-                                active ? 'text-[#2a6b4a]' : 'text-[#b0afa9]',
+                                active ? 'text-(color:--app-accent-fg)' : 'text-(color:--app-text-faint)',
                               )}
                               strokeWidth={active ? 2.4 : 1.7}
                             />
@@ -235,7 +236,7 @@ export function ClientAppShell({
                           <span
                             className={cn(
                               'text-[9.5px] font-bold tracking-tight transition-colors duration-200',
-                              active ? 'text-[#2a6b4a]' : 'text-[#b0afa9]',
+                              active ? 'text-(color:--app-accent-fg)' : 'text-(color:--app-text-faint)',
                             )}
                           >
                             {label}

@@ -56,7 +56,7 @@ export default function FuerzaBasePage() {
   if (state.status === 'loading') {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-(color:--app-border) border-t-(color:--app-accent)" />
       </div>
     )
   }
@@ -64,7 +64,7 @@ export default function FuerzaBasePage() {
   if (state.status !== 'ready') {
     return (
       <div className="flex min-h-[60vh] items-center justify-center px-6 text-center">
-        <p className="text-sm text-[#8f8e8b]">No se pudo cargar tu perfil.</p>
+        <p className="text-sm text-(color:--app-text-muted)">No se pudo cargar tu perfil.</p>
       </div>
     )
   }
@@ -133,19 +133,19 @@ export default function FuerzaBasePage() {
       <div className="mb-4 flex items-center gap-3 px-4">
         <button
           onClick={() => router.back()}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#edece7] bg-white transition-colors hover:bg-[#fafaf8] active:bg-[#edece7]"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-(color:--app-border) bg-(--app-surface) transition-colors hover:bg-(--app-bg) active:bg-(--app-border)"
         >
-          <ArrowLeft className="size-4 text-[#302f2b]" />
+          <ArrowLeft className="size-4 text-(color:--app-text)" />
         </button>
         <div>
-          <h1 className="text-[20px] font-bold text-[#302f2b]">Fuerza Base</h1>
-          <p className="text-[12px] text-[#8f8e8b]">Ingresá tus máximos en 1 repetición (1RM)</p>
+          <h1 className="text-[20px] font-bold text-(color:--app-text)">Fuerza Base</h1>
+          <p className="text-[12px] text-(color:--app-text-muted)">Ingresá tus máximos en 1 repetición (1RM)</p>
         </div>
       </div>
 
       {/* Descripción */}
-      <div className="mx-4 mb-5 rounded-2xl border border-[#edece7] bg-white px-4 py-3">
-        <p className="text-[13px] text-[#8f8e8b] leading-relaxed">
+      <div className="mx-4 mb-5 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-3">
+        <p className="text-[13px] text-(color:--app-text-muted) leading-relaxed">
           Tu entrenador usa estos datos para calcular tus cargas automáticamente.
         </p>
       </div>
@@ -166,17 +166,17 @@ export default function FuerzaBasePage() {
               {/* Etiqueta de categoría */}
               <div className="mb-2 flex items-center gap-2 px-1">
                 <div className={`h-2 w-2 rounded-full ${style.dot}`} />
-                <p className="text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">
                   {cat}
                 </p>
               </div>
 
               {/* Card de ejercicios */}
-              <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+              <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
                 {catExercises.map(({ key, label, emoji }, i) => (
                   <div
                     key={key}
-                    className={`flex items-center gap-4 px-4 py-4 ${i > 0 ? 'border-t border-[#f0efea]' : ''}`}
+                    className={`flex items-center gap-4 px-4 py-4 ${i > 0 ? 'border-t border-(color:--app-border-2)' : ''}`}
                   >
                     {/* Ícono */}
                     <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[20px] ${style.bg}`}>
@@ -185,8 +185,8 @@ export default function FuerzaBasePage() {
 
                     {/* Nombre */}
                     <div className="flex-1 min-w-0">
-                      <p className="text-[14px] font-semibold text-[#302f2b]">{label}</p>
-                      <p className="text-[11px] text-[#8f8e8b]">Máx. 1 rep</p>
+                      <p className="text-[14px] font-semibold text-(color:--app-text)">{label}</p>
+                      <p className="text-[11px] text-(color:--app-text-muted)">Máx. 1 rep</p>
                     </div>
 
                     {/* Input de peso */}
@@ -199,9 +199,9 @@ export default function FuerzaBasePage() {
                         value={values[key] ?? ''}
                         onChange={(e) => updateValue(key, e.target.value)}
                         placeholder="—"
-                        className="h-11 w-[72px] rounded-xl border border-[#edece7] bg-[#fafaf8] text-center text-[15px] font-bold text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                        className="h-11 w-[72px] rounded-xl border border-(color:--app-border) bg-(--app-bg) text-center text-[15px] font-bold text-(color:--app-text) placeholder:text-(color:--app-text-faint) focus:border-(color:--app-accent) focus:bg-(--app-surface) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
                       />
-                      <span className="text-[12px] font-medium text-[#8f8e8b]">kg</span>
+                      <span className="text-[12px] font-medium text-(color:--app-text-muted)">kg</span>
                     </div>
                   </div>
                 ))}
@@ -218,13 +218,13 @@ export default function FuerzaBasePage() {
       )}
 
       {/* Botón guardar sticky */}
-      <div className="fixed bottom-[72px] left-0 right-0 border-t border-[#edece7] bg-white px-4 py-3">
+      <div className="fixed bottom-[72px] left-0 right-0 border-t border-(color:--app-border) bg-(--app-surface) px-4 py-3">
         <div className="mx-auto max-w-[430px]">
           <button
             onClick={handleSave}
             disabled={!dirty || saving}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40"
-            style={{ backgroundColor: saved ? '#16a34a' : '#2a6b4a' }}
+            style={{ backgroundColor: saved ? '#16a34a' : 'var(--app-accent)' }}
           >
             {saved ? (
               <><Check className="size-5" />¡Guardado!</>

@@ -47,7 +47,7 @@ export default function InformacionPersonalPage() {
   if (state.status === 'loading') {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-(color:--app-border) border-t-(color:--app-accent)" />
       </div>
     )
   }
@@ -55,7 +55,7 @@ export default function InformacionPersonalPage() {
   if (state.status !== 'ready') {
     return (
       <div className="flex min-h-[60vh] items-center justify-center px-6 text-center">
-        <p className="text-sm text-[#8f8e8b]">No se pudo cargar tu perfil.</p>
+        <p className="text-sm text-(color:--app-text-muted)">No se pudo cargar tu perfil.</p>
       </div>
     )
   }
@@ -171,27 +171,27 @@ export default function InformacionPersonalPage() {
       <div className="mb-6 flex items-center gap-3 px-4">
         <button
           onClick={() => router.back()}
-          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#edece7] bg-white transition-colors hover:bg-[#fafaf8] active:bg-[#edece7]"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-(color:--app-border) bg-(--app-surface) transition-colors hover:bg-(--app-bg) active:bg-(--app-border)"
         >
-          <ArrowLeft className="size-4 text-[#302f2b]" />
+          <ArrowLeft className="size-4 text-(color:--app-text)" />
         </button>
         <div>
-          <h1 className="text-[20px] font-bold text-[#302f2b]">Información personal</h1>
-          <p className="text-[12px] text-[#8f8e8b]">Nombre, teléfono y más</p>
+          <h1 className="text-[20px] font-bold text-(color:--app-text)">Información personal</h1>
+          <p className="text-[12px] text-(color:--app-text-muted)">Nombre, teléfono y más</p>
         </div>
       </div>
 
       {/* Card con todos los campos */}
-      <div className="mx-4 overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      <div className="mx-4 overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
         {FIELDS.map(({ key, label, placeholder, icon: Icon, type, multiline, hint }, idx) => (
           <div
             key={key}
-            className={`px-4 py-4 ${idx > 0 ? 'border-t border-[#f0efea]' : ''}`}
+            className={`px-4 py-4 ${idx > 0 ? 'border-t border-(color:--app-border-2)' : ''}`}
           >
             {/* Label con ícono */}
             <div className="mb-2 flex items-center gap-1.5">
-              <Icon className="size-3.5 text-[#8f8e8b]" strokeWidth={2} />
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">
+              <Icon className="size-3.5 text-(color:--app-text-muted)" strokeWidth={2} />
+              <label className="text-[11px] font-bold uppercase tracking-wider text-(color:--app-text-muted)">
                 {label}
               </label>
             </div>
@@ -202,7 +202,7 @@ export default function InformacionPersonalPage() {
                 onChange={(e) => update(key, e.target.value)}
                 placeholder={placeholder}
                 rows={3}
-                className="w-full resize-none rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2.5 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                className="w-full resize-none rounded-xl border border-(color:--app-border) bg-(--app-bg) px-3 py-2.5 text-[14px] text-(color:--app-text) placeholder:text-(color:--app-text-faint) focus:border-(color:--app-accent) focus:bg-(--app-surface) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
               />
             ) : (
               <input
@@ -210,10 +210,10 @@ export default function InformacionPersonalPage() {
                 value={form[key]}
                 onChange={(e) => update(key, e.target.value)}
                 placeholder={placeholder}
-                className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbc] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                className="h-11 w-full rounded-xl border border-(color:--app-border) bg-(--app-bg) px-3 text-[14px] text-(color:--app-text) placeholder:text-(color:--app-text-faint) focus:border-(color:--app-accent) focus:bg-(--app-surface) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
               />
             )}
-            {hint && <p className="mt-1.5 text-[11px] text-[#8f8e8b]">{hint}</p>}
+            {hint && <p className="mt-1.5 text-[11px] text-(color:--app-text-muted)">{hint}</p>}
           </div>
         ))}
       </div>
@@ -223,14 +223,14 @@ export default function InformacionPersonalPage() {
       )}
 
       {/* Botón guardar — sticky al fondo */}
-      <div className="fixed bottom-[72px] left-0 right-0 border-t border-[#edece7] bg-white px-4 py-3">
+      <div className="fixed bottom-[72px] left-0 right-0 border-t border-(color:--app-border) bg-(--app-surface) px-4 py-3">
         <div className="mx-auto max-w-[430px]">
           <button
             onClick={handleSave}
             disabled={!dirty || saving}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40"
             style={{
-              backgroundColor: saved ? '#16a34a' : '#2a6b4a',
+              backgroundColor: saved ? '#16a34a' : 'var(--app-accent)',
             }}
           >
             {saved ? (

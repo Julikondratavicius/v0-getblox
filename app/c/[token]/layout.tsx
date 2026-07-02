@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { ConditionalShell } from '@/components/client-app/conditional-shell'
+import { AppThemeProvider } from '@/components/client-app/app-theme'
 import { SwRegister } from '@/components/client-app/sw-register'
 
 export async function generateMetadata({
@@ -28,7 +29,10 @@ export async function generateMetadata({
 }
 
 export const viewport: Viewport = {
-  themeColor: '#fafaf8',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fafaf8' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b1310' },
+  ],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -48,6 +52,17 @@ export default function ClientAppLayout({
         rel="stylesheet"
         href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700,800,900&display=swap"
       />
+      {/* Modo noche sin flash: aplica la clase `dark` antes del primer paint,
+          según la preferencia guardada o el modo del sistema. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `(function(){try{
+            var t=localStorage.getItem('blox_app_theme');
+            if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
+            if(t==='dark'){document.documentElement.classList.add('dark');}
+          }catch(e){}})();`,
+        }}
+      />
       {/* Captura beforeinstallprompt apenas carga la página (dispara antes de que
           monte el banner, que está detrás de la carga async del perfil). */}
       <script
@@ -63,7 +78,9 @@ export default function ClientAppLayout({
         }}
       />
       <SwRegister />
-      <ConditionalShell params={params}>{children}</ConditionalShell>
+      <AppThemeProvider>
+        <ConditionalShell params={params}>{children}</ConditionalShell>
+      </AppThemeProvider>
     </>
   )
 }

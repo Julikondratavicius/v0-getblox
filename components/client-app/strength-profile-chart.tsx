@@ -33,10 +33,10 @@ export function StrengthProfileChart({ strengthData }: { strengthData: Record<st
   const max = rows[0]!.value
 
   return (
-    <div className="rounded-2xl border border-[#edece7] bg-white p-4">
+    <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) p-4">
       <div className="mb-3">
-        <p className="text-[13px] font-black text-[#302f2b]">Perfil de fuerza</p>
-        <p className="text-[11px] text-[#8f8e8b]">Tus máximos en 1 repetición (1RM)</p>
+        <p className="text-[13px] font-black text-(color:--app-text)">Perfil de fuerza</p>
+        <p className="text-[11px] text-(color:--app-text-muted)">Tus máximos en 1 repetición (1RM)</p>
       </div>
 
       <div className="flex flex-col gap-2.5">
@@ -45,15 +45,15 @@ export function StrengthProfileChart({ strengthData }: { strengthData: Record<st
             <span className="w-[22px] shrink-0 text-center text-[15px] leading-none">{r.emoji}</span>
             <div className="min-w-0 flex-1">
               <div className="mb-1 flex items-baseline justify-between gap-2">
-                <span className="truncate text-[12px] font-semibold text-[#302f2b]">{r.label}</span>
-                <span className="shrink-0 text-[12px] font-black tabular-nums text-[#2a6b4a]">{r.value} kg</span>
+                <span className="truncate text-[12px] font-semibold text-(color:--app-text)">{r.label}</span>
+                <span className="shrink-0 text-[12px] font-black tabular-nums text-(color:--app-accent-fg)">{r.value} kg</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[#f0efea]">
+              <div className="h-2 overflow-hidden rounded-full bg-(--app-surface-4)">
                 <div
                   className="h-full rounded-full"
                   style={{
                     width: `${Math.max(6, Math.round((r.value / max) * 100))}%`,
-                    background: 'linear-gradient(90deg, #2a6b4a 0%, #3db870 100%)',
+                    background: 'linear-gradient(90deg, var(--app-accent) 0%, #3db870 100%)',
                   }}
                 />
               </div>

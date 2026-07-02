@@ -53,7 +53,7 @@ function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last
 
   return (
     <div
-      className={`flex items-start gap-3 px-4 py-3 ${last ? '' : 'border-b border-[#edece7]'}`}
+      className={`flex items-start gap-3 px-4 py-3 ${last ? '' : 'border-b border-(color:--app-border)'}`}
     >
       {/* Dot acento */}
       <div
@@ -62,11 +62,11 @@ function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last
       />
 
       <div className="flex-1 min-w-0">
-        <p className="text-[14px] font-semibold text-[#302f2b] leading-snug">
+        <p className="text-[14px] font-semibold text-(color:--app-text) leading-snug">
           {ex.name}
         </p>
         {(rest || ex.notes) && (
-          <p className="mt-0.5 text-[12px] text-[#8f8e8b] leading-snug">
+          <p className="mt-0.5 text-[12px] text-(color:--app-text-muted) leading-snug">
             {[rest, ex.notes].filter(Boolean).join(' · ')}
           </p>
         )}
@@ -103,17 +103,17 @@ function SectionBlock({ section }: { section: Section }) {
   const totalEx = section.exercises.length
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#edece7] bg-white">
+    <div className="overflow-hidden rounded-xl border border-(color:--app-border) bg-(--app-surface)">
       {/* Header de sección */}
       <div
         className="flex items-center gap-2 px-4 py-3"
         style={{ background: bg, borderLeft: `3px solid ${color}` }}
       >
         <span className="text-base leading-none">{emoji}</span>
-        <span className="flex-1 text-[13px] font-bold uppercase tracking-wide text-[#302f2b]">
+        <span className="flex-1 text-[13px] font-bold uppercase tracking-wide text-(color:--app-text)">
           {section.name}
         </span>
-        <span className="text-[12px] text-[#8f8e8b]">
+        <span className="text-[12px] text-(color:--app-text-muted)">
           {totalEx} {totalEx === 1 ? 'ejercicio' : 'ejercicios'}
         </span>
       </div>
@@ -141,20 +141,20 @@ function DayCard({ day, index, token }: { day: Day; index: number; token: string
   const label = day.name || `Día ${index + 1}`
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
       {/* Encabezado del día */}
       <button
-        className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f2ef]"
+        className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-(--app-bg) active:bg-(--app-surface-2)"
         onClick={() => setOpen((o) => !o)}
       >
         {/* Número del día */}
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4] text-[15px] font-bold text-[#2a6b4a]">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--app-accent-soft) text-[15px] font-bold text-(color:--app-accent-fg)">
           {index + 1}
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className="text-[15px] font-bold text-[#302f2b] leading-tight">{label}</p>
-          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+          <p className="text-[15px] font-bold text-(color:--app-text) leading-tight">{label}</p>
+          <p className="mt-0.5 text-[12px] text-(color:--app-text-muted)">
             {totalSections} {totalSections === 1 ? 'bloque' : 'bloques'} · {totalEx}{' '}
             {totalEx === 1 ? 'ejercicio' : 'ejercicios'}
           </p>
@@ -172,21 +172,21 @@ function DayCard({ day, index, token }: { day: Day; index: number; token: string
             ))}
           </div>
           {open
-            ? <ChevronUp className="size-5 text-[#8f8e8b]" />
-            : <ChevronDown className="size-5 text-[#8f8e8b]" />}
+            ? <ChevronUp className="size-5 text-(color:--app-text-muted)" />
+            : <ChevronDown className="size-5 text-(color:--app-text-muted)" />}
         </div>
       </button>
 
       {/* Contenido expandido */}
       {open && (
-        <div className="border-t border-[#edece7] px-3 pb-3 pt-3 space-y-2">
+        <div className="border-t border-(color:--app-border) px-3 pb-3 pt-3 space-y-2">
           {day.sections.map((section) => (
             <SectionBlock key={section.id} section={section} />
           ))}
           <Link
             href={`/c/${token}/sesion?dia=${index}`}
             className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[14px] font-black text-white transition-all active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+            style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
           >
             <Play className="size-3.5 fill-white" strokeWidth={0} />
             Iniciar este entrenamiento
@@ -208,7 +208,7 @@ export function RoutineDayList({ days, token }: { days: Day[]; token: string }) 
     return (
       <div className="space-y-2">
         <div className="mb-2 flex items-center justify-between px-1">
-          <p className="text-[12px] font-semibold text-[#8f8e8b]">
+          <p className="text-[12px] font-semibold text-(color:--app-text-muted)">
             {day.sections.length} bloques · {totalEx} ejercicios
           </p>
         </div>
@@ -218,7 +218,7 @@ export function RoutineDayList({ days, token }: { days: Day[]; token: string }) 
         <Link
           href={`/c/${token}/sesion?dia=0`}
           className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[14px] font-black text-white transition-all active:scale-[0.98]"
-          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+          style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
         >
           <Play className="size-3.5 fill-white" strokeWidth={0} />
           Iniciar entrenamiento

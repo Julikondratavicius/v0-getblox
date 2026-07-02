@@ -148,9 +148,9 @@ function VideoPlayer({ url }: { url: string }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-2 rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[14px] font-semibold text-[#2a6b4a]"
+      className="flex items-center gap-2 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-4 py-3 text-[14px] font-semibold text-(color:--app-accent-fg)"
     >
-      <Play className="size-4 fill-[#2a6b4a]" strokeWidth={0} />
+      <Play className="size-4 fill-(--app-accent-fg)" strokeWidth={0} />
       Ver video del ejercicio
     </a>
   )
@@ -192,22 +192,22 @@ function ExerciseSheet({
 
       {/* Sheet */}
       <div
-        className="relative max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-white"
+        className="relative max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-(--app-surface)"
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
         {/* Handle */}
-        <div className="sticky top-0 z-10 bg-white px-5 pb-2 pt-3">
-          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#edece7]" />
+        <div className="sticky top-0 z-10 bg-(--app-surface) px-5 pb-2 pt-3">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-(--app-border)" />
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-[20px] font-black leading-tight text-[#302f2b]">{ex.name}</h2>
+              <h2 className="text-[20px] font-black leading-tight text-(color:--app-text)">{ex.name}</h2>
               {muscleGroup && (
-                <p className="mt-0.5 text-[12px] font-medium text-[#8f8e8b]">{muscleGroup}</p>
+                <p className="mt-0.5 text-[12px] font-medium text-(color:--app-text-muted)">{muscleGroup}</p>
               )}
             </div>
             <button
               onClick={onClose}
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f5f5f3] text-[#8f8e8b]"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--app-surface-3) text-(color:--app-text-muted)"
             >
               <X className="size-4" />
             </button>
@@ -219,23 +219,23 @@ function ExerciseSheet({
           {(setsReps !== '—' || weight) && (
             <div
               className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3"
-              style={{ background: 'linear-gradient(135deg, #f0f9f4, #e6f7ee)' }}
+              style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
             >
               <div>
-                <p className="text-[16px] font-black text-[#2a6b4a]">{setsReps}</p>
+                <p className="text-[16px] font-black text-(color:--app-accent-fg)">{setsReps}</p>
                 {weight && (
-                  <p className="text-[13px] font-semibold text-[#2a6b4a]/70">
+                  <p className="text-[13px] font-semibold text-(color:--app-accent-fg)/70">
                     {weight.main} {weight.sub}
                   </p>
                 )}
               </div>
               {ex.rest_text && (
-                <span className="ml-auto rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5e5d5c]">
+                <span className="ml-auto rounded-full bg-(--app-surface) px-2.5 py-1 text-[11px] font-semibold text-(color:--app-text-soft)">
                   {ex.rest_text} descanso
                 </span>
               )}
               {ex.rest_seconds && !ex.rest_text && (
-                <span className="ml-auto rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5e5d5c]">
+                <span className="ml-auto rounded-full bg-(--app-surface) px-2.5 py-1 text-[11px] font-semibold text-(color:--app-text-soft)">
                   {ex.rest_seconds}s descanso
                 </span>
               )}
@@ -244,8 +244,8 @@ function ExerciseSheet({
 
           {/* Video */}
           {loading ? (
-            <div className="flex aspect-video items-center justify-center rounded-2xl bg-[#f5f5f3]">
-              <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+            <div className="flex aspect-video items-center justify-center rounded-2xl bg-(--app-surface-3)">
+              <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-(color:--app-border) border-t-(color:--app-accent)" />
             </div>
           ) : videoUrl ? (
             <div className="mb-4">
@@ -255,24 +255,24 @@ function ExerciseSheet({
 
           {/* Nota del coach */}
           {note && (
-            <div className="mb-4 rounded-2xl border border-[#edece7] bg-white px-4 py-3">
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-[#8f8e8b]">Nota del coach</p>
-              <p className="text-[13px] leading-relaxed text-[#5e5d5c]">{note}</p>
+            <div className="mb-4 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-3">
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">Nota del coach</p>
+              <p className="text-[13px] leading-relaxed text-(color:--app-text-soft)">{note}</p>
             </div>
           )}
 
           {/* Descripción del ejercicio */}
           {description && (
             <div>
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-[#8f8e8b]">Descripción</p>
-              <p className="text-[14px] leading-relaxed text-[#5e5d5c]">{description}</p>
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">Descripción</p>
+              <p className="text-[14px] leading-relaxed text-(color:--app-text-soft)">{description}</p>
             </div>
           )}
 
           {!videoUrl && !description && !note && !loading && (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
-              <Info className="size-8 text-[#edece7]" strokeWidth={1.5} />
-              <p className="text-[13px] text-[#c1c0bb]">Sin información adicional para este ejercicio.</p>
+              <Info className="size-8 text-(color:--app-border)" strokeWidth={1.5} />
+              <p className="text-[13px] text-(color:--app-text-faint)">Sin información adicional para este ejercicio.</p>
             </div>
           )}
         </div>
@@ -302,10 +302,10 @@ function ExerciseCard({
     <button
       type="button"
       onClick={onTap}
-      className="flex w-full items-center gap-3 rounded-2xl border border-[#e8e7e2] bg-white px-4 py-4 text-left transition-colors active:bg-[#f9f9f7]"
+      className="flex w-full items-center gap-3 rounded-2xl border border-(color:--app-border-3) bg-(--app-surface) px-4 py-4 text-left transition-colors active:bg-(--app-surface-2)"
     >
       {/* Badge numérico */}
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#f0efe9] text-[14px] font-bold text-[#8f8e8b]">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#f0efe9] text-[14px] font-bold text-(color:--app-text-muted)">
         {index}
       </div>
 
@@ -313,29 +313,29 @@ function ExerciseCard({
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-bold leading-snug text-[#1a1917]">{ex.name}</p>
         {subtitle && (
-          <p className="mt-0.5 text-[12px] leading-snug text-[#8f8e8b]">{subtitle}</p>
+          <p className="mt-0.5 text-[12px] leading-snug text-(color:--app-text-muted)">{subtitle}</p>
         )}
       </div>
 
       {/* Peso / % RM */}
       {weight && (
         <div className="shrink-0 text-right">
-          <p className="text-[17px] font-extrabold leading-none text-[#2a6b4a]">
+          <p className="text-[17px] font-extrabold leading-none text-(color:--app-accent-fg)">
             {weight.main}
-            <span className="ml-0.5 text-[11px] font-semibold text-[#8f8e8b]">
+            <span className="ml-0.5 text-[11px] font-semibold text-(color:--app-text-muted)">
               {weight.sub === 'kg' || weight.sub === 'RM' ? weight.sub : ''}
             </span>
           </p>
           {weight.sub !== 'kg' && weight.sub !== 'RM' && (
-            <p className="text-[10px] font-semibold text-[#8f8e8b]">{weight.sub}</p>
+            <p className="text-[10px] font-semibold text-(color:--app-text-muted)">{weight.sub}</p>
           )}
         </div>
       )}
 
       {/* Indicador de detalle */}
       {hasDetail && (
-        <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#f0f9f4]">
-          <Info className="size-3.5 text-[#2a6b4a]" strokeWidth={2} />
+        <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--app-accent-soft)">
+          <Info className="size-3.5 text-(color:--app-accent-fg)" strokeWidth={2} />
         </div>
       )}
     </button>
@@ -490,7 +490,7 @@ export function ClientSessionView({
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
         {showWeekBadge && (
-          <span className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-[#f0faf4] px-3 py-1 text-[12px] font-bold text-[#2a6b4a]">
+          <span className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-(--app-accent-soft) px-3 py-1 text-[12px] font-bold text-(color:--app-accent-fg)">
             <TrendingUp className="size-3.5" aria-hidden="true" />
             Semana {currentWeekIndex + 1} de {totalWeeks}
             {weekIsDeload && (
@@ -501,7 +501,7 @@ export function ClientSessionView({
           </span>
         )}
         <h2 className="text-[22px] font-black text-[#1a1917]">¿Qué día entrenás hoy?</h2>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">Seleccioná el bloque de tu rutina</p>
+        <p className="mt-1 text-[13px] text-(color:--app-text-muted)">Seleccioná el bloque de tu rutina</p>
         <ul className="mt-6 space-y-2">
           {resolvedDays.map((d, i) => {
             const exCount = d.sections.reduce((n, s) => n + s.exercises.length, 0)
@@ -510,15 +510,15 @@ export function ClientSessionView({
                 <button
                   type="button"
                   onClick={() => { setActiveDayIndex(i); setPhase('workout') }}
-                  className="flex w-full items-center justify-between rounded-2xl border border-[#e8e7e2] bg-white px-5 py-4 text-left transition-all hover:border-[#2a6b4a] active:scale-[0.98]"
+                  className="flex w-full items-center justify-between rounded-2xl border border-(color:--app-border-3) bg-(--app-surface) px-5 py-4 text-left transition-all hover:border-(color:--app-accent) active:scale-[0.98]"
                 >
                   <div>
                     <p className="font-bold text-[#1a1917]">{d.name || `Día ${i + 1}`}</p>
-                    <p className="text-[13px] text-[#8f8e8b]">{exCount} ejercicios</p>
+                    <p className="text-[13px] text-(color:--app-text-muted)">{exCount} ejercicios</p>
                   </div>
                   <span
                     className="flex size-8 items-center justify-center rounded-xl text-white"
-                    style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+                    style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
                   >
                     →
                   </span>
@@ -527,7 +527,7 @@ export function ClientSessionView({
             )
           })}
         </ul>
-        <Link href={`/c/${clientToken}`} className="mt-auto pt-6 text-center text-sm text-[#8f8e8b]">
+        <Link href={`/c/${clientToken}`} className="mt-auto pt-6 text-center text-sm text-(color:--app-text-muted)">
           ← Volver al inicio
         </Link>
       </div>
@@ -542,12 +542,12 @@ export function ClientSessionView({
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
         <h2 className="text-[22px] font-black text-[#1a1917]">¿Cómo te sentiste?</h2>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">
+        <p className="mt-1 text-[13px] text-(color:--app-text-muted)">
           {formatMmSs(elapsed)} · {allExercises.length} ejercicios
         </p>
 
         <div className="mt-8">
-          <p className="mb-3 text-[13px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+          <p className="mb-3 text-[13px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">
             Esfuerzo percibido (RPE 1–10)
           </p>
           <div className="grid grid-cols-5 gap-2">
@@ -558,25 +558,25 @@ export function ClientSessionView({
                 onClick={() => setRpe(n)}
                 className="flex h-12 w-full items-center justify-center rounded-xl border-2 text-[17px] font-black transition-all active:scale-95"
                 style={rpe === n
-                  ? { borderColor: '#2a6b4a', background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)', color: '#fff' }
-                  : { borderColor: '#e8e7e2', background: '#fff', color: '#1a1917' }}
+                  ? { borderColor: 'var(--app-accent)', background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)', color: '#fff' }
+                  : { borderColor: 'var(--app-border-3)', background: '#fff', color: '#1a1917' }}
               >
                 {n}
               </button>
             ))}
           </div>
-          <div className="mt-1.5 flex justify-between text-[11px] text-[#8f8e8b]">
+          <div className="mt-1.5 flex justify-between text-[11px] text-(color:--app-text-muted)">
             <span>Muy fácil</span>
             <span>Máximo esfuerzo</span>
           </div>
         </div>
 
         <div className="mt-6">
-          <label className="text-[13px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+          <label className="text-[13px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">
             Comentario para tu entrenador
           </label>
           <textarea
-            className="mt-2 w-full rounded-2xl border border-[#e8e7e2] bg-white px-4 py-3 text-[15px] text-[#1a1917] outline-none focus:border-[#2a6b4a]"
+            className="mt-2 w-full rounded-2xl border border-(color:--app-border-3) bg-(--app-surface) px-4 py-3 text-[15px] text-[#1a1917] outline-none focus:border-(color:--app-accent)"
             rows={3}
             placeholder="Ej: Me cansé más de lo habitual en las sentadillas…"
             value={comments}
@@ -590,14 +590,14 @@ export function ClientSessionView({
             onClick={saveSession}
             disabled={phase === 'saving'}
             className="h-[52px] w-full rounded-2xl text-[16px] font-black text-white transition-all disabled:opacity-60 active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+            style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
           >
             {phase === 'saving' ? 'Guardando…' : 'Guardar sesión →'}
           </button>
           <button
             type="button"
             onClick={() => setPhase('workout')}
-            className="w-full py-3 text-[13px] font-semibold text-[#8f8e8b]"
+            className="w-full py-3 text-[13px] font-semibold text-(color:--app-text-muted)"
           >
             ← Volver a los ejercicios
           </button>
@@ -615,20 +615,20 @@ export function ClientSessionView({
       >
         <div className="mb-4 flex size-20 items-center justify-center rounded-3xl bg-[#fef2f2] text-4xl">⚠️</div>
         <p className="text-[22px] font-black text-[#1a1917]">No se pudo guardar</p>
-        <p className="mt-2 max-w-xs text-[14px] text-[#8f8e8b]">
+        <p className="mt-2 max-w-xs text-[14px] text-(color:--app-text-muted)">
           {saveError ?? 'Error desconocido. Avisale a tu entrenador.'}
         </p>
         <button
           type="button"
           onClick={() => { setSaveError(null); saveSession() }}
           className="mt-8 flex h-[52px] w-full max-w-xs items-center justify-center rounded-2xl text-[15px] font-black text-white"
-          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+          style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
         >
           Reintentar
         </button>
         <Link
           href={`/c/${clientToken}`}
-          className="mt-3 text-[13px] font-semibold text-[#8f8e8b]"
+          className="mt-3 text-[13px] font-semibold text-(color:--app-text-muted)"
         >
           Volver al inicio sin guardar
         </Link>
@@ -645,28 +645,28 @@ export function ClientSessionView({
       >
         <div
           className="mb-4 flex size-20 items-center justify-center rounded-3xl text-4xl"
-          style={{ background: 'linear-gradient(135deg, #f0f9f4, #dcf5e8)' }}
+          style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
         >
           🎉
         </div>
         <p className="text-[24px] font-black text-[#1a1917]">¡Sesión registrada!</p>
-        <p className="mt-2 text-[14px] text-[#8f8e8b]">
+        <p className="mt-2 text-[14px] text-(color:--app-text-muted)">
           {formatMmSs(elapsed)} · {allExercises.length} ejercicios
           {rpe ? ` · RPE ${rpe}/10` : ''}
         </p>
-        <p className="mt-4 max-w-xs text-[13px] text-[#8f8e8b]">
+        <p className="mt-4 max-w-xs text-[13px] text-(color:--app-text-muted)">
           Tu entrenador puede ver tu progreso. ¡Buen trabajo!
         </p>
         <Link
           href={`/c/${clientToken}`}
           className="mt-8 flex h-[52px] w-full max-w-xs items-center justify-center rounded-2xl text-[15px] font-black text-white"
-          style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+          style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
         >
           Volver al inicio
         </Link>
         <Link
           href={`/c/${clientToken}/historial`}
-          className="mt-3 text-[13px] font-semibold text-[#2a6b4a]"
+          className="mt-3 text-[13px] font-semibold text-(color:--app-accent-fg)"
         >
           Ver mi historial →
         </Link>
@@ -679,12 +679,12 @@ export function ClientSessionView({
 
   return (
     <div
-      className="min-h-screen bg-[#f5f4f0] pb-20"
+      className="min-h-screen bg-(--app-surface-2) pb-20"
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
     >
       {/* ── Header sticky ──────────────────────────────────────────────────── */}
       <div
-        className="sticky top-0 z-20 bg-[#f5f4f0] px-4 pb-4"
+        className="sticky top-0 z-20 bg-(--app-surface-2) px-4 pb-4"
         style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 16px))' }}
       >
         {/* 3-column: back | timer (centered) | terminar */}
@@ -692,7 +692,7 @@ export function ClientSessionView({
           {/* ← Atrás */}
           <Link
             href={`/c/${clientToken}/rutina`}
-            className="flex size-9 items-center justify-center rounded-xl bg-white text-[#302f2b] shadow-sm"
+            className="flex size-9 items-center justify-center rounded-xl bg-(--app-surface) text-(color:--app-text) shadow-sm"
           >
             <ChevronLeft className="size-5" />
           </Link>
@@ -707,7 +707,7 @@ export function ClientSessionView({
           <button
             type="button"
             onClick={() => setPhase('rpe')}
-            className="text-[14px] font-bold text-[#2a6b4a] transition-opacity active:opacity-60"
+            className="text-[14px] font-bold text-(color:--app-accent-fg) transition-opacity active:opacity-60"
           >
             Terminar →
           </button>
@@ -718,10 +718,10 @@ export function ClientSessionView({
           <h1 className="text-[20px] font-black leading-tight text-[#1a1917]">
             {day?.name || 'Entrenamiento'}
           </h1>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-[#8f8e8b]">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-(color:--app-text-muted)">
             <span>{allExercises.length} ejercicios · {totalSeries} series</span>
             {showWeekBadge && (
-              <span className="inline-flex items-center gap-1 font-bold text-[#2a6b4a]">
+              <span className="inline-flex items-center gap-1 font-bold text-(color:--app-accent-fg)">
                 · <TrendingUp className="size-3" aria-hidden="true" />
                 Sem {currentWeekIndex + 1}/{totalWeeks}
                 {weekIsDeload && <span className="text-[#d97706]">· deload</span>}

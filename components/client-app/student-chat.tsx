@@ -228,7 +228,7 @@ export function StudentChat({ token }: { token: string }) {
   if (!authReady || loading) {
     return (
       <div className="flex h-full items-center justify-center" style={font}>
-        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-(color:--app-border) border-t-(color:--app-accent)" />
       </div>
     )
   }
@@ -237,15 +237,15 @@ export function StudentChat({ token }: { token: string }) {
   if (!isAuthed) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center" style={font}>
-        <MessageCircle className="size-10 text-[#c1c0bb]" strokeWidth={1.5} />
+        <MessageCircle className="size-10 text-(color:--app-text-faint)" strokeWidth={1.5} />
         <div>
-          <p className="text-[15px] font-bold text-[#302f2b]">Necesitás iniciar sesión</p>
-          <p className="mt-1 text-[13px] text-[#8f8e8b]">Para acceder al chat tenés que estar identificado.</p>
+          <p className="text-[15px] font-bold text-(color:--app-text)">Necesitás iniciar sesión</p>
+          <p className="mt-1 text-[13px] text-(color:--app-text-muted)">Para acceder al chat tenés que estar identificado.</p>
         </div>
         <button
           type="button"
           onClick={() => router.push(`/c/${token}`)}
-          className="rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          className="rounded-xl bg-(--app-accent) px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
         >
           Ir al inicio →
         </button>
@@ -256,9 +256,9 @@ export function StudentChat({ token }: { token: string }) {
   if (!chatData) {
     return (
       <div className="flex h-full flex-col items-center justify-center px-6 text-center" style={font}>
-        <MessageCircle className="size-10 text-[#c1c0bb]" strokeWidth={1.5} />
-        <p className="mt-3 text-[15px] font-bold text-[#302f2b]">No podemos cargar el chat</p>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">Revisá tu conexión e intentá de nuevo.</p>
+        <MessageCircle className="size-10 text-(color:--app-text-faint)" strokeWidth={1.5} />
+        <p className="mt-3 text-[15px] font-bold text-(color:--app-text)">No podemos cargar el chat</p>
+        <p className="mt-1 text-[13px] text-(color:--app-text-muted)">Revisá tu conexión e intentá de nuevo.</p>
       </div>
     )
   }
@@ -290,20 +290,20 @@ export function StudentChat({ token }: { token: string }) {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto bg-[#fafaf8] p-4">
+      <div className="flex-1 overflow-y-auto bg-(--app-bg) p-4">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
             <div
               className="flex size-16 items-center justify-center rounded-2xl shadow-sm"
-              style={{ background: 'linear-gradient(135deg, #f0f9f4, #dcf5e8)' }}
+              style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
             >
-              <MessageCircle className="size-8 text-[#2a6b4a]" strokeWidth={1.5} />
+              <MessageCircle className="size-8 text-(color:--app-accent-fg)" strokeWidth={1.5} />
             </div>
             <div>
-              <p className="text-[16px] font-bold text-[#302f2b]">
+              <p className="text-[16px] font-bold text-(color:--app-text)">
                 Empezá a chatear con {chatData.coachName}
               </p>
-              <p className="mt-1 text-[13px] text-[#8f8e8b]">
+              <p className="mt-1 text-[13px] text-(color:--app-text-muted)">
                 Preguntá sobre tu rutina, contá cómo te sentiste, o lo que necesites.
               </p>
             </div>
@@ -314,11 +314,11 @@ export function StudentChat({ token }: { token: string }) {
               <div key={group.date}>
                 {/* Date separator */}
                 <div className="flex items-center gap-3 py-3">
-                  <div className="h-px flex-1 bg-[#edece7]" />
-                  <span className="text-[11px] font-semibold text-[#c1c0bb]">
+                  <div className="h-px flex-1 bg-(--app-border)" />
+                  <span className="text-[11px] font-semibold text-(color:--app-text-faint)">
                     {formatMsgDate(group.items[0]!.sent_at)}
                   </span>
-                  <div className="h-px flex-1 bg-[#edece7]" />
+                  <div className="h-px flex-1 bg-(--app-border)" />
                 </div>
 
                 {group.items.map((msg, i) => {
@@ -333,7 +333,7 @@ export function StudentChat({ token }: { token: string }) {
                     >
                       <div className={['max-w-[80%]', i > 0 ? 'mt-0.5' : 'mt-2'].join(' ')}>
                         {showSenderLabel && (
-                          <p className="mb-0.5 ml-1 text-[11px] font-semibold text-[#8f8e8b]">
+                          <p className="mb-0.5 ml-1 text-[11px] font-semibold text-(color:--app-text-muted)">
                             {chatData.coachName}
                           </p>
                         )}
@@ -341,15 +341,15 @@ export function StudentChat({ token }: { token: string }) {
                           className={[
                             'rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed',
                             isFromCoach
-                              ? 'rounded-tl-md bg-white text-[#302f2b] shadow-sm'
+                              ? 'rounded-tl-md bg-(--app-surface) text-(color:--app-text) shadow-sm'
                               : 'rounded-br-md text-white',
                           ].join(' ')}
-                          style={!isFromCoach ? { background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' } : {}}
+                          style={!isFromCoach ? { background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' } : {}}
                         >
                           <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                           <p className={[
                             'mt-1 text-right text-[10px]',
-                            isFromCoach ? 'text-[#c1c0bb]' : 'text-white/60'
+                            isFromCoach ? 'text-(color:--app-text-faint)' : 'text-white/60'
                           ].join(' ')}>
                             {formatMsgTime(msg.sent_at)}
                           </p>
@@ -366,9 +366,9 @@ export function StudentChat({ token }: { token: string }) {
       </div>
 
       {/* Compose */}
-      <div className="border-t border-[#f0efea] bg-white px-4 pb-safe pt-3">
+      <div className="border-t border-(color:--app-border-2) bg-(--app-surface) px-4 pb-safe pt-3">
         <div className="flex items-end gap-2">
-          <div className="flex flex-1 items-end gap-2 rounded-2xl border border-[#edece7] bg-[#fafaf8] px-4 py-2.5 focus-within:border-[#2a6b4a] transition-colors">
+          <div className="flex flex-1 items-end gap-2 rounded-2xl border border-(color:--app-border) bg-(--app-bg) px-4 py-2.5 focus-within:border-(color:--app-accent) transition-colors">
             <textarea
               ref={textareaRef}
               value={draft}
@@ -376,7 +376,7 @@ export function StudentChat({ token }: { token: string }) {
               onKeyDown={handleKeyDown}
               placeholder="Escribile a tu coach…"
               rows={1}
-              className="flex-1 resize-none bg-transparent text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] outline-none"
+              className="flex-1 resize-none bg-transparent text-[14px] text-(color:--app-text) placeholder:text-(color:--app-text-faint) outline-none"
               style={{ minHeight: '24px', maxHeight: '120px' }}
             />
           </div>
@@ -385,7 +385,7 @@ export function StudentChat({ token }: { token: string }) {
             onClick={handleSend}
             disabled={!draft.trim() || sending}
             className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-white transition-all disabled:opacity-40"
-            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+            style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
           >
             {sending ? (
               <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -394,7 +394,7 @@ export function StudentChat({ token }: { token: string }) {
             )}
           </button>
         </div>
-        <p className="mt-2 text-center text-[10px] text-[#c1c0bb]">
+        <p className="mt-2 text-center text-[10px] text-(color:--app-text-faint)">
           ⌘↵ para enviar · Tu coach lo verá en BLOX
         </p>
       </div>

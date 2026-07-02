@@ -52,13 +52,13 @@ export function PlayerWeekAgenda({ token }: { token: string }) {
   return (
     <section aria-label="Próximo evento">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="flex items-center gap-1.5 text-[13px] font-black uppercase tracking-wider text-[#8f8e8b]">
+        <h2 className="flex items-center gap-1.5 text-[13px] font-black uppercase tracking-wider text-(color:--app-text-muted)">
           <CalendarDays className="size-3.5" strokeWidth={2.5} />
           Próximo evento
         </h2>
         <Link
           href={`/c/${token}/agenda`}
-          className="flex items-center gap-0.5 text-[12px] font-bold text-[#2a6b4a] transition-opacity active:opacity-60"
+          className="flex items-center gap-0.5 text-[12px] font-bold text-(color:--app-accent-fg) transition-opacity active:opacity-60"
         >
           Ver agenda <ChevronRight className="size-3.5" />
         </Link>
@@ -84,7 +84,7 @@ function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) 
         className="block overflow-hidden rounded-2xl border border-[#12351f] transition-transform active:scale-[0.99]"
         style={{ background: 'linear-gradient(150deg, #0c1e14 0%, #1a3829 58%, #22503c 100%)' }}
       >
-        <div className="h-[3px] w-full bg-[#2a6b4a]" />
+        <div className="h-[3px] w-full bg-(--app-accent)" />
         <div className="p-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-[#72e0a0]/30 bg-[#72e0a0]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#72e0a0]">
@@ -114,7 +114,7 @@ function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) 
   return (
     <Link
       href={`/c/${token}/agenda`}
-      className="block overflow-hidden rounded-2xl border border-[#edece7] bg-white transition-transform active:scale-[0.99]"
+      className="block overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) transition-transform active:scale-[0.99]"
     >
       <div className="flex items-stretch">
         {/* Banda de color a la izquierda */}
@@ -127,13 +127,13 @@ function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) 
             >
               {EVENT_TYPE_ICON[event.type]} {EVENT_TYPE_LABEL[event.type]}
             </span>
-            <span className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efea] text-[#5f5e59]'}`}>
+            <span className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-(--app-accent) text-white' : 'bg-(--app-surface-4) text-(color:--app-text-soft)'}`}>
               {relativeDayLabel(event.starts_at)} · {formatTime(event.starts_at)}
             </span>
           </div>
-          <p className="mt-2.5 text-[17px] font-black leading-tight text-[#302f2b]">{event.title}</p>
+          <p className="mt-2.5 text-[17px] font-black leading-tight text-(color:--app-text)">{event.title}</p>
           {event.location && (
-            <p className="mt-1 flex items-center gap-1 text-[12px] text-[#8f8e8b]">
+            <p className="mt-1 flex items-center gap-1 text-[12px] text-(color:--app-text-muted)">
               <MapPin className="size-3" /> {event.location}
             </p>
           )}
@@ -151,7 +151,7 @@ function UpcomingRow({ event, token }: { event: PlayerEvent; token: string }) {
     <li>
       <Link
         href={`/c/${token}/agenda`}
-        className="flex items-center gap-3 rounded-xl border border-[#edece7] bg-white px-3 py-2.5 transition-colors active:bg-[#fafaf8]"
+        className="flex items-center gap-3 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-3 py-2.5 transition-colors active:bg-(--app-bg)"
       >
         <span
           className="flex size-9 shrink-0 items-center justify-center rounded-lg"
@@ -160,12 +160,12 @@ function UpcomingRow({ event, token }: { event: PlayerEvent; token: string }) {
           {EVENT_TYPE_ICON[event.type]}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-bold text-[#302f2b]">{event.title}</p>
-          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+          <p className="truncate text-[14px] font-bold text-(color:--app-text)">{event.title}</p>
+          <p className="mt-0.5 text-[12px] text-(color:--app-text-muted)">
             {relativeDayLabel(event.starts_at)} · {formatTime(event.starts_at)}
           </p>
         </div>
-        <ChevronRight className="size-4 shrink-0 text-[#d6d5d0]" />
+        <ChevronRight className="size-4 shrink-0 text-(color:--app-text-faint)" />
       </Link>
     </li>
   )

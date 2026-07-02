@@ -77,13 +77,13 @@ export function PushActivation({ clientToken }: { clientToken?: string }) {
   if (!show) return null
 
   return (
-    <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#c8ecd8] bg-[#f0f9f4] px-4 py-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#2a6b4a]">
+    <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#c8ecd8] bg-(--app-accent-soft) px-4 py-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-(--app-surface) text-(color:--app-accent-fg)">
         <Bell className="size-4" strokeWidth={2.2} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-black text-[#302f2b]">Activá los avisos</p>
-        <p className="text-[11px] leading-4 text-[#5f5e59]">
+        <p className="text-[13px] font-black text-(color:--app-text)">Activá los avisos</p>
+        <p className="text-[11px] leading-4 text-(color:--app-text-soft)">
           {status === 'denied'
             ? 'Están bloqueados. Activalos desde los ajustes del navegador.'
             : status === 'error'
@@ -96,7 +96,7 @@ export function PushActivation({ clientToken }: { clientToken?: string }) {
           type="button"
           onClick={() => void activate()}
           disabled={status === 'working'}
-          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3.5 text-[12px] font-bold text-white transition-transform active:scale-95 disabled:opacity-60"
+          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-(--app-accent) px-3.5 text-[12px] font-bold text-white transition-transform active:scale-95 disabled:opacity-60"
         >
           {status === 'working' ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
           Activar
@@ -106,7 +106,7 @@ export function PushActivation({ clientToken }: { clientToken?: string }) {
         type="button"
         onClick={dismiss}
         aria-label="Descartar"
-        className="flex size-7 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-white"
+        className="flex size-7 shrink-0 items-center justify-center rounded-lg text-(color:--app-text-muted) transition-colors hover:bg-(--app-surface)"
       >
         <X className="size-4" />
       </button>

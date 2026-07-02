@@ -192,14 +192,14 @@ export function PlayerAgendaClient({ token }: { token: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#fafaf8]">
+    <div className="min-h-screen bg-(--app-bg)">
       {/* ── Header ───────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-20 border-b border-[#edece7] bg-[#fafaf8]/90 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-(color:--app-border) bg-(--app-bg)/90 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur">
         <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-1.5 text-[20px] font-black text-[#302f2b]">
-            <CalendarDays className="size-[18px] text-[#2a6b4a]" strokeWidth={2.5} /> Agenda
+          <h1 className="flex items-center gap-1.5 text-[20px] font-black text-(color:--app-text)">
+            <CalendarDays className="size-[18px] text-(color:--app-accent-fg)" strokeWidth={2.5} /> Agenda
           </h1>
-          {clubName && <p className="truncate text-[12px] text-[#8f8e8b]">{clubName}</p>}
+          {clubName && <p className="truncate text-[12px] text-(color:--app-text-muted)">{clubName}</p>}
         </div>
 
         {/* Navegador de mes */}
@@ -208,24 +208,24 @@ export function PlayerAgendaClient({ token }: { token: string }) {
             <button
               onClick={goPrev}
               aria-label="Mes anterior"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-transform active:scale-95"
+              className="flex size-9 items-center justify-center rounded-lg border border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft) transition-transform active:scale-95"
             >
               <ChevronLeft className="size-4" />
             </button>
-            <p className="min-w-[136px] text-center text-[15px] font-black text-[#302f2b]">
+            <p className="min-w-[136px] text-center text-[15px] font-black text-(color:--app-text)">
               {MONTHS[monthDate.getMonth()]} {monthDate.getFullYear()}
             </p>
             <button
               onClick={goNext}
               aria-label="Mes siguiente"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-transform active:scale-95"
+              className="flex size-9 items-center justify-center rounded-lg border border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft) transition-transform active:scale-95"
             >
               <ChevronRight className="size-4" />
             </button>
           </div>
           <button
             onClick={goToday}
-            className="min-h-9 rounded-lg border border-[#c8ecd8] bg-[#f0f9f4] px-3.5 text-[12px] font-bold text-[#2a6b4a] transition-transform active:scale-95"
+            className="min-h-9 rounded-lg border border-[#c8ecd8] bg-(--app-accent-soft) px-3.5 text-[12px] font-bold text-(color:--app-accent-fg) transition-transform active:scale-95"
           >
             Hoy
           </button>
@@ -295,18 +295,18 @@ function DayGroup({
     <section className={past ? 'opacity-65' : undefined}>
       <div className="mb-2.5 flex items-center gap-2.5">
         <div
-          className={`flex size-12 shrink-0 flex-col items-center justify-center rounded-xl border ${today ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white' : 'border-[#edece7] bg-white text-[#302f2b]'}`}
+          className={`flex size-12 shrink-0 flex-col items-center justify-center rounded-xl border ${today ? 'border-(color:--app-accent) bg-(--app-accent) text-white' : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text)'}`}
         >
           <span className="text-[16px] font-black leading-none">{d.getDate()}</span>
-          <span className={`text-[9px] font-bold uppercase ${today ? 'text-white/70' : 'text-[#8f8e8b]'}`}>
+          <span className={`text-[9px] font-bold uppercase ${today ? 'text-white/70' : 'text-(color:--app-text-muted)'}`}>
             {DAY_FULL[d.getDay()]?.slice(0, 3)}
           </span>
         </div>
         <div>
-          <p className="text-[14px] font-black text-[#302f2b]">
+          <p className="text-[14px] font-black text-(color:--app-text)">
             {today ? 'Hoy · actividad del día' : DAY_FULL[d.getDay()]}
           </p>
-          <p className="text-[11px] font-medium text-[#8f8e8b]">
+          <p className="text-[11px] font-medium text-(color:--app-text-muted)">
             {events.length} {events.length === 1 ? 'evento' : 'eventos'}
           </p>
         </div>
@@ -383,7 +383,7 @@ function AgendaEventCard({
   }
 
   return (
-    <li className={`overflow-hidden rounded-2xl border border-[#edece7] bg-white ${past ? 'bg-[#fbfbfa] opacity-65' : ''}`}>
+    <li className={`overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) ${past ? 'bg-(--app-bg) opacity-65' : ''}`}>
       <button type="button" onClick={() => onSelect(event)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-3.5 text-left transition-transform active:scale-[0.99]">
         <span
           className="flex size-10 shrink-0 items-center justify-center rounded-xl"
@@ -392,18 +392,18 @@ function AgendaEventCard({
           {EVENT_TYPE_ICON[event.type]}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-black text-[#302f2b]">{event.title}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[#8f8e8b]">
-            <span className="font-bold text-[#5f5e59]">{EVENT_TYPE_LABEL[event.type]}</span>
+          <p className="truncate text-[15px] font-black text-(color:--app-text)">{event.title}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-(color:--app-text-muted)">
+            <span className="font-bold text-(color:--app-text-soft)">{EVENT_TYPE_LABEL[event.type]}</span>
             {event.location && (
               <>
-                <span className="text-[#d6d5d0]">·</span>
+                <span className="text-(color:--app-text-faint)">·</span>
                 <span className="flex items-center gap-1"><MapPin className="size-3" /> {event.location}</span>
               </>
             )}
           </p>
         </div>
-        <span className="flex min-w-[54px] shrink-0 items-center justify-end text-[14px] font-black tabular-nums text-[#2a6b4a]">
+        <span className="flex min-w-[54px] shrink-0 items-center justify-end text-[14px] font-black tabular-nums text-(color:--app-accent-fg)">
           {formatTime(event.starts_at)}
         </span>
       </button>
@@ -445,8 +445,8 @@ function AvailabilityPrompt({
     : `¿Estás disponible para este ${noun}?`
 
   return (
-    <div className={dark ? 'border-t border-white/10 px-4 pb-4 pt-3' : 'mt-5 rounded-2xl border border-[#dff2e7] bg-[#f7fbf8] p-4'}>
-      <p className={`text-[12px] font-black ${dark ? 'text-white' : 'text-[#302f2b]'}`}>{title}</p>
+    <div className={dark ? 'border-t border-white/10 px-4 pb-4 pt-3' : 'mt-5 rounded-2xl border border-(color:--app-accent-soft-2) bg-(--app-accent-soft) p-4'}>
+      <p className={`text-[12px] font-black ${dark ? 'text-white' : 'text-(color:--app-text)'}`}>{title}</p>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {(['disponible', 'no_disponible', 'duda'] as AvailabilityValue[]).map((value) => {
           const active = selected === value
@@ -462,8 +462,8 @@ function AvailabilityPrompt({
                     ? 'bg-[#72e0a0] text-[#0c1e14]'
                     : 'bg-white/10 text-white ring-1 ring-white/10'
                   : active
-                    ? 'bg-[#2a6b4a] text-white'
-                    : 'bg-white text-[#2a6b4a] ring-1 ring-[#c8ecd8]'
+                    ? 'bg-(--app-accent) text-white'
+                    : 'bg-(--app-surface) text-(color:--app-accent-fg) ring-1 ring-[#c8ecd8]'
               }`}
             >
               {AVAILABILITY_LABEL[value]}
@@ -506,11 +506,11 @@ function EventDetailSheet({
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[86vh] w-full overflow-y-auto rounded-t-[24px] border border-[#edece7] bg-white p-5"
+        className="max-h-[86vh] w-full overflow-y-auto rounded-t-[24px] border border-(color:--app-border) bg-(--app-surface) p-5"
         style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#d8d7d2]" />
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-(--app-border-3)" />
         <div className="flex items-start gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl" style={{ background: colors.bg, color: colors.text }}>
             {EVENT_TYPE_ICON[event.type]}
@@ -519,8 +519,8 @@ function EventDetailSheet({
             <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: colors.text }}>
               {EVENT_TYPE_LABEL[event.type]}
             </p>
-            <h2 className="mt-1 text-[20px] font-black leading-tight text-[#302f2b]">{title}</h2>
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-semibold text-[#8f8e8b]">
+            <h2 className="mt-1 text-[20px] font-black leading-tight text-(color:--app-text)">{title}</h2>
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-semibold text-(color:--app-text-muted)">
               <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" />{formatTime(event.starts_at)}</span>
               {event.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{event.location}</span>}
             </div>
@@ -529,7 +529,7 @@ function EventDetailSheet({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-(color:--app-text-muted) transition-colors hover:bg-(--app-bg)"
           >
             <X className="size-5" />
           </button>
@@ -543,28 +543,28 @@ function EventDetailSheet({
         />
 
         {event.description && (
-          <div className="mt-5 rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
-            <p className="text-[13px] leading-6 text-[#5f5e59]">{event.description}</p>
+          <div className="mt-5 rounded-2xl border border-(color:--app-border) bg-(--app-bg) p-4">
+            <p className="text-[13px] leading-6 text-(color:--app-text-soft)">{event.description}</p>
           </div>
         )}
 
         {event.plan_items.length > 0 && (
           <div className="mt-5">
-            <div className="mb-2 flex items-center gap-2 text-[12px] font-black uppercase tracking-widest text-[#8f8e8b]">
+            <div className="mb-2 flex items-center gap-2 text-[12px] font-black uppercase tracking-widest text-(color:--app-text-muted)">
               <ListChecks className="size-4" />
               Bloques
             </div>
             <div className="flex flex-col gap-2">
               {event.plan_items.map((item, index) => (
-                <div key={item.id ?? `${item.activity}-${index}`} className="rounded-2xl border border-[#edece7] bg-white p-3.5">
+                <div key={item.id ?? `${item.activity}-${index}`} className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) p-3.5">
                   <div className="flex items-start gap-3">
-                    <span className="min-w-[48px] rounded-lg bg-[#f0f9f4] px-2 py-1 text-center text-[12px] font-black tabular-nums text-[#2a6b4a]">
+                    <span className="min-w-[48px] rounded-lg bg-(--app-accent-soft) px-2 py-1 text-center text-[12px] font-black tabular-nums text-(color:--app-accent-fg)">
                       {item.duration || '-'}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-black text-[#302f2b]">{item.activity}</p>
+                      <p className="text-[14px] font-black text-(color:--app-text)">{item.activity}</p>
                       {(item.group || item.notes) && (
-                        <p className="mt-1 text-[12px] leading-5 text-[#8f8e8b]">
+                        <p className="mt-1 text-[12px] leading-5 text-(color:--app-text-muted)">
                           {[item.group, item.notes].filter(Boolean).join(' · ')}
                         </p>
                       )}
@@ -573,7 +573,7 @@ function EventDetailSheet({
                           href={item.video_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[#f0f9f4] px-3 text-[12px] font-black text-[#2a6b4a] transition-transform active:scale-[0.97]"
+                          className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-(--app-accent-soft) px-3 text-[12px] font-black text-(color:--app-accent-fg) transition-transform active:scale-[0.97]"
                         >
                           Ver video <ExternalLink className="size-3.5" />
                         </a>
@@ -595,13 +595,13 @@ function EventDetailSheet({
 function EmptyMonth({ isCurrentMonth }: { isCurrentMonth: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-      <div className="flex size-14 items-center justify-center rounded-2xl bg-[#f0f9f4]">
-        <CalendarDays className="size-7 text-[#2a6b4a]" strokeWidth={1.75} />
+      <div className="flex size-14 items-center justify-center rounded-2xl bg-(--app-accent-soft)">
+        <CalendarDays className="size-7 text-(color:--app-accent-fg)" strokeWidth={1.75} />
       </div>
-      <p className="text-[16px] font-black text-[#302f2b]">
+      <p className="text-[16px] font-black text-(color:--app-text)">
         {isCurrentMonth ? 'No hay eventos este mes' : 'Mes sin eventos'}
       </p>
-      <p className="max-w-[260px] text-[13px] text-[#8f8e8b]">
+      <p className="max-w-[260px] text-[13px] text-(color:--app-text-muted)">
         Cuando tu cuerpo técnico cargue entrenamientos o partidos, los vas a ver acá.
       </p>
     </div>
@@ -614,13 +614,13 @@ function AgendaSkeleton() {
       {[0, 1, 2].map((i) => (
         <div key={i}>
           <div className="mb-2 flex items-center gap-2.5">
-            <div className="size-11 animate-pulse rounded-xl bg-[#edece7]" />
+            <div className="size-11 animate-pulse rounded-xl bg-(--app-border)" />
             <div className="flex flex-col gap-1.5">
-              <div className="h-3 w-20 animate-pulse rounded bg-[#edece7]" />
-              <div className="h-2.5 w-14 animate-pulse rounded bg-[#f0efea]" />
+              <div className="h-3 w-20 animate-pulse rounded bg-(--app-border)" />
+              <div className="h-2.5 w-14 animate-pulse rounded bg-(--app-surface-4)" />
             </div>
           </div>
-          <div className="h-[68px] animate-pulse rounded-2xl bg-[#edece7]" />
+          <div className="h-[68px] animate-pulse rounded-2xl bg-(--app-border)" />
         </div>
       ))}
     </div>
