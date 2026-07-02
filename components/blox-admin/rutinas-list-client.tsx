@@ -533,6 +533,7 @@ function UseTemplateModal({
   const { trainerId, supabase } = useCoach()
   const [name, setName] = React.useState(template.name)
   const [startDate, setStartDate] = React.useState(todayLocalDateKey)
+  const [durationWeeks, setDurationWeeks] = React.useState<number>(template.duration_weeks ?? 4)
   const [clients, setClients] = React.useState<ClientLite[]>([])
   const [loadingClients, setLoadingClients] = React.useState(true)
   const [sel, setSel] = React.useState<Set<string>>(new Set())
@@ -572,6 +573,7 @@ function UseTemplateModal({
         name,
         clientIds: assign ? [...sel] : [],
         startDateIso: new Date(startDate).toISOString(),
+        durationWeeks,
         clubId: clubId ?? undefined,
       })
       toast.success(
@@ -605,6 +607,22 @@ function UseTemplateModal({
           />
           <p className="mt-1 text-[11px] text-[#8f8e8b]">
             Define en qué semana de la progresión arranca cada cliente.
+          </p>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Duración (semanas)</label>
+          <input
+            type="number"
+            min={1}
+            max={52}
+            className="blox-input"
+            style={{ borderRadius: 10 }}
+            value={durationWeeks}
+            onChange={(e) => setDurationWeeks(Math.max(1, Math.min(52, Number(e.target.value) || 1)))}
+          />
+          <p className="mt-1 text-[11px] text-[#8f8e8b]">
+            Cuando vence, la rutina sale de la Home del jugador hasta que le asignes otra.
           </p>
         </div>
 

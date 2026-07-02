@@ -99,6 +99,18 @@ export type SaveRoutineInput = {
 }
 
 /**
+ * Vencimiento de una asignación = base (fecha de inicio o hoy) + duración en
+ * semanas. Guardar end_date en la asignación permite que la app del atleta
+ * saque la rutina de la Home cuando venció (mismo criterio que el coach).
+ */
+function computeAssignmentEndDate(startDateIso: string | null, durationWeeks: number | null): string {
+  const base = startDateIso ? new Date(startDateIso) : new Date()
+  const end = new Date(base)
+  end.setDate(end.getDate() + (durationWeeks && durationWeeks > 0 ? durationWeeks : 4) * 7)
+  return end.toISOString()
+}
+
+/**
  * Guarda una rutina completa en 5 pasos secuenciales.
  * NO es transaccional (Supabase JS no expone tx) — si falla a medias,
  * `rollbackRoutine(routineId)` borra todo vía ON DELETE CASCADE.
@@ -201,11 +213,14 @@ export async function saveRoutine(
       }
     }
 
-    // 5) Insert assignments
+    // 5) Insert assignments (con vencimiento: duración + end_date)
     if (input.assignedClientIds.length > 0) {
+      const endDate = computeAssignmentEndDate(input.startDateIso, input.durationWeeks)
       const assignPayload = input.assignedClientIds.map((clientId) => ({
         routine_id: routineRow.id,
         client_id: clientId,
+        duration_weeks: input.durationWeeks,
+        end_date: endDate,
       }))
       const { error: eAssign } = await supabase.from('routine_assignments').insert(assignPayload)
       if (eAssign) throw supabaseErr('insert assignments', eAssign)
@@ -340,9 +355,12 @@ export async function updateRoutine(
   if (eDelAssign) throw supabaseErr('delete assignments', eDelAssign)
 
   if (input.assignedClientIds.length > 0) {
+    const endDate = computeAssignmentEndDate(input.startDateIso, input.durationWeeks)
     const assignPayload = input.assignedClientIds.map((clientId) => ({
       routine_id: routineRow.id,
       client_id: clientId,
+      duration_weeks: input.durationWeeks,
+      end_date: endDate,
     }))
     const { error: eAssign } = await supabase.from('routine_assignments').insert(assignPayload)
     if (eAssign) throw supabaseErr('insert assignments', eAssign)
@@ -670,7 +688,7 @@ export async function applyTemplate(
   supabase: SupabaseClient,
   templateId: string,
   trainerId: string,
-  opts: { name?: string; clientIds?: string[]; startDateIso?: string | null; clubId?: string | null },
+  opts: { name?: string; clientIds?: string[]; startDateIso?: string | null; durationWeeks?: number | null; clubId?: string | null },
 ): Promise<RoutineRow> {
   const full = await getFullRoutine(supabase, templateId)
   if (!full) throw new Error('Plantilla no encontrada')
@@ -680,7 +698,7 @@ export async function applyTemplate(
     clubId: opts.clubId ?? full.routine.club_id ?? null,
     name: opts.name?.trim() || full.routine.name,
     description: full.routine.description,
-    durationWeeks: full.routine.duration_weeks,
+    durationWeeks: opts.durationWeeks ?? full.routine.duration_weeks,
     startDateIso: opts.startDateIso ?? new Date().toISOString(),
     shareToken: null,
     status: 'active',
