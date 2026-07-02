@@ -154,6 +154,7 @@ CREATE POLICY "superadmin_manage_mark_validations" ON public.mark_validations
 -- HELPER: resolver token → jugador (player_id + club_id)
 -- ═══════════════════════════════════════════════════════════════════════════
 
+DROP FUNCTION IF EXISTS public._resolve_player_by_token(text);
 CREATE OR REPLACE FUNCTION public._resolve_player_by_token(p_token text)
 RETURNS TABLE (player_id uuid, club_id uuid)
 LANGUAGE plpgsql SECURITY DEFINER STABLE SET search_path = public AS $$
@@ -324,6 +325,7 @@ GRANT EXECUTE ON FUNCTION public.unvalidate_player_mark(text, uuid) TO anon, aut
 
 -- ── Leaderboard del club por ejercicio (solo marcas validadas) ───────────────
 -- Mejor marca validada por jugador, rankeada de mayor a menor.
+DROP FUNCTION IF EXISTS public.get_club_leaderboard(text, text);
 CREATE OR REPLACE FUNCTION public.get_club_leaderboard(p_token text, p_exercise_key text)
 RETURNS TABLE (
   player_id    uuid,
@@ -373,6 +375,7 @@ GRANT EXECUTE ON FUNCTION public.get_club_leaderboard(text, text) TO anon, authe
 
 
 -- ── Mis marcas (todas, con estado + conteo de validaciones) ──────────────────
+DROP FUNCTION IF EXISTS public.get_my_club_marks(text);
 CREATE OR REPLACE FUNCTION public.get_my_club_marks(p_token text)
 RETURNS TABLE (
   id                uuid,
@@ -424,6 +427,7 @@ GRANT EXECUTE ON FUNCTION public.get_my_club_marks(text) TO anon, authenticated;
 
 
 -- ── Marcas de compañeros pendientes de validar (que yo todavía no validé) ────
+DROP FUNCTION IF EXISTS public.get_marks_to_validate(text);
 CREATE OR REPLACE FUNCTION public.get_marks_to_validate(p_token text)
 RETURNS TABLE (
   id                 uuid,
