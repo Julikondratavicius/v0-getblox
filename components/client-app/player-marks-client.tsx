@@ -16,7 +16,7 @@ import {
   ArrowLeft, Plus, Check, Trash2, ShieldCheck, Clock, X,
 } from 'lucide-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
-import { MARK_EXERCISES, markLabel, markEmoji } from '@/lib/marks/catalog'
+import { MARK_EXERCISES, markLabel, markEmoji, markExercise } from '@/lib/marks/catalog'
 
 const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
 
@@ -27,6 +27,7 @@ type LeaderRow = {
   full_name: string
   avatar_url: string | null
   value_kg: number
+  reps: number | null
   achieved_at: string
   is_me: boolean
 }
@@ -35,6 +36,7 @@ type MyMark = {
   id: string
   exercise_key: string
   value_kg: number
+  reps: number | null
   achieved_at: string
   status: 'pending' | 'validated'
   player_validations: number
@@ -50,6 +52,7 @@ type ToValidate = {
   avatar_url: string | null
   exercise_key: string
   value_kg: number
+  reps: number | null
   achieved_at: string
   player_validations: number
   threshold: number
@@ -65,6 +68,11 @@ function initials(name: string): string {
 
 function fmtKg(v: number): string {
   return Number.isInteger(v) ? String(v) : v.toFixed(1)
+}
+
+// Sufijo de repeticiones para marcas que las llevan (ej. dominadas con peso).
+function repsSuffix(reps: number | null): string {
+  return reps ? ` × ${reps} reps` : ''
 }
 
 // ─── Componente principal ─────────────────────────────────────────────────────
@@ -202,6 +210,7 @@ export function PlayerMarksClient({ token }: { token: string }) {
           onClose={() => setShowForm(false)}
           onSaved={() => {
             setShowForm(false)
+            setTab('mias')
             void loadMyMarks()
             void loadLeaders(exercise)
           }}
@@ -335,6 +344,9 @@ function LeaderCard({ row, rank }: { row: LeaderRow; rank: number }) {
         <p className="text-[17px] font-black leading-none text-(color:--app-text)">
           {fmtKg(row.value_kg)}<span className="ml-0.5 text-[11px] font-bold text-(color:--app-text-muted)">kg</span>
         </p>
+        {row.reps ? (
+          <p className="mt-0.5 text-[11px] font-bold text-(color:--app-text-muted)">× {row.reps} reps</p>
+        ) : null}
       </div>
     </li>
   )
@@ -404,9 +416,14 @@ function MyMarkCard({ mark, onDelete }: { mark: MyMark; onDelete: () => void }) 
         </div>
       </div>
 
-      <p className="shrink-0 text-[17px] font-black leading-none text-(color:--app-text)">
-        {fmtKg(mark.value_kg)}<span className="ml-0.5 text-[11px] font-bold text-(color:--app-text-muted)">kg</span>
-      </p>
+      <div className="shrink-0 text-right">
+        <p className="text-[17px] font-black leading-none text-(color:--app-text)">
+          {fmtKg(mark.value_kg)}<span className="ml-0.5 text-[11px] font-bold text-(color:--app-text-muted)">kg</span>
+        </p>
+        {mark.reps ? (
+          <p className="mt-0.5 text-[11px] font-bold text-(color:--app-text-muted)">× {mark.reps} reps</p>
+        ) : null}
+      </div>
 
       <button
         onClick={onDelete}
@@ -470,7 +487,7 @@ function ValidateCard({ mark, onValidate }: { mark: ToValidate; onValidate: () =
         <p className="truncate text-[14px] font-bold text-(color:--app-text)">{mark.full_name}</p>
         <p className="mt-0.5 truncate text-[12px] text-(color:--app-text-muted)">
           {markEmoji(mark.exercise_key)} {markLabel(mark.exercise_key)} ·{' '}
-          <b className="text-(color:--app-text)">{fmtKg(mark.value_kg)} kg</b>
+          <b className="text-(color:--app-text)">{fmtKg(mark.value_kg)} kg{repsSuffix(mark.reps)}</b>
           <span className="ml-1 text-(color:--app-text-faint)">({mark.player_validations}/{mark.threshold})</span>
         </p>
       </div>
@@ -498,8 +515,13 @@ function NewMarkSheet({
 }) {
   const [exercise, setExercise] = useState(MARK_EXERCISES[0]!.key)
   const [value, setValue] = useState('')
+  const [reps, setReps] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const ex = markExercise(exercise)
+  const withReps = !!ex?.withReps
+  const weightLabel = ex?.weightLabel ?? 'Peso (1RM)'
 
   async function save() {
     const kg = parseFloat(value.replace(',', '.'))
@@ -507,12 +529,21 @@ function NewMarkSheet({
       setError('Ingresá un peso válido en kg.')
       return
     }
+    let repsVal: number | null = null
+    if (withReps) {
+      repsVal = parseInt(reps, 10)
+      if (isNaN(repsVal) || repsVal <= 0 || repsVal >= 1000) {
+        setError('Ingresá las repeticiones.')
+        return
+      }
+    }
     setSaving(true)
     setError(null)
     const { data, error: rpcErr } = await supabase.rpc('log_player_mark', {
       p_token: token,
       p_exercise_key: exercise,
       p_value_kg: kg,
+      p_reps: repsVal,
     })
     setSaving(false)
     const ok = !rpcErr && (data as { ok?: boolean } | null)?.ok
@@ -556,7 +587,7 @@ function NewMarkSheet({
         </div>
 
         {/* Valor */}
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">Peso (1RM)</p>
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">{weightLabel}</p>
         <div className="flex items-center gap-2">
           <input
             type="number"
@@ -570,7 +601,25 @@ function NewMarkSheet({
           <span className="text-[16px] font-bold text-(color:--app-text-muted)">kg</span>
         </div>
 
-        {error && <p className="mt-3 rounded-xl bg-red-50 px-4 py-2.5 text-[13px] text-red-600">{error}</p>}
+        {/* Repeticiones — solo para marcas que las llevan (ej. dominadas) */}
+        {withReps && (
+          <>
+            <p className="mb-2 mt-4 text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">Repeticiones</p>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                inputMode="numeric"
+                value={reps}
+                onChange={(e) => { setError(null); setReps(e.target.value) }}
+                placeholder="0"
+                className="h-14 flex-1 rounded-xl border border-(color:--app-border) bg-(--app-bg) px-4 text-center text-[24px] font-black text-(color:--app-text) placeholder:text-(color:--app-text-faint) focus:border-(color:--app-accent) focus:bg-(--app-surface) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
+              />
+              <span className="text-[16px] font-bold text-(color:--app-text-muted)">reps</span>
+            </div>
+          </>
+        )}
+
+        {error &&<p className="mt-3 rounded-xl bg-red-50 px-4 py-2.5 text-[13px] text-red-600">{error}</p>}
 
         <button
           onClick={save}

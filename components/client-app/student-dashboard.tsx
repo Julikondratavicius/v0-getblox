@@ -47,6 +47,7 @@ type Routine = {
   name: string
   duration_weeks: number | null
   start_date: string | null
+  end_date: string | null
   days: RoutineDay[]
 }
 
@@ -132,6 +133,23 @@ function parseTrainingDaysPerWeek(raw: string | null): number | null {
   return isNaN(n) ? null : n
 }
 
+// ¿La rutina asignada ya venció? (pasó su end_date sin que le reasignen una nueva).
+// En ese caso la rutina sale de la Home y se muestra el empty state, aunque desde
+// el admin la asignación siga técnicamente activa.
+function isRoutineExpired(routine: Routine | null, todayKey: string): boolean {
+  if (!routine) return false
+  if (routine.end_date) {
+    return routine.end_date.slice(0, 10) < todayKey
+  }
+  // Fallback si el RPC viejo no trajo end_date: start_date + duration_weeks.
+  if (routine.start_date && routine.duration_weeks) {
+    const end = new Date(routine.start_date + 'T00:00:00')
+    end.setDate(end.getDate() + routine.duration_weeks * 7)
+    return localDateKey(end) < todayKey
+  }
+  return false
+}
+
 function adherence28(sessions: SessionLogRow[], trainingDays: number): number | null {
   if (!trainingDays) return null
   const cutoff = Date.now() - 28 * 86_400_000
@@ -195,9 +213,10 @@ async function loadRoutinePreview(
 
   // ── Fallback: queries directas (pre-RLS / RPC no desplegado) ──
   const { data: assignments } = await supabase
-    .from('routine_assignments').select('routine_id').eq('client_id', clientId).is('unassigned_at', null).limit(1)
+    .from('routine_assignments').select('routine_id, end_date').eq('client_id', clientId).is('unassigned_at', null).order('assigned_at', { ascending: false }).limit(1)
   if (!assignments || assignments.length === 0) return null
-  const routineId = (assignments[0] as { routine_id: string }).routine_id
+  const assignRow = assignments[0] as { routine_id: string; end_date: string | null }
+  const routineId = assignRow.routine_id
   const { data: routineRow } = await supabase
     .from('routines').select('id, name, duration_weeks, start_date').eq('id', routineId).neq('status', 'archived').maybeSingle()
   if (!routineRow) return null
@@ -230,6 +249,7 @@ async function loadRoutinePreview(
   }
   return {
     ...(routineRow as { id: string; name: string; duration_weeks: number | null; start_date: string | null }),
+    end_date: assignRow.end_date ?? null,
     days: dayRows.map((d) => ({ ...d, sections: secByDay.get(d.id) ?? [] })),
   }
 }
@@ -446,12 +466,14 @@ export function StudentDashboard({ token }: { token: string }) {
     Date.now() - new Date(sessions[0]!.logged_at).getTime() < 3 * 86_400_000
       ? sessions[0]! : null
 
-  const nextDayResult    = getNextDay(routine, sessions)
+  const todayStr         = todayLocalDateKey()
+  // Rutina vencida → para la Home es como si no tuviera ninguna asignada.
+  const homeRoutine      = isRoutineExpired(routine, todayStr) ? null : routine
+  const nextDayResult    = getNextDay(homeRoutine, sessions)
   const monthSessions    = sessionsThisMonth(sessions)
   const weekSessions     = sessionsThisWeek(sessions)
   const plannedDaysWeek  = parseTrainingDaysPerWeek(client.training_days)
-  const todayStr         = todayLocalDateKey()
-  const isFutureStart    = !!(routine?.start_date && routine.start_date > todayStr)
+  const isFutureStart    = !!(homeRoutine?.start_date && homeRoutine.start_date > todayStr)
 
   // Ejercicios del próximo día (preview: hasta 4)
   const previewExercises = nextDayResult
@@ -573,7 +595,7 @@ export function StudentDashboard({ token }: { token: string }) {
         )}
 
         {/* ── Rutina programada (start_date futuro) ─────────────────────── */}
-        {isFutureStart && routine && (
+        {isFutureStart && homeRoutine && (
           <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
             <div
               className="flex items-center gap-3 px-5 py-5"
@@ -584,10 +606,10 @@ export function StudentDashboard({ token }: { token: string }) {
               </div>
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#72e0a0]">Programada</p>
-                <h2 className="mt-0.5 text-[17px] font-black leading-tight text-white">{routine.name}</h2>
+                <h2 className="mt-0.5 text-[17px] font-black leading-tight text-white">{homeRoutine.name}</h2>
                 <p className="mt-0.5 text-[12px] text-white/60">
                   Arranca el{' '}
-                  {new Date(routine.start_date + 'T12:00:00').toLocaleDateString('es-AR', {
+                  {new Date(homeRoutine.start_date + 'T12:00:00').toLocaleDateString('es-AR', {
                     day: 'numeric',
                     month: 'long',
                   })}
@@ -598,7 +620,7 @@ export function StudentDashboard({ token }: { token: string }) {
         )}
 
         {/* ── Próximo entrenamiento ──────────────────────────────────────── */}
-        {!isFutureStart && routine && nextDayResult ? (
+        {!isFutureStart && homeRoutine && nextDayResult ? (
           <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
             {/* Header del día */}
             <div
@@ -617,7 +639,7 @@ export function StudentDashboard({ token }: { token: string }) {
               </h2>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
-                  {routine.name}
+                  {homeRoutine.name}
                 </span>
                 <span className="text-[11px] text-white/50">
                   {totalExercises} ejercicios
@@ -673,7 +695,7 @@ export function StudentDashboard({ token }: { token: string }) {
               </Link>
             </div>
           </div>
-        ) : !routine ? (
+        ) : !homeRoutine ? (
           <>
             <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-5 py-8 text-center">
               <div

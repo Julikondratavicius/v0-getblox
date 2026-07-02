@@ -14,6 +14,10 @@ export type MarkExercise = {
   label: string
   emoji: string
   category: string
+  /** Si además del peso se cargan repeticiones (ej. dominadas con peso agregado). */
+  withReps?: boolean
+  /** Etiqueta del campo de peso en el formulario. Default "Peso (1RM)". */
+  weightLabel?: string
 }
 
 export const MARK_EXERCISES: MarkExercise[] = [
@@ -26,7 +30,7 @@ export const MARK_EXERCISES: MarkExercise[] = [
   { key: 'rdl',            label: 'RDL',              emoji: '🔩', category: 'Bisagra' },
   { key: 'hip_thrust',     label: 'Hip Thrust',       emoji: '🍑', category: 'Bisagra' },
   { key: 'barbell_row',    label: 'Remo con Barra',   emoji: '🚣', category: 'Tirón' },
-  { key: 'pullup',         label: 'Dominadas (+peso)', emoji: '🧗', category: 'Tirón' },
+  { key: 'pullup',         label: 'Dominadas (+peso)', emoji: '🧗', category: 'Tirón', withReps: true, weightLabel: 'Peso agregado' },
   { key: 'power_clean',    label: 'Power Clean',      emoji: '⚡', category: 'Olímpico' },
   { key: 'power_snatch',   label: 'Power Snatch',     emoji: '⚡', category: 'Olímpico' },
 ]
