@@ -86,8 +86,8 @@ BEGIN
     RETURN;
   END IF;
 
-  SELECT COALESCE(mark_validation_threshold, 5) INTO v_threshold
-  FROM public.clubs WHERE id = v_club_id;
+  SELECT COALESCE(c.mark_validation_threshold, 5) INTO v_threshold
+  FROM public.clubs c WHERE c.id = v_club_id;
 
   RETURN QUERY
   SELECT
@@ -194,8 +194,8 @@ BEGIN
     RETURN;
   END IF;
 
-  SELECT COALESCE(mark_validation_threshold, 5) INTO v_threshold
-  FROM public.clubs WHERE id = v_club_id;
+  SELECT COALESCE(c.mark_validation_threshold, 5) INTO v_threshold
+  FROM public.clubs c WHERE c.id = v_club_id;
 
   RETURN QUERY
   SELECT
