@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Camera, MessageSquareHeart } from 'lucide-react'
+import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Medal, Camera, MessageSquareHeart } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
 import { FeedbackModal } from '@/components/feedback/feedback-modal'
@@ -21,10 +21,18 @@ export default function PerfilPage() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [isClubPlayer, setIsClubPlayer] = useState(false)
 
   useEffect(() => {
     setNotif(localStorage.getItem('blox_notif') !== 'false')
   }, [])
+
+  // ¿Jugador de club? → habilita el acceso a "Marcas del plantel" (ranking).
+  useEffect(() => {
+    void supabase.rpc('player_has_club', { p_token: params.token }).then(({ data }) => {
+      setIsClubPlayer(data === true)
+    })
+  }, [supabase, params.token])
 
   if (state.status === 'loading') {
     return (
@@ -117,6 +125,16 @@ export default function PerfilPage() {
   }
 
   const MENU = [
+    ...(isClubPlayer
+      ? [{
+          icon: Medal,
+          iconBg: 'bg-emerald-50',
+          iconColor: 'text-emerald-600',
+          label: 'Marcas del plantel',
+          sublabel: 'Ranking del club y validaciones',
+          href: `/c/${profile.client_token}/marcas`,
+        }]
+      : []),
     {
       icon: Trophy,
       iconBg: 'bg-amber-50',
