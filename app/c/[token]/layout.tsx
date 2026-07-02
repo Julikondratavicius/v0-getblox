@@ -57,9 +57,7 @@ export default function ClientAppLayout({
       <script
         dangerouslySetInnerHTML={{
           __html: `(function(){try{
-            var t=localStorage.getItem('blox_app_theme');
-            if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}
-            if(t==='dark'){document.documentElement.classList.add('dark');}
+            if(localStorage.getItem('blox_app_theme')==='dark'){document.documentElement.classList.add('app-dark');}
           }catch(e){}})();`,
         }}
       />

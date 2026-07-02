@@ -66,9 +66,11 @@
   --app-nav-border:         rgba(255, 255, 255, 0.6);
 }
 
-/* ─── Dark mode tokens — alineados con Athletes design system ─── */
-.dark {
-  /* App del jugador — modo noche (brand green-black, acentos más luminosos) */
+/* ─── Modo noche de la app del jugador (/c/[token]) ───
+   Scope PROPIO (.app-dark), independiente del dark global de next-themes.
+   La app del jugador NO sigue al sistema: arranca en light y solo se oscurece
+   cuando el usuario activa el toggle (que agrega .app-dark en <html>). */
+.app-dark {
   --app-bg:                 #0b1310;
   --app-surface:            #141b16;
   --app-surface-2:          #18201a;
@@ -88,6 +90,10 @@
   --app-accent-strong-text: #8fe6b4;
   --app-nav-bg:             rgba(16, 22, 18, 0.88);
   --app-nav-border:         rgba(114, 224, 160, 0.14);
+}
+
+/* ─── Dark mode tokens — alineados con Athletes design system ─── */
+.dark {
   /* Backgrounds — de athletes.css */
   --color-bg:          #0C0E0B;
   --color-surface:     #141814;

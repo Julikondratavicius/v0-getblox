@@ -237,47 +237,6 @@ export default function PerfilPage() {
         </div>
       </div>
 
-      {/* ── Modo noche ──────────────────────────────────────────────────────── */}
-      <div className="px-4 mb-4">
-        <p className="mb-2.5 px-1 text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">
-          Modo noche
-        </p>
-        <button
-          onClick={toggleTheme}
-          className="flex w-full items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4 text-left transition-colors active:bg-(--app-surface-3)"
-          aria-pressed={dark}
-        >
-          <div
-            className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-colors duration-300"
-            style={{ background: dark ? 'linear-gradient(135deg, #1a3829, #2a6b4a)' : '#eef1fb' }}
-          >
-            {dark
-              ? <Moon className="size-5 text-[#72e0a0]" strokeWidth={1.75} />
-              : <Sun className="size-5 text-indigo-400" strokeWidth={1.75} />}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[14px] font-semibold text-(color:--app-text)">Modo noche</p>
-            <p className="text-[12px] text-(color:--app-text-muted)">
-              {dark ? 'Activado — descansá tus ojos' : 'Pasá la app a fondo oscuro'}
-            </p>
-          </div>
-          {/* Switch sol → luna */}
-          <div
-            className="relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300"
-            style={{ backgroundColor: dark ? '#2a6b4a' : '#d1d5db' }}
-          >
-            <div
-              className="absolute top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow transition-transform duration-300"
-              style={{ transform: dark ? 'translateX(20px)' : 'translateX(2px)' }}
-            >
-              {dark
-                ? <Moon className="size-3.5 text-[#2a6b4a]" strokeWidth={2.25} />
-                : <Sun className="size-3.5 text-amber-400" strokeWidth={2.25} />}
-            </div>
-          </div>
-        </button>
-      </div>
-
       {/* ── Instalar app ────────────────────────────────────────────────────── */}
       <div className="px-4 mb-4">
         <PwaInstallPrompt />
@@ -308,6 +267,36 @@ export default function PerfilPage() {
               <div
                 className="absolute top-0.5 h-6 w-6 rounded-full bg-(--app-surface) shadow transition-transform duration-200"
                 style={{ transform: notif ? 'translateX(20px)' : 'translateX(2px)' }}
+              />
+            </button>
+          </div>
+
+          {/* Modo noche — toggle */}
+          <div className="flex items-center gap-3 border-t border-(color:--app-border-2) px-4 py-4">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-colors duration-300"
+              style={{ background: dark ? 'linear-gradient(135deg, #1a3829, #2a6b4a)' : '#eef1fb' }}
+            >
+              {dark
+                ? <Moon className="size-5 text-[#72e0a0]" strokeWidth={1.75} />
+                : <Sun className="size-5 text-indigo-400" strokeWidth={1.75} />}
+            </div>
+            <div className="flex-1">
+              <p className="text-[14px] font-semibold text-(color:--app-text)">Modo noche</p>
+              <p className="text-[12px] text-(color:--app-text-muted)">
+                {dark ? 'Activado' : 'Pasá la app a fondo oscuro'}
+              </p>
+            </div>
+            <button
+              onClick={toggleTheme}
+              className="relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200"
+              style={{ backgroundColor: dark ? 'var(--app-accent)' : '#d1d5db' }}
+              aria-label={dark ? 'Desactivar modo noche' : 'Activar modo noche'}
+              aria-pressed={dark}
+            >
+              <div
+                className="absolute top-0.5 h-6 w-6 rounded-full bg-(--app-surface) shadow transition-transform duration-200"
+                style={{ transform: dark ? 'translateX(20px)' : 'translateX(2px)' }}
               />
             </button>
           </div>
