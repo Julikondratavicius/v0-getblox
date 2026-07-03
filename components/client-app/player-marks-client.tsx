@@ -15,9 +15,11 @@ import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, Plus, Check, Trash2, ShieldCheck, Clock, X,
 } from 'lucide-react'
+import { IconTrophy, IconMedal, IconFlagCheck, IconBarbell, IconCircleCheck } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
-import { MARK_EXERCISES, markLabel, markEmoji, markExercise } from '@/lib/marks/catalog'
+import { MARK_EXERCISES, markLabel, markExercise } from '@/lib/marks/catalog'
+import { markKeyIcon, type AppIcon } from '@/components/client-app/app-icons'
 
 const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
 
@@ -199,7 +201,7 @@ export function PlayerMarksClient({ token }: { token: string }) {
   if (!isClubPlayer) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center px-8 text-center" style={FONT}>
-        <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-(--app-accent-soft) text-2xl">🏆</div>
+        <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-(--app-accent-soft)"><IconTrophy className="size-7 text-(color:--app-accent-fg)" stroke={1.75} /></div>
         <p className="text-[16px] font-bold text-(color:--app-text)">Marcas del plantel</p>
         <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-(color:--app-text-muted)">
           Esta sección es para jugadores de un club. Cuando tu club esté en BLOX vas a poder competir en el ranking.
@@ -316,6 +318,7 @@ function RankingTab({
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {MARK_EXERCISES.map((ex) => {
           const active = ex.key === exercise
+          const ExIcon = markKeyIcon(ex.key)
           return (
             <button
               key={ex.key}
@@ -326,7 +329,7 @@ function RankingTab({
                   : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft)'
               }`}
             >
-              <span className="text-[14px] leading-none">{ex.emoji}</span>
+              <ExIcon className="size-4 shrink-0" stroke={1.75} />
               {ex.label}
             </button>
           )
@@ -337,7 +340,7 @@ function RankingTab({
         <ListSkeleton />
       ) : leaders.length === 0 ? (
         <EmptyState
-          emoji="🏁"
+          Icon={IconFlagCheck}
           title="Todavía no hay marcas validadas"
           subtitle={`Sé el primero en cargar tu ${markLabel(exercise)} y que el plantel te valide.`}
         />
@@ -352,10 +355,10 @@ function RankingTab({
   )
 }
 
-const MEDAL: Record<number, { bg: string; ring: string; label: string }> = {
-  1: { bg: 'linear-gradient(135deg, #f5d76e, #e6b422)', ring: '#e6b422', label: '🥇' },
-  2: { bg: 'linear-gradient(135deg, #e2e2e2, #b8b8b8)', ring: '#b8b8b8', label: '🥈' },
-  3: { bg: 'linear-gradient(135deg, #e6b98f, #cd7f32)', ring: '#cd7f32', label: '🥉' },
+const MEDAL: Record<number, { bg: string; ring: string }> = {
+  1: { bg: 'linear-gradient(135deg, #f5d76e, #e6b422)', ring: '#e6b422' },
+  2: { bg: 'linear-gradient(135deg, #e2e2e2, #b8b8b8)', ring: '#b8b8b8' },
+  3: { bg: 'linear-gradient(135deg, #e6b98f, #cd7f32)', ring: '#cd7f32' },
 }
 
 function LeaderCard({ row, rank }: { row: LeaderRow; rank: number }) {
@@ -369,7 +372,7 @@ function LeaderCard({ row, rank }: { row: LeaderRow; rank: number }) {
       {/* Rank / medalla */}
       <div className="flex w-7 shrink-0 justify-center">
         {medal ? (
-          <span className="text-[20px] leading-none">{medal.label}</span>
+          <IconMedal className="size-6" stroke={1.75} style={{ color: medal.ring }} />
         ) : (
           <span className="text-[15px] font-black text-(color:--app-text-faint)">{rank}</span>
         )}
@@ -448,7 +451,7 @@ function MyMarksTab({
         </ul>
       ) : importable.length === 0 ? (
         <EmptyState
-          emoji="💪"
+          Icon={IconBarbell}
           title="Todavía no cargaste marcas"
           subtitle="Cargá tu primer PR y pedile al plantel (o a tu coach) que te lo valide."
         />
@@ -486,6 +489,7 @@ function ImportableRow({
 }) {
   const [publishing, setPublishing] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const RowIcon = markKeyIcon(exerciseKey)
 
   async function publish() {
     if (publishing) return
@@ -498,8 +502,8 @@ function ImportableRow({
 
   return (
     <li className="flex items-center gap-3 rounded-2xl border border-(color:--app-border) border-dashed bg-(--app-surface) px-3.5 py-3">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-3) text-[19px]">
-        {markEmoji(exerciseKey)}
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-3)">
+        <RowIcon className="size-5 text-(color:--app-text-soft)" stroke={1.75} />
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[14px] font-bold text-(color:--app-text)">{markLabel(exerciseKey)}</p>
@@ -522,10 +526,11 @@ function ImportableRow({
 
 function MyMarkCard({ mark, onDelete }: { mark: MyMark; onDelete: () => void }) {
   const validated = mark.status === 'validated'
+  const RowIcon = markKeyIcon(mark.exercise_key)
   return (
     <li className="flex items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-3) text-[19px]">
-        {markEmoji(mark.exercise_key)}
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-3)">
+        <RowIcon className="size-5 text-(color:--app-text-soft)" stroke={1.75} />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -577,7 +582,7 @@ function ValidateTab({
   if (items.length === 0) {
     return (
       <EmptyState
-        emoji="✅"
+        Icon={IconCircleCheck}
         title="Nada para validar"
         subtitle="Cuando un compañero cargue una marca, vas a poder confirmarla acá."
       />
@@ -598,6 +603,7 @@ function ValidateTab({
 }
 
 function ValidateCard({ mark, onValidate }: { mark: ToValidate; onValidate: () => void }) {
+  const MarkIcon = markKeyIcon(mark.exercise_key)
   return (
     <li className="flex items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
       <div
@@ -614,8 +620,8 @@ function ValidateCard({ mark, onValidate }: { mark: ToValidate; onValidate: () =
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-[14px] font-bold text-(color:--app-text)">{mark.full_name}</p>
-        <p className="mt-0.5 truncate text-[12px] text-(color:--app-text-muted)">
-          {markEmoji(mark.exercise_key)} {markLabel(mark.exercise_key)} ·{' '}
+        <p className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-(color:--app-text-muted)">
+          <MarkIcon className="size-3.5 shrink-0" stroke={1.75} /> {markLabel(mark.exercise_key)} ·{' '}
           <b className="text-(color:--app-text)">{fmtKg(mark.value_kg)} kg{repsSuffix(mark.reps)}</b>
           <span className="ml-1 text-(color:--app-text-faint)">({mark.player_validations}/{mark.threshold})</span>
         </p>
@@ -702,6 +708,7 @@ function NewMarkSheet({
         <div className="-mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {MARK_EXERCISES.map((ex) => {
             const active = ex.key === exercise
+            const ExIcon = markKeyIcon(ex.key)
             return (
               <button
                 key={ex.key}
@@ -710,7 +717,7 @@ function NewMarkSheet({
                   active ? 'border-(color:--app-accent) bg-(--app-accent) text-white' : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft)'
                 }`}
               >
-                <span className="text-[14px] leading-none">{ex.emoji}</span>
+                <ExIcon className="size-4 shrink-0" stroke={1.75} />
                 {ex.label}
               </button>
             )
@@ -784,10 +791,10 @@ function ListSkeleton() {
   )
 }
 
-function EmptyState({ emoji, title, subtitle }: { emoji: string; title: string; subtitle: string }) {
+function EmptyState({ Icon, title, subtitle }: { Icon: AppIcon; title: string; subtitle: string }) {
   return (
     <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-6 py-10 text-center">
-      <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-(--app-accent-soft) text-2xl">{emoji}</div>
+      <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-(--app-accent-soft)"><Icon className="size-6 text-(color:--app-accent-fg)" stroke={1.75} /></div>
       <p className="text-[15px] font-bold text-(color:--app-text)">{title}</p>
       <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-(color:--app-text-muted)">{subtitle}</p>
     </div>

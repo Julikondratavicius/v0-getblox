@@ -11,6 +11,7 @@ import {
   CalendarClock, ChevronRight, Dumbbell, Flame,
   MessageCircle, Play, LayoutGrid,
 } from 'lucide-react'
+import { IconLink, IconFlame } from '@tabler/icons-react'
 import { RpeQuickCard } from './rpe-quick-card'
 import { PwaInstallPrompt } from './pwa-install-prompt'
 import { PlayerWeekAgenda } from './player-week-agenda'
@@ -442,7 +443,7 @@ export function StudentDashboard({ token }: { token: string }) {
           className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl"
           style={{ background: 'var(--app-accent-soft)' }}
         >
-          <span className="text-3xl">🔗</span>
+          <IconLink className="size-8 text-(color:--app-accent-fg)" stroke={1.75} />
         </div>
         <p className="text-[18px] font-bold text-(color:--app-text)">Link sin acceso</p>
         <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-(color:--app-text-muted)">
@@ -757,7 +758,7 @@ export function StudentDashboard({ token }: { token: string }) {
             className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
             style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))', border: '1px solid #c8eeda' }}
           >
-            <span className="text-[22px] leading-none">🔥</span>
+            <IconFlame className="size-6 shrink-0 text-(color:--app-accent-strong-text)" stroke={1.75} />
             <p className="text-[13px] font-semibold text-(color:--app-accent-strong-text)">
               {monthSessions > 0
                 ? `${monthSessions} sesión${monthSessions > 1 ? 'es' : ''} este mes. ¡Seguí así!`
