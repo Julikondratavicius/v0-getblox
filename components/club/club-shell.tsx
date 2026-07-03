@@ -87,18 +87,20 @@ function ClubShellInner({
 
   const current = ALL_SECTIONS.find((s) => pathname.includes(`/${s.key}`)) ?? null
 
-  // ¿El usuario tiene además su negocio propio de coach? (≥1 cliente). Solo así
-  // le mostramos el switch de vuelta al panel de coach — un médico/kine del club
-  // que nunca usó el producto de coach no ve el acceso.
+  // ¿El usuario tiene cuenta de coach individual? Solo si existe su fila en
+  // `trainers` (misma señal que usa el resto del código para "coach activo de
+  // BLOX") le mostramos el switch de vuelta al panel de coach. Un médico/kine o
+  // coach de plantel sin negocio propio NO tiene esa fila → no ve el acceso.
   const [hasBusiness, setHasBusiness] = React.useState(false)
   React.useEffect(() => {
     let active = true
     void supabase
-      .from('clients')
-      .select('id', { count: 'exact', head: true })
-      .eq('trainer_id', session.user.id)
-      .then(({ count }) => {
-        if (active) setHasBusiness((count ?? 0) > 0)
+      .from('trainers')
+      .select('id')
+      .eq('id', session.user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active) setHasBusiness(!!data)
       })
     return () => {
       active = false
