@@ -1,18 +1,39 @@
-import type { Metadata } from 'next'
-import { SiteNavbar }          from '@/components/site-navbar'
-import { HomeHero }            from '@/components/home-hero'
-import { HomeCoachesSection }  from '@/components/home-coaches-section'
-import { HomeAthletesSection } from '@/components/home-athletes-section'
-import { HomeHyroxSection }    from '@/components/home-hyrox-section'
-import { HomeBrandsSection }   from '@/components/home-brands-section'
-import { LandingFooter }       from '@/components/landing-footer'
+import type { Metadata, Viewport } from 'next'
+import { AccessRequestProvider } from '@/components/teams/request-access'
+import { TeamsNavbar } from '@/components/teams/teams-navbar'
+import { HeroSection } from '@/components/teams/hero-section'
+import { ProblemSection } from '@/components/teams/problem-section'
+import { ManifestoSection } from '@/components/teams/manifesto-section'
+import { ProductOverviewSection } from '@/components/teams/product-overview-section'
+import { DashboardPreview } from '@/components/teams/dashboard-preview'
+import { HowItWorksSection } from '@/components/teams/how-it-works-section'
+import { PersonasSection } from '@/components/teams/personas-section'
+import { UseCasesSection } from '@/components/teams/use-cases-section'
+import { FinalCTA } from '@/components/teams/final-cta'
+import { LandingFooter } from '@/components/landing-footer'
 
 const BASE = 'https://www.getblox.io'
 
+const TITLE = 'Blox — Seguimiento deportivo para clubes y equipos'
+const DESCRIPTION =
+  'Blox ayuda a clubes, equipos y staffs deportivos a ordenar seguimiento, disponibilidad, señales y comunicación de sus atletas en un solo lugar.'
+
 export const metadata: Metadata = {
-  title: 'Blox — El ecosistema del fitness funcional en LATAM',
-  description:
-    'Herramientas para entrenadores, atletas y marcas. Gestión de clientes, identidad deportiva y Hub HYROX. En español, al precio de LATAM.',
+  title: TITLE,
+  description: DESCRIPTION,
+  keywords: [
+    'seguimiento deportivo',
+    'gestión de planteles',
+    'disponibilidad de atletas',
+    'software para clubes deportivos',
+    'plataforma para equipos deportivos',
+    'staff deportivo',
+    'cuidado del atleta',
+    'carga y recuperación',
+    'alertas deportivas',
+    'retorno al entrenamiento',
+    'clubes deportivos LATAM',
+  ],
   alternates: {
     canonical: BASE,
     languages: {
@@ -20,27 +41,33 @@ export const metadata: Metadata = {
       'es-MX': BASE,
       'es-CO': BASE,
       'es-CL': BASE,
-      'es':    BASE,
+      es: BASE,
       'x-default': BASE,
     },
   },
   openGraph: {
-    title: 'Blox — El ecosistema del fitness funcional en LATAM',
+    title: TITLE,
     description:
-      'Coaches, atletas y marcas. Un solo ecosistema, hecho en LATAM.',
+      'Más contexto. Mejores decisiones. Seguimiento del plantel para clubes, equipos y staffs deportivos.',
     url: BASE,
     siteName: 'Blox',
     locale: 'es_AR',
     type: 'website',
-    images: [{ url: '/og/og-home.png', width: 1200, height: 630, alt: 'Blox — Ecosistema fitness LATAM' }],
+    images: [{ url: '/og/og-home.png', width: 1200, height: 630, alt: 'Blox Teams — seguimiento deportivo' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Blox — El ecosistema del fitness funcional en LATAM',
-    description: 'Coaches, atletas y marcas. Hecho en LATAM.',
+    title: TITLE,
+    description: 'Seguimiento, disponibilidad y comunicación del plantel en un solo lugar.',
     images: ['/og/og-home.png'],
     creator: '@getbloxapp',
   },
+}
+
+// La Home Teams es dark: color del chrome del navegador móvil acorde,
+// scopeado a esta página (no afecta las páginas legacy en modo claro).
+export const viewport: Viewport = {
+  themeColor: '#243119',
 }
 
 const schemaOrg = {
@@ -53,7 +80,7 @@ const schemaOrg = {
       url: BASE,
       logo: { '@type': 'ImageObject', url: `${BASE}/blox-logo.svg` },
       description:
-        'Blox es el ecosistema del fitness funcional en LATAM. Herramientas para entrenadores personales, atletas y marcas deportivas. En español.',
+        'Blox es una plataforma para clubes, equipos y staffs deportivos: seguimiento, disponibilidad, señales y comunicación del plantel en un solo lugar.',
       email: 'getbloxapp@gmail.com',
       foundingDate: '2024',
       sameAs: [
@@ -69,19 +96,13 @@ const schemaOrg = {
       name: 'Blox',
       inLanguage: ['es-AR', 'es-MX', 'es-CO', 'es-CL'],
       publisher: { '@id': `${BASE}/#organization` },
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: { '@type': 'EntryPoint', urlTemplate: `${BASE}/?q={search_term_string}` },
-        'query-input': 'required name=search_term_string',
-      },
     },
     {
       '@type': 'WebPage',
       '@id': `${BASE}/#webpage`,
       url: BASE,
-      name: 'Blox — El ecosistema del fitness funcional en LATAM',
-      description:
-        'Herramientas para coaches, atletas y marcas. Gestión de clientes, identidad deportiva y Hub HYROX. En español.',
+      name: TITLE,
+      description: DESCRIPTION,
       inLanguage: 'es-419',
       isPartOf: { '@id': `${BASE}/#website` },
       datePublished: '2024-01-01',
@@ -97,17 +118,25 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaOrg) }}
       />
-      <div className="min-h-screen bg-background">
-        <SiteNavbar />
-        <main className="mt-[110px]">
-          <HomeHero />
-          <HomeCoachesSection />
-          <HomeAthletesSection />
-          <HomeHyroxSection />
-          <HomeBrandsSection />
-        </main>
-        <LandingFooter />
-      </div>
+      <AccessRequestProvider>
+        <div className="blox-teams relative min-h-screen overflow-x-hidden">
+          <TeamsNavbar />
+          <main>
+            <HeroSection />
+            <ProblemSection />
+            <ManifestoSection />
+            <ProductOverviewSection />
+            <DashboardPreview />
+            <HowItWorksSection />
+            <PersonasSection />
+            <UseCasesSection />
+            <FinalCTA />
+          </main>
+          <div className="relative z-[1]">
+            <LandingFooter forceDark />
+          </div>
+        </div>
+      </AccessRequestProvider>
     </>
   )
 }

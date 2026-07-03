@@ -23,29 +23,23 @@ export const metadata: Metadata = {
   // metadataBase es crítico para Next.js: resuelve URLs relativas en OG images, canonical, etc.
   metadataBase: new URL('https://www.getblox.io'),
   title: {
-    default: 'Blox — Tu negocio fitness, organizado | Software para entrenadores personales en LATAM',
+    default: 'Blox — Seguimiento deportivo para clubes y equipos',
     template: '%s | Blox',
   },
   description:
-    'Blox reemplaza el Excel, el WhatsApp y el bloc de notas con una herramienta unificada para gestionar clientes, rutinas y cobros. En español, al precio justo para LATAM.',
+    'Blox ayuda a clubes, equipos y staffs deportivos a ordenar seguimiento, disponibilidad, señales y comunicación de sus atletas en un solo lugar.',
   keywords: [
-    // Términos de alta intención
-    'software para entrenadores personales',
-    'app para personal trainers LATAM',
-    'gestión de clientes fitness',
-    'sistema de cobros para gimnasios',
-    // Long-tail conversacionales (AEO)
-    'cómo gestionar alumnos de entrenamiento',
-    'alternativa a Trainerize en español',
-    'alternativa a TrueCoach para Argentina',
-    'software gestión gimnasio Argentina',
-    'app entrenador personal Colombia',
-    'app entrenador personal México',
-    // Entidades y features
-    'rutinas con RPE y 1RM',
-    'cobros automáticos Mercado Pago entrenadores',
-    'gestión membresías gimnasio',
-    'seguimiento alumnos fitness',
+    'seguimiento deportivo',
+    'gestión de planteles',
+    'disponibilidad de atletas',
+    'software para clubes deportivos',
+    'plataforma para equipos deportivos',
+    'staff deportivo',
+    'cuidado del atleta',
+    'carga y recuperación',
+    'alertas deportivas',
+    'retorno al entrenamiento',
+    'clubes deportivos LATAM',
   ],
   authors: [{ name: 'Blox', url: 'https://www.getblox.io' }],
   creator: 'Blox',

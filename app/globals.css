@@ -64,6 +64,34 @@
   --app-accent-strong-text: #1f5233;
   --app-nav-bg:             rgba(255, 255, 255, 0.92);
   --app-nav-border:         rgba(255, 255, 255, 0.6);
+
+  /* ─── Blox Teams — sistema de marca del sitio de marketing (aditivo) ───
+     Paleta oscura premium sports-tech. NO reemplaza los tokens globales
+     (--color-primary, etc.): la estética Teams se aplica scopeada a
+     .blox-teams para no repintar paneles admin ni la app del atleta. */
+  --blox-black:        #0C0E0B;  /* casi negro — capa más profunda / footer */
+  --blox-deep:         #09200F;  /* verde profundo — fondo principal */
+  --blox-green:        #20452A;  /* verde oscuro — superficies / cards */
+  --blox-green-strong: #406D4B;  /* verde medio — bordes / divisores */
+  --blox-muted:        #679671;  /* verde apagado — texto/acento secundario */
+  --blox-mint:         #93C19C;  /* verde claro — acento, CTA, destacados */
+  --blox-soft-mint:    #C3EDCB;  /* mint suave — labels, chips, highlights */
+  --blox-white:        #FFFFFF;
+
+  /* Superficies derivadas para glassmorphism (base verde #20452A / mint #C3EDCB) */
+  --blox-surface:        rgba(32, 69, 42, 0.72);
+  --blox-surface-solid:  #17321f;
+  --blox-border:         rgba(195, 237, 203, 0.16);
+  --blox-border-strong:  rgba(195, 237, 203, 0.30);
+  --blox-hover:          rgba(195, 237, 203, 0.08);
+
+  /* Radios y layout Teams */
+  --teams-radius-sm: 12px;
+  --teams-radius-md: 20px;
+  --teams-radius-lg: 28px;
+  --teams-radius-xl: 36px;
+  --teams-section-py: clamp(64px, 8vw, 144px);
+  --teams-container: 1180px;
 }
 
 /* ─── Modo noche de la app del jugador (/c/[token]) ───
@@ -410,4 +438,64 @@ body::after {
 .blog-content td {
   padding: 10px 14px;
   border-bottom: 1px solid var(--color-border);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Blox Teams — scope del sitio de marketing (Home Teams y futuras /teams).
+   Todo lo Teams vive dentro de .blox-teams: fondo deep, texto blanco y
+   DM Sans forzado en headings. Aislado del resto del sitio y de la app.
+   ───────────────────────────────────────────────────────────────────────── */
+.blox-teams {
+  background: var(--blox-deep);
+  color: var(--blox-white);
+  --tw-prose-body: var(--blox-white);
+}
+
+.blox-teams h1,
+.blox-teams h2,
+.blox-teams h3,
+.blox-teams h4 {
+  font-family: var(--font-sans); /* DM Sans, no serif */
+}
+
+/* Grain overlay del body compite con el fondo oscuro Teams: lo neutralizamos
+   dentro del scope para mantener el look limpio premium. */
+.blox-teams::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(147, 193, 156, 0.10) 0%, transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, rgba(64, 109, 75, 0.16) 0%, transparent 70%);
+}
+
+/* Glow suave para elementos activos (CTA, bordes vivos) */
+@keyframes teamsGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(147, 193, 156, 0.0); }
+  50%      { box-shadow: 0 0 24px 2px rgba(147, 193, 156, 0.18); }
+}
+
+.teams-glow {
+  animation: teamsGlow 3.2s ease-in-out infinite;
+}
+
+/* Hover de cards Teams: sube 4px y el borde vira a mint */
+.teams-card {
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
+}
+
+.teams-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--blox-border-strong);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teams-card:hover { transform: none; }
+  .teams-glow { animation: none; }
 }

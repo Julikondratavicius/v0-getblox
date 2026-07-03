@@ -1,17 +1,17 @@
 import { BloxLogoLink } from '@/components/blox-logo-link'
 
-const SOLUTIONS_LINKS = [
-  { label: 'Para entrenadores', href: '/coaches' },
-  { label: 'Para atletas',      href: '/atletas' },
-  { label: 'Hub HYROX',         href: '/hyrox' },
-  { label: 'Blog',              href: '/blog' },
+const TEAMS_LINKS = [
+  { label: 'Producto',       href: '/#producto' },
+  { label: 'Cómo funciona',  href: '/#como-funciona' },
+  { label: 'Para equipos',   href: '/#para-quien' },
+  { label: 'Casos de uso',   href: '/#casos' },
 ]
 
-const COACHES_LINKS = [
-  { label: 'Funcionalidades', href: '/coaches#features' },
-  { label: 'Precios',         href: '/coaches#precios' },
-  { label: 'FAQ',             href: '/coaches#faq' },
-  { label: 'Agendar demo',    href: '/coaches#demo' },
+// Productos legacy: se mantienen vivos y accesibles desde el footer.
+const OTHER_LINKS = [
+  { label: 'Para entrenadores', href: '/coaches' },
+  { label: 'Para atletas',      href: '/atletas' },
+  { label: 'Marcas y Sponsors', href: '/marcas' },
 ]
 
 const HYROX_LINKS = [
@@ -22,16 +22,16 @@ const HYROX_LINKS = [
 ]
 
 const COMPANY_LINKS = [
-  { label: 'Marcas y Sponsors', href: '/marcas' },
-  { label: 'Contacto',          href: 'mailto:getbloxapp@gmail.com' },
-  { label: 'Instagram',         href: 'https://www.instagram.com/appblox/' },
+  { label: 'Blog',      href: '/blog' },
+  { label: 'Contacto',  href: 'mailto:getbloxapp@gmail.com' },
+  { label: 'Instagram', href: 'https://www.instagram.com/appblox/' },
 ]
 
 const LINK_COLS = [
-  { title: 'Soluciones', links: SOLUTIONS_LINKS },
-  { title: 'Coaches',    links: COACHES_LINKS },
-  { title: 'HYROX',      links: HYROX_LINKS },
-  { title: 'Empresa',    links: COMPANY_LINKS },
+  { title: 'Blox Teams',      links: TEAMS_LINKS },
+  { title: 'Otros productos', links: OTHER_LINKS },
+  { title: 'HYROX',           links: HYROX_LINKS },
+  { title: 'Empresa',         links: COMPANY_LINKS },
 ] as const
 
 // ── Dark overrides cuando la página host es siempre oscura (ej: /atletas) ──
@@ -55,7 +55,7 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
             <div className="flex flex-col gap-3">
               <BloxLogoLink priority={false} />
               <p className="w-full max-w-[206px] text-[12.5px] leading-[1.65]" style={{ color: D.text }}>
-                El ecosistema del fitness funcional en LATAM. Para coaches, atletas y marcas.
+                Seguimiento, disponibilidad y comunicación del plantel en un solo lugar. Para clubes, equipos y staffs deportivos.
               </p>
             </div>
             <div className="flex flex-wrap gap-12">
