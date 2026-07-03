@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Building2, CreditCard, Dumbbell, ExternalLink, FileText, Flame, Gift, LayoutGrid, Lock, MessageCircle, Users, type LucideIcon } from 'lucide-react'
+import { Building2, CreditCard, Dumbbell, FileText, Flame, Gift, LayoutGrid, Lock, MessageCircle, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
+import { WorkspaceSwitchCard } from '@/components/shared/workspace-switch-card'
 import { cn } from '@/lib/utils'
 import { useFeatures } from '@/hooks/useFeatures'
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -37,6 +38,22 @@ function lockPlanLabel(key: keyof FeatureFlags): string {
   return p ? PLAN_META[p].label : 'Pro'
 }
 
+/**
+ * URL del panel de club para el coach. El admin del coach vive en
+ * coach.getblox.io y el panel de club en club.getblox.io (subdominios
+ * distintos), así que en prod hace falta un link absoluto. En local/preview
+ * (mismo host, sin subdominios) alcanza con la ruta relativa /club.
+ *
+ * Con 1 solo club vamos directo al plantel; con varios, a /club (selector).
+ */
+function clubPanelHref(clubs: { slug: string }[]): string {
+  const path = clubs.length === 1 ? `/${clubs[0].slug}/plantel` : ''
+  if (typeof window !== 'undefined' && window.location.host === 'coach.getblox.io') {
+    return `https://club.getblox.io${path || '/'}`
+  }
+  return `/club${path}`
+}
+
 export function BloxAdminSidebar({
   hideLogo = false,
   onLinkClick,
@@ -46,7 +63,7 @@ export function BloxAdminSidebar({
 } = {}) {
   const pathname = usePathname()
   const features = useFeatures()
-  const { athleteToken } = useCoach()
+  const { athleteToken, clubs } = useCoach()
 
   function isActive(href: string) {
     // En coach.getblox.io el middleware reescribe /blox/admin/X → /X,
@@ -170,17 +187,36 @@ export function BloxAdminSidebar({
         )}
       </nav>
 
-      {/* Link a la app de atleta si este coach también es atleta de otro coach */}
-      {athleteToken && (
-        <div className="mt-auto pt-4" style={{ borderTop: '1px solid #f0efea' }}>
-          <Link
-            href={`/c/${athleteToken}`}
-            onClick={onLinkClick}
-            className="flex h-11 w-full items-center gap-3 rounded-full px-4 text-[14px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
-          >
-            <ExternalLink className="size-4 shrink-0" strokeWidth={2} aria-hidden />
-            Mi app de atleta
-          </Link>
+      {/* Cambio de espacio: otros contextos del mismo usuario (club, app de atleta) */}
+      {(clubs.length > 0 || athleteToken) && (
+        <div className="mt-auto flex flex-col gap-2 pt-4" style={{ borderTop: '1px solid #f0efea' }}>
+          <p className="px-2 text-xs font-medium text-[#c1c0bb]">Espacios</p>
+
+          {/* Panel de club si el coach es parte del cuerpo técnico de uno */}
+          {clubs.length > 0 && (
+            <WorkspaceSwitchCard
+              href={clubPanelHref(clubs)}
+              onClick={onLinkClick}
+              emblem={
+                clubs.length === 1
+                  ? (clubs[0].name[0]?.toUpperCase() ?? '?')
+                  : <Building2 className="size-5" strokeWidth={2} aria-hidden />
+              }
+              title={clubs.length === 1 ? clubs[0].name : 'Mis clubes'}
+              subtitle="Panel del club"
+            />
+          )}
+
+          {/* App de atleta si este coach también es atleta de otro coach */}
+          {athleteToken && (
+            <WorkspaceSwitchCard
+              href={`/c/${athleteToken}`}
+              onClick={onLinkClick}
+              emblem={<UserRound className="size-5" strokeWidth={2} aria-hidden />}
+              title="Mi app de atleta"
+              subtitle="Ver como atleta"
+            />
+          )}
         </div>
       )}
     </aside>

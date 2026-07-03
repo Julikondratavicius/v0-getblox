@@ -6,6 +6,9 @@ import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 import type { Plan, FeatureFlags } from '@/lib/config/features.config'
 
+/** Club del que este coach forma parte como cuerpo técnico (workspace 'club'). */
+export type CoachClub = { slug: string; name: string }
+
 type CoachContextValue = {
   trainerId:    string
   email:        string
@@ -17,6 +20,8 @@ type CoachContextValue = {
   orgFeatures:  Partial<FeatureFlags>
   avatarUrl:    string | null
   athleteToken: string | null
+  /** Clubes a los que el coach fue invitado. Vacío = solo tiene su negocio propio. */
+  clubs:        CoachClub[]
   supabase:     SupabaseClient
   signOut:      () => Promise<void>
 }
@@ -34,6 +39,7 @@ type CoachProviderProps = {
   orgFeatures:  Partial<FeatureFlags>
   avatarUrl:    string | null
   athleteToken: string | null
+  clubs?:       CoachClub[]
   children:     React.ReactNode
 }
 
@@ -48,6 +54,7 @@ export function CoachProvider({
   orgFeatures,
   avatarUrl,
   athleteToken,
+  clubs = [],
   children,
 }: CoachProviderProps) {
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
@@ -62,9 +69,9 @@ export function CoachProvider({
     () => ({
       trainerId, email, name, plan, is_superadmin,
       dbFeatures, orgId, orgFeatures,
-      avatarUrl, athleteToken, supabase, signOut,
+      avatarUrl, athleteToken, clubs, supabase, signOut,
     }),
-    [trainerId, email, name, plan, is_superadmin, dbFeatures, orgId, orgFeatures, avatarUrl, athleteToken, supabase, signOut],
+    [trainerId, email, name, plan, is_superadmin, dbFeatures, orgId, orgFeatures, avatarUrl, athleteToken, clubs, supabase, signOut],
   )
 
   return <CoachContext.Provider value={value}>{children}</CoachContext.Provider>

@@ -4,7 +4,7 @@ import * as React from 'react'
 import { ArrowLeft, Eye, EyeOff, KeyRound, Mail, ShieldCheck } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
-import { CoachProvider } from '@/components/blox-admin/coach-context'
+import { CoachProvider, type CoachClub } from '@/components/blox-admin/coach-context'
 
 type Mode = 'login' | 'register' | 'forgot' | 'verify-otp' | 'new-password'
 
@@ -25,6 +25,7 @@ type AuthState =
       orgFeatures: Partial<FeatureFlags>
       avatarUrl: string | null
       athleteToken: string | null
+      clubs: CoachClub[]
     }
 
 const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
@@ -90,7 +91,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
           .from('trainers')
           .upsert({ id: userId, email: userEmail, name: '' }, { onConflict: 'id', ignoreDuplicates: true })
 
-        const [trainerRes, clientRes] = await Promise.all([
+        const [trainerRes, clientRes, clubsRes] = await Promise.all([
           supabase
             .from('trainers')
             .select('name, plan, is_superadmin, features, avatar_url, org_id')
@@ -101,6 +102,9 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             .select('client_token')
             .eq('user_id', userId)
             .maybeSingle(),
+          // Clubes donde este coach es cuerpo técnico. Si la RPC no existe
+          // todavía (migración sin correr) devuelve error → clubs = [].
+          supabase.rpc('get_my_clubs'),
         ])
 
         const row = trainerRes.data as {
@@ -114,6 +118,12 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
 
         const athleteToken = (clientRes.data as { client_token?: string } | null)?.client_token ?? null
         const orgId = row?.org_id ?? null
+
+        const clubs: CoachClub[] = (
+          (clubsRes.data as { club_slug?: string; club_name?: string }[] | null) ?? []
+        )
+          .filter((c) => c.club_slug)
+          .map((c) => ({ slug: c.club_slug as string, name: c.club_name ?? 'Club' }))
 
         // Cargamos los features de la org si el trainer pertenece a una
         let orgFeatures: Partial<FeatureFlags> = {}
@@ -139,6 +149,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
                 orgFeatures,
                 avatarUrl:     row?.avatar_url ?? null,
                 athleteToken,
+                clubs,
               }
             : prev,
         )
@@ -167,6 +178,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             orgFeatures:   {},
             avatarUrl:     null,
             athleteToken:  null,
+            clubs:         [],
           })
           loadTrainerProfile(session.user.id, session.user.email ?? '')
         } else if (!inRecoveryRef.current) {
@@ -205,6 +217,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             orgFeatures:   {},
             avatarUrl:     null,
             athleteToken:  null,
+            clubs:         [],
           }
         })
         if (needProfile) {
@@ -479,6 +492,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         orgFeatures={authState.orgFeatures}
         avatarUrl={authState.avatarUrl}
         athleteToken={authState.athleteToken}
+        clubs={authState.clubs}
       >
         {children}
       </CoachProvider>
