@@ -41,7 +41,7 @@ export function TeamsNavbar() {
         className="fixed left-1/2 top-4 z-50 flex w-[calc(100%-1.5rem)] max-w-[880px] -translate-x-1/2 items-center justify-between rounded-full border px-4 py-2.5 sm:px-6"
         style={{
           borderColor: 'var(--blox-border)',
-          backgroundColor: scrolled || menuOpen ? 'rgba(9,32,15,0.86)' : 'rgba(9,32,15,0.55)',
+          backgroundColor: scrolled || menuOpen ? 'rgba(12,14,11,0.82)' : 'rgba(12,14,11,0.5)',
         }}
         initial={false}
         animate={{
@@ -98,7 +98,7 @@ export function TeamsNavbar() {
             />
             <motion.div
               className="fixed left-1/2 top-[76px] z-50 w-[calc(100%-1.5rem)] max-w-[880px] -translate-x-1/2 rounded-[var(--teams-radius-md)] border p-3 md:hidden"
-              style={{ borderColor: 'var(--blox-border)', backgroundColor: 'rgba(9,32,15,0.97)' }}
+              style={{ borderColor: 'var(--blox-border)', backgroundColor: 'rgba(12,14,11,0.97)' }}
               initial={reduce ? { opacity: 1 } : { opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}

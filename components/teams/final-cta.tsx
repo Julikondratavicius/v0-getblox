@@ -12,11 +12,11 @@ export function FinalCTA() {
             className="pointer-events-none absolute inset-0 -z-10"
             style={{
               background:
-                'radial-gradient(80% 120% at 50% 0%, rgba(147,193,156,0.18), transparent 65%), rgba(9,32,15,0.55)',
+                'radial-gradient(80% 120% at 50% 0%, rgba(90,228,147,0.14), transparent 62%), rgba(255,255,255,0.02)',
             }}
             aria-hidden
           />
-          <h2 className="mx-auto max-w-[680px] text-[30px] font-semibold leading-[1.12] tracking-[-0.02em] text-white sm:text-[46px]">
+          <h2 className="mx-auto max-w-[680px] text-[30px] font-medium leading-[1.1] tracking-[-0.03em] text-white sm:text-[46px]">
             Más contexto. <span className="text-[var(--blox-mint)]">Mejores decisiones.</span>
           </h2>
           <p className="mx-auto mt-5 max-w-[600px] text-[16px] leading-[1.65] text-white/70 sm:text-[18px]">

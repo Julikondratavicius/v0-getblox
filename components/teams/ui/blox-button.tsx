@@ -10,7 +10,7 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-[var(--blox-mint)] text-[var(--blox-deep)] shadow-[0_8px_24px_-8px_rgba(147,193,156,0.5)] hover:bg-[var(--blox-soft-mint)] hover:shadow-[0_12px_32px_-6px_rgba(147,193,156,0.55)]',
+    'bg-[var(--blox-mint)] text-[var(--blox-deep)] shadow-[0_8px_24px_-8px_rgba(90,228,147,0.5)] hover:bg-[var(--blox-soft-mint)] hover:shadow-[0_12px_32px_-6px_rgba(90,228,147,0.55)]',
   secondary:
     'border border-[var(--blox-border-strong)] bg-transparent text-[var(--blox-white)] hover:bg-[var(--blox-hover)] hover:border-[var(--blox-soft-mint)]',
 }

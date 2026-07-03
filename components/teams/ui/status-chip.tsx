@@ -10,8 +10,8 @@ const TONES: Record<StatusTone, { dot: string; text: string; bg: string; border:
   available: {
     dot: 'bg-[var(--blox-mint)]',
     text: 'text-[var(--blox-soft-mint)]',
-    bg: 'bg-[rgba(147,193,156,0.10)]',
-    border: 'border-[rgba(147,193,156,0.24)]',
+    bg: 'bg-[rgba(90,228,147,0.10)]',
+    border: 'border-[rgba(90,228,147,0.24)]',
   },
   recovery: {
     dot: 'bg-[#7FC6FF]',

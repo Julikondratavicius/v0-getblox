@@ -30,7 +30,7 @@ export function ProblemSection() {
           <SectionLabel>El problema</SectionLabel>
         </Reveal>
         <Reveal delay={0.06} as="h2">
-          <span className="mt-6 block text-[30px] font-semibold leading-[1.12] tracking-[-0.02em] text-white sm:text-[42px]">
+          <span className="mt-6 block text-[30px] font-medium leading-[1.1] tracking-[-0.03em] text-white sm:text-[42px]">
             Cuando la información llega tarde, el equipo decide peor.
           </span>
         </Reveal>

@@ -12,10 +12,11 @@ export function SectionLabel({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border border-[var(--blox-border)] bg-[var(--blox-hover)] px-3.5 py-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--blox-soft-mint)]',
+        'inline-flex items-center gap-2.5 text-[12px] font-medium uppercase tracking-[0.18em] text-white/45',
         className,
       )}
     >
+      <span className="h-1.5 w-1.5 rounded-full bg-[var(--blox-mint)]" aria-hidden />
       {children}
     </span>
   )

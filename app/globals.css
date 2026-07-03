@@ -69,21 +69,25 @@
      Paleta oscura premium sports-tech. NO reemplaza los tokens globales
      (--color-primary, etc.): la estética Teams se aplica scopeada a
      .blox-teams para no repintar paneles admin ni la app del atleta. */
-  --blox-black:        #0C0E0B;  /* casi negro — capa más profunda / footer */
-  --blox-deep:         #09200F;  /* verde profundo — fondo principal */
-  --blox-green:        #20452A;  /* verde oscuro — superficies / cards */
-  --blox-green-strong: #406D4B;  /* verde medio — bordes / divisores */
-  --blox-muted:        #679671;  /* verde apagado — texto/acento secundario */
-  --blox-mint:         #93C19C;  /* verde claro — acento, CTA, destacados */
-  --blox-soft-mint:    #C3EDCB;  /* mint suave — labels, chips, highlights */
+  /* Lienzo NEUTRO casi-negro. El verde entra solo como acento (CTA, un
+     highlight por bloque): así se evita el ruido de "todo verde". */
+  --blox-black:        #0C0E0B;  /* fondo principal */
+  --blox-deep:         #0C0E0B;  /* alias del fondo (texto sobre CTA mint) */
+  --blox-mint:         #5AE493;  /* ACENTO — CTAs, palabra destacada, íconos clave */
+  --blox-soft-mint:    #96F5BD;  /* highlight suave, hover del CTA */
+  --blox-muted:        #679671;  /* verde apagado — uso mínimo, detalles */
+  --blox-green:        #20452A;  /* verde profundo — ilustración / profundidad */
+  --blox-green-strong: #406D4B;
   --blox-white:        #FFFFFF;
 
-  /* Superficies derivadas para glassmorphism (base verde #20452A / mint #C3EDCB) */
-  --blox-surface:        rgba(32, 69, 42, 0.72);
-  --blox-surface-solid:  #17321f;
-  --blox-border:         rgba(195, 237, 203, 0.16);
-  --blox-border-strong:  rgba(195, 237, 203, 0.30);
-  --blox-hover:          rgba(195, 237, 203, 0.08);
+  /* Superficies NEUTRAS (white-alpha) — clave para bajar el ruido verde.
+     Las cards no son verdes: son vidrio neutro sobre el casi-negro. */
+  --blox-surface:        rgba(255, 255, 255, 0.024);
+  --blox-surface-2:      rgba(255, 255, 255, 0.045);
+  --blox-surface-solid:  #141613;  /* modal — opaco, neutro (verde imperceptible) */
+  --blox-border:         rgba(255, 255, 255, 0.085);
+  --blox-border-strong:  rgba(255, 255, 255, 0.16);
+  --blox-hover:          rgba(255, 255, 255, 0.05);
 
   /* Radios y layout Teams */
   --teams-radius-sm: 12px;
@@ -467,14 +471,13 @@ body::after {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(60% 50% at 50% 0%, rgba(147, 193, 156, 0.10) 0%, transparent 70%),
-    radial-gradient(50% 40% at 100% 100%, rgba(64, 109, 75, 0.16) 0%, transparent 70%);
+    radial-gradient(52% 38% at 50% -2%, rgba(90, 228, 147, 0.07) 0%, transparent 72%);
 }
 
 /* Glow suave para elementos activos (CTA, bordes vivos) */
 @keyframes teamsGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(147, 193, 156, 0.0); }
-  50%      { box-shadow: 0 0 24px 2px rgba(147, 193, 156, 0.18); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(90, 228, 147, 0.0); }
+  50%      { box-shadow: 0 0 24px 2px rgba(90, 228, 147, 0.18); }
 }
 
 .teams-glow {
@@ -491,11 +494,22 @@ body::after {
 
 .teams-card:hover {
   transform: translateY(-4px);
-  border-color: var(--blox-border-strong);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  border-color: rgba(90, 228, 147, 0.28);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(90, 228, 147, 0.06);
+}
+
+/* Float sutil del mockup del hero */
+@keyframes teamsFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+
+.teams-float {
+  animation: teamsFloat 7s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .teams-card:hover { transform: none; }
-  .teams-glow { animation: none; }
+  .teams-glow,
+  .teams-float { animation: none; }
 }

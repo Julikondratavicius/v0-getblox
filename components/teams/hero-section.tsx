@@ -26,7 +26,7 @@ export function HeroSection() {
             <SectionLabel>Blox Teams</SectionLabel>
           </Reveal>
           <Reveal delay={0.06} as="h1">
-            <span className="mt-6 block text-[38px] font-semibold leading-[1.05] tracking-[-0.02em] text-white sm:text-[54px] lg:text-[62px]">
+            <span className="mt-6 block text-[40px] font-medium leading-[1.03] tracking-[-0.035em] text-white sm:text-[56px] lg:text-[66px]">
               Cuidá mejor a tus atletas con{' '}
               <span className="text-[var(--blox-mint)]">más contexto.</span>
             </span>
@@ -51,14 +51,14 @@ export function HeroSection() {
         <Reveal delay={0.14} className="relative">
           <div
             className="pointer-events-none absolute -inset-6 -z-10 rounded-full opacity-70 blur-3xl"
-            style={{ background: 'radial-gradient(closest-side, rgba(147,193,156,0.16), transparent)' }}
+            style={{ background: 'radial-gradient(closest-side, rgba(90,228,147,0.14), transparent)' }}
             aria-hidden
           />
-          <GlassCard className="p-5 shadow-[0_32px_80px_rgba(0,0,0,0.45)] sm:p-6">
+          <GlassCard className="teams-float p-5 shadow-[0_32px_80px_rgba(0,0,0,0.5)] sm:p-6">
             {/* Header del panel */}
             <div className="flex items-center justify-between border-b border-[var(--blox-border)] pb-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex size-8 items-center justify-center rounded-lg bg-[rgba(147,193,156,0.12)] text-[var(--blox-mint)]">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-[rgba(90,228,147,0.12)] text-[var(--blox-mint)]">
                   <Users className="size-4" aria-hidden />
                 </span>
                 <div>
@@ -71,7 +71,7 @@ export function HeroSection() {
 
             {/* Métricas */}
             <div className="mt-4 grid grid-cols-3 gap-2.5">
-              <div className="rounded-[var(--teams-radius-sm)] border border-[rgba(147,193,156,0.20)] bg-[rgba(147,193,156,0.07)] px-3 py-2.5">
+              <div className="rounded-[var(--teams-radius-sm)] border border-[rgba(90,228,147,0.22)] bg-[rgba(90,228,147,0.07)] px-3 py-2.5">
                 <div className="flex items-center gap-1 text-[var(--blox-soft-mint)]">
                   <Activity className="size-3.5" aria-hidden />
                   <span className="text-[10.5px] font-medium uppercase tracking-wide">Disponibles</span>
@@ -102,7 +102,7 @@ export function HeroSection() {
                   className="flex items-center justify-between rounded-xl border border-[var(--blox-border)] bg-[rgba(255,255,255,0.02)] px-3 py-2.5"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="flex size-7 items-center justify-center rounded-full bg-[rgba(147,193,156,0.12)] text-[10px] font-bold text-[var(--blox-soft-mint)]">
+                    <span className="flex size-7 items-center justify-center rounded-full bg-white/[0.06] text-[10px] font-semibold text-white/70">
                       {r.initials}
                     </span>
                     <span className="text-[13px] font-medium text-white">{r.name}</span>

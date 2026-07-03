@@ -10,11 +10,11 @@ export function ManifestoSection() {
             className="pointer-events-none absolute inset-0 -z-10"
             style={{
               background:
-                'radial-gradient(70% 90% at 50% 0%, rgba(64,109,75,0.30), transparent 70%), rgba(9,32,15,0.5)',
+                'radial-gradient(65% 85% at 50% 0%, rgba(90,228,147,0.08), transparent 68%), rgba(255,255,255,0.015)',
             }}
             aria-hidden
           />
-          <p className="mx-auto max-w-[820px] text-[28px] font-semibold leading-[1.15] tracking-[-0.02em] text-white sm:text-[46px]">
+          <p className="mx-auto max-w-[820px] text-[28px] font-medium leading-[1.12] tracking-[-0.03em] text-white sm:text-[46px]">
             El atleta no busca control.{' '}
             <span className="text-[var(--blox-mint)]">Busca cuidado.</span>
           </p>

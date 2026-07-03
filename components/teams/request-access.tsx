@@ -134,7 +134,7 @@ function RequestAccessModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
 
             {state === 'success' ? (
               <div className="pt-2 text-center">
-                <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-[rgba(147,193,156,0.14)] text-[var(--blox-mint)]">
+                <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-[rgba(90,228,147,0.14)] text-[var(--blox-mint)]">
                   <Check className="size-6" strokeWidth={2.4} />
                 </div>
                 <h3 className="text-[19px] font-semibold text-white">¡Listo! Te vamos a escribir.</h3>
@@ -174,7 +174,7 @@ function RequestAccessModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
                   className={`mt-1.5 w-full rounded-xl border bg-[rgba(255,255,255,0.03)] px-3.5 py-3 text-[14px] text-white outline-none transition-all placeholder:text-white/30 ${
                     emailError
                       ? 'animate-shake border-[#F28B82]'
-                      : 'border-[var(--blox-border)] focus:border-[var(--blox-mint)] focus:shadow-[0_0_0_3px_rgba(147,193,156,0.14)]'
+                      : 'border-[var(--blox-border)] focus:border-[var(--blox-mint)] focus:shadow-[0_0_0_3px_rgba(90,228,147,0.14)]'
                   }`}
                 />
                 {rateMsg ? (

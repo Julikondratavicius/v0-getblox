@@ -20,7 +20,7 @@ export function MetricCard({
       className={cn(
         'rounded-[var(--teams-radius-sm)] border p-3',
         accent
-          ? 'border-[rgba(147,193,156,0.22)] bg-[rgba(147,193,156,0.08)]'
+          ? 'border-[rgba(90,228,147,0.22)] bg-[rgba(90,228,147,0.08)]'
           : 'border-[var(--blox-border)] bg-[rgba(255,255,255,0.02)]',
         className,
       )}
