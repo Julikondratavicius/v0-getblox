@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, Clock, X, Play, Info, TrendingUp } from 'lucide-react'
+import { IconAlertTriangle } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib/supabase/routinesRepo'
+import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 
 type DayWithSections = RoutineDayRow & {
   sections: Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>
@@ -102,23 +104,24 @@ function cleanNote(ex: RoutineExerciseRow): string {
     .trim()
 }
 
-function getSectionAccent(name: string): { color: string; bg: string; emoji: string } {
+function getSectionAccent(name: string): { color: string; bg: string; Icon: AppIcon } {
+  const Icon = sectionIcon(name)
   const l = name.toLowerCase()
   if (l.includes('calor') || l.includes('warm') || l.includes('movilidad'))
-    return { color: '#d97706', bg: '#fef3c7', emoji: '🔥' }
+    return { color: '#d97706', bg: '#fef3c7', Icon }
   if (l.includes('estir') || l.includes('cool') || l.includes('flex') || l.includes('recuper'))
-    return { color: '#64748b', bg: '#f1f5f9', emoji: '🧘' }
+    return { color: '#64748b', bg: '#f1f5f9', Icon }
   if (l.includes('cardio') || l.includes('aerob'))
-    return { color: '#dc2626', bg: '#fef2f2', emoji: '❤️' }
+    return { color: '#dc2626', bg: '#fef2f2', Icon }
   if (l.includes('core') || l.includes('abdom') || l.includes('zona'))
-    return { color: '#ea580c', bg: '#fff7ed', emoji: '🎯' }
+    return { color: '#ea580c', bg: '#fff7ed', Icon }
   if (l.includes('conector') || l.includes('activ'))
-    return { color: '#7c3aed', bg: '#f5f3ff', emoji: '🔗' }
+    return { color: '#7c3aed', bg: '#f5f3ff', Icon }
   if (l.includes('balist') || l.includes('potencia') || l.includes('pliom'))
-    return { color: '#ea580c', bg: '#fff7ed', emoji: '⚡' }
+    return { color: '#ea580c', bg: '#fff7ed', Icon }
   if (l.includes('equilib') || l.includes('complement'))
-    return { color: '#0891b2', bg: '#ecfeff', emoji: '⚖️' }
-  return { color: '#16a34a', bg: '#f0fdf4', emoji: '💪' }
+    return { color: '#0891b2', bg: '#ecfeff', Icon }
+  return { color: '#16a34a', bg: '#f0fdf4', Icon }
 }
 
 function getYouTubeEmbed(url: string): string | null {
@@ -613,7 +616,7 @@ export function ClientSessionView({
         className="flex min-h-screen flex-col items-center justify-center px-6 text-center"
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
-        <div className="mb-4 flex size-20 items-center justify-center rounded-3xl bg-[#fef2f2] text-4xl">⚠️</div>
+        <div className="mb-4 flex size-20 items-center justify-center rounded-3xl bg-[#fef2f2]"><IconAlertTriangle className="size-9 text-[#dc2626]" stroke={1.75} /></div>
         <p className="text-[22px] font-black text-[#1a1917]">No se pudo guardar</p>
         <p className="mt-2 max-w-xs text-[14px] text-(color:--app-text-muted)">
           {saveError ?? 'Error desconocido. Avisale a tu entrenador.'}
@@ -734,7 +737,7 @@ export function ClientSessionView({
       {/* ── Secciones + ejercicios ─────────────────────────────────────────── */}
       <div className="space-y-6 px-4 pt-1 pb-4">
         {day?.sections.map((section) => {
-          const { color, bg, emoji } = getSectionAccent(section.name)
+          const { color, bg, Icon } = getSectionAccent(section.name)
           return (
             <div key={section.id}>
               {/* Header de sección */}
@@ -743,7 +746,8 @@ export function ClientSessionView({
                   className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider"
                   style={{ background: bg, color }}
                 >
-                  {emoji} {section.name}
+                  <Icon className="size-3.5 shrink-0" stroke={2} />
+                  {section.name}
                 </span>
               </div>
 

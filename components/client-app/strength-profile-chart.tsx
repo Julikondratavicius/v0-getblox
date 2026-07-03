@@ -7,19 +7,21 @@
  * progresión en el tiempo requiere loguear cada cambio (follow-up).
  */
 
-const EXERCISE_META: Record<string, { label: string; emoji: string }> = {
-  back_squat:     { label: 'Back Squat',      emoji: '🏋️' },
-  front_squat:    { label: 'Front Squat',     emoji: '🏋️' },
-  bench_press:    { label: 'Press de Banco',  emoji: '💪' },
-  incline_press:  { label: 'Press Inclinado', emoji: '💪' },
-  overhead_press: { label: 'Press Militar',   emoji: '🥊' },
-  deadlift:       { label: 'Peso Muerto',     emoji: '🔩' },
-  rdl:            { label: 'RDL',             emoji: '🔩' },
-  hip_thrust:     { label: 'Hip Thrust',      emoji: '🍑' },
-  barbell_row:    { label: 'Remo con Barra',  emoji: '🚣' },
-  pullup:         { label: 'Dominadas (+peso)', emoji: '🧗' },
-  power_clean:    { label: 'Power Clean',     emoji: '⚡' },
-  power_snatch:   { label: 'Power Snatch',    emoji: '⚡' },
+import { markKeyIcon } from '@/components/client-app/app-icons'
+
+const EXERCISE_META: Record<string, { label: string }> = {
+  back_squat:     { label: 'Back Squat' },
+  front_squat:    { label: 'Front Squat' },
+  bench_press:    { label: 'Press de Banco' },
+  incline_press:  { label: 'Press Inclinado' },
+  overhead_press: { label: 'Press Militar' },
+  deadlift:       { label: 'Peso Muerto' },
+  rdl:            { label: 'RDL' },
+  hip_thrust:     { label: 'Hip Thrust' },
+  barbell_row:    { label: 'Remo con Barra' },
+  pullup:         { label: 'Dominadas (+peso)' },
+  power_clean:    { label: 'Power Clean' },
+  power_snatch:   { label: 'Power Snatch' },
 }
 
 export function StrengthProfileChart({ strengthData }: { strengthData: Record<string, number> | null | undefined }) {
@@ -40,9 +42,11 @@ export function StrengthProfileChart({ strengthData }: { strengthData: Record<st
       </div>
 
       <div className="flex flex-col gap-2.5">
-        {rows.map((r) => (
+        {rows.map((r) => {
+          const RowIcon = markKeyIcon(r.key)
+          return (
           <div key={r.key} className="flex items-center gap-2.5">
-            <span className="w-[22px] shrink-0 text-center text-[15px] leading-none">{r.emoji}</span>
+            <RowIcon className="w-[22px] shrink-0 text-(color:--app-text-muted)" stroke={1.75} />
             <div className="min-w-0 flex-1">
               <div className="mb-1 flex items-baseline justify-between gap-2">
                 <span className="truncate text-[12px] font-semibold text-(color:--app-text)">{r.label}</span>
@@ -59,7 +63,8 @@ export function StrengthProfileChart({ strengthData }: { strengthData: Record<st
               </div>
             </div>
           </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

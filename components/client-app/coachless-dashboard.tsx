@@ -54,7 +54,7 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
           <h1 className="text-[34px] font-black leading-none tracking-tight text-(color:--app-text)">
             {firstName}
           </h1>
-          <p className="mt-2 text-[14px] text-(color:--app-text-muted)">Bienvenido a BLOX 👋</p>
+          <p className="mt-2 text-[14px] text-(color:--app-text-muted)">Bienvenido a BLOX</p>
         </div>
       </div>
 

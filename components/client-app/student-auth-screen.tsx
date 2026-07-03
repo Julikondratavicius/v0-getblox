@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { IconMailbox } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
 
@@ -648,7 +649,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4" style={{ background: BG, ...FONT }}>
         <div className="w-full max-w-sm rounded-2xl bg-(--app-surface) p-8 text-center">
-          <p className="text-5xl">📬</p>
+          <IconMailbox className="mx-auto size-12 text-(color:--app-accent-fg)" stroke={1.5} />
           <p className="mt-4 text-[20px] font-bold text-(color:--app-text)">Revisá tu email</p>
           <p className="mt-2 text-[14px] leading-relaxed text-(color:--app-text-muted)">
             Si hay una cuenta con ese email, te mandamos un link para restablecer tu contraseña.

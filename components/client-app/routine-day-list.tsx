@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, Play, Video } from 'lucide-react'
 import type { ClientAppRoutine } from '@/lib/supabase/clientAppRepo'
+import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 
 type Day = ClientAppRoutine['days'][number]
 type Section = Day['sections'][number]
@@ -25,23 +26,24 @@ function formatRest(ex: Exercise): string | null {
   return null
 }
 
-function getSectionAccent(name: string): { color: string; bg: string; emoji: string } {
+function getSectionAccent(name: string): { color: string; bg: string; Icon: AppIcon } {
+  const Icon = sectionIcon(name)
   const l = name.toLowerCase()
   if (l.includes('calor') || l.includes('warm') || l.includes('movilidad'))
-    return { color: '#fbbf24', bg: 'rgba(251,191,36,0.10)', emoji: '🔥' }
+    return { color: '#fbbf24', bg: 'rgba(251,191,36,0.10)', Icon }
   if (l.includes('estir') || l.includes('cool') || l.includes('flex') || l.includes('recuper'))
-    return { color: '#94a3b8', bg: 'rgba(148,163,184,0.10)', emoji: '🧘' }
+    return { color: '#94a3b8', bg: 'rgba(148,163,184,0.10)', Icon }
   if (l.includes('cardio') || l.includes('aerob'))
-    return { color: '#f87171', bg: 'rgba(248,113,113,0.10)', emoji: '❤️' }
+    return { color: '#f87171', bg: 'rgba(248,113,113,0.10)', Icon }
   if (l.includes('core') || l.includes('abdom') || l.includes('zona'))
-    return { color: '#fb923c', bg: 'rgba(251,146,60,0.10)', emoji: '🎯' }
+    return { color: '#fb923c', bg: 'rgba(251,146,60,0.10)', Icon }
   if (l.includes('conector') || l.includes('activ'))
-    return { color: '#c084fc', bg: 'rgba(192,132,252,0.10)', emoji: '🔗' }
+    return { color: '#c084fc', bg: 'rgba(192,132,252,0.10)', Icon }
   if (l.includes('balist') || l.includes('potencia') || l.includes('pliom'))
-    return { color: '#f97316', bg: 'rgba(249,115,22,0.10)', emoji: '⚡' }
+    return { color: '#f97316', bg: 'rgba(249,115,22,0.10)', Icon }
   if (l.includes('equilib') || l.includes('complement'))
-    return { color: '#22d3ee', bg: 'rgba(34,211,238,0.10)', emoji: '⚖️' }
-  return { color: '#34d399', bg: 'rgba(52,211,153,0.10)', emoji: '💪' }
+    return { color: '#22d3ee', bg: 'rgba(34,211,238,0.10)', Icon }
+  return { color: '#34d399', bg: 'rgba(52,211,153,0.10)', Icon }
 }
 
 // ─── ExerciseCard ─────────────────────────────────────────────────────────────
@@ -99,7 +101,7 @@ function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last
 // ─── SectionBlock ─────────────────────────────────────────────────────────────
 
 function SectionBlock({ section }: { section: Section }) {
-  const { color, bg, emoji } = getSectionAccent(section.name)
+  const { color, bg, Icon } = getSectionAccent(section.name)
   const totalEx = section.exercises.length
 
   return (
@@ -109,7 +111,7 @@ function SectionBlock({ section }: { section: Section }) {
         className="flex items-center gap-2 px-4 py-3"
         style={{ background: bg, borderLeft: `3px solid ${color}` }}
       >
-        <span className="text-base leading-none">{emoji}</span>
+        <Icon className="size-[18px] shrink-0" stroke={1.75} style={{ color }} />
         <span className="flex-1 text-[13px] font-bold uppercase tracking-wide text-(color:--app-text)">
           {section.name}
         </span>

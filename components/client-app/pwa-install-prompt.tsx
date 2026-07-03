@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Download, X, MoreVertical } from 'lucide-react'
+import { IconCircleCheck, IconDeviceMobileDown } from '@tabler/icons-react'
 
 type InstallState = 'checking' | 'installed' | 'ios' | 'installable' | 'android-manual' | 'unsupported'
 
@@ -118,9 +119,9 @@ export function PwaInstallPrompt({
         className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
         style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))', border: '1px solid #c8eeda' }}
       >
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl text-[18px]"
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl"
           style={{ background: 'var(--app-accent-soft-2)' }}>
-          ✅
+          <IconCircleCheck className="size-5 text-(color:--app-accent-fg)" stroke={1.75} />
         </div>
         <div>
           <p className="text-[13px] font-bold text-(color:--app-accent-strong-text)">BLOX instalado</p>
@@ -147,10 +148,10 @@ export function PwaInstallPrompt({
         </button>
         <div className="flex items-start gap-3">
           <div
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-[18px]"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl"
             style={{ background: 'var(--app-accent-soft)' }}
           >
-            📲
+            <IconDeviceMobileDown className="size-5 text-(color:--app-accent-fg)" stroke={1.75} />
           </div>
           <div className="min-w-0 pr-4">
             <p className="text-[13px] font-bold text-(color:--app-text)">Instalá BLOX en tu celular</p>

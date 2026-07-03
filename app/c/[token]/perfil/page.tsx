@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Medal, Camera, MessageSquareHeart, Moon, Sun } from 'lucide-react'
+import { IconLogout, IconWorld } from '@tabler/icons-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
 import { FeedbackModal } from '@/components/feedback/feedback-modal'
@@ -360,7 +361,7 @@ export default function PerfilPage() {
           <div className="relative w-full max-w-[320px] overflow-hidden rounded-2xl bg-(--app-surface) shadow-xl">
             <div className="px-6 pb-2 pt-6 text-center">
               <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-red-50">
-                <span className="text-[22px]">👋</span>
+                <IconLogout className="size-6 text-red-500" stroke={1.75} />
               </div>
               <p className="text-[17px] font-black text-(color:--app-text)">¿Cerrar sesión?</p>
               <p className="mt-1.5 text-[13px] leading-relaxed text-(color:--app-text-muted)">
@@ -392,7 +393,7 @@ export default function PerfilPage() {
       )}
 
       {/* ── Versión ─────────────────────────────────────────────────────────── */}
-      <p className="text-center text-[11px] text-(color:--app-text-faint)">BLOX v1.0 · Hecho en LATAM 🌎</p>
+      <p className="flex items-center justify-center gap-1 text-center text-[11px] text-(color:--app-text-faint)">BLOX v1.0 · Hecho en LATAM <IconWorld className="size-3.5" stroke={1.75} /></p>
 
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} source="athlete" />
     </div>

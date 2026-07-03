@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import { IconClock } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { ClientAppShell } from './client-app-shell'
 
@@ -60,8 +61,8 @@ export function ConditionalShell({
       >
         <div className="max-w-sm w-full text-center">
           {/* Icono */}
-          <div className="w-16 h-16 rounded-full bg-amber-50 border-2 border-amber-200 flex items-center justify-center mx-auto mb-5 text-3xl">
-            ⏰
+          <div className="w-16 h-16 rounded-full bg-amber-50 border-2 border-amber-200 flex items-center justify-center mx-auto mb-5">
+            <IconClock className="size-8 text-amber-500" stroke={1.75} />
           </div>
 
           <h1 className="text-xl font-bold text-[#1a1a1a] mb-3">

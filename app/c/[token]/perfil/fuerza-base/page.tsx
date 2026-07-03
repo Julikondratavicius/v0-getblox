@@ -5,20 +5,21 @@ import { useRouter, useParams } from 'next/navigation'
 import { ArrowLeft, Check } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { StrengthProfileChart } from '@/components/client-app/strength-profile-chart'
+import { markKeyIcon } from '@/components/client-app/app-icons'
 
 const EXERCISES = [
-  { key: 'back_squat',    label: 'Back Squat',        emoji: '🏋️', category: 'Sentadilla' },
-  { key: 'front_squat',   label: 'Front Squat',        emoji: '🏋️', category: 'Sentadilla' },
-  { key: 'bench_press',   label: 'Press de Banco',     emoji: '💪', category: 'Empuje' },
-  { key: 'incline_press', label: 'Press Inclinado',    emoji: '💪', category: 'Empuje' },
-  { key: 'overhead_press',label: 'Press Militar',      emoji: '🥊', category: 'Empuje' },
-  { key: 'deadlift',      label: 'Peso Muerto',        emoji: '🔩', category: 'Bisagra' },
-  { key: 'rdl',           label: 'RDL',                emoji: '🔩', category: 'Bisagra' },
-  { key: 'hip_thrust',    label: 'Hip Thrust',         emoji: '🍑', category: 'Bisagra' },
-  { key: 'barbell_row',   label: 'Remo con Barra',     emoji: '🚣', category: 'Tirón' },
-  { key: 'pullup',        label: 'Dominadas (+peso)',  emoji: '🧗', category: 'Tirón' },
-  { key: 'power_clean',   label: 'Power Clean',        emoji: '⚡', category: 'Olímpico' },
-  { key: 'power_snatch',  label: 'Power Snatch',       emoji: '⚡', category: 'Olímpico' },
+  { key: 'back_squat',    label: 'Back Squat',        category: 'Sentadilla' },
+  { key: 'front_squat',   label: 'Front Squat',       category: 'Sentadilla' },
+  { key: 'bench_press',   label: 'Press de Banco',    category: 'Empuje' },
+  { key: 'incline_press', label: 'Press Inclinado',   category: 'Empuje' },
+  { key: 'overhead_press',label: 'Press Militar',     category: 'Empuje' },
+  { key: 'deadlift',      label: 'Peso Muerto',       category: 'Bisagra' },
+  { key: 'rdl',           label: 'RDL',               category: 'Bisagra' },
+  { key: 'hip_thrust',    label: 'Hip Thrust',        category: 'Bisagra' },
+  { key: 'barbell_row',   label: 'Remo con Barra',    category: 'Tirón' },
+  { key: 'pullup',        label: 'Dominadas (+peso)', category: 'Tirón' },
+  { key: 'power_clean',   label: 'Power Clean',       category: 'Olímpico' },
+  { key: 'power_snatch',  label: 'Power Snatch',      category: 'Olímpico' },
 ]
 
 // Paleta de color por categoría
@@ -173,14 +174,16 @@ export default function FuerzaBasePage() {
 
               {/* Card de ejercicios */}
               <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
-                {catExercises.map(({ key, label, emoji }, i) => (
+                {catExercises.map(({ key, label }, i) => {
+                  const RowIcon = markKeyIcon(key)
+                  return (
                   <div
                     key={key}
                     className={`flex items-center gap-4 px-4 py-4 ${i > 0 ? 'border-t border-(color:--app-border-2)' : ''}`}
                   >
                     {/* Ícono */}
-                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[20px] ${style.bg}`}>
-                      {emoji}
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${style.bg}`}>
+                      <RowIcon className="size-5 text-(color:--app-text)" stroke={1.75} />
                     </div>
 
                     {/* Nombre */}
@@ -204,7 +207,8 @@ export default function FuerzaBasePage() {
                       <span className="text-[12px] font-medium text-(color:--app-text-muted)">kg</span>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           )

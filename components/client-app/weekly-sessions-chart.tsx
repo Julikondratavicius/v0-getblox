@@ -5,6 +5,8 @@
  * Server component, mobile-first 360px.
  */
 
+import { IconFlame } from '@tabler/icons-react'
+
 const WEEKS = 10
 
 function startOfWeek(d: Date): Date {
@@ -56,7 +58,7 @@ export function WeeklySessionsChart({ sessions }: { sessions: { logged_at: strin
         </div>
         {streak >= 1 ? (
           <div className="flex items-center gap-1.5 rounded-full bg-(--app-accent-soft) px-3 py-1.5">
-            <span className="text-[15px] leading-none">🔥</span>
+            <IconFlame className="size-4 shrink-0 text-(color:--app-accent-fg)" stroke={1.75} />
             <span className="text-[13px] font-black text-(color:--app-accent-fg)">
               {streak} {streak === 1 ? 'semana' : 'semanas'}
             </span>
