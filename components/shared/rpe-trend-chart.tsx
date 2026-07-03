@@ -15,7 +15,7 @@
  */
 
 import * as React from 'react'
-import { format, subDays, subMonths, isAfter, parseISO } from 'date-fns'
+import { format, subDays, subMonths, startOfMonth, isAfter, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
   Area,
@@ -43,7 +43,18 @@ interface RpeTrendChartProps {
   className?: string
   /** Modo oscuro (para contexto club dark hero, etc.) */
   dark?: boolean
+  /** Agrega la opción "Año" al segment control (semana/mes/año). */
+  showYear?: boolean
+  /**
+   * Promedia los puntos por bucket temporal (día para semana/mes, mes para año)
+   * en vez de graficar cada registro. Útil para ver el promedio de un plantel
+   * completo en vez de sesiones individuales. El número "PROM." sigue siendo el
+   * promedio real (crudo) del período.
+   */
+  aggregate?: boolean
 }
+
+type RpeFilter = 'semanal' | 'mensual' | 'anual'
 
 // ─── Design tokens (Blox) ───────────────────────────────────────────────────
 // El acento de la marca; las zonas de RPE van de suave (verde) a máximo (rojo).
@@ -185,27 +196,61 @@ export function RpeTrendChart({
   showFilter = true,
   className,
   dark = false,
+  showYear = false,
+  aggregate = false,
 }: RpeTrendChartProps) {
-  const [filter, setFilter] = React.useState<'semanal' | 'mensual'>('mensual')
+  const [filter, setFilter] = React.useState<RpeFilter>('mensual')
   const gradientId = React.useId()
 
-  // Filtrar por período + ordenar cronológico (viejo → nuevo) + mapear a puntos.
-  const cutoff = filter === 'semanal' ? subDays(new Date(), 7) : subMonths(new Date(), 1)
-  const data = React.useMemo<ChartPoint[]>(
+  // Registros del período seleccionado, ordenados cronológico (viejo → nuevo).
+  const cutoff =
+    filter === 'semanal' ? subDays(new Date(), 7)
+    : filter === 'mensual' ? subMonths(new Date(), 1)
+    : subMonths(new Date(), 12)
+
+  const filtered = React.useMemo(
     () =>
       sessions
         .filter((s) => s.rpe != null && isAfter(parseISO(s.logged_at), cutoff))
-        .sort((a, b) => parseISO(a.logged_at).getTime() - parseISO(b.logged_at).getTime())
-        .map((s) => {
-          const d = parseISO(s.logged_at)
-          return { ts: d.getTime(), rpe: s.rpe, label: format(d, 'd MMM', { locale: es }), fullDate: format(d, 'd MMM', { locale: es }) }
-        }),
+        .sort((a, b) => parseISO(a.logged_at).getTime() - parseISO(b.logged_at).getTime()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sessions, filter],
   )
 
+  // Puntos a graficar: crudos, o promediados por bucket (día / mes) si aggregate.
+  const data = React.useMemo<ChartPoint[]>(() => {
+    if (!aggregate) {
+      return filtered.map((s) => {
+        const d = parseISO(s.logged_at)
+        return { ts: d.getTime(), rpe: s.rpe, label: format(d, 'd MMM', { locale: es }), fullDate: format(d, 'd MMM', { locale: es }) }
+      })
+    }
+    const byMonth = filter === 'anual'
+    const buckets = new Map<string, { sum: number; n: number; ts: number }>()
+    for (const s of filtered) {
+      const d = parseISO(s.logged_at)
+      const key = byMonth ? format(d, 'yyyy-MM') : format(d, 'yyyy-MM-dd')
+      const prev = buckets.get(key) ?? { sum: 0, n: 0, ts: (byMonth ? startOfMonth(d) : d).getTime() }
+      prev.sum += s.rpe
+      prev.n += 1
+      buckets.set(key, prev)
+    }
+    return Array.from(buckets.values())
+      .sort((a, b) => a.ts - b.ts)
+      .map((b) => {
+        const d = new Date(b.ts)
+        return {
+          ts: b.ts,
+          rpe: Math.round((b.sum / b.n) * 10) / 10,
+          label: byMonth ? format(d, 'MMM', { locale: es }) : format(d, 'd MMM', { locale: es }),
+          fullDate: byMonth ? format(d, 'MMMM yyyy', { locale: es }) : format(d, 'd MMM', { locale: es }),
+        }
+      })
+  }, [filtered, aggregate, filter])
+
+  // Promedio real (crudo) del período — no el promedio de los buckets.
   const avg =
-    data.length > 0 ? (data.reduce((acc, p) => acc + p.rpe, 0) / data.length).toFixed(1) : null
+    filtered.length > 0 ? (filtered.reduce((acc, s) => acc + s.rpe, 0) / filtered.length).toFixed(1) : null
 
   // ── Tokens según modo ──────────────────────────────────────────────────────
   const gridColor  = dark ? 'rgba(255,255,255,0.08)' : '#f0efea'
@@ -221,8 +266,8 @@ export function RpeTrendChart({
         <div>
           <p className="text-[13px] font-bold" style={{ color: titleColor }}>{title}</p>
           <p className="mt-0.5 text-[11px]" style={{ color: subColor }}>
-            {filter === 'semanal' ? 'Últimos 7 días' : 'Último mes'}
-            {data.length > 0 && ` · ${data.length} ${data.length === 1 ? 'registro' : 'registros'}`}
+            {filter === 'semanal' ? 'Últimos 7 días' : filter === 'mensual' ? 'Último mes' : 'Último año'}
+            {filtered.length > 0 && ` · ${filtered.length} ${filtered.length === 1 ? 'registro' : 'registros'}`}
           </p>
         </div>
         {avg && (
@@ -234,7 +279,11 @@ export function RpeTrendChart({
       </div>
       {showFilter && (
         <SegmentControl
-          options={[{ value: 'semanal', label: 'Semana' }, { value: 'mensual', label: 'Mes' }]}
+          options={
+            showYear
+              ? [{ value: 'semanal', label: 'Semana' }, { value: 'mensual', label: 'Mes' }, { value: 'anual', label: 'Año' }]
+              : [{ value: 'semanal', label: 'Semana' }, { value: 'mensual', label: 'Mes' }]
+          }
           value={filter}
           onChange={setFilter}
           dark={dark}

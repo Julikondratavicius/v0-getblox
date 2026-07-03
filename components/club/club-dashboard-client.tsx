@@ -30,6 +30,7 @@ import {
 import { useClubCtx } from '@/components/club/club-session-context'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { STATUS_CONFIG, FED_STATUS_CONFIG, AVAILABILITY_OPTIONS } from '@/components/club/brand'
+import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { cn } from '@/lib/utils'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -101,6 +102,7 @@ type DashboardData = {
   fedAlerts: FedAlert[]
   availabilityBlocks: AvailabilityBlock[]
   totalPlayers: number
+  rpeCheckins: { rpe: number; logged_at: string }[]
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -421,7 +423,9 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         const todayEnd = new Date(now)
         todayEnd.setHours(23, 59, 59, 999)
 
-        const [infoRes, eventsRes, todayEvRes, playersRes, fedRes] = await Promise.all([
+        const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000)
+
+        const [infoRes, eventsRes, todayEvRes, playersRes, fedRes, rpeRes] = await Promise.all([
           // Info del club + permisos
           supabase.rpc('get_club_info', { p_club_id: clubId }),
           // Próximos eventos (14 días)
@@ -456,6 +460,15 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             .gte('federation_expiry', now.toISOString().split('T')[0])
             .order('federation_expiry', { ascending: true })
             .limit(5),
+          // Pulso del plantel: check-ins de RPE respondidos del último año (RLS staff)
+          supabase
+            .from('event_checkins')
+            .select('rpe, responded_at')
+            .eq('club_id', clubId)
+            .eq('status', 'responded')
+            .not('rpe', 'is', null)
+            .gte('responded_at', yearAgo.toISOString())
+            .order('responded_at', { ascending: true }),
         ])
 
         if (cancelled) return
@@ -476,6 +489,10 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
 
         // Alertas de ficha
         const fedAlerts = (fedRes.data ?? []) as FedAlert[]
+
+        // Pulso del plantel (RPE): mapeamos responded_at → logged_at para el chart.
+        const rpeCheckins = ((rpeRes.data ?? []) as { rpe: number; responded_at: string }[])
+          .map((r) => ({ rpe: r.rpe, logged_at: r.responded_at }))
 
         // Disponibilidad: próximo partido y próximo entrenamiento (conviven).
         const buildBlock = async (ev: ClubEvent | null): Promise<AvailabilityBlock | null> => {
@@ -530,9 +547,10 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             fedAlerts,
             availabilityBlocks: blocks,
             totalPlayers,
+            rpeCheckins,
           })
           setItems([
-            { label: clubName || slug, href: `/club/${slug}/plantel` },
+            { label: clubName || slug, href: `/club/${slug}/dashboard` },
             { label: 'Dashboard' },
           ])
         }
@@ -586,7 +604,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
     )
   }
 
-  const { upcomingEvents, todayEvents, statusCounts, fedAlerts, availabilityBlocks, totalPlayers } = data
+  const { upcomingEvents, todayEvents, statusCounts, fedAlerts, availabilityBlocks, totalPlayers, rpeCheckins } = data
 
   const disponibles = statusCounts.disponible ?? 0
   const lesionados = statusCounts.lesionado ?? 0
@@ -729,6 +747,33 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             slug={slug}
           />
         </div>
+      </div>
+
+      {/* ── Pulso del plantel (RPE) ───────────────────────────────────────── */}
+      <div>
+        <SectionHeader title="Pulso del plantel" />
+        {rpeCheckins.length > 0 ? (
+          <RpeTrendChart
+            sessions={rpeCheckins}
+            title="Esfuerzo promedio (RPE)"
+            aggregate
+            showYear
+          />
+        ) : (
+          <Card>
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
+                <TrendingUp className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-[#302f2b]">Todavía sin datos de esfuerzo</p>
+                <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+                  Cuando los jugadores respondan el check-in de RPE después de los eventos, vas a ver acá el promedio del plantel y su evolución.
+                </p>
+              </div>
+            </div>
+          </Card>
+        )}
       </div>
 
       {/* ── Semáforo del plantel ──────────────────────────────────────────── */}

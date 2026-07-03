@@ -124,7 +124,7 @@ function UnirseInner() {
       return
     }
     setPhase('success')
-    setTimeout(() => router.push(`/club/${result.club_slug}/plantel`), 1400)
+    setTimeout(() => router.push(`/club/${result.club_slug}/dashboard`), 1400)
   }
 
   /**

@@ -47,7 +47,7 @@ function lockPlanLabel(key: keyof FeatureFlags): string {
  * Con 1 solo club vamos directo al plantel; con varios, a /club (selector).
  */
 function clubPanelHref(clubs: { slug: string }[]): string {
-  const path = clubs.length === 1 ? `/${clubs[0].slug}/plantel` : ''
+  const path = clubs.length === 1 ? `/${clubs[0].slug}/dashboard` : ''
   if (typeof window !== 'undefined' && window.location.host === 'coach.getblox.io') {
     return `https://club.getblox.io${path || '/'}`
   }
