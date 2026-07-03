@@ -34,8 +34,8 @@ export function UseCasesSection() {
         </Reveal>
         <Reveal delay={0.12} as="p">
           <span className="mt-5 block text-[16px] leading-[1.65] text-white/65 sm:text-[17px]">
-            De la pretemporada al retorno de lesión — en planteles juveniles y superiores,
-            masculinos y femeninos.
+            De la pretemporada al retorno de lesión — el mismo seguimiento para
+            cada atleta del plantel.
           </span>
         </Reveal>
       </div>
