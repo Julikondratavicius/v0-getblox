@@ -57,11 +57,16 @@
   --app-text-muted:         #8f8e8b;
   --app-text-soft:          #5f5e59;
   --app-text-faint:         #c1c0bb;
-  --app-accent:             #2a6b4a;
+  /* Escala de marca (rebrand menta). El acento es menta viva para FONDOS de
+     CTA/estado activo, SIEMPRE con tinta oscura encima (--app-on-accent).
+     --app-accent-fg queda en verde legible para texto/íconos/charts sobre claro. */
+  --app-accent:             #5AE493;
+  --app-on-accent:          #0b2016;
+  --app-accent-hover:       #96F5BD;
   --app-accent-fg:          #2a6b4a;
-  --app-accent-soft:        #f0f9f4;
-  --app-accent-soft-2:      #e6f7ee;
-  --app-accent-strong-text: #1f5233;
+  --app-accent-soft:        #eafaf1;
+  --app-accent-soft-2:      #dcf6e8;
+  --app-accent-strong-text: #145235;
   --app-nav-bg:             rgba(255, 255, 255, 0.92);
   --app-nav-border:         rgba(255, 255, 255, 0.6);
 
@@ -115,10 +120,12 @@
   --app-text-muted:         #9aa39a;
   --app-text-soft:          #b7bdb5;
   --app-text-faint:         #6b736a;
-  --app-accent:             #3d8f63;
+  --app-accent:             #5AE493;
+  --app-on-accent:          #06140d;
+  --app-accent-hover:       #96F5BD;
   --app-accent-fg:          #72e0a0;
-  --app-accent-soft:        rgba(61, 143, 99, 0.15);
-  --app-accent-soft-2:      rgba(61, 143, 99, 0.22);
+  --app-accent-soft:        rgba(90, 228, 147, 0.15);
+  --app-accent-soft-2:      rgba(90, 228, 147, 0.22);
   --app-accent-strong-text: #8fe6b4;
   --app-nav-bg:             rgba(16, 22, 18, 0.88);
   --app-nav-border:         rgba(114, 224, 160, 0.14);

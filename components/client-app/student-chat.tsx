@@ -245,7 +245,7 @@ export function StudentChat({ token }: { token: string }) {
         <button
           type="button"
           onClick={() => router.push(`/c/${token}`)}
-          className="rounded-xl bg-(--app-accent) px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          className="rounded-xl bg-(--app-accent) px-6 py-2.5 text-[14px] font-bold text-(--app-on-accent) transition-colors hover:bg-(--app-accent-hover)"
         >
           Ir al inicio →
         </button>

@@ -284,7 +284,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   function renderSubmitBtn(label: string) {
     return (
       <button type="submit" disabled={loading}
-        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[15px] font-bold text-white transition-opacity disabled:opacity-60">
+        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[15px] font-bold text-(--app-on-accent) transition-opacity disabled:opacity-60">
         {loading ? renderSpinner() : label}
       </button>
     )
@@ -392,7 +392,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
               <button
                 type="submit"
                 disabled={loading || !password || !confirm}
-                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[15px] font-bold text-white transition-opacity disabled:opacity-60"
+                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[15px] font-bold text-(--app-on-accent) transition-opacity disabled:opacity-60"
               >
                 {loading ? renderSpinner() : 'Crear contraseña y entrar →'}
               </button>

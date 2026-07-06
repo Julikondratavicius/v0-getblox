@@ -295,7 +295,7 @@ function DayGroup({
     <section className={past ? 'opacity-65' : undefined}>
       <div className="mb-2.5 flex items-center gap-2.5">
         <div
-          className={`flex size-12 shrink-0 flex-col items-center justify-center rounded-xl border ${today ? 'border-(color:--app-accent) bg-(--app-accent) text-white' : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text)'}`}
+          className={`flex size-12 shrink-0 flex-col items-center justify-center rounded-xl border ${today ? 'border-(color:--app-accent) bg-(--app-accent) text-(--app-on-accent)' : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text)'}`}
         >
           <span className="text-[16px] font-black leading-none">{d.getDate()}</span>
           <span className={`text-[9px] font-bold uppercase ${today ? 'text-white/70' : 'text-(color:--app-text-muted)'}`}>
@@ -462,7 +462,7 @@ function AvailabilityPrompt({
                     ? 'bg-[#72e0a0] text-[#0c1e14]'
                     : 'bg-white/10 text-white ring-1 ring-white/10'
                   : active
-                    ? 'bg-(--app-accent) text-white'
+                    ? 'bg-(--app-accent) text-(--app-on-accent)'
                     : 'bg-(--app-surface) text-(color:--app-accent-fg) ring-1 ring-[#c8ecd8]'
               }`}
             >

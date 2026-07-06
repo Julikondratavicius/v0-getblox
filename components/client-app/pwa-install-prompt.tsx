@@ -188,7 +188,7 @@ export function PwaInstallPrompt({
         </div>
         <button
           onClick={handleInstall}
-          className="shrink-0 rounded-lg bg-(--app-accent) px-3 py-1.5 text-[11px] font-bold text-white transition-opacity active:opacity-80"
+          className="shrink-0 rounded-lg bg-(--app-accent) px-3 py-1.5 text-[11px] font-bold text-(--app-on-accent) transition-opacity active:opacity-80"
         >
           Instalar
         </button>

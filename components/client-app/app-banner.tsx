@@ -25,7 +25,7 @@ export function AppBanner({ token }: Props) {
     <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-(color:--app-accent)/20 bg-(--app-accent-soft) px-4 py-3">
       <div className="flex items-center gap-2.5">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-(--app-accent)">
-          <Smartphone className="size-4 text-white" />
+          <Smartphone className="size-4 text-(--app-on-accent)" />
         </div>
         <div>
           <p className="text-[13px] font-semibold text-(color:--app-text)">¿Tenés la app Blox?</p>
@@ -34,7 +34,7 @@ export function AppBanner({ token }: Props) {
       </div>
       <a
         href={`blox://c/${token}`}
-        className="shrink-0 rounded-xl bg-(--app-accent) px-4 py-2 text-[13px] font-bold text-white"
+        className="shrink-0 rounded-xl bg-(--app-accent) px-4 py-2 text-[13px] font-bold text-(--app-on-accent)"
       >
         Abrir →
       </a>

@@ -96,7 +96,7 @@ export function PushActivation({ clientToken }: { clientToken?: string }) {
           type="button"
           onClick={() => void activate()}
           disabled={status === 'working'}
-          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-(--app-accent) px-3.5 text-[12px] font-bold text-white transition-transform active:scale-95 disabled:opacity-60"
+          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-(--app-accent) px-3.5 text-[12px] font-bold text-(--app-on-accent) transition-transform active:scale-95 disabled:opacity-60"
         >
           {status === 'working' ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
           Activar

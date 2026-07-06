@@ -127,7 +127,7 @@ function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) 
             >
               {EVENT_TYPE_ICON[event.type]} {EVENT_TYPE_LABEL[event.type]}
             </span>
-            <span className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-(--app-accent) text-white' : 'bg-(--app-surface-4) text-(color:--app-text-soft)'}`}>
+            <span className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-black ${today ? 'bg-(--app-accent) text-(--app-on-accent)' : 'bg-(--app-surface-4) text-(color:--app-text-soft)'}`}>
               {relativeDayLabel(event.starts_at)} · {formatTime(event.starts_at)}
             </span>
           </div>

@@ -83,7 +83,7 @@ export function ConditionalShell({
                     window.location.pathname + window.location.search,
                   )
                 }}
-                className="inline-block bg-(--app-accent) text-white font-semibold py-3 px-8 rounded-xl text-sm hover:bg-[#235a3e] transition-colors"
+                className="inline-block bg-(--app-accent) text-(--app-on-accent) font-semibold py-3 px-8 rounded-xl text-sm hover:bg-(--app-accent-hover) transition-colors"
               >
                 Ir a mi rutina →
               </button>

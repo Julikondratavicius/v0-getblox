@@ -325,7 +325,7 @@ function RankingTab({
               onClick={() => onExercise(ex.key)}
               className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold transition-all ${
                 active
-                  ? 'border-(color:--app-accent) bg-(--app-accent) text-white'
+                  ? 'border-(color:--app-accent) bg-(--app-accent) text-(--app-on-accent)'
                   : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft)'
               }`}
             >
@@ -514,7 +514,7 @@ function ImportableRow({
       <button
         onClick={publish}
         disabled={publishing}
-        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--app-accent) px-3.5 text-[13px] font-black text-white transition-all active:scale-95 disabled:opacity-50"
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--app-accent) px-3.5 text-[13px] font-black text-(--app-on-accent) transition-all active:scale-95 disabled:opacity-50"
       >
         {publishing
           ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -629,7 +629,7 @@ function ValidateCard({ mark, onValidate }: { mark: ToValidate; onValidate: () =
 
       <button
         onClick={onValidate}
-        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--app-accent) px-3.5 text-[13px] font-black text-white transition-all active:scale-95"
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--app-accent) px-3.5 text-[13px] font-black text-(--app-on-accent) transition-all active:scale-95"
       >
         <Check className="size-4" strokeWidth={3} />
         Validar
@@ -714,7 +714,7 @@ function NewMarkSheet({
                 key={ex.key}
                 onClick={() => { setExercise(ex.key); setTouched(false); setError(null) }}
                 className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-bold transition-all ${
-                  active ? 'border-(color:--app-accent) bg-(--app-accent) text-white' : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft)'
+                  active ? 'border-(color:--app-accent) bg-(--app-accent) text-(--app-on-accent)' : 'border-(color:--app-border) bg-(--app-surface) text-(color:--app-text-soft)'
                 }`}
               >
                 <ExIcon className="size-4 shrink-0" stroke={1.75} />

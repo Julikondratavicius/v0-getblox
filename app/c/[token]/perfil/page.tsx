@@ -215,7 +215,7 @@ export default function PerfilPage() {
             )}
             {/* Badge cámara — indica que se puede cargar/cambiar la foto */}
             <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-(--app-accent) shadow-sm">
-              <Camera className="size-3 text-white" strokeWidth={2.25} />
+              <Camera className="size-3 text-(--app-on-accent)" strokeWidth={2.25} />
             </div>
           </button>
           <input

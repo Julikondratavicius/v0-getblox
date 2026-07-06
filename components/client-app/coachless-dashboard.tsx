@@ -140,7 +140,7 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
                 <button
                   type="submit"
                   disabled={!joinCode.trim() || joining}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[14px] font-bold text-white disabled:opacity-50"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[14px] font-bold text-(--app-on-accent) disabled:opacity-50"
                 >
                   {joining
                     ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
