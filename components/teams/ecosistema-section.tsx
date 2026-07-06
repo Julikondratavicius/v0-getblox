@@ -112,7 +112,7 @@ function Visual({ tabKey }: { tabKey: string }) {
         {[40, 55, 48, 62, 70, 78, 92].map((h, i) => (
           <div
             key={i}
-            className="flex-1 rounded-t bg-gradient-to-t from-[rgba(90,228,147,0.25)] to-[var(--blox-mint)]"
+            className="flex-1 rounded-t bg-[var(--blox-mint)]"
             style={{ height: `${h}px` }}
           />
         ))}

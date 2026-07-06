@@ -104,7 +104,7 @@ export default function PermisosMultiequipoPage() {
       h1={
         <>
           Cada uno ve lo que{' '}
-          <span className="teams-shimmer bg-gradient-to-r from-[var(--blox-mint)] via-[var(--blox-soft-mint)] to-[var(--blox-mint)] bg-clip-text text-transparent">
+          <span className="text-[var(--blox-mint)]">
             le toca.
           </span>
         </>

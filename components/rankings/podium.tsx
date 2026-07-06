@@ -62,7 +62,7 @@ export function Podium({ entries }: { entries: PodiumEntry[] }) {
               whileInView={{ height: ALTURAS[origIdx] }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.15 + origIdx * 0.1, ease: 'easeOut' }}
-              className="flex w-full items-start justify-center rounded-t-[10px] bg-gradient-to-b from-primary to-[var(--blox-primary-dark,#1f5337)] pt-2"
+              className="flex w-full items-start justify-center rounded-t-[10px] bg-primary pt-2"
             >
               <span className="text-[18px] font-bold text-white/90 sm:text-[22px]">{e.puesto}°</span>
             </motion.div>

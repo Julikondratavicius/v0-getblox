@@ -108,7 +108,7 @@ export default function AppDelAtletaPage() {
       h1={
         <>
           El progreso que se siente{' '}
-          <span className="teams-shimmer bg-gradient-to-r from-[var(--blox-mint)] via-[var(--blox-soft-mint)] to-[var(--blox-mint)] bg-clip-text text-transparent">
+          <span className="text-[var(--blox-mint)]">
             tuyo.
           </span>
         </>

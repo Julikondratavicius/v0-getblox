@@ -289,9 +289,9 @@ function TableRow({
   }
 
   const barColors = {
-    green: 'bg-gradient-to-r from-primary to-[#72e0a0]',
-    red: 'bg-gradient-to-r from-[#b83232] to-[#f87171]',
-    yellow: 'bg-gradient-to-r from-[#a36200] to-[#fbbf24]',
+    green: 'bg-primary',
+    red: 'bg-[#d64545]',
+    yellow: 'bg-[#c47f1a]',
   }
 
   return (

@@ -221,7 +221,7 @@ function TemplateCard({
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-2xl border border-[#e3eee8] bg-gradient-to-b from-[#f6fbf8] to-white p-4 transition-shadow hover:shadow-sm"
+      className="flex flex-col gap-3 rounded-2xl border border-[#e3eee8] bg-white p-4 transition-shadow hover:shadow-sm"
       style={FONT}
     >
       <div className="flex items-start justify-between gap-2">

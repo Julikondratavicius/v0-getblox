@@ -58,7 +58,7 @@ export default function FuncionalidadesIndexPage() {
           <Reveal delay={0.06} as="h1">
             <span className="mt-6 block text-[40px] font-medium leading-[1.04] tracking-[-0.035em] text-white sm:text-[54px] lg:text-[62px]">
               El ecosistema,{' '}
-              <span className="teams-shimmer bg-gradient-to-r from-[var(--blox-mint)] via-[var(--blox-soft-mint)] to-[var(--blox-mint)] bg-clip-text text-transparent">
+              <span className="text-[var(--blox-mint)]">
                 pieza por pieza.
               </span>
             </span>

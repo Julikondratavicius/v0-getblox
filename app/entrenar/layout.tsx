@@ -11,7 +11,7 @@ export default function EntrenarLayout({
   children: React.ReactNode
 }>) {
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-amber-50/50 via-stone-50 to-emerald-50/40 text-stone-900 antialiased">
+    <div className="min-h-dvh bg-stone-50 text-stone-900 antialiased">
       {children}
     </div>
   )

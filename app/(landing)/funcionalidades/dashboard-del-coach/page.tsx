@@ -107,7 +107,7 @@ export default function DashboardDelCoachPage() {
       h1={
         <>
           Planificá sin{' '}
-          <span className="teams-shimmer bg-gradient-to-r from-[var(--blox-mint)] via-[var(--blox-soft-mint)] to-[var(--blox-mint)] bg-clip-text text-transparent">
+          <span className="text-[var(--blox-mint)]">
             horas extra.
           </span>
         </>

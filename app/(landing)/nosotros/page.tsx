@@ -35,7 +35,7 @@ export default function NosotrosPage() {
               <Reveal delay={0.06} as="h1">
                 <span className="mt-6 block text-[40px] font-medium leading-[1.04] tracking-[-0.04em] text-white sm:text-[56px] lg:text-[64px]">
                   El rendimiento empieza por{' '}
-                  <span className="teams-shimmer bg-gradient-to-r from-[var(--blox-mint)] via-[var(--blox-soft-mint)] to-[var(--blox-mint)] bg-clip-text text-transparent">
+                  <span className="text-[var(--blox-mint)]">
                     el cuidado.
                   </span>
                 </span>
