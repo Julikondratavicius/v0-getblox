@@ -94,7 +94,7 @@
   --teams-radius-md: 20px;
   --teams-radius-lg: 28px;
   --teams-radius-xl: 36px;
-  --teams-section-py: clamp(64px, 8vw, 144px);
+  --teams-section-py: clamp(88px, 10vw, 176px);
   --teams-container: 1180px;
 }
 

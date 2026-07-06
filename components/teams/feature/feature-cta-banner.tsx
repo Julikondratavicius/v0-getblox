@@ -6,7 +6,7 @@ export function FeatureCTABanner({ title, cta = 'Empezar ahora' }: { title: stri
   return (
     <section
       className="relative z-[1] px-5 sm:px-8"
-      style={{ paddingTop: 'clamp(40px, 5vw, 80px)', paddingBottom: 'clamp(40px, 5vw, 80px)' }}
+      style={{ paddingTop: 'clamp(56px, 6vw, 104px)', paddingBottom: 'clamp(56px, 6vw, 104px)' }}
     >
       <div className="mx-auto" style={{ maxWidth: 'var(--teams-container)' }}>
         <Reveal>

@@ -221,11 +221,11 @@ export default function AlertasDeBienestarPage() {
           </Reveal>
         </div>
 
-        <div className="mt-14 space-y-16 sm:space-y-20">
+        <div className="mt-20 space-y-24 sm:space-y-32">
           {STEPS.map(({ icon: Icon, kicker, title, line, bullets }, i) => (
             <div
               key={kicker}
-              className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14"
+              className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20"
             >
               {/* Texto */}
               <Reveal className={i % 2 === 1 ? 'lg:order-2' : ''}>

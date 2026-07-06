@@ -140,9 +140,9 @@ export function FeaturePage(d: FeaturePageData) {
           </Reveal>
         </div>
 
-        <div className="mt-14 space-y-16 sm:space-y-20">
+        <div className="mt-20 space-y-24 sm:space-y-32">
           {d.steps.map(({ icon: Icon, kicker, title, line, bullets, mock }, i) => (
-            <div key={kicker} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+            <div key={kicker} className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
               <Reveal className={i % 2 === 1 ? 'lg:order-2' : ''}>
                 <div>
                   <span className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--blox-soft-mint)]">

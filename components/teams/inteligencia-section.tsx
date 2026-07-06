@@ -17,7 +17,7 @@ export function InteligenciaSection() {
       </Reveal>
 
       {/* Bloque A — Atención proactiva */}
-      <div className="mt-12 grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+      <div className="mt-16 grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
         <Reveal>
           <div>
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--blox-soft-mint)]">
@@ -56,13 +56,13 @@ export function InteligenciaSection() {
         </div>
       </div>
 
-      {/* Bloque B — Cero mezclas */}
-      <div className="mt-20 grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+      {/* Bloque B — Contexto claro */}
+      <div className="mt-28 grid items-center gap-12 lg:mt-36 lg:grid-cols-2 lg:gap-16">
         {/* Chat (aparece primero en desktop) */}
         <Reveal className="lg:order-2">
           <div>
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[var(--blox-soft-mint)]">
-              Cero mezclas
+              Contexto claro
             </p>
             <h3 className="mt-4 text-[26px] font-medium leading-[1.15] tracking-[-0.02em] text-white sm:text-[34px]">
               La conversación del entrenamiento, donde tiene que estar.
