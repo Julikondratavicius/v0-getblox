@@ -122,7 +122,7 @@ export default function DashboardDelCoachPage() {
           { icon: FileSpreadsheet, text: '“¿Cómo venía este?” · sin datos', rot: '1.5deg' },
           { icon: AlertTriangle, text: 'Tirón · que se veía venir', rot: '-1deg' },
         ],
-        pivot: 'BLOX te arma la base y te muestra la fatiga real — decidís vos, con contexto.',
+        pivot: 'Blox te arma la base y te muestra la fatiga real — decidís vos, con contexto.',
       }}
       stepsLabel="Cómo te ahorra tiempo"
       stepsTitle={<>De la planilla <span className="text-[var(--blox-mint)]">a la certeza.</span></>}
@@ -159,7 +159,7 @@ export default function DashboardDelCoachPage() {
             El panel combina la carga percibida (RPE) que reporta cada alumno con su
             asistencia y su historial reciente. Cuando el esfuerzo percibido sube de forma
             sostenida o se desploma,{' '}
-            <span className="text-white">BLOX lo marca</span> — no para decidir por vos,
+            <span className="text-white">Blox lo marca</span> — no para decidir por vos,
             sino para que mires a esa persona antes de la próxima sesión.
           </>
         ),

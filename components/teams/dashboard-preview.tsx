@@ -96,7 +96,7 @@ export function DashboardPreview() {
               <div className="flex-1 rounded-[var(--teams-radius-md)] border border-[var(--blox-border)] bg-[rgba(255,255,255,0.02)] p-4">
                 <div className="flex items-center gap-2 text-[var(--blox-soft-mint)]">
                   <MessageCircle className="size-4" aria-hidden />
-                  <span className="text-[13px] font-semibold">Comunicación del staff</span>
+                  <span className="text-[13px] font-semibold">Comunicación del equipo</span>
                 </div>
                 <div className="mt-3 space-y-3">
                   <div>

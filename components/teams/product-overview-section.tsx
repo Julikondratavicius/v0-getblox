@@ -29,7 +29,7 @@ const FEATURES = [
   },
   {
     icon: MessageCircle,
-    title: 'Comunicación del staff',
+    title: 'Comunicación del equipo',
     desc: 'Que el entrenador, el PF y el equipo de salud trabajen sobre la misma información.',
   },
   {

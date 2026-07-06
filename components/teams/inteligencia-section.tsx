@@ -27,7 +27,7 @@ export function InteligenciaSection() {
               Siempre un paso adelante de las necesidades de tu equipo.
             </h3>
             <p className="mt-5 max-w-[480px] text-[15.5px] leading-[1.6] text-white/65">
-              BLOX analiza patrones de asistencia y esfuerzo en segundo plano, te avisa
+              Blox analiza patrones de asistencia y esfuerzo en segundo plano, te avisa
               quién requiere tu atención hoy, y te deja actuar con un solo clic.
             </p>
           </div>

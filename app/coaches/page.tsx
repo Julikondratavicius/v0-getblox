@@ -10,9 +10,9 @@ import { LandingCta }            from '@/components/landing-cta'
 import { LandingFooter }         from '@/components/landing-footer'
 
 export const metadata: Metadata = {
-  title: 'Blox para Entrenadores — Tu negocio fitness, organizado | LATAM',
+  title: 'Blox para entrenadores - Tu operación, organizada | LATAM',
   description:
-    'Blox reemplaza el Excel, el WhatsApp y el bloc de notas con una herramienta unificada de gestión de clientes, rutinas y cobros. En español, al precio justo para LATAM.',
+    'Blox reemplaza el Excel, el WhatsApp y el bloc de notas con una herramienta unificada de gestión de alumnos, rutinas, seguimiento y cobros. En español, al precio justo para LATAM.',
   alternates: {
     canonical: 'https://www.getblox.io/coaches',
     languages: {
@@ -25,9 +25,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Blox para Entrenadores — Tu negocio fitness, organizado',
+    title: 'Blox para entrenadores - Tu operación, organizada',
     description:
-      'Dejá atrás el Excel y el WhatsApp. Blox unifica gestión de clientes, rutinas y cobros para entrenadores personales en LATAM.',
+      'Dejá atrás el Excel y el WhatsApp. Blox unifica gestión de alumnos, rutinas, seguimiento y cobros para entrenadores en LATAM.',
     url: 'https://www.getblox.io/coaches',
     siteName: 'Blox',
     locale: 'es_AR',
@@ -36,8 +36,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Blox para Entrenadores — Tu negocio fitness, organizado',
-    description: 'Software para entrenadores personales de LATAM. Gestión de clientes, rutinas y cobros.',
+    title: 'Blox para entrenadores - Tu operación, organizada',
+    description: 'Software para entrenadores de LATAM. Gestión de alumnos, rutinas, seguimiento y cobros.',
     images: ['/og/og-home.png'],
     creator: '@getbloxapp',
   },

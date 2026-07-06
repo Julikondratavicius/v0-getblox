@@ -12,7 +12,7 @@ import { BloxButton } from '@/components/teams/ui/blox-button'
 export const metadata: Metadata = {
   title: 'Nosotros — El rendimiento empieza por el cuidado | Blox',
   description:
-    'Somos el equipo que cree que la mejor forma de rendir es cuidando a quien entrena. Construimos el ecosistema de performance y cuidado para atletas, staff y clubes de LATAM.',
+    'Somos el equipo que cree que la mejor forma de rendir es cuidando a quien entrena. Construimos el ecosistema de performance y cuidado para alumnos, cuerpo técnico y clubes de LATAM.',
   alternates: { canonical: 'https://www.getblox.io/nosotros' },
 }
 

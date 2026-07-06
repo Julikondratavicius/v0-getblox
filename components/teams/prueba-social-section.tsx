@@ -8,7 +8,7 @@ const PROOF: { n: string; icon: typeof MapPin; title: string; desc: string }[] =
     n: '01',
     icon: MapPin,
     title: 'En la cancha',
-    desc: 'Los Caranchos RC y más estructuras ya gestionan su día a día con BLOX, validando la plataforma en cada entrenamiento real.',
+    desc: 'Los Caranchos RC y más estructuras ya gestionan su día a día con Blox, validando la plataforma en cada entrenamiento real.',
   },
   {
     n: '02',
@@ -19,8 +19,8 @@ const PROOF: { n: string; icon: typeof MapPin; title: string; desc: string }[] =
   {
     n: '03',
     icon: Trophy,
-    title: 'Aporte regional',
-    desc: 'Desarrollamos de forma nativa los tableros oficiales de HYROX LATAM. Entendemos el rendimiento porque somos parte de la comunidad.',
+    title: 'Hecho para LATAM',
+    desc: 'Diseñamos con clubes, boxes y entrenadores de la región. El producto habla su idioma y respeta su forma real de operar.',
   },
 ]
 

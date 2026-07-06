@@ -17,7 +17,7 @@ const CASES = [
   { icon: HeartPulse, title: 'Retorno de lesión', desc: 'Coordiná el retorno progresivo entre kine, PF y entrenador.' },
   { icon: Gauge, title: 'Control de carga', desc: 'Cruzá carga percibida, molestias y asistencia para leer señales.' },
   { icon: UserCheck, title: 'Seguimiento de asistencia', desc: 'Sabé quién entrenó, quién faltó y por qué, sin planillas sueltas.' },
-  { icon: MessageCircle, title: 'Comunicación del staff', desc: 'Un mismo hilo de contexto para todo el cuerpo técnico.' },
+  { icon: MessageCircle, title: 'Comunicación del equipo', desc: 'Un mismo hilo de contexto para todo el cuerpo técnico.' },
 ]
 
 export function UseCasesSection() {

@@ -137,7 +137,7 @@ export default function GestionDelClubPage() {
           { icon: MessageCircle, text: 'Convocatoria · por 4 grupos de WhatsApp', rot: '1.5deg' },
           { icon: FileSpreadsheet, text: 'Asistencia · en 3 planillas', rot: '-1deg' },
         ],
-        pivot: 'BLOX junta el calendario, el plantel y la salud en una sola consola.',
+        pivot: 'Blox junta el calendario, el plantel y la salud en una sola consola.',
       }}
       stepsLabel="Cómo ordena tu club"
       stepsTitle={<>De las planillas sueltas <span className="text-[var(--blox-mint)]">a una consola.</span></>}
@@ -171,7 +171,7 @@ export default function GestionDelClubPage() {
         label: 'Cómo se organiza el club',
         body: (
           <>
-            BLOX estructura tu club en equipos y grupos, con un roster que se mueve entre
+            Blox estructura tu club en equipos y grupos, con un roster que se mueve entre
             ellos sin duplicar datos. El calendario, las convocatorias y las fichas
             médicas cuelgan de esa misma estructura — así,{' '}
             <span className="text-white">sumar un equipo o mover un jugador no te obliga a rehacer nada</span>.
@@ -197,7 +197,7 @@ export default function GestionDelClubPage() {
         { q: '¿Sirve para varios equipos o sedes?', a: 'Sí. El roster y el calendario son multi-equipo; filtrás por plantel cuando querés.' },
         { q: '¿Cómo funcionan las convocatorias?', a: 'Armás la lista desde el evento, el jugador confirma disponibilidad y ves el estado real antes del partido.' },
         { q: '¿Avisa cuando vence un apto médico?', a: 'Sí, con alertas anticipadas para que nadie quede inhabilitado sin darte cuenta.' },
-        { q: '¿Quién ve la información médica?', a: 'Solo el staff con permiso médico sobre ese jugador. Los permisos se controlan por rol y equipo.' },
+        { q: '¿Quién ve la información médica?', a: 'Solo el cuerpo técnico con permiso médico sobre ese jugador. Los permisos se controlan por rol y equipo.' },
         { q: '¿Puedo mover un jugador entre equipos?', a: 'Sí, sin duplicar ni recargar sus datos: el roster es uno solo.' },
       ]}
       crossLinks={[

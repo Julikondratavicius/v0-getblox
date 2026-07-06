@@ -107,7 +107,7 @@ export default function ChatDelClubPage() {
           { icon: MessageCircle, text: '“Me duele acá” · sin contexto', rot: '1.5deg' },
           { icon: Volume2, text: 'Audio importante · perdido en el scroll', rot: '-1deg' },
         ],
-        pivot: 'BLOX le da a cada alumno su propio hilo — y todo queda guardado en su historial.',
+        pivot: 'Blox le da a cada alumno su propio hilo — y todo queda guardado en su historial.',
       }}
       stepsLabel="Cómo ordena la conversación"
       stepsTitle={<>Del mensaje suelto <span className="text-[var(--blox-mint)]">al historial.</span></>}
@@ -145,7 +145,7 @@ export default function ChatDelClubPage() {
             corresponde, a la sesión o rutina puntual. Así, un comentario sobre una
             molestia no es un mensaje suelto:{' '}
             <span className="text-white">es parte del historial de esa persona</span>,
-            disponible para el staff con permiso — sin depender de que alguien se acuerde
+            disponible para el cuerpo técnico con permiso — sin depender de que alguien se acuerde
             de anotarlo.
           </>
         ),
@@ -156,20 +156,20 @@ export default function ChatDelClubPage() {
         {
           icon: Lock,
           title: 'Un canal profesional, no tu WhatsApp personal',
-          desc: 'Separás tu vida del trabajo. El alumno te escribe a BLOX, no a tu número — y vos respondés cuando querés.',
+          desc: 'Separás tu vida del trabajo. El alumno te escribe por Blox, no a tu número — y vos respondés cuando querés.',
         },
         {
           icon: Users,
-          title: 'Todo el staff en sintonía',
+          title: 'Todo el equipo en sintonía',
           desc: 'Si un alumno reporta algo, el profe, el PF y el kine lo ven en el mismo hilo, según sus permisos.',
         },
       ]}
       faq={[
         { q: '¿El alumno necesita mi número de teléfono?', a: 'No. La conversación pasa por la app; tu número personal queda privado.' },
         { q: '¿Se pueden mandar videos?', a: 'Sí, videos de técnica y audios, atados a la rutina o sesión del alumno.' },
-        { q: '¿Quién puede ver los hilos?', a: 'Solo el staff con permiso sobre ese alumno o equipo. El alumno ve únicamente su propio hilo.' },
+        { q: '¿Quién puede ver los hilos?', a: 'Solo el cuerpo técnico con permiso sobre ese alumno o equipo. El alumno ve únicamente su propio hilo.' },
         { q: '¿Los mensajes se borran?', a: 'No: quedan en el historial del alumno para consulta futura.' },
-        { q: '¿Reemplaza a WhatsApp?', a: 'Reemplaza el caos del entrenamiento en WhatsApp. La relación humana la seguís teniendo donde quieras; lo importante queda ordenado en BLOX.' },
+        { q: '¿Reemplaza a WhatsApp?', a: 'Reemplaza el caos del entrenamiento en WhatsApp. La relación humana la seguís teniendo donde quieras; lo importante queda ordenado en Blox.' },
       ]}
       crossLinks={[
         { name: 'Alertas de bienestar', benefit: 'El cuidado que se adelanta.', href: '/funcionalidades/alertas-de-bienestar' },

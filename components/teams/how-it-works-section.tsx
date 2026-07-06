@@ -14,7 +14,7 @@ const STEPS = [
   {
     icon: Eye,
     step: '02',
-    title: 'El staff ve el contexto',
+    title: 'El equipo ve el contexto',
     desc: 'Blox organiza la información en una vista clara y compartida.',
   },
   {

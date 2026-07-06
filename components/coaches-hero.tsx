@@ -51,8 +51,8 @@ export function CoachesHero() {
           className="mt-5 max-w-[580px] text-base leading-[1.65] text-muted-foreground sm:text-lg"
           {...e(16, 0.16)}
         >
-          Reemplazá el Excel, el WhatsApp y el bloc de notas. Gestión de clientes,
-          rutinas y cobros en un solo lugar — hecho para el PF independiente en LATAM.
+          Reemplazá el Excel, el WhatsApp y el bloc de notas. Gestión de alumnos,
+          rutinas, seguimiento y cobros en un solo lugar, hecho para el PF independiente en LATAM.
         </motion.p>
 
         {/* CTA — agendar demo */}

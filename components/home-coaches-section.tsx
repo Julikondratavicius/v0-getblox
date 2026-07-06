@@ -16,8 +16,8 @@ const fadeUp = (delay = 0) => ({
 const FEATURES = [
   {
     icon: Users,
-    title: 'Gestión de clientes en tiempo real',
-    desc:  'Tus alumnos, rutinas y pagos en un solo panel. Sabés quién faltó, quién paga y quién necesita atención sin abrir ninguna planilla.',
+    title: 'Gestión de alumnos en tiempo real',
+    desc:  'Tus alumnos, rutinas y pagos en un solo panel. Sabés quién faltó, quién pagó y quién necesita atención sin abrir ninguna planilla.',
   },
   {
     icon: Zap,
@@ -190,7 +190,7 @@ export function HomeCoachesSection({ hideCta = false }: { hideCta?: boolean }) {
               {...fU(0.12)}
             >
               Reemplazá el Excel, el WhatsApp y el bloc de notas con una herramienta
-              hecha para la realidad del PF independiente en LATAM.
+              hecha para la realidad del entrenador en LATAM.
             </motion.p>
 
             <div className="mb-10 space-y-5">

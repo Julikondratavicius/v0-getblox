@@ -119,7 +119,7 @@ export default function PermisosMultiequipoPage() {
           { icon: FileHeart, text: 'Ficha médica · a la vista de cualquiera', rot: '1.5deg' },
           { icon: HelpCircle, text: '“¿Quién borró esto?” · sin registro', rot: '-1deg' },
         ],
-        pivot: 'BLOX le da a cada rol exactamente los permisos que necesita — ni más, ni menos.',
+        pivot: 'Blox le da a cada rol exactamente los permisos que necesita — ni más, ni menos.',
       }}
       stepsLabel="Cómo protege la información"
       stepsTitle={<>Del “todos pueden todo” <span className="text-[var(--blox-mint)]">al acceso justo.</span></>}
@@ -145,7 +145,7 @@ export default function PermisosMultiequipoPage() {
           kicker: 'Paso 03',
           title: 'Varios equipos, un solo lugar',
           line: 'Coordinás múltiples planteles sin mezclar datos ni perder el control de quién hace qué.',
-          bullets: ['Un staff puede trabajar en varios equipos.', 'Cada equipo, con sus permisos.', 'El coordinador ve el conjunto.'],
+          bullets: ['Una persona puede trabajar en varios equipos.', 'Cada equipo, con sus permisos.', 'El coordinador ve el conjunto.'],
           mock: <TeamsMock />,
         },
       ]}
@@ -154,7 +154,7 @@ export default function PermisosMultiequipoPage() {
         body: (
           <>
             Los permisos no son una cortesía visual: están aplicados en la base de datos.
-            Cada persona del staff accede únicamente a los datos de los equipos y las
+            Cada persona del cuerpo técnico accede únicamente a los datos de los equipos y las
             funciones que tiene habilitadas —{' '}
             <span className="text-white">un preparador físico no puede abrir una ficha médica aunque quiera</span>.
             Así trabajan clubes como Los Caranchos, con varios planteles y un cuerpo

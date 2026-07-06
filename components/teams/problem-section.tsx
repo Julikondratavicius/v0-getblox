@@ -13,7 +13,7 @@ const PROBLEMS = [
   {
     icon: ClipboardList,
     title: 'Planillas desconectadas',
-    desc: 'Cada staff arma su propia planilla. La carga, la asistencia y las molestias no se cruzan.',
+    desc: 'Cada área arma su propia planilla. La carga, la asistencia y las molestias no se cruzan.',
   },
   {
     icon: CircleAlert,
@@ -37,7 +37,7 @@ export function ProblemSection() {
         <Reveal delay={0.12} as="p">
           <span className="mt-5 block text-[16px] leading-[1.65] text-white/65 sm:text-[17px]">
             En muchos clubes, el seguimiento vive repartido entre mensajes, planillas y memoria
-            del staff. Blox ordena esas señales para que el equipo pueda actuar antes.
+            del cuerpo técnico. Blox ordena esas señales para que el equipo pueda actuar antes.
           </span>
         </Reveal>
       </div>

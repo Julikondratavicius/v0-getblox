@@ -7,10 +7,10 @@ import { Reveal } from './ui/reveal'
 const PERSONAS = [
   { icon: ShieldCheck, role: 'Clubes deportivos', desc: 'Más orden operativo y visibilidad real de cada plantel.' },
   { icon: Users, role: 'Equipos competitivos', desc: 'El estado del plantel claro antes de entrenar o competir.' },
-  { icon: Layers, role: 'Staffs técnicos', desc: 'Todo el cuerpo técnico trabajando sobre la misma información.' },
+  { icon: Layers, role: 'Cuerpos técnicos', desc: 'Todo el equipo trabajando sobre la misma información.' },
   { icon: Activity, role: 'Preparadores físicos', desc: 'Carga, asistencia y recuperación sin perseguir datos.' },
   { icon: HeartPulse, role: 'Kinesiólogos y médicos', desc: 'Molestias, lesiones y retorno progresivo con historial claro.' },
-  { icon: Gauge, role: 'Coordinadores', desc: 'Varios planteles y staffs ordenados desde un solo lugar.' },
+  { icon: Gauge, role: 'Coordinadores', desc: 'Varios planteles y equipos ordenados desde un solo lugar.' },
 ]
 
 export function PersonasSection() {

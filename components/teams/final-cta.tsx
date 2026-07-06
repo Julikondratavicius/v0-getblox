@@ -20,7 +20,7 @@ export function FinalCTA() {
             Más contexto. <span className="text-[var(--blox-mint)]">Mejores decisiones.</span>
           </h2>
           <p className="mx-auto mt-5 max-w-[600px] text-[16px] leading-[1.65] text-white/70 sm:text-[18px]">
-            Estamos construyendo Blox junto a clubes, equipos y staffs que quieren elevar la forma
+            Estamos construyendo Blox junto a clubes, equipos y cuerpos técnicos que quieren elevar la forma
             en que cuidan a sus atletas.
           </p>
           <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">

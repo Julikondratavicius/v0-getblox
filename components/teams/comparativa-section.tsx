@@ -30,7 +30,7 @@ export function ComparativaSection() {
         </Reveal>
         <Reveal delay={0.06} as="h2">
           <span className="mt-6 block text-[30px] font-medium leading-[1.12] tracking-[-0.03em] text-white sm:text-[42px] lg:text-[48px]">
-            El día a día, <span className="text-[var(--blox-mint)]">con y sin BLOX.</span>
+            El día a día, <span className="text-[var(--blox-mint)]">con y sin Blox.</span>
           </span>
         </Reveal>
       </div>
@@ -38,7 +38,7 @@ export function ComparativaSection() {
       {/* Encabezado (desktop) */}
       <div className="mx-auto mt-12 hidden max-w-[980px] grid-cols-[0.8fr_1fr_1fr] gap-3 px-2 lg:grid">
         <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-white/40">El desafío diario</span>
-        <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--blox-mint)]">Con el ecosistema BLOX</span>
+        <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[var(--blox-mint)]">Con el ecosistema Blox</span>
         <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-white/40">Con planillas y WhatsApp</span>
       </div>
 

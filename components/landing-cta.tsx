@@ -29,7 +29,7 @@ export function LandingCta() {
         </h2>
         <p className="w-full max-w-[644px] text-center text-lg leading-[1.6] text-muted-foreground">
           Si te interesa, agendá una llamada de 30 minutos. Te muestro cómo funciona
-          BLOX, vemos si te encaja, y arrancás con el plan que mejor te quede.
+          Blox, vemos si te encaja, y arrancás con el plan que mejor te quede.
         </p>
         <div className="flex w-full flex-col items-center gap-3">
           <a

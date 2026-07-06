@@ -15,9 +15,9 @@ import { LandingFooter } from '@/components/landing-footer'
 
 const BASE = 'https://www.getblox.io'
 
-const TITLE = 'Blox — El rendimiento empieza por el cuidado'
+const TITLE = 'Blox - El rendimiento empieza por el cuidado'
 const DESCRIPTION =
-  'Un ecosistema que conecta el seguimiento de tus atletas, el trabajo de tu cuerpo técnico y la gestión de tu espacio. Menos planillas, menos WhatsApp — más tiempo para tu gente.'
+  'Un ecosistema que conecta el seguimiento de tus alumnos, el trabajo de tu cuerpo técnico y la gestión de tu espacio. Menos planillas, menos WhatsApp, más tiempo para tu gente.'
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     'dashboard del coach',
     'gestión de clubes y boxes',
     'alertas de bienestar',
-    'seguimiento de atletas',
+    'seguimiento de alumnos',
     'planificación de entrenamientos',
     'cuidado del atleta',
     'retención de alumnos',
@@ -49,17 +49,17 @@ export const metadata: Metadata = {
   openGraph: {
     title: TITLE,
     description:
-      'El ecosistema que conecta atletas, cuerpo técnico y gestión. Porque el rendimiento empieza por el cuidado.',
+      'El ecosistema que conecta alumnos, cuerpo técnico y gestión. Porque el rendimiento empieza por el cuidado.',
     url: BASE,
     siteName: 'Blox',
     locale: 'es_AR',
     type: 'website',
-    images: [{ url: '/og/og-home.png', width: 1200, height: 630, alt: 'Blox — El rendimiento empieza por el cuidado' }],
+    images: [{ url: '/og/og-home.png', width: 1200, height: 630, alt: 'Blox - El rendimiento empieza por el cuidado' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: TITLE,
-    description: 'El ecosistema que conecta atletas, cuerpo técnico y gestión. El rendimiento empieza por el cuidado.',
+    description: 'El ecosistema que conecta alumnos, cuerpo técnico y gestión. El rendimiento empieza por el cuidado.',
     images: ['/og/og-home.png'],
     creator: '@getbloxapp',
   },
@@ -81,7 +81,7 @@ const schemaOrg = {
       url: BASE,
       logo: { '@type': 'ImageObject', url: `${BASE}/blox-logo.svg` },
       description:
-        'Blox es un ecosistema de performance y cuidado que conecta a atletas, cuerpo técnico y la gestión de clubes, equipos y boxes en un solo lugar.',
+        'Blox es un ecosistema de performance y cuidado que conecta a alumnos, cuerpo técnico y la gestión de clubes, equipos y boxes en un solo lugar.',
       email: 'getbloxapp@gmail.com',
       foundingDate: '2024',
       sameAs: [

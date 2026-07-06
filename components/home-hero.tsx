@@ -14,14 +14,14 @@ const CTA_ITEMS = [
   {
     href:  '/coaches',
     Icon:  Dumbbell,
-    title: 'Para Coaches',
-    sub:   'Gestión · rutinas · cobros',
+    title: 'Para entrenadores',
+    sub:   'Rutinas · seguimiento · cobros',
   },
   {
-    href:  '/atletas',
+    href:  '/precios',
     Icon:  User,
-    title: 'Para Atletas',
-    sub:   'WODs · rutinas · leaderboard',
+    title: 'Planes Blox',
+    sub:   'Free · Coach · Box · Club',
   },
 ] as const
 
@@ -56,7 +56,7 @@ export function HomeHero() {
               color:       'var(--color-primary)',
             }}
           >
-            Ecosistema del fitness funcional en LATAM
+            Gestión simple para entrenadores y clubes
           </span>
         </motion.div>
 
@@ -74,8 +74,8 @@ export function HomeHero() {
           className="mt-5 max-w-[540px] text-base leading-[1.65] text-muted-foreground sm:text-lg"
           {...e(16, 0.16)}
         >
-          Clientes, rutinas, cobros y WODs — todo conectado. Sin Excel, sin WhatsApp, sin caos.
-          Hecho para el fitness de LATAM.
+          Alumnos, rutinas, seguimiento y cobros, todo conectado. Sin Excel, sin WhatsApp, sin caos.
+          Hecho para la realidad de LATAM.
         </motion.p>
 
         {/* CTAs — igual peso visual */}

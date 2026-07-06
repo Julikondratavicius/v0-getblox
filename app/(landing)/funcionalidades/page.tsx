@@ -8,9 +8,9 @@ import { AccessButton } from '@/components/teams/ui/access-button'
 import { FeatureCTABanner } from '@/components/teams/feature/feature-cta-banner'
 
 export const metadata: Metadata = {
-  title: 'Funcionalidades — El ecosistema BLOX, pieza por pieza | Blox',
+  title: 'Funcionalidades — El ecosistema Blox, pieza por pieza | Blox',
   description:
-    'Todo lo que BLOX hace para que cuidar a tu gente sea parte de entrenarla: alertas de bienestar, dashboard del coach, gestión, app del atleta y permisos.',
+    'Todo lo que Blox hace para que cuidar a tu gente sea parte de entrenarla: alertas de bienestar, dashboard del coach, gestión, app del atleta y permisos.',
   alternates: { canonical: 'https://www.getblox.io/funcionalidades' },
 }
 
@@ -65,7 +65,7 @@ export default function FuncionalidadesIndexPage() {
           </Reveal>
           <Reveal delay={0.12} as="p">
             <span className="mx-auto mt-6 block max-w-[620px] text-[16.5px] leading-[1.6] text-white/70 sm:text-[18.5px]">
-              Todo lo que BLOX hace para que cuidar a tu gente sea parte de entrenarla.
+              Todo lo que Blox hace para que cuidar a tu gente sea parte de entrenarla.
               Entrá a cada pieza y mirá cómo funciona, paso a paso.
             </span>
           </Reveal>

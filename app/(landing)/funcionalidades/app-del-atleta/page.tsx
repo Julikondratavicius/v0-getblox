@@ -123,7 +123,7 @@ export default function AppDelAtletaPage() {
           { icon: Trophy, text: 'Marca de hace meses · perdida', rot: '1.5deg' },
           { icon: EyeOff, text: 'Progreso · invisible', rot: '-1deg' },
         ],
-        pivot: 'BLOX le muestra su plan, sus récords y su lugar en el equipo — todos los días.',
+        pivot: 'Blox le muestra su plan, sus récords y su lugar en el equipo — todos los días.',
       }}
       stepsLabel="Cómo lo engancha"
       stepsTitle={<>Del “¿qué hago hoy?” <span className="text-[var(--blox-mint)]">al récord propio.</span></>}
@@ -157,7 +157,7 @@ export default function AppDelAtletaPage() {
         label: 'Cómo se calcula la mejora',
         body: (
           <>
-            Cada vez que el atleta carga una marca, BLOX la compara con su propio historial
+            Cada vez que el atleta carga una marca, Blox la compara con su propio historial
             y actualiza sus récords y su curva de evolución. No compite contra un ideal
             abstracto:{' '}
             <span className="text-white">compite contra sí mismo de la semana pasada</span>
@@ -183,7 +183,7 @@ export default function AppDelAtletaPage() {
         { q: '¿El alumno tiene que instalar algo?', a: 'Accede desde su celular con su usuario; la experiencia es la de una app, siempre con su progreso a mano.' },
         { q: '¿Puede ver videos de los ejercicios?', a: 'Sí, cada movimiento puede llevar su video de técnica.' },
         { q: '¿Qué es el “ranking sano”?', a: 'Un ranking del grupo pensado para motivar y crear pertenencia, no para exponer a nadie.' },
-        { q: '¿Registra sus propias marcas?', a: 'Sí, y BLOX arma solo su historial, sus récords y su curva de evolución.' },
+        { q: '¿Registra sus propias marcas?', a: 'Sí, y Blox arma solo su historial, sus récords y su curva de evolución.' },
         { q: '¿Sirve para presenciales y online?', a: 'Sí; en ambos casos el atleta tiene su plan y su progreso en la mano.' },
       ]}
       crossLinks={[

@@ -27,7 +27,7 @@ import { FeatureCrossLinks } from '@/components/teams/feature/feature-cross-link
 export const metadata: Metadata = {
   title: 'Alertas de bienestar — El cuidado que se adelanta | Blox',
   description:
-    'BLOX detecta ausencias, señales de dolor y fatiga, y el fin de un bloque de carga en segundo plano, y te avisa a quién prestarle atención hoy. Actuá en un solo clic.',
+    'Blox detecta ausencias, señales de dolor y fatiga, y el fin de un bloque de carga en segundo plano, y te avisa a quién prestarle atención hoy. Actuá en un solo clic.',
   alternates: { canonical: 'https://www.getblox.io/funcionalidades/alertas-de-bienestar' },
 }
 
@@ -48,7 +48,7 @@ const STEPS: {
   {
     icon: Radar,
     kicker: 'Paso 01',
-    title: 'BLOX escucha en segundo plano',
+    title: 'Blox escucha en segundo plano',
     line: 'Mientras vos entrenás, el sistema cruza la asistencia, la carga percibida y el estado reportado de cada persona.',
     bullets: [
       'Analiza patrones de asistencia, alumno por alumno.',
@@ -90,7 +90,7 @@ const OTHER_FEATURES = [
 const FAQ = [
   {
     q: '¿En cuánto tiempo aparece una alerta de ausencia?',
-    a: 'Es configurable. Por defecto, BLOX considera la frecuencia habitual de cada alumno: alguien que entrena 5 veces por semana dispara la alerta antes que alguien que va 2. Así evitás falsos positivos.',
+    a: 'Es configurable. Por defecto, Blox considera la frecuencia habitual de cada alumno: alguien que entrena 5 veces por semana dispara la alerta antes que alguien que va 2. Así evitás falsos positivos.',
   },
   {
     q: '¿Los alumnos ven estas alertas?',
@@ -106,7 +106,7 @@ const FAQ = [
   },
   {
     q: '¿Qué necesita hacer el alumno para que funcione?',
-    a: 'Nada extra: solo usar la app como siempre —registrar sus sesiones y cómo se siente—. De esas señales cotidianas BLOX arma las alertas.',
+    a: 'Nada extra: solo usar la app como siempre —registrar sus sesiones y cómo se siente—. De esas señales cotidianas Blox arma las alertas.',
   },
 ]
 
@@ -132,7 +132,7 @@ export default function AlertasDeBienestarPage() {
           </Reveal>
           <Reveal delay={0.12} as="p">
             <span className="mx-auto mt-6 block max-w-[620px] text-[16.5px] leading-[1.6] text-white/70 sm:text-[18.5px]">
-              BLOX vigila en segundo plano la asistencia, la carga percibida y las señales
+              Blox vigila en segundo plano la asistencia, la carga percibida y las señales
               de tu gente, y te avisa a quién prestarle atención hoy — antes de que un
               problema se convierta en una baja.
             </span>
@@ -202,7 +202,7 @@ export default function AlertasDeBienestarPage() {
           <Reveal delay={0.2}>
             <p className="mt-11 flex items-start gap-3 text-[19px] font-medium leading-[1.4] tracking-[-0.01em] text-[var(--blox-mint)] sm:text-[23px]">
               <ArrowRight className="mt-1 size-6 shrink-0" strokeWidth={2} aria-hidden />
-              <span>BLOX junta esas señales y te las trae antes, no después.</span>
+              <span>Blox junta esas señales y te las trae antes, no después.</span>
             </p>
           </Reveal>
         </div>
@@ -268,10 +268,10 @@ export default function AlertasDeBienestarPage() {
           <Reveal>
             <div className="rounded-[var(--teams-radius-lg)] border border-[var(--blox-border)] bg-[var(--blox-surface)] p-7 sm:p-9">
               <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/45">
-                Cómo lo decide BLOX
+                Cómo lo decide Blox
               </p>
               <p className="mt-4 text-[15.5px] leading-[1.7] text-white/70">
-                ¿Cómo decide BLOX a quién priorizar? Combina tres señales: los días sin
+                ¿Cómo decide Blox a quién priorizar? Combina tres señales: los días sin
                 asistencia —ponderados por la frecuencia habitual de cada alumno—, las
                 variaciones bruscas en la carga percibida (un RPE que se dispara o se
                 desploma), y cualquier molestia reportada en las últimas sesiones. No es
@@ -300,7 +300,7 @@ export default function AlertasDeBienestarPage() {
               {
                 icon: Clock,
                 title: 'Alertas que aprenden tu ritmo',
-                desc: 'Un alumno que viene 2 veces por semana no dispara la misma alerta que uno que viene 5. BLOX conoce la frecuencia de cada persona y ajusta el umbral solo.',
+                desc: 'Un alumno que viene 2 veces por semana no dispara la misma alerta que uno que viene 5. Blox conoce la frecuencia de cada persona y ajusta el umbral solo.',
               },
               {
                 icon: Users,
