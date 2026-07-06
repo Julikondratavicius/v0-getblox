@@ -7,11 +7,11 @@ import { TeamsLogo } from './ui/teams-logo'
 import { RequestAccessButton } from './ui/request-access-button'
 
 const LINKS = [
-  { label: 'Producto', href: '#producto' },
-  { label: 'Para equipos', href: '#para-quien' },
-  { label: 'Cómo funciona', href: '#como-funciona' },
-  { label: 'Casos de uso', href: '#casos' },
-  { label: 'Contacto', href: 'mailto:getbloxapp@gmail.com' },
+  { label: 'Ecosistema', href: '/#ecosistema' },
+  { label: 'Funcionalidades', href: '/funcionalidades' },
+  { label: 'Precios', href: '/precios' },
+  { label: 'Partners', href: '/#partners' },
+  { label: 'Nosotros', href: '/nosotros' },
 ] as const
 
 export function TeamsNavbar() {

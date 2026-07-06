@@ -85,7 +85,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     sesiones:      true,
   },
 
-  // PF independiente — el plan pago de entrada ($28 USD/mes)
+  // PF independiente — el plan pago de entrada (Coach, $19 USD/mes)
   pro: {
     ...BASE,
     misClientes:    true,
@@ -102,7 +102,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     plantillas:     true,
   },
 
-  // Estudio chico — todo pro + equipo de coaches y reportes
+  // Box chico — todo Coach + equipo de coaches y reportes
   studio: {
     ...BASE,
     misClientes:    true,
@@ -121,7 +121,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     plantillas:     true,
   },
 
-  // Dueño de gimnasio — gestión de equipo + reportes (precio custom)
+  // Club / Red — gestión de equipo + reportes
   gym: {
     ...BASE,
     misClientes:    true,
@@ -139,7 +139,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     plantillas:     true,
   },
 
-  // Club deportivo — enfocado en clases grupales (precio custom)
+  // Club / Red — enfocado en clases grupales
   club: {
     ...BASE,
     misClientes:     true,
@@ -238,11 +238,11 @@ export type PlanMeta = {
 }
 
 export const PLAN_META: Record<Plan, PlanMeta> = {
-  free:   { label: 'Free',   priceLabel: 'Gratis',         maxClients: 5,        next: 'pro' },
-  pro:    { label: 'Pro',    priceLabel: '$28 USD/mes',    maxClients: 30,       next: 'studio' },
-  studio: { label: 'Studio', priceLabel: 'Precio a medida', maxClients: 60,      next: 'gym' },
-  gym:    { label: 'Gym',    priceLabel: 'Precio a medida', maxClients: Infinity, next: null },
-  club:   { label: 'Club',   priceLabel: 'Precio a medida', maxClients: Infinity, next: null },
+  free:   { label: 'Free',       priceLabel: 'Gratis',       maxClients: 5,        next: 'pro' },
+  pro:    { label: 'Coach',      priceLabel: '$19 USD/mes',  maxClients: 30,       next: 'studio' },
+  studio: { label: 'Box',        priceLabel: '$49 USD/mes',  maxClients: 100,      next: 'gym' },
+  gym:    { label: 'Club / Red', priceLabel: '$129 USD/mes', maxClients: Infinity, next: null },
+  club:   { label: 'Club / Red', priceLabel: '$129 USD/mes', maxClients: Infinity, next: null },
 }
 
 /** Tope de alumnos del plan. Infinity si no tiene límite. */
@@ -255,7 +255,7 @@ export const PLAN_ORDER: Plan[] = ['free', 'pro', 'studio', 'gym', 'club']
 
 /**
  * El plan más barato que incluye una feature. Sirve para el badge de upsell
- * ("desbloqueá esto con Pro") y para saber a qué plan ofrecer subir.
+ * ("desbloqueá esto con Coach") y para saber a qué plan ofrecer subir.
  * Devuelve null si ningún plan la tiene.
  */
 export function cheapestPlanWith(feature: keyof FeatureFlags): Plan | null {

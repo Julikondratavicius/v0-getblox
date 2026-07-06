@@ -482,11 +482,11 @@ function ExerciseRow({
             <button
               type="button"
               onClick={() => {
-                if (!hasPlantillas) { toast.error('Progresión semanal disponible en el plan Pro'); return }
+                if (!hasPlantillas) { toast.error('Progresión semanal disponible en el plan Coach'); return }
                 setShowProgression((v) => !v)
               }}
               aria-label={hasProg ? 'Editar progresión semanal' : 'Agregar progresión semanal'}
-              title={hasPlantillas ? (hasProg ? 'Progresión activa' : 'Progresión semanal') : 'Progresión semanal — Plan Pro'}
+              title={hasPlantillas ? (hasProg ? 'Progresión activa' : 'Progresión semanal') : 'Progresión semanal — Plan Coach'}
               className={`rounded-lg p-2 transition-colors ${
                 !hasPlantillas ? 'text-[#c1c0bb]' :
                 hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#c1c0bb] hover:bg-[#f5f5f3] hover:text-[#5e5d5c]'
@@ -1405,12 +1405,12 @@ function AssignDrawer({
             <button
               type="button"
               className="flex w-full items-center gap-2 rounded-xl border border-dashed border-[#edece7] bg-[#fafaf8] px-4 py-3 text-left transition-colors hover:border-[#2a6b4a]/30"
-              onClick={() => toast('Desbloqueá programación con el plan Pro', { description: 'Asigná rutinas con fecha de inicio futura.' })}
+              onClick={() => toast('Desbloqueá programación con el plan Coach', { description: 'Asigná rutinas con fecha de inicio futura.' })}
             >
               <Lock className="size-4 shrink-0 text-[#8f8e8b]" />
               <div>
                 <p className="text-[12px] font-semibold text-[#5e5d5c]">Programar fecha de inicio</p>
-                <p className="text-[11px] text-[#8f8e8b]">Disponible en el plan Pro</p>
+                <p className="text-[11px] text-[#8f8e8b]">Disponible en el plan Coach</p>
               </div>
             </button>
           )}
@@ -1991,7 +1991,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             type="button"
             onClick={() => {
               if (!hasPlantillas) {
-                toast('Desbloqueá Periodización con el plan Pro', { description: 'Visualizá la curva de carga de tu mesociclo.' })
+                toast('Desbloqueá Periodización con el plan Coach', { description: 'Visualizá la curva de carga de tu mesociclo.' })
                 return
               }
               setShowPeriodization(true)

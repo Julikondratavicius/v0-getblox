@@ -168,9 +168,9 @@ function RutinaCard({
           ) : (
             <button
               type="button"
-              onClick={() => toast.error('Plantillas disponibles en el plan Pro')}
+              onClick={() => toast.error('Plantillas disponibles en el plan Coach')}
               className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#c1c0bb]"
-              title="Disponible en plan Pro"
+              title="Disponible en plan Coach"
             >
               <Lock className="size-3.5" />
             </button>
@@ -954,7 +954,7 @@ export function RutinasListClient({
           type="button"
           onClick={() => {
             if (!features.plantillas) {
-              toast.error('Plantillas disponibles en el plan Pro')
+              toast.error('Plantillas disponibles en el plan Coach')
               return
             }
             setTab('plantillas')

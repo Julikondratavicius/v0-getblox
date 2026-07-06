@@ -70,7 +70,7 @@ export const MOCK_COACHES: Coach[] = [
         currency: 'USD',
         description: 'Acompañamiento full para atletas que compiten.',
         features: [
-          'Todo del plan Pro',
+          'Todo del plan Performance',
           'Check-in diario',
           'Programación de pico de forma',
           'Análisis de competencia',

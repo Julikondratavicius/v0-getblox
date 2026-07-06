@@ -1,17 +1,19 @@
 import { BloxLogoLink } from '@/components/blox-logo-link'
 
-const TEAMS_LINKS = [
-  { label: 'Producto',       href: '/#producto' },
-  { label: 'Cómo funciona',  href: '/#como-funciona' },
-  { label: 'Para equipos',   href: '/#para-quien' },
-  { label: 'Casos de uso',   href: '/#casos' },
+const PRODUCT_LINKS = [
+  { label: 'Ecosistema',      href: '/#ecosistema' },
+  { label: 'Funcionalidades', href: '/funcionalidades' },
+  { label: 'Precios',         href: '/precios' },
+  { label: 'Partners',        href: '/#partners' },
+  { label: 'Nosotros',        href: '/nosotros' },
 ]
 
-// Productos legacy: se mantienen vivos y accesibles desde el footer.
-const OTHER_LINKS = [
-  { label: 'Para entrenadores', href: '/coaches' },
-  { label: 'Para atletas',      href: '/atletas' },
-  { label: 'Marcas y Sponsors', href: '/marcas' },
+const FEATURE_LINKS = [
+  { label: 'Alertas de bienestar',   href: '/funcionalidades/alertas-de-bienestar' },
+  { label: 'Dashboard del coach',    href: '/funcionalidades/dashboard-del-coach' },
+  { label: 'Gestión del club',       href: '/funcionalidades/gestion-del-club' },
+  { label: 'App del atleta',         href: '/funcionalidades/app-del-atleta' },
+  { label: 'Permisos y multi-equipo', href: '/funcionalidades/permisos-y-multiequipo' },
 ]
 
 const HYROX_LINKS = [
@@ -28,8 +30,8 @@ const COMPANY_LINKS = [
 ]
 
 const LINK_COLS = [
-  { title: 'Blox Teams',      links: TEAMS_LINKS },
-  { title: 'Otros productos', links: OTHER_LINKS },
+  { title: 'Producto',        links: PRODUCT_LINKS },
+  { title: 'Funcionalidades', links: FEATURE_LINKS },
   { title: 'HYROX',           links: HYROX_LINKS },
   { title: 'Empresa',         links: COMPANY_LINKS },
 ] as const
@@ -54,8 +56,8 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
           <div className="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-12">
             <div className="flex flex-col gap-3">
               <BloxLogoLink priority={false} />
-              <p className="w-full max-w-[206px] text-[12.5px] leading-[1.65]" style={{ color: D.text }}>
-                Seguimiento, disponibilidad y comunicación del plantel en un solo lugar. Para clubes, equipos y staffs deportivos.
+              <p className="w-full max-w-[220px] text-[12.5px] leading-[1.65]" style={{ color: D.text }}>
+                El rendimiento empieza por el cuidado. El ecosistema que conecta a atletas, cuerpo técnico y clubes.
               </p>
             </div>
             <div className="flex flex-wrap gap-12">

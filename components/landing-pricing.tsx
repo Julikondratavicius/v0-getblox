@@ -25,8 +25,8 @@ type Plan = {
 
 const PLANS: Plan[] = [
   {
-    id: 'starter',
-    name: 'Starter',
+    id: 'free',
+    name: 'Free',
     monthlyPrice: 0,
     annualMonthlyPrice: 0,
     badge: 'Gratis para siempre',
@@ -44,19 +44,18 @@ const PLANS: Plan[] = [
     isFree: true,
   },
   {
-    id: 'pro',
-    name: 'Pro',
-    monthlyPrice: 15,
-    annualMonthlyPrice: 12,
+    id: 'coach',
+    name: 'Coach',
+    monthlyPrice: 19,
+    annualMonthlyPrice: 15,
     badge: 'Recomendado',
     description: 'Para el PF profesional con 6–30 alumnos.',
     features: [
       'Hasta 30 alumnos',
       'Rutinas avanzadas con %1RM y RPE',
-      'Cobros automáticos (Mercado Pago / Stripe / PayPal)',
+      'Cobros y recordatorios',
       'Alertas de alumnos en riesgo de abandono',
       'Biblioteca de ejercicios personalizada',
-      'Branding propio en la app del alumno',
       'Soporte prioritario',
     ],
     cta: 'Agendar demo',
@@ -65,19 +64,18 @@ const PLANS: Plan[] = [
     isFree: false,
   },
   {
-    id: 'studio',
-    name: 'Studio',
-    monthlyPrice: 30,
-    annualMonthlyPrice: 25,
-    badge: 'Para equipos',
+    id: 'box',
+    name: 'Box',
+    monthlyPrice: 49,
+    annualMonthlyPrice: 39,
+    badge: 'Para boxes',
     description: 'Para boxes, estudios boutique o PF con equipo.',
     features: [
-      'Hasta 60 miembros',
-      'Múltiples entrenadores (hasta 3 cuentas)',
-      'Reservas y turnos en tiempo real',
-      'Coordinación de clases con cupos',
-      'Branding propio en la app del alumno',
-      'Soporte prioritario + chat',
+      'Hasta 100 atletas',
+      'Todo lo de Coach',
+      'Reportes de operación',
+      'Métricas de asistencia y progreso',
+      'Onboarding prioritario',
     ],
     cta: 'Agendar demo',
     ctaHref: DEMO_CALENDLY_URL,
@@ -85,19 +83,18 @@ const PLANS: Plan[] = [
     isFree: false,
   },
   {
-    id: 'gym',
-    name: 'Gym',
-    monthlyPrice: 59,
-    annualMonthlyPrice: 49,
+    id: 'club-red',
+    name: 'Club / Red',
+    monthlyPrice: 129,
+    annualMonthlyPrice: 103,
     badge: 'Escalable',
-    description: 'Para gimnasios medianos, múltiples sedes o +60 miembros.',
+    description: 'Para clubes, sedes o redes que necesitan operar con más estructura.',
     features: [
-      'Miembros ilimitados',
-      'Entrenadores ilimitados',
-      'Múltiples sedes',
-      'Reportes avanzados y analíticas',
-      'API para integraciones custom',
-      'Soporte 24/7 + onboarding dedicado',
+      'Atletas ilimitados',
+      'Multi-equipo, roster y sedes',
+      'Calendario, convocatorias y asistencia',
+      'Permisos por rol + altas médicas',
+      'Reportes consolidados',
     ],
     cta: 'Hablar con el equipo',
     ctaHref: 'mailto:getbloxapp@gmail.com',
@@ -279,7 +276,7 @@ export function LandingPricing() {
 
         <div className="flex flex-col items-center gap-2 text-center">
           <p className="max-w-[560px] text-[14px] leading-[1.65] text-foreground">
-            Empezá con el plan Starter <strong>100% gratis</strong>. No requerimos
+            Empezá con el plan Free <strong>100% gratis</strong>. No requerimos
             tarjeta de crédito. Escalá cuando tu negocio lo necesite.
           </p>
           <p className="text-[12px] text-muted-foreground">

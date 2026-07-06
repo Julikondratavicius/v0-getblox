@@ -15,7 +15,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: '¿Hay un plan gratis?',
-    a: 'Sí. El plan Starter es gratis para siempre, hasta 5 alumnos. No necesitás tarjeta de crédito para empezar.',
+    a: 'Sí. El plan Free es gratis para siempre, hasta 5 alumnos. No necesitás tarjeta de crédito para empezar.',
   },
   {
     q: '¿Qué pasa cuando llego al límite de alumnos de mi plan?',
@@ -35,7 +35,7 @@ const FAQS: FaqItem[] = [
   },
   {
     q: '¿Cómo funciona el sistema de cobros?',
-    a: 'Configurás el monto y la fecha de vencimiento para cada cliente. Blox envía el recordatorio automático y registra el estado del pago. La integración con Mercado Pago, Stripe y PayPal — para cobro online real — está en desarrollo y llega con el plan Pro.',
+    a: 'Configurás el monto y la fecha de vencimiento para cada cliente. Blox envía el recordatorio automático y registra el estado del pago. La integración con Mercado Pago, Stripe y PayPal — para cobro online real — está en desarrollo y llega con el plan Coach.',
   },
   {
     q: '¿Mis datos y los de mis alumnos están seguros?',

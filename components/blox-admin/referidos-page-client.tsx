@@ -41,8 +41,8 @@ const REWARD_TIERS: RewardTier[] = [
   {
     icon: Star,
     threshold: 5,
-    label: '3 meses de Plan Pro',
-    description: 'Cinco referidos = tres meses de Pro sin costo. Ilimitado, con cobros y branding.',
+    label: '3 meses de Plan Coach',
+    description: 'Cinco referidos = tres meses de Coach sin costo. Ilimitado, con cobros y seguimiento.',
     color: '#6d28d9',
     bg: '#f5f3ff',
   },

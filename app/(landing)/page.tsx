@@ -2,37 +2,38 @@ import type { Metadata, Viewport } from 'next'
 import { AccessRequestProvider } from '@/components/teams/request-access'
 import { TeamsNavbar } from '@/components/teams/teams-navbar'
 import { HeroSection } from '@/components/teams/hero-section'
-import { ProblemSection } from '@/components/teams/problem-section'
-import { ManifestoSection } from '@/components/teams/manifesto-section'
-import { ProductOverviewSection } from '@/components/teams/product-overview-section'
-import { DashboardPreview } from '@/components/teams/dashboard-preview'
-import { HowItWorksSection } from '@/components/teams/how-it-works-section'
-import { PersonasSection } from '@/components/teams/personas-section'
-import { UseCasesSection } from '@/components/teams/use-cases-section'
-import { FinalCTA } from '@/components/teams/final-cta'
+import { EcosistemaSection } from '@/components/teams/ecosistema-section'
+import { InteligenciaSection } from '@/components/teams/inteligencia-section'
+import { ComparativaSection } from '@/components/teams/comparativa-section'
+import { ManifiestoSection } from '@/components/teams/manifiesto-section'
+import { PartnersSection } from '@/components/teams/partners-section'
+import { PruebaSocialSection } from '@/components/teams/prueba-social-section'
+import { ExploraEcosistemaSection } from '@/components/teams/explora-ecosistema-section'
+import { HaciaDondeVamosSection } from '@/components/teams/hacia-donde-vamos-section'
+import { CierreSection } from '@/components/teams/cierre-section'
 import { LandingFooter } from '@/components/landing-footer'
 
 const BASE = 'https://www.getblox.io'
 
-const TITLE = 'Blox — Seguimiento deportivo para clubes y equipos'
+const TITLE = 'Blox — El rendimiento empieza por el cuidado'
 const DESCRIPTION =
-  'Blox ayuda a clubes, equipos y staffs deportivos a ordenar seguimiento, disponibilidad, señales y comunicación de sus atletas en un solo lugar.'
+  'Un ecosistema que conecta el seguimiento de tus atletas, el trabajo de tu cuerpo técnico y la gestión de tu espacio. Menos planillas, menos WhatsApp — más tiempo para tu gente.'
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   keywords: [
-    'seguimiento deportivo',
-    'gestión de planteles',
-    'disponibilidad de atletas',
-    'software para clubes deportivos',
-    'plataforma para equipos deportivos',
-    'staff deportivo',
+    'ecosistema deportivo',
+    'app para atletas',
+    'dashboard del coach',
+    'gestión de clubes y boxes',
+    'alertas de bienestar',
+    'seguimiento de atletas',
+    'planificación de entrenamientos',
     'cuidado del atleta',
-    'carga y recuperación',
-    'alertas deportivas',
-    'retorno al entrenamiento',
-    'clubes deportivos LATAM',
+    'retención de alumnos',
+    'performance y bienestar',
+    'software deportivo LATAM',
   ],
   alternates: {
     canonical: BASE,
@@ -48,17 +49,17 @@ export const metadata: Metadata = {
   openGraph: {
     title: TITLE,
     description:
-      'Más contexto. Mejores decisiones. Seguimiento del plantel para clubes, equipos y staffs deportivos.',
+      'El ecosistema que conecta atletas, cuerpo técnico y gestión. Porque el rendimiento empieza por el cuidado.',
     url: BASE,
     siteName: 'Blox',
     locale: 'es_AR',
     type: 'website',
-    images: [{ url: '/og/og-home.png', width: 1200, height: 630, alt: 'Blox Teams — seguimiento deportivo' }],
+    images: [{ url: '/og/og-home.png', width: 1200, height: 630, alt: 'Blox — El rendimiento empieza por el cuidado' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: TITLE,
-    description: 'Seguimiento, disponibilidad y comunicación del plantel en un solo lugar.',
+    description: 'El ecosistema que conecta atletas, cuerpo técnico y gestión. El rendimiento empieza por el cuidado.',
     images: ['/og/og-home.png'],
     creator: '@getbloxapp',
   },
@@ -80,7 +81,7 @@ const schemaOrg = {
       url: BASE,
       logo: { '@type': 'ImageObject', url: `${BASE}/blox-logo.svg` },
       description:
-        'Blox es una plataforma para clubes, equipos y staffs deportivos: seguimiento, disponibilidad, señales y comunicación del plantel en un solo lugar.',
+        'Blox es un ecosistema de performance y cuidado que conecta a atletas, cuerpo técnico y la gestión de clubes, equipos y boxes en un solo lugar.',
       email: 'getbloxapp@gmail.com',
       foundingDate: '2024',
       sameAs: [
@@ -123,14 +124,15 @@ export default function HomePage() {
           <TeamsNavbar />
           <main>
             <HeroSection />
-            <ProblemSection />
-            <ManifestoSection />
-            <ProductOverviewSection />
-            <DashboardPreview />
-            <HowItWorksSection />
-            <PersonasSection />
-            <UseCasesSection />
-            <FinalCTA />
+            <EcosistemaSection />
+            <InteligenciaSection />
+            <ComparativaSection />
+            <ManifiestoSection />
+            <PartnersSection />
+            <PruebaSocialSection />
+            <ExploraEcosistemaSection />
+            <HaciaDondeVamosSection />
+            <CierreSection />
           </main>
           <div className="relative z-[1]">
             <LandingFooter forceDark />
