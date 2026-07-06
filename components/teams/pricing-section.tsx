@@ -88,7 +88,7 @@ function demoLinkProps() {
 }
 
 export function PricingSection() {
-  const [annual, setAnnual] = useState(true)
+  const [annual, setAnnual] = useState(false)
 
   return (
     <section id="planes" className="relative z-[1] px-5 sm:px-8">
