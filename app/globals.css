@@ -462,6 +462,34 @@ body::after {
   font-family: var(--font-sans); /* DM Sans, no serif */
 }
 
+/* Hub HYROX / blog / rankings: hereda la marca Teams sin cambiar URLs ni contenido SEO. */
+.blox-seo {
+  --color-primary: var(--blox-mint);
+  --primary: var(--blox-mint);
+  --blox-primary-dark: var(--blox-soft-mint);
+  --color-avatar-bg: rgba(90, 228, 147, 0.12);
+  --color-section-alt: rgba(255, 255, 255, 0.045);
+  --secondary: var(--color-section-alt);
+  --muted: var(--color-section-alt);
+  --card: var(--blox-surface);
+  --color-surface: var(--blox-surface);
+  --border: var(--blox-border);
+  --color-border: var(--blox-border);
+  --foreground: var(--blox-white);
+  --color-text-primary: var(--blox-white);
+  --muted-foreground: rgba(255, 255, 255, 0.64);
+  --color-text-secondary: rgba(255, 255, 255, 0.64);
+  --color-text-muted: rgba(255, 255, 255, 0.38);
+}
+
+.blox-seo .bg-primary {
+  color: var(--blox-deep);
+}
+
+.blox-seo .bg-primary:hover {
+  background-color: var(--blox-soft-mint);
+}
+
 /* Grain overlay del body compite con el fondo oscuro Teams: lo neutralizamos
    dentro del scope para mantener el look limpio premium. */
 .blox-teams::before {

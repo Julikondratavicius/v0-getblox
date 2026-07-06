@@ -1,4 +1,5 @@
 import { BloxLogoLink } from '@/components/blox-logo-link'
+import { TeamsLogo } from '@/components/teams/ui/teams-logo'
 
 const PRODUCT_LINKS = [
   { label: 'Ecosistema',      href: '/#ecosistema' },
@@ -55,7 +56,7 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
         <div className="mx-auto flex max-w-[1280px] flex-col gap-12">
           <div className="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-12">
             <div className="flex flex-col gap-3">
-              <BloxLogoLink priority={false} />
+              <TeamsLogo widthPx={88} />
               <p className="w-full max-w-[220px] text-[12.5px] leading-[1.65]" style={{ color: D.text }}>
                 El rendimiento empieza por el cuidado. El ecosistema que conecta a atletas, cuerpo técnico y clubes.
               </p>
