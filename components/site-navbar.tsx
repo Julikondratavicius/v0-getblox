@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTheme } from 'next-themes'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { Menu, X, ChevronDown, Dumbbell, Building2, LayoutDashboard } from 'lucide-react'
+import { Menu, X, ChevronDown, Dumbbell, User, Tag } from 'lucide-react'
 import Link from 'next/link'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -13,19 +13,19 @@ const SOLUTIONS = [
     label: 'Para entrenadores',
     href: '/coaches',
     icon: Dumbbell,
-    desc: 'Rutinas, seguimiento y cobros',
+    desc: 'Gestioná clientes, rutinas y cobros',
   },
   {
-    label: 'Para clubes y boxes',
-    href: '/',
-    icon: Building2,
-    desc: 'Equipos, permisos y alertas',
+    label: 'Para atletas',
+    href: '/atletas',
+    icon: User,
+    desc: 'WODs, rutinas y leaderboard del box',
   },
   {
-    label: 'Funcionalidades',
-    href: '/funcionalidades',
-    icon: LayoutDashboard,
-    desc: 'El ecosistema Blox completo',
+    label: 'Marcas',
+    href: '/marcas',
+    icon: Tag,
+    desc: 'Llegá a la comunidad fitness de LATAM',
   },
 ] as const
 
@@ -179,31 +179,31 @@ export function SiteNavbar({ forceDark = false }: { forceDark?: boolean }) {
             </AnimatePresence>
           </div>
 
-          <Link href="/precios" onClick={handleLinkClick} className={linkCls}>
-            Precios
+          <Link href="/hyrox" onClick={handleLinkClick} className={linkCls}>
+            Hub HYROX
           </Link>
-          <Link href="/nosotros" onClick={handleLinkClick} className={linkCls}>
-            Nosotros
+          <Link href="/blog" onClick={handleLinkClick} className={linkCls}>
+            Blog
           </Link>
 
           <ThemeToggle />
 
           <div className="ml-2 flex items-center gap-2">
             <Link
-              href="/precios"
+              href="/atletas"
               className="rounded-xl border px-4 py-2 text-sm font-semibold transition-all hover:opacity-80"
               style={{
                 borderColor: isDark ? 'rgba(42,107,74,0.45)' : 'rgba(42,107,74,0.35)',
                 color: isDark ? '#4db87a' : '#2a6b4a',
               }}
             >
-              Ver precios
+              Soy atleta
             </Link>
             <Link
-              href="/coaches#demo"
+              href="/coaches"
               className="rounded-xl bg-[#2a6b4a] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#235a3e]"
             >
-              Agendar demo
+              Soy Coach
             </Link>
           </div>
         </div>
@@ -212,11 +212,11 @@ export function SiteNavbar({ forceDark = false }: { forceDark?: boolean }) {
         <div className="flex items-center gap-1 sm:hidden">
           <ThemeToggle />
           <Link
-            href="/coaches#demo"
+            href="/coaches"
             onClick={handleLinkClick}
             className="rounded-xl bg-[#2a6b4a] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
           >
-            Demo
+            Soy Coach
           </Link>
           <button
             type="button"
@@ -270,11 +270,11 @@ export function SiteNavbar({ forceDark = false }: { forceDark?: boolean }) {
 
                 <div className="my-1.5 h-px" style={dividerStyle} />
 
-                <Link href="/precios" onClick={handleLinkClick} className={mobileLinkCls}>
-                  Precios
+                <Link href="/hyrox" onClick={handleLinkClick} className={mobileLinkCls}>
+                  Hub HYROX
                 </Link>
-                <Link href="/nosotros" onClick={handleLinkClick} className={mobileLinkCls}>
-                  Nosotros
+                <Link href="/blog" onClick={handleLinkClick} className={mobileLinkCls}>
+                  Blog
                 </Link>
 
                 <div className="my-1.5 h-px" style={dividerStyle} />
@@ -292,7 +292,7 @@ export function SiteNavbar({ forceDark = false }: { forceDark?: boolean }) {
                 <div className="my-1.5 h-px" style={dividerStyle} />
 
                 <Link
-                  href="/precios"
+                  href="/atletas"
                   onClick={handleLinkClick}
                   className="flex items-center justify-center rounded-xl border px-4 py-3 text-[15px] font-semibold transition-colors"
                   style={{
@@ -300,14 +300,14 @@ export function SiteNavbar({ forceDark = false }: { forceDark?: boolean }) {
                     color: isDark ? '#4db87a' : '#2a6b4a',
                   }}
                 >
-                  Ver precios
+                  Soy atleta
                 </Link>
                 <Link
-                  href="/coaches#demo"
+                  href="/coaches"
                   onClick={handleLinkClick}
                   className="flex items-center justify-center rounded-xl bg-[#2a6b4a] px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
                 >
-                  Agendar demo
+                  Soy Coach
                 </Link>
               </div>
             </motion.div>

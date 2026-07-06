@@ -16,26 +16,23 @@ const FEATURE_LINKS = [
   { label: 'Permisos y multi-equipo', href: '/funcionalidades/permisos-y-multiequipo' },
 ]
 
-const PLAN_LINKS = [
-  { label: 'Free',       href: '/precios' },
-  { label: 'Coach',      href: '/precios' },
-  { label: 'Box',        href: '/precios' },
-  { label: 'Club / Red', href: '/precios' },
-  { label: 'A medida',   href: '/precios' },
+const HYROX_LINKS = [
+  { label: 'Hub HYROX',      href: '/hyrox' },
+  { label: 'Rankings',       href: '/rankings' },
+  { label: 'Entrenamiento',  href: '/hyrox/entrenamiento' },
+  { label: 'Ciudades LATAM', href: '/ciudades' },
 ]
 
 const COMPANY_LINKS = [
-  { label: 'Nosotros',   href: '/nosotros' },
-  { label: 'Contacto',   href: 'mailto:getbloxapp@gmail.com' },
-  { label: 'Instagram',  href: 'https://www.instagram.com/appblox/' },
-  { label: 'Privacidad', href: '/privacidad' },
-  { label: 'Términos',   href: '/terminos' },
+  { label: 'Blog',      href: '/blog' },
+  { label: 'Contacto',  href: 'mailto:getbloxapp@gmail.com' },
+  { label: 'Instagram', href: 'https://www.instagram.com/appblox/' },
 ]
 
 const LINK_COLS = [
   { title: 'Producto',        links: PRODUCT_LINKS },
   { title: 'Funcionalidades', links: FEATURE_LINKS },
-  { title: 'Planes',          links: PLAN_LINKS },
+  { title: 'HYROX',           links: HYROX_LINKS },
   { title: 'Empresa',         links: COMPANY_LINKS },
 ] as const
 
@@ -60,7 +57,7 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
             <div className="flex flex-col gap-3">
               <BloxLogoLink priority={false} />
               <p className="w-full max-w-[220px] text-[12.5px] leading-[1.65]" style={{ color: D.text }}>
-                El rendimiento empieza por el cuidado. Blox conecta alumnos, cuerpo técnico y gestión en un solo lugar.
+                El rendimiento empieza por el cuidado. El ecosistema que conecta a atletas, cuerpo técnico y clubes.
               </p>
             </div>
             <div className="flex flex-wrap gap-12">
@@ -94,7 +91,18 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
             <p className="font-mono text-[11.5px]" style={{ color: D.mono }}>
               © 2026 Blox. Todos los derechos reservados.
             </p>
-            <p className="text-[11.5px]" style={{ color: D.mono }}>Hecho en LATAM.</p>
+            <p className="text-[11.5px]" style={{ color: D.mono }}>
+              Hecho en LATAM por{' '}
+              <a
+                href="https://bunnylabs.io/studio"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium transition-colors hover:opacity-80"
+                style={{ color: D.textHi }}
+              >
+                BunnyStudio
+              </a>
+            </p>
           </div>
         </div>
       </footer>
@@ -107,8 +115,8 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
         <div className="flex flex-col gap-10 lg:flex-row lg:justify-between lg:gap-12">
           <div className="flex flex-col gap-3">
             <BloxLogoLink priority={false} />
-            <p className="w-full max-w-[220px] text-[12.5px] leading-[1.65] text-muted-foreground">
-              Blox ordena alumnos, rutinas, seguimiento y cobros para entrenadores y clubes.
+            <p className="w-full max-w-[206px] text-[12.5px] leading-[1.65] text-muted-foreground">
+              El ecosistema del fitness funcional en LATAM. Para coaches, atletas y marcas.
             </p>
           </div>
           <div className="flex flex-wrap gap-12">
@@ -138,7 +146,17 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
           <p className="font-mono text-[11.5px] text-muted-foreground">
             © 2026 Blox. Todos los derechos reservados.
           </p>
-          <p className="text-[11.5px] text-muted-foreground">Hecho en LATAM.</p>
+          <p className="text-[11.5px] text-muted-foreground">
+            Hecho en LATAM por{' '}
+            <a
+              href="https://bunnylabs.io/studio"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-foreground hover:text-[var(--color-primary)] transition-colors"
+            >
+              BunnyStudio
+            </a>
+          </p>
         </div>
       </div>
     </footer>

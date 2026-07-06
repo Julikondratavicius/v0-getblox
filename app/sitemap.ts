@@ -66,7 +66,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/hyrox`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.8 },
     { url: `${BASE}/hyrox/entrenamiento`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.8 },
     { url: `${BASE}/rankings`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.9 },
-    { url: `${BASE}/privacidad`, lastModified: now, changeFrequency: 'yearly' as const, priority: 0.3 },
     ...ciudadURLs,
     ...blogURLs,
     ...stationURLs,

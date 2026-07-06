@@ -3,10 +3,10 @@ import { LandingFooter } from '@/components/landing-footer'
 
 export default function CiudadesLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-background font-sans">
-      <SiteNavbar />
+    <div className="dark min-h-screen bg-background font-sans">
+      <SiteNavbar forceDark />
       <main className="pt-[110px]">{children}</main>
-      <LandingFooter />
+      <LandingFooter forceDark />
     </div>
   )
 }
