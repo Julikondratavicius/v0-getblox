@@ -2,12 +2,8 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Dumbbell, Trophy, Zap, Stethoscope, Plane, Building2,
-  MapPin, CheckCircle2, XCircle, HelpCircle, Clock, Users,
-  Check, X, AlertCircle, Home, ExternalLink, Pencil, Trash2, ChevronDown,
-  Activity, Loader2, ClipboardList,
-} from 'lucide-react'
+import { IconBarbell as Dumbbell, IconTrophy as Trophy, IconBolt as Zap, IconStethoscope as Stethoscope, IconPlane as Plane, IconBuilding as Building2, IconMapPin as MapPin, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconHelpCircle as HelpCircle, IconClock as Clock, IconUsers as Users, IconCheck as Check, IconX as X, IconAlertCircle as AlertCircle, IconHome as Home, IconExternalLink as ExternalLink, IconPencil as Pencil, IconTrash as Trash2, IconChevronDown as ChevronDown, IconActivity as Activity, IconLoader2 as Loader2, IconClipboardList as ClipboardList } from '@tabler/icons-react'
+import { IconX, IconHelpCircle } from '@tabler/icons-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
@@ -274,12 +270,12 @@ export function EventCard({
       layout
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: isPast ? 0.55 : 1, y: 0 }}
-      className="rounded-2xl border border-[#edece7] bg-white p-3.5 sm:p-4"
+      className="rounded-2xl border border-[#E7EAE6] bg-white p-3.5 sm:p-4"
     >
       <div className="flex items-center gap-3">
       {/* Hora a la izquierda */}
       <div className="flex w-12 shrink-0 flex-col items-center">
-        <span className="text-[14px] font-black tabular-nums text-[#302f2b]">{formatTime(event.starts_at)}</span>
+        <span className="text-[14px] font-black tabular-nums text-[#0C0E0C]">{formatTime(event.starts_at)}</span>
       </div>
       {/* Separador de color */}
       <div className="h-10 w-1 shrink-0 rounded-full" style={{ background: colors.text }} />
@@ -292,8 +288,8 @@ export function EventCard({
           {EVENT_ICON[event.type]}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-[14px] font-bold text-[#302f2b]">{event.title}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#726f6b]">
+          <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{event.title}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#667069]">
             <span>{EVENT_TYPE_LABEL[event.type]}</span>
             {event.location && (
               <>
@@ -360,7 +356,7 @@ function feelingEmoji(avg: number | null): string {
 }
 
 function rpeTone(rpe: number | null, dark: boolean): string {
-  if (rpe == null) return dark ? 'text-white/75' : 'text-[#5f5e59]'
+  if (rpe == null) return dark ? 'text-white/75' : 'text-[#667069]'
   if (rpe <= 3) return 'text-[#2a6b4a]'
   if (rpe <= 6) return 'text-[#d4a024]'
   if (rpe <= 8) return 'text-[#e07a2a]'
@@ -378,7 +374,7 @@ function CheckinSummary({
   if (summary.responded === 0) return null
 
   return (
-    <div className={`border-t pt-3 ${dark ? 'border-white/10' : 'border-[#f0efea]'}`}>
+    <div className={`border-t pt-3 ${dark ? 'border-white/10' : 'border-[#E7EAE6]'}`}>
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-x-3 gap-y-1 text-[12px]"
@@ -402,10 +398,10 @@ function CheckinSummary({
           {summary.entries.map((e, i) => (
             <li
               key={i}
-              className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] ${dark ? 'bg-white/5' : 'bg-[#fafaf8]'}`}
+              className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] ${dark ? 'bg-white/5' : 'bg-[#FAFBF8]'}`}
             >
               <span className="text-[14px] leading-none">{feelingEmoji(e.feeling)}</span>
-              <span className={`min-w-0 flex-1 truncate font-semibold ${dark ? 'text-white/85' : 'text-[#302f2b]'}`}>
+              <span className={`min-w-0 flex-1 truncate font-semibold ${dark ? 'text-white/85' : 'text-[#0C0E0C]'}`}>
                 {e.player}
               </span>
               {e.rpe != null && (
@@ -430,7 +426,7 @@ function EventActions({
 }) {
   const buttonClass = dark
     ? 'text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-white/20'
-    : 'text-[#726f6b] hover:bg-[#f0efea] hover:text-[#302f2b] focus-visible:ring-[#2a6b4a]/20'
+    : 'text-[#667069] hover:bg-[#E7EAE6] hover:text-[#0C0E0C] focus-visible:ring-[#2a6b4a]/20'
 
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -465,12 +461,12 @@ function EventDetails({
   const planItems = event.plan_items ?? []
 
   return (
-    <div className={dark ? 'border-t border-white/10 pt-3' : 'mt-3 border-t border-[#f0efea] pt-3'}>
+    <div className={dark ? 'border-t border-white/10 pt-3' : 'mt-3 border-t border-[#E7EAE6] pt-3'}>
       <button
         type="button"
         onClick={onToggle}
         className={`flex min-h-[36px] w-full items-center justify-between rounded-lg px-3 text-[12px] font-bold transition-[background-color,transform] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 ${
-          dark ? 'bg-white/10 text-white/80 hover:bg-white/15 focus-visible:ring-white/20' : 'bg-[#fafaf8] text-[#2a6b4a] hover:bg-[#f0f9f4] focus-visible:ring-[#2a6b4a]/20'
+          dark ? 'bg-white/10 text-white/80 hover:bg-white/15 focus-visible:ring-white/20' : 'bg-[#FAFBF8] text-[#2a6b4a] hover:bg-[#f0f9f4] focus-visible:ring-[#2a6b4a]/20'
         }`}
       >
         <span>Ver detalle</span>
@@ -487,7 +483,7 @@ function EventDetails({
           >
             <div className="pt-3">
               {event.description && (
-                <p className={dark ? 'text-[13px] leading-5 text-white/75' : 'text-[13px] leading-5 text-[#5f5e59]'}>
+                <p className={dark ? 'text-[13px] leading-5 text-white/75' : 'text-[13px] leading-5 text-[#667069]'}>
                   {event.description}
                 </p>
               )}
@@ -497,18 +493,18 @@ function EventDetails({
                     <div
                       key={item.id ?? `${item.activity}-${index}`}
                       className={`grid grid-cols-1 gap-1 rounded-xl px-3 py-2.5 text-[12px] sm:grid-cols-[72px_1fr] ${
-                        dark ? 'bg-white/10 text-white/78' : 'bg-[#fafaf8] text-[#5f5e59]'
+                        dark ? 'bg-white/10 text-white/78' : 'bg-[#FAFBF8] text-[#667069]'
                       }`}
                     >
                       <span className={dark ? 'font-black tabular-nums text-[#72e0a0]' : 'font-black tabular-nums text-[#2a6b4a]'}>
                         {item.duration || '-'}
                       </span>
                       <div className="min-w-0">
-                        <p className={dark ? 'font-bold text-white' : 'font-bold text-[#302f2b]'}>
+                        <p className={dark ? 'font-bold text-white' : 'font-bold text-[#0C0E0C]'}>
                           {item.activity}
                         </p>
                         {(item.group || item.notes) && (
-                          <p className={dark ? 'mt-0.5 text-white/55' : 'mt-0.5 text-[#726f6b]'}>
+                          <p className={dark ? 'mt-0.5 text-white/55' : 'mt-0.5 text-[#667069]'}>
                             {[item.group, item.notes].filter(Boolean).join(' - ')}
                           </p>
                         )}
@@ -563,7 +559,7 @@ function PlayerCallUpZone({
               className="flex items-start gap-2.5 rounded-xl px-3 py-3 text-left transition-all active:scale-[0.97] disabled:opacity-60 hover:brightness-110"
               style={{ background: `${opt.bg}18`, border: `1.5px solid ${opt.color}28` }}
             >
-              <span className="mt-0.5 text-[18px] leading-none">{opt.emoji}</span>
+              <opt.icon className="mt-0.5 size-[18px] shrink-0" style={{ color: opt.color }} stroke={1.75} />
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-bold leading-tight" style={{ color: opt.color }}>{opt.label}</p>
                 <p className="mt-0.5 text-[11px] leading-tight text-white/45">{opt.sublabel}</p>
@@ -583,15 +579,15 @@ function PlayerCallUpZone({
     const d = callUp.availability_declared
     // Buscar en las opciones de disponibilidad
     const opt = AVAILABILITY_OPTIONS.find((o) => o.value === d)
-    const emoji = opt?.emoji ?? (d === 'no_disponible' ? '❌' : d === 'duda' ? '❓' : '❓')
+    const Icon = opt?.icon ?? (d === 'no_disponible' ? IconX : IconHelpCircle)
     const label = opt?.label ?? (d === 'no_disponible' ? 'No disponible' : d === 'duda' ? 'Tengo duda' : d ?? '—')
-    const color = opt?.color ?? (d === 'no_disponible' ? '#fca5a5' : '#fbbf24')
+    const color = opt?.color ?? (d === 'no_disponible' ? '#B42318' : '#B76A00')
     return (
       <div
         className="flex items-center gap-2.5 rounded-xl border border-white/10 px-3 py-2.5 text-[13px]"
         style={{ background: `${opt?.bg ?? '#ffffff'}14` }}
       >
-        <span className="text-[16px]">{emoji}</span>
+        <Icon className="size-4 shrink-0" style={{ color }} stroke={1.75} />
         <div>
           <p className="font-bold" style={{ color }}>Respondiste: {label}</p>
           <p className="text-[11px] text-white/40">Esperando convocatoria del cuerpo técnico</p>

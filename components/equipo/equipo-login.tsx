@@ -14,7 +14,7 @@
 
 import * as React from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { Eye, EyeOff, Mail, ArrowLeft, Check } from 'lucide-react'
+import { IconEye as Eye, IconEyeOff as EyeOff, IconMail as Mail, IconArrowLeft as ArrowLeft, IconCheck as Check } from '@tabler/icons-react'
 import { BloxTeamLockup } from '@/components/equipo/brand'
 
 type Mode = 'password' | 'magic'
@@ -96,7 +96,7 @@ export function EquipoLogin({
   }
 
   const inputCls =
-    'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#726f6b] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#667069] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4" style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
@@ -111,9 +111,9 @@ export function EquipoLogin({
               <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-[#f0f9f4]">
                 <Check className="size-7 text-[#2a6b4a]" />
               </div>
-              <p className="text-[16px] font-bold text-[#302f2b]">Revisá tu mail</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#726f6b]">
-                Te enviamos un link de acceso a <span className="font-semibold text-[#302f2b]">{email.trim().toLowerCase()}</span>. Abrilo desde este dispositivo.
+              <p className="text-[16px] font-bold text-[#0C0E0C]">Revisá tu mail</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#667069]">
+                Te enviamos un link de acceso a <span className="font-semibold text-[#0C0E0C]">{email.trim().toLowerCase()}</span>. Abrilo desde este dispositivo.
               </p>
               <button
                 onClick={() => { setMagicSent(false); setMode('password') }}
@@ -136,7 +136,7 @@ export function EquipoLogin({
                     placeholder="Contraseña" autoComplete="current-password" required
                     className={`${inputCls} pr-11`}
                   />
-                  <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#726f6b]">
+                  <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667069]">
                     {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
@@ -147,14 +147,14 @@ export function EquipoLogin({
               </form>
 
               <div className="my-4 flex items-center gap-3">
-                <div className="h-px flex-1 bg-[#edece7]" />
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8a8985]">o</span>
-                <div className="h-px flex-1 bg-[#edece7]" />
+                <div className="h-px flex-1 bg-[#E7EAE6]" />
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A928C]">o</span>
+                <div className="h-px flex-1 bg-[#E7EAE6]" />
               </div>
 
               <button
                 onClick={handleGoogle} disabled={googleLoading}
-                className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#edece7] bg-white text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-60"
+                className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#E7EAE6] bg-white text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] disabled:opacity-60"
               >
                 <GoogleIcon />
                 {googleLoading ? 'Redirigiendo…' : 'Continuar con Google'}
@@ -171,12 +171,12 @@ export function EquipoLogin({
             <>
               <button
                 onClick={() => { setMode('password'); setError(null) }}
-                className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold text-[#726f6b] hover:text-[#302f2b]"
+                className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold text-[#667069] hover:text-[#0C0E0C]"
               >
                 <ArrowLeft className="size-3.5" /> Volver
               </button>
-              <p className="mb-1 text-[16px] font-bold text-[#302f2b]">Acceso por link</p>
-              <p className="mb-4 text-[13px] leading-relaxed text-[#726f6b]">
+              <p className="mb-1 text-[16px] font-bold text-[#0C0E0C]">Acceso por link</p>
+              <p className="mb-4 text-[13px] leading-relaxed text-[#667069]">
                 Te mandamos un link a tu mail para entrar sin contraseña.
               </p>
               <form onSubmit={handleMagic} className="flex flex-col gap-3">

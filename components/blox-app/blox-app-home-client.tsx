@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Check } from 'lucide-react'
+import { IconArrowRight as ArrowRight, IconCheck as Check } from '@tabler/icons-react'
 import {
   DEMO_CLIENT,
   DEMO_COACHLESS_MODE,
@@ -17,18 +17,18 @@ function CoachlessHome({ firstName }: { firstName: string }) {
   return (
     <div className="px-4 pb-6 pt-6">
       <header className="mb-8">
-        <h1 className="text-[22px] font-bold leading-tight text-[#302f2b]">
+        <h1 className="text-[22px] font-bold leading-tight text-[#0C0E0C]">
           Hola, {firstName} 👋
         </h1>
-        <p className="mt-1 text-sm text-[#726f6b]">Bienvenido a Blox</p>
+        <p className="mt-1 text-sm text-[#667069]">Bienvenido a Blox</p>
       </header>
 
       <section
-        className="mb-4 rounded-xl border border-[#edece7] bg-white p-5"
+        className="mb-4 rounded-xl border border-[#E7EAE6] bg-white p-5"
         style={{ borderRadius: 12 }}
       >
-        <p className="text-[15px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#726f6b]">
+        <p className="text-[15px] font-semibold text-[#0C0E0C]">Sin rutina asignada</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-[#667069]">
           Todavía no tenés ninguna rutina activa. Cuando tu entrenador te asigne una, aparecerá acá.
         </p>
       </section>
@@ -37,8 +37,8 @@ function CoachlessHome({ firstName }: { firstName: string }) {
         className="rounded-xl border bg-white px-4 py-4"
         style={{ borderRadius: 12, borderColor: '#2a6b4a' }}
       >
-        <p className="text-[14px] font-semibold text-[#302f2b]">¿Todavía no tenés entrenador?</p>
-        <p className="mt-1 text-[13px] text-[#726f6b]">
+        <p className="text-[14px] font-semibold text-[#0C0E0C]">¿Todavía no tenés entrenador?</p>
+        <p className="mt-1 text-[13px] text-[#667069]">
           Próximamente vas a poder explorar el marketplace de coaches verificados de Blox.
         </p>
       </section>
@@ -58,20 +58,20 @@ export function BloxAppHomeClient() {
   return (
     <div className="px-4 pb-6 pt-6">
       <header className="mb-6">
-        <h1 className="text-[22px] font-bold leading-tight text-[#302f2b]">
+        <h1 className="text-[22px] font-bold leading-tight text-[#0C0E0C]">
           Hola, {firstName} 👋
         </h1>
-        <p className="mt-1 text-sm text-[#726f6b]">Tu rutina de hoy</p>
+        <p className="mt-1 text-sm text-[#667069]">Tu rutina de hoy</p>
       </header>
 
       <section
-        className="mb-8 rounded-xl border border-[#edece7] bg-white p-5"
+        className="mb-8 rounded-xl border border-[#E7EAE6] bg-white p-5"
         style={{ borderRadius: 12 }}
       >
-        <h2 className="text-base font-bold text-[#302f2b]">
+        <h2 className="text-base font-bold text-[#0C0E0C]">
           {today.tabLabel} — {today.title}
         </h2>
-        <p className="mt-1 text-[13px] text-[#726f6b]">
+        <p className="mt-1 text-[13px] text-[#667069]">
           {exerciseCount} ejercicios · ~{estMin} min
         </p>
         <Link
@@ -92,7 +92,7 @@ export function BloxAppHomeClient() {
                   'flex size-9 items-center justify-center rounded-full text-xs font-semibold',
                   state === 'done' && 'bg-[#2a6b4a] text-white',
                   state === 'today' && 'border-2 border-[#2a6b4a] bg-transparent text-[#2a6b4a]',
-                  state === 'upcoming' && 'border border-[#edece7] bg-[#fafaf8] text-[#726f6b]',
+                  state === 'upcoming' && 'border border-[#E7EAE6] bg-[#FAFBF8] text-[#667069]',
                 ].filter(Boolean).join(' ')}
               >
                 {state === 'done' ? <Check className="size-4" strokeWidth={3} aria-hidden /> : short}
@@ -100,11 +100,11 @@ export function BloxAppHomeClient() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-center text-[13px] text-[#726f6b]">{DEMO_WEEK_SUMMARY}</p>
+        <p className="mt-3 text-center text-[13px] text-[#667069]">{DEMO_WEEK_SUMMARY}</p>
       </section>
 
-      <p className="text-sm font-semibold text-[#302f2b]">🔥 Racha: {DEMO_STREAK_DAYS} días seguidos</p>
-      <p className="mt-4 text-[13px] text-[#726f6b]">
+      <p className="text-sm font-semibold text-[#0C0E0C]">🔥 Racha: {DEMO_STREAK_DAYS} días seguidos</p>
+      <p className="mt-4 text-[13px] text-[#667069]">
         Rutina: {DEMO_ROUTINE_META.name} · {DEMO_ROUTINE_META.trainerName}
       </p>
     </div>

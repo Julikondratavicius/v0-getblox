@@ -30,7 +30,7 @@ export async function generateMetadata({
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fafaf8' },
+    { media: '(prefers-color-scheme: light)', color: '#FAFBF8' },
     { media: '(prefers-color-scheme: dark)', color: '#0b1310' },
   ],
   width: 'device-width',
@@ -48,10 +48,6 @@ export default function ClientAppLayout({
 }) {
   return (
     <>
-      <link
-        rel="stylesheet"
-        href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700,800,900&display=swap"
-      />
       {/* Modo noche sin flash: aplica la clase `dark` antes del primer paint,
           según la preferencia guardada o el modo del sistema. */}
       <script

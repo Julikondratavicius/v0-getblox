@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Download, X, MoreVertical } from 'lucide-react'
+import { IconDownload as Download, IconX as X, IconDotsVertical as MoreVertical } from '@tabler/icons-react'
 import { IconCircleCheck, IconDeviceMobileDown } from '@tabler/icons-react'
 
 type InstallState = 'checking' | 'installed' | 'ios' | 'installable' | 'android-manual' | 'unsupported'

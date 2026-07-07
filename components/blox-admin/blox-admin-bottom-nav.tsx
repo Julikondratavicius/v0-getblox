@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Users, MessageCircle, FileText, Flame, LayoutGrid, UserRound, Lock } from 'lucide-react'
+import { IconUsers as Users, IconMessageCircle as MessageCircle, IconFileText as FileText, IconFlame as Flame, IconLayoutGrid as LayoutGrid, IconUser as UserRound, IconLock as Lock } from '@tabler/icons-react'
 import { useFeatures } from '@/hooks/useFeatures'
 import { isUpsellableFeature, type FeatureFlags } from '@/lib/config/features.config'
 
@@ -48,7 +48,7 @@ export function BloxAdminBottomNav() {
         backdropFilter: 'blur(20px) saturate(1.8)',
         WebkitBackdropFilter: 'blur(20px) saturate(1.8)',
         borderTop: '1px solid rgba(0,0,0,0.06)',
-        fontFamily: "'Satoshi', system-ui, sans-serif",
+        fontFamily: "var(--font-dm-sans), system-ui, sans-serif",
       }}
     >
       {visibleItems.map(({ href, label, icon: Icon, featureKey, locked }) => {
@@ -67,7 +67,7 @@ export function BloxAdminBottomNav() {
             >
               <Icon
                 className={`size-[22px] transition-colors duration-200 ${
-                  active ? 'text-[#2a6b4a]' : 'text-[#8a8985]'
+                  active ? 'text-[#2a6b4a]' : 'text-[#8A928C]'
                 }`}
                 strokeWidth={active ? 2.5 : 1.75}
               />
@@ -79,7 +79,7 @@ export function BloxAdminBottomNav() {
             </div>
             <span
               className={`text-[10px] font-bold leading-none transition-colors duration-200 ${
-                active ? 'text-[#2a6b4a]' : 'text-[#8a8985]'
+                active ? 'text-[#2a6b4a]' : 'text-[#8A928C]'
               }`}
             >
               {label}

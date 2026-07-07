@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { AlertTriangle, BookOpen, MoreVertical, Pencil, Plus, Share2, X } from 'lucide-react'
+import { IconAlertTriangle as AlertTriangle, IconBook as BookOpen, IconDotsVertical as MoreVertical, IconPencil as Pencil, IconPlus as Plus, IconShare as Share2, IconX as X } from '@tabler/icons-react'
 import { NewClientDrawer } from '@/components/blox-admin/new-client-drawer'
 import { AssignRoutineModal } from '@/components/blox-admin/assign-routine-modal'
 import { PlanLimitModal } from '@/components/blox-admin/plan-limit-modal'
@@ -170,7 +170,7 @@ function ClientCard({
   const risk = riskLevel(session)
   const badge = RISK_BADGE[risk]
   const ac = avatarColor(client.id)
-  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+  const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
   return (
     <div className="rounded-lg border border-[#e5e7eb] bg-white p-4" style={font}>
@@ -211,7 +211,7 @@ function ClientCard({
             {client.name}
           </Link>
           <p className="truncate text-[13px] text-[#9ca3af]">
-            {client.email || (client.whatsapp ? `📱 ${client.whatsapp}` : '—')}
+            {client.email || (client.whatsapp ? `${client.whatsapp}` : '—')}
           </p>
         </div>
       </div>
@@ -221,7 +221,7 @@ function ClientCard({
         <p className="text-[#374151]">
           {client.currentRoutineName ? (
             <span>
-              📋 <span className="font-medium">{client.currentRoutineName}</span>
+              <span className="font-medium">{client.currentRoutineName}</span>
             </span>
           ) : (
             <span className="text-[#9ca3af]">Sin rutina asignada</span>
@@ -691,7 +691,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
     `${search}|${activeFilter}`,
   )
 
-  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+  const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
   // ── Cargando ────────────────────────────────────────────────────────────────
   if (uiState.kind === 'loading') {
@@ -706,7 +706,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
   if (uiState.kind === 'error') {
     return (
       <div className="flex h-full min-h-[400px] flex-col items-center justify-center p-6 text-center" style={font}>
-        <p className="text-[16px] font-semibold text-[#302f2b]">Ocurrió un error de nuestro lado</p>
+        <p className="text-[16px] font-semibold text-[#0C0E0C]">Ocurrió un error de nuestro lado</p>
         <p className="mt-1.5 max-w-xs text-[13px] text-[#6b7280]">
           Si el problema persiste, contactá con soporte.
         </p>
@@ -725,7 +725,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
     return (
       <div className="p-6" style={font}>
         <div className="flex items-center justify-between">
-          {!hideHeading && <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>}
+          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0C0E0C]">Mis clientes</h1>}
           <button
             type="button"
             onClick={() => setModalOpen(true)}
@@ -737,7 +737,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
         </div>
 
         <div className="flex flex-col items-center justify-center py-32 text-center">
-          <p className="text-[17px] font-semibold text-[#302f2b]">
+          <p className="text-[17px] font-semibold text-[#0C0E0C]">
             Todavía no agregaste clientes
           </p>
           <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-[#6b7280]">
@@ -772,7 +772,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
       {/* Encabezado */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          {!hideHeading && <h1 className="text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>}
+          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0C0E0C]">Mis clientes</h1>}
           <p className="mt-0.5 text-[13px] text-[#9ca3af]">
             {clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}
             {statsAtRisk > 0 && (
@@ -917,7 +917,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                             {client.name}
                           </span>
                           <p className="text-[13px] leading-5 text-[#9ca3af]">
-                            {client.email || (client.whatsapp ? `📱 ${client.whatsapp}` : '—')}
+                            {client.email || (client.whatsapp ? `${client.whatsapp}` : '—')}
                           </p>
                         </div>
                       </div>
@@ -972,7 +972,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                         const s = sessionMap.get(client.id)
                         if (!s) return <span className="text-[14px] text-[#9ca3af]">—</span>
                         return (
-                          <span className="text-[14px] font-medium text-[#302f2b]">
+                          <span className="text-[14px] font-medium text-[#0C0E0C]">
                             {s.total_sessions}
                           </span>
                         )
@@ -990,7 +990,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                         const isExpired = daysLeft !== null && daysLeft <= 0
                         return (
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[14px] font-medium text-[#302f2b]">
+                            <span className="text-[14px] font-medium text-[#0C0E0C]">
                               {new Date(a.assigned_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })}
                             </span>
                             {isExpired && (
@@ -1047,7 +1047,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                               }}
                               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#d97706] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#b45309]"
                             >
-                              ⚠ {cta.daysLeft}d · Renovar
+                              {cta.daysLeft}d · Renovar
                             </button>
                           )
 
@@ -1109,7 +1109,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
             <div className="fixed inset-0 z-40" onClick={closeMenu} />
             {/* Menú */}
             <div
-              className="fixed z-50 w-52 overflow-hidden rounded-xl border border-[#edece7] bg-white shadow-xl"
+              className="fixed z-50 w-52 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white shadow-xl"
               style={{ top: menuAnchor.top, right: menuAnchor.right }}
             >
               {/* Ver rutina */}

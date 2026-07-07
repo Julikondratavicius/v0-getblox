@@ -6,7 +6,7 @@
  * que jugador y cuerpo técnico vean los mismos colores/labels.
  */
 
-import { Dumbbell, Trophy, Zap, Stethoscope, Plane, Building2 } from 'lucide-react'
+import { IconBarbell as Dumbbell, IconTrophy as Trophy, IconBolt as Zap, IconStethoscope as Stethoscope, IconPlane as Plane, IconBuilding as Building2 } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR, type EventPlanItem, type EventType } from '@/lib/club/calendar-types'
 import { localDateKey } from '@/lib/timezone'

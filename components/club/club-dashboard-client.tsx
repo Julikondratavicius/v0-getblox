@@ -3,7 +3,7 @@
 /**
  * ClubDashboardClient — Centro de mando del cuerpo técnico.
  *
- * Diseño: dark card con glassmorphism sobre fondo #fafaf8.
+ * Diseño: dark card con glassmorphism sobre fondo #FAFBF8.
  * Sin depender de ninguna librería de animaciones — CSS puro + keyframes inline.
  *
  * Datos que carga en una sola pasada paralela:
@@ -20,13 +20,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { format, isToday, isTomorrow, differenceInHours, differenceInMinutes } from 'date-fns'
 import { es } from 'date-fns/locale'
-import {
-  AlertTriangle, CalendarDays, CheckCircle2,
-  ChevronRight, Clock, MapPin,
-  Shield, Users, Zap, TrendingUp,
-  Circle, Loader2, RefreshCw,
-  ShieldAlert, UserX, FileWarning, X,
-} from 'lucide-react'
+import { IconAlertTriangle as AlertTriangle, IconCalendarMonth as CalendarDays, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconClock as Clock, IconMapPin as MapPin, IconShield as Shield, IconUsers as Users, IconBolt as Zap, IconTrendingUp as TrendingUp, IconCircle as Circle, IconLoader2 as Loader2, IconRefresh as RefreshCw, IconShieldExclamation as ShieldAlert, IconUserX as UserX, IconFileAlert as FileWarning, IconX as X } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { STATUS_CONFIG, FED_STATUS_CONFIG, AVAILABILITY_OPTIONS } from '@/components/club/brand'
@@ -159,7 +153,7 @@ function fedDaysLeft(expiry: string): number {
 
 function SkeletonCard({ className }: { className?: string }) {
   return (
-    <div className={cn('animate-pulse rounded-2xl bg-[#f0efea]', className)} />
+    <div className={cn('animate-pulse rounded-2xl bg-[#E7EAE6]', className)} />
   )
 }
 
@@ -196,7 +190,7 @@ function EventRow({ event, slug }: { event: ClubEvent; slug: string }) {
   return (
     <Link
       href={`/club/${slug}/calendario`}
-      className="group flex items-center gap-3 rounded-xl px-4 py-3.5 transition-colors hover:bg-[#fafaf8]"
+      className="group flex items-center gap-3 rounded-xl px-4 py-3.5 transition-colors hover:bg-[#FAFBF8]"
     >
       {/* Tipo dot */}
       <span
@@ -208,9 +202,9 @@ function EventRow({ event, slug }: { event: ClubEvent; slug: string }) {
 
       {/* Info */}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-bold text-[#302f2b]">{event.title}</p>
+        <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{event.title}</p>
         <div className="mt-0.5 flex items-center gap-2">
-          <span className="text-[12px] text-[#726f6b]">{cap(formatEventTime(event.starts_at))}</span>
+          <span className="text-[12px] text-[#667069]">{cap(formatEventTime(event.starts_at))}</span>
           {event.location && (
             <>
               <span className="text-[#e0dfda]">·</span>
@@ -234,7 +228,7 @@ function EventRow({ event, slug }: { event: ClubEvent; slug: string }) {
         {countdown.label}
       </span>
 
-      <ChevronRight className="size-4 shrink-0 text-[#e0dfda] transition-colors group-hover:text-[#8a8985]" />
+      <ChevronRight className="size-4 shrink-0 text-[#e0dfda] transition-colors group-hover:text-[#8A928C]" />
     </Link>
   )
 }
@@ -264,7 +258,7 @@ function Card({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-[#edece7] bg-white',
+        'rounded-2xl border border-[#E7EAE6] bg-white',
         !noPad && 'p-5',
         className,
       )}
@@ -291,7 +285,7 @@ function AvailabilityArc({ stats }: { stats: AvailabilityStats }) {
   return (
     <div className="relative flex size-[72px] items-center justify-center">
       <svg viewBox="0 0 72 72" className="absolute inset-0 -rotate-90">
-        <circle cx={36} cy={36} r={r} fill="none" stroke="#f0efea" strokeWidth={6} />
+        <circle cx={36} cy={36} r={r} fill="none" stroke="#E7EAE6" strokeWidth={6} />
         <circle
           cx={36} cy={36} r={r} fill="none"
           stroke={color} strokeWidth={6}
@@ -333,7 +327,7 @@ function MetricCard({
         'group flex flex-col gap-3 rounded-2xl border p-4 transition-all',
         alert
           ? 'border-[#fde68a] bg-[#fffbeb] hover:shadow-[0_2px_12px_rgba(234,179,8,0.15)]'
-          : 'border-[#edece7] bg-white hover:shadow-[0_2px_12px_rgba(0,0,0,0.06)]',
+          : 'border-[#E7EAE6] bg-white hover:shadow-[0_2px_12px_rgba(0,0,0,0.06)]',
       )}
     >
       <div className="flex items-start justify-between">
@@ -344,18 +338,18 @@ function MetricCard({
           {icon}
         </span>
         {href && (
-          <ChevronRight className="size-4 text-[#e0dfda] transition-colors group-hover:text-[#8a8985]" />
+          <ChevronRight className="size-4 text-[#e0dfda] transition-colors group-hover:text-[#8A928C]" />
         )}
       </div>
       <div>
         <p
           className="text-[28px] font-black leading-none"
-          style={{ color: alert && Number(value) > 0 ? '#92400e' : '#302f2b' }}
+          style={{ color: alert && Number(value) > 0 ? '#92400e' : '#0C0E0C' }}
         >
           {value}
         </p>
-        <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[#8a8985]">{label}</p>
-        <p className="mt-0.5 text-[12px] text-[#726f6b]">{sub}</p>
+        <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[#8A928C]">{label}</p>
+        <p className="mt-0.5 text-[12px] text-[#667069]">{sub}</p>
       </div>
     </div>
   )
@@ -571,7 +565,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   // ─── Loading ──────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="flex flex-col gap-5 px-5 py-6 md:px-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+      <div className="flex flex-col gap-5 px-5 py-6 md:px-6" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}>
         <div className="mb-2">
           <SkeletonCard className="h-7 w-48 mb-2" />
           <SkeletonCard className="h-4 w-32" />
@@ -592,7 +586,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         <div className="flex size-14 items-center justify-center rounded-2xl bg-[#fef2f2]">
           <AlertTriangle className="size-7 text-[#dc2626]" strokeWidth={1.75} />
         </div>
-        <p className="text-[15px] font-semibold text-[#302f2b]">{error ?? 'Algo salió mal'}</p>
+        <p className="text-[15px] font-semibold text-[#0C0E0C]">{error ?? 'Algo salió mal'}</p>
         <button
           onClick={() => setRefreshKey((k) => k + 1)}
           className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
@@ -620,22 +614,22 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   return (
     <div
       className="flex flex-col gap-5 px-5 py-6 pb-12 md:px-6"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
 
       {/* ── Header saludo ─────────────────────────────────────────────────── */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-[22px] font-black leading-tight text-[#302f2b]">
-            {greeting}, {firstName} 👋
+          <h1 className="text-[22px] font-black leading-tight text-[#0C0E0C]">
+            {greeting}, {firstName}
           </h1>
-          <p className="mt-0.5 text-[13px] text-[#726f6b]">{dateLabel}</p>
+          <p className="mt-0.5 text-[13px] text-[#667069]">{dateLabel}</p>
         </div>
         <button
           type="button"
           onClick={() => setRefreshKey((k) => k + 1)}
           disabled={refreshing}
-          className="flex size-9 items-center justify-center rounded-xl border border-[#edece7] bg-white text-[#726f6b] transition-colors hover:bg-[#fafaf8] hover:text-[#302f2b] disabled:opacity-40"
+          className="flex size-9 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#FAFBF8] hover:text-[#0C0E0C] disabled:opacity-40"
           aria-label="Actualizar"
         >
           <RefreshCw className={cn('size-4', refreshing && 'animate-spin')} />
@@ -730,7 +724,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             icon={<AlertTriangle className="size-5" strokeWidth={1.75} />}
             label="Bajas"
             value={bajas}
-            sub={bajas === 0 ? 'Plantel completo 🎉' : `${lesionados} lesionados · ${suspendidos} susp.`}
+            sub={bajas === 0 ? 'Plantel completo' : `${lesionados} lesionados · ${suspendidos} susp.`}
             accent={bajas > 0 ? '#dc2626' : '#2a6b4a'}
             alert={bajas > 0}
             href="plantel"
@@ -766,8 +760,8 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
                 <TrendingUp className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
               </div>
               <div className="min-w-0">
-                <p className="text-[14px] font-bold text-[#302f2b]">Todavía sin datos de esfuerzo</p>
-                <p className="mt-0.5 text-[12px] text-[#726f6b]">
+                <p className="text-[14px] font-bold text-[#0C0E0C]">Todavía sin datos de esfuerzo</p>
+                <p className="mt-0.5 text-[12px] text-[#667069]">
                   Cuando los jugadores respondan el check-in de RPE después de los eventos, vas a ver acá el promedio del plantel y su evolución.
                 </p>
               </div>
@@ -779,12 +773,12 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
       {/* ── Semáforo del plantel ──────────────────────────────────────────── */}
       {totalPlayers > 0 && (
         <Card noPad>
-          <div className="flex items-center justify-between border-b border-[#f0efea] px-5 py-4">
+          <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
             <div className="flex items-center gap-2">
               <div className="flex size-7 items-center justify-center rounded-lg bg-[#f0f9f4]">
                 <TrendingUp className="size-3.5 text-[#2a6b4a]" />
               </div>
-              <span className="text-[14px] font-bold text-[#302f2b]">Semáforo del plantel</span>
+              <span className="text-[14px] font-bold text-[#0C0E0C]">Semáforo del plantel</span>
             </div>
             <Link
               href={`/club/${slug}/plantel`}
@@ -793,7 +787,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
               Ver todos →
             </Link>
           </div>
-          <div className="grid grid-cols-4 divide-x divide-[#f0efea] sm:grid-cols-7">
+          <div className="grid grid-cols-4 divide-x divide-[#E7EAE6] sm:grid-cols-7">
             {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
               <div key={key} className="flex flex-col items-center gap-1 px-1.5 py-4 text-center">
                 <span
@@ -836,11 +830,11 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         {upcomingEvents.length === 0 ? (
           <Card>
             <div className="flex flex-col items-center gap-3 py-6 text-center">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-[#f5f5f3]">
-                <CalendarDays className="size-6 text-[#8a8985]" strokeWidth={1.5} />
+              <div className="flex size-12 items-center justify-center rounded-2xl bg-[#F3F5F2]">
+                <CalendarDays className="size-6 text-[#8A928C]" strokeWidth={1.5} />
               </div>
-              <p className="text-[14px] font-semibold text-[#302f2b]">Sin eventos en los próximos 14 días</p>
-              <p className="text-[12px] text-[#726f6b]">Creá un evento desde el calendario para empezar.</p>
+              <p className="text-[14px] font-semibold text-[#0C0E0C]">Sin eventos en los próximos 14 días</p>
+              <p className="text-[12px] text-[#667069]">Creá un evento desde el calendario para empezar.</p>
               <Link
                 href={`/club/${slug}/calendario`}
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
@@ -851,13 +845,13 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
           </Card>
         ) : (
           <Card noPad>
-            <div className="divide-y divide-[#f5f5f3]">
+            <div className="divide-y divide-[#F3F5F2]">
               {upcomingEvents.slice(0, 6).map((event) => (
                 <EventRow key={event.id} event={event} slug={slug} />
               ))}
             </div>
             {upcomingEvents.length > 6 && (
-              <div className="border-t border-[#f5f5f3] px-4 py-3">
+              <div className="border-t border-[#F3F5F2] px-4 py-3">
                 <Link
                   href={`/club/${slug}/calendario`}
                   className="text-[13px] font-semibold text-[#2a6b4a] hover:underline"
@@ -885,7 +879,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             }
           />
           <Card noPad>
-            <div className="divide-y divide-[#f5f5f3]">
+            <div className="divide-y divide-[#F3F5F2]">
               {criticalFed.map((f) => {
                 const days = fedDaysLeft(f.federation_expiry)
                 return (
@@ -894,7 +888,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
                       {initials(f.full_name)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-bold text-[#302f2b]">{f.full_name}</p>
+                      <p className="text-[14px] font-bold text-[#0C0E0C]">{f.full_name}</p>
                       <p className="text-[12px] text-[#dc2626]">
                         {days === 0 ? 'Vence hoy' : days < 0 ? 'Ficha vencida' : `Vence en ${days}d`}
                       </p>
@@ -911,7 +905,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
                       {initials(f.full_name)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-bold text-[#302f2b]">{f.full_name}</p>
+                      <p className="text-[14px] font-bold text-[#0C0E0C]">{f.full_name}</p>
                       <p className="text-[12px] text-[#92400e]">Vence en {days}d · {format(new Date(f.federation_expiry), 'd MMM', { locale: es })}</p>
                     </div>
                     <FileWarning className="size-4 shrink-0 text-[#d97706]" />
@@ -931,8 +925,8 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
               <Users className="size-8 text-[#2a6b4a]" strokeWidth={1.5} />
             </div>
             <div>
-              <p className="text-[17px] font-black text-[#302f2b]">El panel está listo</p>
-              <p className="mt-1 max-w-[280px] text-[13px] leading-5 text-[#726f6b]">
+              <p className="text-[17px] font-black text-[#0C0E0C]">El panel está listo</p>
+              <p className="mt-1 max-w-[280px] text-[13px] leading-5 text-[#667069]">
                 Cuando agregues jugadores y eventos, acá vas a ver el estado del club en tiempo real.
               </p>
             </div>
@@ -946,7 +940,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
               </Link>
               <Link
                 href={`/club/${slug}/calendario`}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#edece7] bg-white px-5 text-[13px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-5 text-[13px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
               >
                 <CalendarDays className="size-4" />
                 Crear evento
@@ -972,14 +966,14 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
   return (
     <>
       <Card noPad>
-        <div className="flex items-center justify-between border-b border-[#f0efea] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
           <div className="flex items-center gap-2">
             <div className="flex size-7 items-center justify-center rounded-lg" style={{ background: cfg.bg }}>
               <CheckCircle2 className="size-3.5" style={{ color: cfg.color }} />
             </div>
             <div>
-              <p className="text-[14px] font-bold text-[#302f2b]">Disponibilidad · {cfg.label}</p>
-              <p className="text-[11px] text-[#726f6b]">
+              <p className="text-[14px] font-bold text-[#0C0E0C]">Disponibilidad · {cfg.label}</p>
+              <p className="text-[11px] text-[#667069]">
                 {event.title}{isPartido && event.opponent ? ` vs. ${event.opponent}` : ''}{' · '}{dateStr}
               </p>
             </div>
@@ -991,7 +985,7 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
 
         <div className="grid grid-cols-1 gap-0 sm:grid-cols-2">
           {/* Col izquierda: arco + stats + total */}
-          <div className="flex flex-col items-center gap-4 border-b border-[#f0efea] px-5 py-5 sm:border-b-0 sm:border-r">
+          <div className="flex flex-col items-center gap-4 border-b border-[#E7EAE6] px-5 py-5 sm:border-b-0 sm:border-r">
             <AvailabilityArc stats={availability} />
             <div className="w-full space-y-1.5">
               {AVAILABILITY_OPTIONS.map((opt) => {
@@ -999,18 +993,18 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
                 return (
                   <div key={opt.value} className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-[13px]">{opt.emoji}</span>
-                      <span className="text-[12px] text-[#5f5e59]">{opt.label}</span>
+                      <opt.icon className="size-3.5 shrink-0" style={{ color: opt.color }} stroke={1.75} />
+                      <span className="text-[12px] text-[#667069]">{opt.label}</span>
                     </div>
-                    <span className="text-[13px] font-black" style={{ color: count > 0 ? opt.color : '#8a8985' }}>
+                    <span className="text-[13px] font-black" style={{ color: count > 0 ? opt.color : '#8A928C' }}>
                       {count}
                     </span>
                   </div>
                 )
               })}
-              <div className="flex items-center justify-between border-t border-[#f0efea] pt-1.5">
-                <span className="text-[12px] text-[#726f6b]">Sin respuesta</span>
-                <span className="text-[13px] font-black text-[#8a8985]">{availability.sin_respuesta}</span>
+              <div className="flex items-center justify-between border-t border-[#E7EAE6] pt-1.5">
+                <span className="text-[12px] text-[#667069]">Sin respuesta</span>
+                <span className="text-[13px] font-black text-[#8A928C]">{availability.sin_respuesta}</span>
               </div>
             </div>
             <div className="w-full rounded-xl bg-[#f0f9f4] px-4 py-2.5">
@@ -1026,7 +1020,7 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
             <p className="mb-3 text-[11px] font-black uppercase tracking-widest text-[#b7b6b1]">Últimas respuestas</p>
             {last5Responses.length === 0 ? (
               <div className="flex flex-1 items-center justify-center py-6">
-                <p className="text-[12px] text-[#8a8985]">Sin respuestas todavía</p>
+                <p className="text-[12px] text-[#8A928C]">Sin respuestas todavía</p>
               </div>
             ) : (
               <div className="flex flex-col gap-2">
@@ -1041,13 +1035,14 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
                         {r.player_name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12px] font-bold text-[#302f2b]">{r.player_name}</p>
+                        <p className="truncate text-[12px] font-bold text-[#0C0E0C]">{r.player_name}</p>
                       </div>
                       <span
-                        className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black"
-                        style={{ background: opt?.bg ?? '#f3f4f6', color: opt?.color ?? '#6b7280' }}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black"
+                        style={{ background: opt?.bg ?? '#F2F4F3', color: opt?.color ?? '#667069' }}
                       >
-                        {opt?.emoji ?? ''} {opt?.label ?? r.availability_declared}
+                        {opt?.icon && <opt.icon className="size-3 shrink-0" stroke={1.75} />}
+                        {opt?.label ?? r.availability_declared}
                       </span>
                     </div>
                   )
@@ -1129,14 +1124,14 @@ function AvailabilityDetailModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[#edece7] bg-white shadow-2xl sm:max-w-lg sm:rounded-2xl"
+        className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[#E7EAE6] bg-white shadow-2xl sm:max-w-lg sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-[#f0efea] px-5 py-4">
+        <div className="flex items-start justify-between border-b border-[#E7EAE6] px-5 py-4">
           <div>
-            <p className="text-[16px] font-black text-[#302f2b]">Detalle de disponibilidad</p>
-            <p className="text-[11px] text-[#726f6b]">
+            <p className="text-[16px] font-black text-[#0C0E0C]">Detalle de disponibilidad</p>
+            <p className="text-[11px] text-[#667069]">
               {event.title}
               {event.opponent && ` vs. ${event.opponent}`}
               {' · '}
@@ -1146,7 +1141,7 @@ function AvailabilityDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex size-8 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#f0efea] hover:text-[#302f2b]"
+            className="flex size-8 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#E7EAE6] hover:text-[#0C0E0C]"
             aria-label="Cerrar"
           >
             <X className="size-4" />
@@ -1154,7 +1149,7 @@ function AvailabilityDetailModal({
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 border-b border-[#f0efea] px-5 pt-3 pb-0">
+        <div className="flex gap-1 border-b border-[#E7EAE6] px-5 pt-3 pb-0">
           {tabs.map((t) => (
             <button
               key={t.value}
@@ -1164,7 +1159,7 @@ function AvailabilityDetailModal({
                 'flex items-center gap-1.5 rounded-t-lg px-3 py-2 text-[12px] font-bold transition-colors',
                 tab === t.value
                   ? 'border-b-2 border-[#2a6b4a] text-[#2a6b4a]'
-                  : 'text-[#726f6b] hover:text-[#302f2b]',
+                  : 'text-[#667069] hover:text-[#0C0E0C]',
               )}
             >
               {t.label}
@@ -1185,11 +1180,11 @@ function AvailabilityDetailModal({
         <div className="overflow-y-auto">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-              <Users className="size-8 text-[#8a8985]" strokeWidth={1.5} />
-              <p className="text-[13px] text-[#726f6b]">Sin respuestas en esta categoría</p>
+              <Users className="size-8 text-[#8A928C]" strokeWidth={1.5} />
+              <p className="text-[13px] text-[#667069]">Sin respuestas en esta categoría</p>
             </div>
           ) : (
-            <div className="divide-y divide-[#f5f5f3]">
+            <div className="divide-y divide-[#F3F5F2]">
               {filtered.map((r, i) => {
                 const opt = AVAILABILITY_OPTIONS.find((o) => o.value === r.availability_declared)
                 return (
@@ -1202,7 +1197,7 @@ function AvailabilityDetailModal({
                       {r.player_name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-bold text-[#302f2b]">{r.player_name}</p>
+                      <p className="text-[14px] font-bold text-[#0C0E0C]">{r.player_name}</p>
                       {r.availability_declared_at && (
                         <p className="text-[11px] text-[#b7b6b1]">
                           {format(new Date(r.availability_declared_at), "d MMM · HH:mm", { locale: es })}
@@ -1210,10 +1205,11 @@ function AvailabilityDetailModal({
                       )}
                     </div>
                     <span
-                      className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black"
-                      style={{ background: opt?.bg ?? '#f3f4f6', color: opt?.color ?? '#6b7280' }}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black"
+                      style={{ background: opt?.bg ?? '#F2F4F3', color: opt?.color ?? '#667069' }}
                     >
-                      {opt?.emoji ?? ''} {opt?.label ?? r.availability_declared}
+                      {opt?.icon && <opt.icon className="size-3 shrink-0" stroke={1.75} />}
+                      {opt?.label ?? r.availability_declared}
                     </span>
                   </div>
                 )
@@ -1223,7 +1219,7 @@ function AvailabilityDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-[#f0efea] px-5 py-4">
+        <div className="border-t border-[#E7EAE6] px-5 py-4">
           <Link
             href={`/club/${slug}/calendario`}
             className="flex w-full items-center justify-center rounded-xl bg-[var(--admin-btn)] py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"

@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { use } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Trophy } from 'lucide-react'
+import { IconArrowLeft as ArrowLeft, IconTrophy as Trophy } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { getLeaderboardClient, toggleFistbump } from '@/lib/supabase/wods'
 import { Skeleton } from '@/components/ui/skeleton'

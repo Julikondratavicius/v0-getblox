@@ -9,7 +9,7 @@ export const EQUIPO_BG = {
   fontFamily: "'DM Sans', system-ui, sans-serif",
 } as const
 
-export const EQUIPO_FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+export const EQUIPO_FONT = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
 /** Ísotipo BLOX (la "X") sobre un chip claro. */
 export function BloxMark({ size = 44 }: { size?: number }) {

@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { Link2, X } from 'lucide-react'
+import { IconLink as Link2, IconX as X } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 const MUSCLE_GROUPS = [
@@ -143,22 +143,22 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
         aria-modal="true"
         aria-labelledby="ejercicio-drawer-title"
         className="fixed bottom-0 right-0 top-0 z-[70] flex w-full max-w-md flex-col bg-white shadow-2xl"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#edece7] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-6 py-4">
           <div>
-            <h2 id="ejercicio-drawer-title" className="text-[17px] font-semibold text-[#302f2b]">
+            <h2 id="ejercicio-drawer-title" className="text-[17px] font-semibold text-[#0C0E0C]">
               {isEditing ? 'Editar ejercicio' : 'Nuevo ejercicio'}
             </h2>
             {isEditing && (
-              <p className="mt-0.5 text-[12px] text-[#726f6b]">{editingExercise!.name}</p>
+              <p className="mt-0.5 text-[12px] text-[#667069]">{editingExercise!.name}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex size-8 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#fafaf8] hover:text-[#302f2b]"
+            className="flex size-8 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#FAFBF8] hover:text-[#0C0E0C]"
             aria-label="Cerrar"
           >
             <X className="size-5" strokeWidth={2} />
@@ -171,7 +171,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
 
             {/* Nombre */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="ex-name" className="text-[14px] font-semibold text-[#302f2b]">
+              <label htmlFor="ex-name" className="text-[14px] font-semibold text-[#0C0E0C]">
                 Nombre <span className="text-red-500">*</span>
               </label>
               <input
@@ -180,7 +180,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="ej. Sentadilla trasera con barra"
-                className="h-11 rounded-xl border border-[#edece7] px-4 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbb] focus:border-[#2a6b4a] focus:outline-none"
+                className="h-11 rounded-xl border border-[#E7EAE6] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#c0bfbb] focus:border-[#2a6b4a] focus:outline-none"
                 autoFocus
                 maxLength={120}
               />
@@ -188,14 +188,14 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
 
             {/* Grupo muscular */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="ex-muscle" className="text-[14px] font-semibold text-[#302f2b]">
+              <label htmlFor="ex-muscle" className="text-[14px] font-semibold text-[#0C0E0C]">
                 Grupo muscular <span className="text-red-500">*</span>
               </label>
               <select
                 id="ex-muscle"
                 value={muscleGroup}
                 onChange={(e) => setMuscleGroup(e.target.value)}
-                className="h-11 rounded-xl border border-[#edece7] px-4 text-[14px] text-[#302f2b] focus:border-[#2a6b4a] focus:outline-none"
+                className="h-11 rounded-xl border border-[#E7EAE6] px-4 text-[14px] text-[#0C0E0C] focus:border-[#2a6b4a] focus:outline-none"
               >
                 <option value="">Seleccioná un grupo…</option>
                 {MUSCLE_GROUPS.map((g) => (
@@ -206,7 +206,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
 
             {/* Tipo de medición */}
             <div className="flex flex-col gap-1.5">
-              <span className="text-[14px] font-semibold text-[#302f2b]">Tipo de medición</span>
+              <span className="text-[14px] font-semibold text-[#0C0E0C]">Tipo de medición</span>
               <div className="grid grid-cols-3 gap-2">
                 {Object.entries(MEASUREMENT_LABELS).map(([value, label]) => (
                   <label
@@ -215,7 +215,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
                       'flex cursor-pointer items-center justify-center rounded-xl border py-2.5 text-[13px] font-medium transition-colors',
                       measurementType === value
                         ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
-                        : 'border-[#edece7] text-[#5e5d5c] hover:border-[#2a6b4a]/40',
+                        : 'border-[#E7EAE6] text-[#667069] hover:border-[#2a6b4a]/40',
                     ].join(' ')}
                   >
                     <input
@@ -230,7 +230,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
                   </label>
                 ))}
               </div>
-              <p className="text-[12px] text-[#726f6b]">
+              <p className="text-[12px] text-[#667069]">
                 {measurementType === 'reps_weight' && 'Para ejercicios que se miden en series, reps y carga (la mayoría).'}
                 {measurementType === 'time' && 'Para planchas, isométricos y ejercicios de tiempo sostenido.'}
                 {measurementType === 'distance' && 'Para correr, caminata cargada y ejercicios de distancia.'}
@@ -239,19 +239,19 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
 
             {/* Video URL */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="ex-video" className="text-[14px] font-semibold text-[#302f2b]">
+              <label htmlFor="ex-video" className="text-[14px] font-semibold text-[#0C0E0C]">
                 Video de referencia{' '}
                 <span className="text-[12px] font-normal text-[#929697]">(opcional)</span>
               </label>
-              <div className="flex items-center gap-2 rounded-xl border border-[#edece7] px-3 focus-within:border-[#2a6b4a]">
-                <Link2 className="size-4 shrink-0 text-[#726f6b]" />
+              <div className="flex items-center gap-2 rounded-xl border border-[#E7EAE6] px-3 focus-within:border-[#2a6b4a]">
+                <Link2 className="size-4 shrink-0 text-[#667069]" />
                 <input
                   id="ex-video"
                   type="url"
                   value={videoUrl}
                   onChange={(e) => setVideoUrl(e.target.value)}
                   placeholder="https://youtube.com/watch?v=..."
-                  className="h-11 min-w-0 flex-1 bg-transparent text-[14px] text-[#302f2b] placeholder:text-[#c0bfbb] focus:outline-none"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-[14px] text-[#0C0E0C] placeholder:text-[#c0bfbb] focus:outline-none"
                 />
                 {videoUrl && (
                   <a
@@ -264,14 +264,14 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
                   </a>
                 )}
               </div>
-              <p className="text-[12px] text-[#726f6b]">
+              <p className="text-[12px] text-[#667069]">
                 El cliente ve este video al revisar su rutina. YouTube, Instagram, etc.
               </p>
             </div>
 
             {/* Descripción */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="ex-desc" className="text-[14px] font-semibold text-[#302f2b]">
+              <label htmlFor="ex-desc" className="text-[14px] font-semibold text-[#0C0E0C]">
                 Descripción / Técnica{' '}
                 <span className="text-[12px] font-normal text-[#929697]">(opcional)</span>
               </label>
@@ -282,7 +282,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
                 placeholder="Cómo ejecutar el ejercicio, puntos clave de técnica, errores comunes…"
                 rows={4}
                 maxLength={600}
-                className="resize-none rounded-xl border border-[#edece7] px-4 py-3 text-[14px] text-[#302f2b] placeholder:text-[#c0bfbb] focus:border-[#2a6b4a] focus:outline-none"
+                className="resize-none rounded-xl border border-[#E7EAE6] px-4 py-3 text-[14px] text-[#0C0E0C] placeholder:text-[#c0bfbb] focus:border-[#2a6b4a] focus:outline-none"
               />
               <p className="text-right text-[11px] text-[#c0bfbb]">{description.length}/600</p>
             </div>
@@ -291,12 +291,12 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
           <div className="flex-1" />
 
           {/* Actions */}
-          <div className="flex gap-3 border-t border-[#edece7] px-6 py-4">
+          <div className="flex gap-3 border-t border-[#E7EAE6] px-6 py-4">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[14px] font-medium text-[#5e5d5c] transition-colors hover:bg-[#fafaf8] disabled:opacity-40"
+              className="flex-1 rounded-xl border border-[#E7EAE6] py-2.5 text-[14px] font-medium text-[#667069] transition-colors hover:bg-[#FAFBF8] disabled:opacity-40"
             >
               Cancelar
             </button>

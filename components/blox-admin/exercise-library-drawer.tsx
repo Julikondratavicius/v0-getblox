@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { X } from 'lucide-react'
+import { IconX as X } from '@tabler/icons-react'
 import type { LibraryExercise } from '@/lib/blox-admin/types'
 import { MUSCLE_GROUPS } from '@/lib/blox-admin/types'
 import {

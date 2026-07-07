@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Smartphone } from 'lucide-react'
-
+import { IconDeviceMobile as Smartphone } from '@tabler/icons-react'
 type Props = { token: string }
 
 /**

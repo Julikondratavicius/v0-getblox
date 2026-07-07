@@ -54,10 +54,6 @@ export default async function ShareRoutinePage({
 
   return (
     <>
-      <link
-        rel="stylesheet"
-        href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap"
-      />
       <ShareRoutineView routine={data} token={token} />
     </>
   )

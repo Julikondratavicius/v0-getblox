@@ -1,14 +1,14 @@
-/* App cliente /blox/app — tokens alineados al spec; solo Satoshi vía layout. */
+/* App cliente /blox/app — tokens alineados al spec; tipografía DM Sans (DS v1.0). */
 .blox-app {
-  --blox-app-bg: #fafaf8;
+  --blox-app-bg: #FAFBF8;
   --blox-app-surface: #ffffff;
-  --blox-app-border: #edece7;
+  --blox-app-border: #E7EAE6;
   --blox-app-primary: #2a6b4a;
   --blox-app-primary-light: #f4f9f4;
-  --blox-app-text-title: #302f2b;
-  --blox-app-text-body: #5e5d5c;
-  --blox-app-text-muted: #726f6b;
-  font-family: 'Satoshi', system-ui, sans-serif;
+  --blox-app-text-title: #0C0E0C;
+  --blox-app-text-body: #667069;
+  --blox-app-text-muted: #667069;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
   background: var(--blox-app-bg);
   color: var(--blox-app-text-body);
 }

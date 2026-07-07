@@ -1,9 +1,8 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, LogOut } from 'lucide-react'
-
-const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
+import { IconLoader2 as Loader2, IconLogout as LogOut } from '@tabler/icons-react'
+const FONT: React.CSSProperties = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }
 
 export function LogoutConfirmDialog({
   open,
@@ -70,17 +69,17 @@ export function LogoutConfirmDialog({
 
           {/* Text */}
           <div className="space-y-1.5">
-            <h2 id="logout-title" className="text-[21px] font-black leading-tight tracking-[-0.3px] text-[#1a1917]">
+            <h2 id="logout-title" className="text-[21px] font-black leading-tight tracking-[-0.3px] text-[#0C0E0C]">
               ¿Cerrar sesión?
             </h2>
-            <p id="logout-desc" className="text-[14px] leading-[1.45] text-[#726f6b]">
+            <p id="logout-desc" className="text-[14px] leading-[1.45] text-[#667069]">
               {description}
             </p>
           </div>
         </div>
 
         {/* Divider */}
-        <div className="mx-6 mt-6 h-px bg-[#f0efea]" />
+        <div className="mx-6 mt-6 h-px bg-[#E7EAE6]" />
 
         {/* Actions */}
         <div className="flex gap-2.5 px-6 pb-6 pt-4">
@@ -88,7 +87,7 @@ export function LogoutConfirmDialog({
             type="button"
             disabled={loading}
             onClick={() => onOpenChange(false)}
-            className="h-12 flex-1 rounded-xl border border-[#e5e4e0] bg-[#fafaf8] text-[15px] font-bold text-[#5e5d5c] transition-colors hover:bg-[#f0efea] hover:text-[#302f2b] disabled:opacity-50"
+            className="h-12 flex-1 rounded-xl border border-[#e5e4e0] bg-[#FAFBF8] text-[15px] font-bold text-[#667069] transition-colors hover:bg-[#E7EAE6] hover:text-[#0C0E0C] disabled:opacity-50"
           >
             Cancelar
           </button>

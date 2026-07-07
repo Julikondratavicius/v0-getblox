@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Bell, X, Check, Loader2 } from 'lucide-react'
+import { IconBell as Bell, IconX as X, IconCheck as Check, IconLoader2 as Loader2 } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import {
   getExistingPushSubscription,

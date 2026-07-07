@@ -14,7 +14,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { Bell, ChevronDown, ChevronLeft, ChevronRight, LogOut, UserRound, User } from 'lucide-react'
+import { IconBell as Bell, IconChevronDown as ChevronDown, IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconLogout as LogOut, IconUser as UserRound, IconUser as User } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import {
   DropdownMenu,
@@ -61,7 +61,7 @@ export function PanelTopbar({
     <>
     <header
       className="flex h-[52px] shrink-0 items-center bg-white px-4 py-2"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* Navegación atrás/adelante */}
       <div className="flex shrink-0 items-center gap-0.5">
@@ -70,7 +70,7 @@ export function PanelTopbar({
           disabled={!canGoBack}
           className={cn(
             'flex size-9 items-center justify-center rounded-lg transition-colors',
-            canGoBack ? 'text-[#302f2b] hover:bg-[#f5f5f3]' : 'cursor-not-allowed text-[#8a8985]',
+            canGoBack ? 'text-[#0C0E0C] hover:bg-[#F3F5F2]' : 'cursor-not-allowed text-[#8A928C]',
           )}
           aria-label="Atrás"
           onClick={goBack}
@@ -82,7 +82,7 @@ export function PanelTopbar({
           disabled={!canGoForward}
           className={cn(
             'flex size-9 items-center justify-center rounded-lg transition-colors',
-            canGoForward ? 'text-[#302f2b] hover:bg-[#f5f5f3]' : 'cursor-not-allowed text-[#8a8985]',
+            canGoForward ? 'text-[#0C0E0C] hover:bg-[#F3F5F2]' : 'cursor-not-allowed text-[#8A928C]',
           )}
           aria-label="Adelante"
           onClick={goForward}
@@ -94,27 +94,27 @@ export function PanelTopbar({
       {/* Breadcrumb navegable */}
       {breadcrumbItems.length > 0 && (
         <div className="flex min-w-0 flex-1 items-center gap-1.5 pl-2">
-          <div className="mx-1 h-4 w-px shrink-0 bg-[#edece7]" aria-hidden />
+          <div className="mx-1 h-4 w-px shrink-0 bg-[#E7EAE6]" aria-hidden />
           {breadcrumbItems.map((item, i) => (
             <React.Fragment key={i}>
-              {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-[#8a8985]" aria-hidden />}
+              {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-[#8A928C]" aria-hidden />}
               {item.onClick ? (
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="truncate text-[13px] font-medium text-[#726f6b] transition-colors hover:text-[#302f2b]"
+                  className="truncate text-[13px] font-medium text-[#667069] transition-colors hover:text-[#0C0E0C]"
                 >
                   {item.label}
                 </button>
               ) : item.href ? (
                 <Link
                   href={item.href}
-                  className="truncate text-[13px] font-medium text-[#726f6b] transition-colors hover:text-[#302f2b]"
+                  className="truncate text-[13px] font-medium text-[#667069] transition-colors hover:text-[#0C0E0C]"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className="truncate text-[13px] font-semibold text-[#302f2b]">{item.label}</span>
+                <span className="truncate text-[13px] font-semibold text-[#0C0E0C]">{item.label}</span>
               )}
             </React.Fragment>
           ))}
@@ -125,19 +125,19 @@ export function PanelTopbar({
         {notificationsSlot ?? (
           <button
             type="button"
-            className="flex size-9 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#f5f5f3] hover:text-[#5e5d5c]"
+            className="flex size-9 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
             aria-label="Notificaciones"
           >
             <Bell className="size-5" strokeWidth={2} />
           </button>
         )}
         <div className="flex items-center gap-4">
-          <div className="h-8 w-px bg-[#edece7]" aria-hidden />
+          <div className="h-8 w-px bg-[#E7EAE6]" aria-hidden />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex max-w-[min(100vw-8rem,260px)] items-center gap-2 rounded-lg p-2 text-left outline-none transition-colors hover:bg-[#fafaf8] focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:max-w-[280px]"
+                className="flex max-w-[min(100vw-8rem,260px)] items-center gap-2 rounded-lg p-2 text-left outline-none transition-colors hover:bg-[#FAFBF8] focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:max-w-[280px]"
                 aria-label="Menú de perfil"
               >
                 <span
@@ -152,12 +152,12 @@ export function PanelTopbar({
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-medium leading-[22px] text-[#302f2b]">
+                  <span className="block truncate text-base font-medium leading-[22px] text-[#0C0E0C]">
                     {displayName}
                   </span>
-                  <span className="block truncate text-sm leading-5 text-[#5e5d5c]">{email}</span>
+                  <span className="block truncate text-sm leading-5 text-[#667069]">{email}</span>
                 </span>
-                <ChevronDown className="size-5 shrink-0 text-[#726f6b]" aria-hidden />
+                <ChevronDown className="size-5 shrink-0 text-[#667069]" aria-hidden />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -169,18 +169,18 @@ export function PanelTopbar({
                 <>
                   <DropdownMenuItem
                     asChild
-                    className="cursor-pointer gap-2 rounded-lg px-[14px] py-2.5 text-[17px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
+                    className="cursor-pointer gap-2 rounded-lg px-[14px] py-2.5 text-[17px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
                   >
                     <Link href={profileHref}>
                       <User className="size-5 shrink-0" strokeWidth={2} aria-hidden />
                       Perfil
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="my-0 bg-[#edece7]" />
+                  <DropdownMenuSeparator className="my-0 bg-[#E7EAE6]" />
                 </>
               )}
               <DropdownMenuItem
-                className="cursor-pointer gap-3 rounded-lg px-4 py-3 text-[17px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
+                className="cursor-pointer gap-3 rounded-lg px-4 py-3 text-[17px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
                 onSelect={(e) => {
                   e.preventDefault()
                   setConfirmOpen(true)

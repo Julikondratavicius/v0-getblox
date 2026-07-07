@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, Check } from 'lucide-react'
+import { IconArrowLeft as ArrowLeft, IconCheck as Check } from '@tabler/icons-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { StrengthProfileChart } from '@/components/client-app/strength-profile-chart'
 import { markKeyIcon } from '@/components/client-app/app-icons'
@@ -128,7 +128,7 @@ export default function FuerzaBasePage() {
   return (
     <div
       className="min-h-screen pb-32 pt-5"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* Header */}
       <div className="mb-4 flex items-center gap-3 px-4">

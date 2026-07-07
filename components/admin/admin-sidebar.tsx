@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, Library } from 'lucide-react'
+import { IconLayoutDashboard as LayoutDashboard, IconUsers as Users, IconBooks as Library } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 
 const NAV = [

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { Check, Copy, ExternalLink, Gift, Share2, Users, Zap, Trophy, Star } from 'lucide-react'
+import { IconCheck as Check, IconCopy as Copy, IconExternalLink as ExternalLink, IconGift as Gift, IconShare as Share2, IconUsers as Users, IconBolt as Zap, IconTrophy as Trophy, IconStar as Star } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 const APP_URL = 'https://www.getblox.io'
@@ -105,32 +105,32 @@ export function ReferidosPageClient() {
   return (
     <div
       className="flex flex-col gap-6 p-6 max-w-[860px]"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* Encabezado */}
       <div>
-        <h1 className="text-[22px] font-semibold text-[#302f2b]">Referidos</h1>
+        <h1 className="text-[22px] font-semibold text-[#0C0E0C]">Referidos</h1>
         <p className="mt-1 text-[14px] text-[#6b7280]">
           Invitá a otros entrenadores y ganá meses gratis + beneficios exclusivos.
         </p>
       </div>
 
       {/* Card principal: tu link */}
-      <div className="rounded-lg border border-[#edece7] bg-white p-6">
+      <div className="rounded-lg border border-[#E7EAE6] bg-white p-6">
         <div className="flex items-center gap-2 mb-4">
           <span className="flex size-8 items-center justify-center rounded-lg bg-[#f0fdf4]">
             <Share2 className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
           </span>
-          <p className="text-[15px] font-semibold text-[#302f2b]">Tu link de referido</p>
+          <p className="text-[15px] font-semibold text-[#0C0E0C]">Tu link de referido</p>
         </div>
 
         {/* Link box */}
         <div className="flex items-center gap-2">
-          <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-3">
+          <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 py-3">
             {loading ? (
-              <div className="h-4 w-48 animate-pulse rounded bg-[#edece7]" />
+              <div className="h-4 w-48 animate-pulse rounded bg-[#E7EAE6]" />
             ) : (
-              <span className="truncate text-[14px] text-[#302f2b] font-medium">
+              <span className="truncate text-[14px] text-[#0C0E0C] font-medium">
                 {referralLink}
               </span>
             )}
@@ -183,7 +183,7 @@ export function ReferidosPageClient() {
       </div>
 
       {/* Contador de referidos */}
-      <div className="rounded-lg border border-[#edece7] bg-white p-6">
+      <div className="rounded-lg border border-[#E7EAE6] bg-white p-6">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-xl bg-[#f0fdf4]">
             <Users className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
@@ -191,9 +191,9 @@ export function ReferidosPageClient() {
           <div>
             <p className="text-[13px] text-[#6b7280]">Entrenadores que referiste</p>
             {loading ? (
-              <div className="mt-1 h-7 w-8 animate-pulse rounded bg-[#edece7]" />
+              <div className="mt-1 h-7 w-8 animate-pulse rounded bg-[#E7EAE6]" />
             ) : (
-              <p className="text-[28px] font-bold leading-none text-[#302f2b]">{count}</p>
+              <p className="text-[28px] font-bold leading-none text-[#0C0E0C]">{count}</p>
             )}
           </div>
         </div>
@@ -206,7 +206,7 @@ export function ReferidosPageClient() {
               if (!nextTier) {
                 return (
                   <p className="text-[13px] font-medium text-[#2a6b4a]">
-                    🎉 ¡Desbloqueaste todos los beneficios! Seguís sumando.
+                    ¡Desbloqueaste todos los beneficios! Seguís sumando.
                   </p>
                 )
               }
@@ -215,7 +215,7 @@ export function ReferidosPageClient() {
                 <div className="flex flex-col gap-1.5">
                   <div className="flex justify-between text-[12px]">
                     <span className="text-[#6b7280]">
-                      Próximo: <span className="font-medium text-[#302f2b]">{nextTier.label}</span>
+                      Próximo: <span className="font-medium text-[#0C0E0C]">{nextTier.label}</span>
                     </span>
                     <span className="text-[#6b7280]">
                       {count}/{nextTier.threshold}
@@ -249,7 +249,7 @@ export function ReferidosPageClient() {
                 className={`flex items-start gap-4 rounded-lg border p-5 transition-all ${
                   unlocked
                     ? 'border-[#2a6b4a]/30 bg-[#f0fdf4]'
-                    : 'border-[#edece7] bg-white'
+                    : 'border-[#E7EAE6] bg-white'
                 }`}
               >
                 <span
@@ -264,7 +264,7 @@ export function ReferidosPageClient() {
                 </span>
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="text-[14px] font-semibold text-[#302f2b]">{tier.label}</p>
+                    <p className="text-[14px] font-semibold text-[#0C0E0C]">{tier.label}</p>
                     <span
                       className="rounded-full px-2 py-0.5 text-[11px] font-semibold"
                       style={{
@@ -292,10 +292,10 @@ export function ReferidosPageClient() {
       </div>
 
       {/* Cómo funciona */}
-      <div className="rounded-lg border border-[#edece7] bg-[#fafaf8] p-5">
+      <div className="rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] p-5">
         <div className="flex items-center gap-2">
           <Zap className="size-4 text-[#2a6b4a]" strokeWidth={2} />
-          <p className="text-[13px] font-medium text-[#302f2b]">¿Cómo funciona?</p>
+          <p className="text-[13px] font-medium text-[#0C0E0C]">¿Cómo funciona?</p>
         </div>
         <ul className="mt-2 flex flex-col gap-1">
           {[
@@ -315,7 +315,7 @@ export function ReferidosPageClient() {
       </div>
 
       {/* Términos del programa */}
-      <div className="rounded-lg border border-[#edece7] bg-white p-5">
+      <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
         <p className="text-[12px] font-semibold uppercase tracking-wider text-[#9ca3af]">
           Condiciones del programa
         </p>

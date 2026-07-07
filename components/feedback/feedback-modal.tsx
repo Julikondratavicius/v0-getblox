@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CheckCircle2, X, Send, MessageSquare, Upload, ImageIcon } from 'lucide-react'
+import { IconCircleCheck as CheckCircle2, IconX as X, IconSend as Send, IconMessage as MessageSquare, IconUpload as Upload, IconPhoto as ImageIcon } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 type Source = 'athlete' | 'coach'
@@ -138,8 +138,8 @@ export function FeedbackModal({
             <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-[#f0f9f4]">
               <CheckCircle2 className="size-8 text-[#2a6b4a]" strokeWidth={1.75} />
             </div>
-            <p className="text-[19px] font-black text-[#302f2b]">¡Gracias!</p>
-            <p className="mx-auto mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#726f6b]">
+            <p className="text-[19px] font-black text-[#0C0E0C]">¡Gracias!</p>
+            <p className="mx-auto mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#667069]">
               Tu opinión nos ayuda a hacer BLOX mejor.
             </p>
             <button
@@ -153,20 +153,20 @@ export function FeedbackModal({
         ) : (
           <>
             {/* Header */}
-            <div className="flex items-center gap-3 border-b border-[#edece7] px-5 py-4">
+            <div className="flex items-center gap-3 border-b border-[#E7EAE6] px-5 py-4">
               <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#f0f9f4]">
                 <MessageSquare className="size-5 text-[#2a6b4a]" strokeWidth={2} />
               </div>
               <div className="flex-1">
-                <h2 className="text-[18px] font-black leading-none text-[#302f2b]">Feedback</h2>
-                <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#726f6b]">
+                <h2 className="text-[18px] font-black leading-none text-[#0C0E0C]">Feedback</h2>
+                <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#667069]">
                   Línea directa con el equipo
                 </p>
               </div>
               <button
                 onClick={onClose}
                 aria-label="Cerrar"
-                className="flex size-8 items-center justify-center rounded-full text-[#8a8985] transition-colors hover:bg-[#f5f5f3]"
+                className="flex size-8 items-center justify-center rounded-full text-[#8A928C] transition-colors hover:bg-[#F3F5F2]"
               >
                 <X className="size-4" />
               </button>
@@ -174,7 +174,7 @@ export function FeedbackModal({
 
             <div className="px-5 py-5">
               {/* Categoría */}
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#726f6b]">Categoría</p>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#667069]">Categoría</p>
               <div className="flex gap-2">
                 {CATEGORIES.map((c) => (
                   <button
@@ -184,7 +184,7 @@ export function FeedbackModal({
                     className={`h-10 flex-1 rounded-xl border text-[14px] font-bold transition-all ${
                       category === c.value
                         ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
-                        : 'border-[#edece7] bg-white text-[#5e5d5c] hover:border-[#c8eeda]'
+                        : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#c8eeda]'
                     }`}
                   >
                     {c.label}
@@ -193,19 +193,19 @@ export function FeedbackModal({
               </div>
 
               {/* Mensaje */}
-              <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#726f6b]">Tu mensaje</p>
+              <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#667069]">Tu mensaje</p>
               <textarea
                 value={message}
                 onChange={(e) => { setMessage(e.target.value); setError(null) }}
                 placeholder="Contanos qué podemos mejorar, qué te gustaría ver o reportá un problema."
                 rows={4}
-                className="w-full resize-none rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-3 text-[14px] text-[#302f2b] placeholder:text-[#a8a7a3] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                className="w-full resize-none rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 py-3 text-[14px] text-[#0C0E0C] placeholder:text-[#a8a7a3] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
               />
 
               {/* Screenshot opcional */}
-              <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#726f6b]">Screenshot opcional</p>
+              <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#667069]">Screenshot opcional</p>
               {previewUrl ? (
-                <div className="relative overflow-hidden rounded-2xl border border-[#edece7]">
+                <div className="relative overflow-hidden rounded-2xl border border-[#E7EAE6]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={previewUrl} alt="Vista previa" className="max-h-44 w-full object-cover" />
                   <button
@@ -221,12 +221,12 @@ export function FeedbackModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#d6d5d0] bg-[#fafaf8] px-4 py-6 text-center transition-colors hover:border-[#2a6b4a] hover:bg-[#f0f9f4]"
+                  className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#d6d5d0] bg-[#FAFBF8] px-4 py-6 text-center transition-colors hover:border-[#2a6b4a] hover:bg-[#f0f9f4]"
                 >
                   <span className="flex size-11 items-center justify-center rounded-xl bg-white shadow-sm">
                     <Upload className="size-5 text-[#2a6b4a]" strokeWidth={2} />
                   </span>
-                  <span className="text-[14px] font-bold text-[#302f2b]">Seleccionar archivo</span>
+                  <span className="text-[14px] font-bold text-[#0C0E0C]">Seleccionar archivo</span>
                   <span className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-[#a8a7a3]">
                     <ImageIcon className="size-3" /> Imagen hasta {MAX_MB} MB
                   </span>

@@ -3,12 +3,12 @@
 import Link from 'next/link'
 import { use, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { CalendarDays, ClipboardList, Dumbbell, Home, MessageCircle, UserRound } from 'lucide-react'
+import { IconCalendarMonth as CalendarDays, IconClipboardList as ClipboardList, IconBarbell as Dumbbell, IconHome as Home, IconMessageCircle as MessageCircle, IconUser as UserRound } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { useFeatures } from '@/hooks/useFeatures'
 
-const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
+const FONT: React.CSSProperties = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }
 
 export function ClientAppShell({
   children,

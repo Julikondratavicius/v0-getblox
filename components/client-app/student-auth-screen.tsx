@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Mail } from 'lucide-react'
+import { IconArrowLeft as ArrowLeft, IconArrowRight as ArrowRight, IconEye as Eye, IconEyeOff as EyeOff, IconMail as Mail } from '@tabler/icons-react'
 import { IconMailbox } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
@@ -14,7 +14,7 @@ type Props = {
 }
 
 const BG = '#1a3829'
-const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
+const FONT: React.CSSProperties = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }
 const inputCls =
   'h-11 w-full rounded-xl border border-(color:--app-border) bg-(--app-bg) px-4 text-[14px] text-(color:--app-text) placeholder:text-(color:--app-text-muted) focus:border-(color:--app-accent) focus:outline-none focus:ring-1 focus:ring-(--app-accent)'
 const WRAP = 'flex min-h-screen flex-col items-center justify-start px-4 pb-12 pt-10'

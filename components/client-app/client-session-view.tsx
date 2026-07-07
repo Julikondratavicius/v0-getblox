@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, Clock, X, Play, Info, TrendingUp, Check, RotateCcw, Home } from 'lucide-react'
+import { IconChevronLeft as ChevronLeft, IconClock as Clock, IconX as X, IconPlayerPlay as Play, IconInfoCircle as Info, IconTrendingUp as TrendingUp, IconCheck as Check, IconRotate as RotateCcw, IconHome as Home } from '@tabler/icons-react'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib/supabase/routinesRepo'
@@ -196,7 +196,7 @@ function ExerciseSheet({
       {/* Sheet */}
       <div
         className="relative max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-(--app-surface)"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         {/* Handle */}
         <div className="sticky top-0 z-10 bg-(--app-surface) px-5 pb-2 pt-3">
@@ -314,7 +314,7 @@ function ExerciseCard({
 
       {/* Nombre + subtítulo */}
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-bold leading-snug text-[#1a1917]">{ex.name}</p>
+        <p className="text-[15px] font-bold leading-snug text-[#0C0E0C]">{ex.name}</p>
         {subtitle && (
           <p className="mt-0.5 text-[12px] leading-snug text-(color:--app-text-muted)">{subtitle}</p>
         )}
@@ -490,20 +490,20 @@ export function ClientSessionView({
     return (
       <div
         className="flex min-h-screen flex-col px-5 pb-10 pt-12"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         {showWeekBadge && (
           <span className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-(--app-accent-soft) px-3 py-1 text-[12px] font-bold text-(color:--app-accent-fg)">
             <TrendingUp className="size-3.5" aria-hidden="true" />
             Semana {currentWeekIndex + 1} de {totalWeeks}
             {weekIsDeload && (
-              <span className="ml-1 rounded-full bg-[#fef3c7] px-1.5 py-0.5 text-[10px] font-bold text-[#d97706]">
+              <span className="ml-1 rounded-full bg-(--status-recovery-bg) px-1.5 py-0.5 text-[10px] font-bold text-(--status-recovery-text)">
                 deload
               </span>
             )}
           </span>
         )}
-        <h2 className="text-[22px] font-black text-[#1a1917]">¿Qué día entrenás hoy?</h2>
+        <h2 className="text-[22px] font-black text-[#0C0E0C]">¿Qué día entrenás hoy?</h2>
         <p className="mt-1 text-[13px] text-(color:--app-text-muted)">Seleccioná el bloque de tu rutina</p>
         <ul className="mt-6 space-y-2">
           {resolvedDays.map((d, i) => {
@@ -516,7 +516,7 @@ export function ClientSessionView({
                   className="flex w-full items-center justify-between rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-5 py-4 text-left transition-all hover:border-(color:--app-accent) active:scale-[0.98]"
                 >
                   <div>
-                    <p className="font-bold text-[#1a1917]">{d.name || `Día ${i + 1}`}</p>
+                    <p className="font-bold text-[#0C0E0C]">{d.name || `Día ${i + 1}`}</p>
                     <p className="text-[13px] text-(color:--app-text-muted)">{exCount} ejercicios</p>
                   </div>
                   <span
@@ -542,9 +542,9 @@ export function ClientSessionView({
     return (
       <div
         className="flex min-h-screen flex-col px-5 pb-10 pt-12"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
-        <h2 className="text-[22px] font-black text-[#1a1917]">¿Cómo te sentiste?</h2>
+        <h2 className="text-[22px] font-black text-[#0C0E0C]">¿Cómo te sentiste?</h2>
         <p className="mt-1 text-[13px] text-(color:--app-text-muted)">
           {formatMmSs(elapsed)} · {allExercises.length} ejercicios
         </p>
@@ -562,7 +562,7 @@ export function ClientSessionView({
                 className="flex h-12 w-full items-center justify-center rounded-xl border-2 text-[17px] font-black transition-all active:scale-95"
                 style={rpe === n
                   ? { borderColor: 'var(--app-accent)', background: '#1a3829', color: '#fff' }
-                  : { borderColor: 'var(--app-border-3)', background: '#fff', color: '#1a1917' }}
+                  : { borderColor: 'var(--app-border-3)', background: '#fff', color: '#0C0E0C' }}
               >
                 {n}
               </button>
@@ -579,7 +579,7 @@ export function ClientSessionView({
             Comentario para tu entrenador
           </label>
           <textarea
-            className="mt-2 w-full rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-4 py-3 text-[15px] text-[#1a1917] outline-none focus:border-(color:--app-accent)"
+            className="mt-2 w-full rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-4 py-3 text-[15px] text-[#0C0E0C] outline-none focus:border-(color:--app-accent)"
             rows={3}
             placeholder="Ej: Me cansé más de lo habitual en las sentadillas…"
             value={comments}
@@ -614,10 +614,10 @@ export function ClientSessionView({
     return (
       <div
         className="flex min-h-screen flex-col items-center justify-center px-6 text-center"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
-        <div className="mb-4 flex size-20 items-center justify-center rounded-3xl bg-[#fef2f2]"><IconAlertTriangle className="size-9 text-[#dc2626]" stroke={1.75} /></div>
-        <p className="text-[22px] font-black text-[#1a1917]">No se pudo guardar</p>
+        <div className="mb-4 flex size-20 items-center justify-center rounded-3xl bg-(--status-injured-bg)"><IconAlertTriangle className="size-9 text-(--status-injured-text)" stroke={1.75} /></div>
+        <p className="text-[22px] font-black text-[#0C0E0C]">No se pudo guardar</p>
         <p className="mt-2 max-w-xs text-[14px] text-(color:--app-text-muted)">
           {saveError ?? 'Error desconocido. Avisale a tu entrenador.'}
         </p>
@@ -645,15 +645,15 @@ export function ClientSessionView({
     return (
       <div
         className="flex min-h-screen flex-col items-center justify-center px-6 text-center"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         <div
-          className="mb-4 flex size-20 items-center justify-center rounded-3xl text-4xl"
+          className="mb-4 flex size-20 items-center justify-center rounded-3xl"
           style={{ background: 'var(--app-accent-soft)' }}
         >
-          🎉
+          <Check className="size-9 text-(--app-accent-fg)" stroke={2.5} />
         </div>
-        <p className="text-[24px] font-black text-[#1a1917]">¡Sesión registrada!</p>
+        <p className="text-[24px] font-black text-[#0C0E0C]">¡Sesión registrada!</p>
         <p className="mt-2 text-[14px] text-(color:--app-text-muted)">
           {formatMmSs(elapsed)} · {allExercises.length} ejercicios
           {rpe ? ` · RPE ${rpe}/10` : ''}
@@ -685,7 +685,7 @@ export function ClientSessionView({
   return (
     <div
       className="min-h-screen bg-(--app-surface-2) pb-20"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* ── Header sticky ──────────────────────────────────────────────────── */}
       <div
@@ -703,7 +703,7 @@ export function ClientSessionView({
           </Link>
 
           {/* Timer — absolutamente centrado */}
-          <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-[#1a1917] px-4 py-1.5 text-white">
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-[#0C0E0C] px-4 py-1.5 text-white">
             <Clock className="size-3.5 opacity-60" />
             <span className="text-[14px] font-black tabular-nums">{formatMmSs(elapsed)}</span>
           </div>
@@ -720,7 +720,7 @@ export function ClientSessionView({
 
         {/* Subtítulo del día */}
         <div className="mt-4">
-          <h1 className="text-[20px] font-black leading-tight text-[#1a1917]">
+          <h1 className="text-[20px] font-black leading-tight text-[#0C0E0C]">
             {day?.name || 'Entrenamiento'}
           </h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-(color:--app-text-muted)">
@@ -729,7 +729,7 @@ export function ClientSessionView({
               <span className="inline-flex items-center gap-1 font-bold text-(color:--app-accent-fg)">
                 · <TrendingUp className="size-3" aria-hidden="true" />
                 Sem {currentWeekIndex + 1}/{totalWeeks}
-                {weekIsDeload && <span className="text-[#d97706]">· deload</span>}
+                {weekIsDeload && <span className="text-(--status-recovery-text)">· deload</span>}
               </span>
             )}
           </p>

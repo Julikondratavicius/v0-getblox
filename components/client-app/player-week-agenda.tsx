@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays, MapPin, ChevronRight, Trophy } from 'lucide-react'
+import { IconCalendarMonth as CalendarDays, IconMapPin as MapPin, IconChevronRight as ChevronRight, IconTrophy as Trophy } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import {
   type PlayerEvent,

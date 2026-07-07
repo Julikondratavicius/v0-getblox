@@ -11,7 +11,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { MessageSquare, ChevronRight } from 'lucide-react'
+import { IconMessage as MessageSquare, IconChevronRight as ChevronRight } from '@tabler/icons-react'
 import { initials, formatRelative } from '@/lib/equipo/format'
 
 type FeedItem = {
@@ -52,19 +52,19 @@ export function GroupActivityFeed({
   if (items === null) {
     return (
       <div className="flex justify-center py-10">
-        <div className="size-6 animate-spin rounded-full border-2 border-[#edece7] border-t-[#2a6b4a]" />
+        <div className="size-6 animate-spin rounded-full border-2 border-[#E7EAE6] border-t-[#2a6b4a]" />
       </div>
     )
   }
 
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-10 text-center">
+      <div className="rounded-2xl border border-[#E7EAE6] bg-white px-5 py-10 text-center">
         <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4]">
           <MessageSquare className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
         </div>
-        <p className="text-[15px] font-bold text-[#302f2b]">Todavía no hay comentarios</p>
-        <p className="mt-1 text-[13px] text-[#726f6b]">Cuando alguien comente sobre un atleta, lo vas a ver acá.</p>
+        <p className="text-[15px] font-bold text-[#0C0E0C]">Todavía no hay comentarios</p>
+        <p className="mt-1 text-[13px] text-[#667069]">Cuando alguien comente sobre un atleta, lo vas a ver acá.</p>
       </div>
     )
   }
@@ -78,7 +78,7 @@ export function GroupActivityFeed({
             key={it.id}
             href={`/equipo/${groupId}/atleta/${it.client_id}`}
             className={`group flex gap-3 rounded-2xl border bg-white px-4 py-3.5 transition-all hover:shadow-md ${
-              it.is_unread ? 'border-[#c8ecd8] bg-[#f7fcf9]' : 'border-[#edece7] hover:border-[#c8ecd8]'
+              it.is_unread ? 'border-[#c8ecd8] bg-[#f7fcf9]' : 'border-[#E7EAE6] hover:border-[#c8ecd8]'
             }`}
           >
             <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
@@ -87,14 +87,14 @@ export function GroupActivityFeed({
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-[12px]">
-                <span className="font-bold text-[#302f2b]">{mine ? 'Vos' : (it.author_name ?? 'Colaborador')}</span>
-                <span className="text-[#726f6b]">en</span>
+                <span className="font-bold text-[#0C0E0C]">{mine ? 'Vos' : (it.author_name ?? 'Colaborador')}</span>
+                <span className="text-[#667069]">en</span>
                 <span className="truncate font-semibold text-[#2a6b4a]">{it.client_name}</span>
-                <span className="ml-auto shrink-0 text-[#8a8985]">{formatRelative(it.created_at)}</span>
+                <span className="ml-auto shrink-0 text-[#8A928C]">{formatRelative(it.created_at)}</span>
               </div>
-              <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-[#5e5d5c]">{it.body}</p>
+              <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-[#667069]">{it.body}</p>
             </div>
-            <ChevronRight className="size-4 shrink-0 self-center text-[#8a8985] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
+            <ChevronRight className="size-4 shrink-0 self-center text-[#8A928C] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
           </Link>
         )
       })}

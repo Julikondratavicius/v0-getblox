@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#fafaf8',
+  themeColor: '#FAFBF8',
   width: 'device-width',
   initialScale: 1,
 }
@@ -18,10 +18,6 @@ export const viewport: Viewport = {
 export default function BloxAppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <link
-        rel="stylesheet"
-        href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap"
-      />
       <BloxAppShell>{children}</BloxAppShell>
     </>
   )

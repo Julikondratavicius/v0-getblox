@@ -13,7 +13,7 @@
 
 import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Eye, EyeOff, Eye as EyeIcon, MessageSquare, Check } from 'lucide-react'
+import { IconEye as Eye, IconEyeOff as EyeOff, IconEye as EyeIcon, IconMessage as MessageSquare, IconCheck as Check } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { BloxTeamLockup, EQUIPO_BG } from '@/components/equipo/brand'
 
@@ -109,8 +109,8 @@ function AceptarInner() {
           <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-[#fff7ed]">
             <span className="text-3xl">⏰</span>
           </div>
-          <p className="text-[20px] font-bold text-[#302f2b]">Este link venció</p>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#726f6b]">
+          <p className="text-[20px] font-bold text-[#0C0E0C]">Este link venció</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
             Pedile a quien te invitó que te reenvíe la invitación al equipo.
           </p>
         </div>
@@ -130,7 +130,7 @@ function AceptarInner() {
   const who = info?.coach_name?.trim() || 'Tu entrenador'
   const isCommenter = info?.role === 'commenter'
   const inputCls =
-    'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#726f6b] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#667069] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 pb-10 pt-12" style={EQUIPO_BG}>
@@ -143,17 +143,17 @@ function AceptarInner() {
         <div className="mb-4 overflow-hidden rounded-3xl bg-white shadow-xl shadow-black/10">
           <div className="h-1.5 w-full" style={{ background: info?.group_color ?? '#2a6b4a' }} />
           <div className="px-6 pt-6 text-center">
-            <p className="text-[13px] font-semibold text-[#726f6b]">
-              <span className="font-bold text-[#302f2b]">{who}</span> te invitó a colaborar en
+            <p className="text-[13px] font-semibold text-[#667069]">
+              <span className="font-bold text-[#0C0E0C]">{who}</span> te invitó a colaborar en
             </p>
-            <p className="mt-1 text-[24px] font-black leading-tight text-[#302f2b]">
+            <p className="mt-1 text-[24px] font-black leading-tight text-[#0C0E0C]">
               {info?.group_name ?? 'tu equipo'}
             </p>
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#f0f9f4] px-3 py-1.5 text-[12px] font-bold text-[#2a6b4a]">
               {isCommenter ? <MessageSquare className="size-3.5" /> : <EyeIcon className="size-3.5" />}
               {isCommenter ? 'Podés ver y comentar' : 'Acceso de solo lectura'}
             </div>
-            <p className="mx-auto mt-3 max-w-[15rem] text-[13px] leading-relaxed text-[#726f6b]">
+            <p className="mx-auto mt-3 max-w-[15rem] text-[13px] leading-relaxed text-[#667069]">
               {isCommenter
                 ? 'Vas a poder ver el progreso de los atletas del grupo y dejar comentarios.'
                 : 'Vas a poder ver el progreso y las rutinas de los atletas del grupo.'}
@@ -162,7 +162,7 @@ function AceptarInner() {
 
           {/* Contraseña opcional */}
           <form onSubmit={handleSubmit} className="px-6 pb-6 pt-5">
-            <p className="mb-2 text-[12px] font-semibold text-[#302f2b]">
+            <p className="mb-2 text-[12px] font-semibold text-[#0C0E0C]">
               Creá una contraseña <span className="font-normal text-[#a8a7a3]">(opcional)</span>
             </p>
             <div className="flex flex-col gap-2.5">
@@ -175,7 +175,7 @@ function AceptarInner() {
                   autoComplete="new-password"
                   className={`${inputCls} pr-11`}
                 />
-                <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#726f6b]">
+                <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667069]">
                   {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
@@ -204,7 +204,7 @@ function AceptarInner() {
               <button
                 type="button"
                 onClick={skip}
-                className="mt-2.5 w-full text-center text-[12px] text-[#726f6b] hover:text-[#302f2b]"
+                className="mt-2.5 w-full text-center text-[12px] text-[#667069] hover:text-[#0C0E0C]"
               >
                 Prefiero entrar con Google o un link la próxima vez
               </button>

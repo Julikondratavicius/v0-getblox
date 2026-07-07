@@ -8,7 +8,7 @@
  */
 
 import * as React from 'react'
-import { X, Upload, ChevronDown, Check, FileSpreadsheet, AlertCircle } from 'lucide-react'
+import { IconX as X, IconUpload as Upload, IconChevronDown as ChevronDown, IconCheck as Check, IconFileSpreadsheet as FileSpreadsheet, IconAlertCircle as AlertCircle } from '@tabler/icons-react'
 import type { RoutineDay } from '@/lib/blox-admin/types'
 import { autoDetectColMap, parseRowsToRoutineDays } from '@/lib/blox-admin/excel-import'
 import type { ColMap, ExcelRow } from '@/lib/blox-admin/excel-import'
@@ -40,7 +40,7 @@ function ColSelect({
 }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <span className="min-w-0 flex-1 text-sm font-medium text-[#302f2b]">
+      <span className="min-w-0 flex-1 text-sm font-medium text-[#0C0E0C]">
         {label}
         {required && <span className="ml-1 text-red-500">*</span>}
       </span>
@@ -48,14 +48,14 @@ function ColSelect({
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full appearance-none rounded-xl border border-[#edece7] bg-white px-3 py-2 pr-8 text-sm text-[#302f2b] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+          className="w-full appearance-none rounded-xl border border-[#E7EAE6] bg-white px-3 py-2 pr-8 text-sm text-[#0C0E0C] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
         >
           <option value="">— no usar —</option>
           {headers.map((h) => (
             <option key={h} value={h}>{h}</option>
           ))}
         </select>
-        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-[#726f6b]" />
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-[#667069]" />
       </div>
     </div>
   )
@@ -165,12 +165,12 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
         style={{ maxHeight: '90vh' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#edece7] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
           <div className="flex items-center gap-3">
             <FileSpreadsheet className="size-5 text-[#2a6b4a]" />
             <div>
-              <h2 className="text-[16px] font-bold text-[#302f2b]">Importar desde Excel</h2>
-              <p className="text-[12px] text-[#726f6b]">
+              <h2 className="text-[16px] font-bold text-[#0C0E0C]">Importar desde Excel</h2>
+              <p className="text-[12px] text-[#667069]">
                 {step === 'upload'  && 'Subí tu planilla de entrenamiento'}
                 {step === 'mapping' && 'Paso 2 de 3 — Mapeá las columnas'}
                 {step === 'preview' && 'Paso 3 de 3 — Confirmá la importación'}
@@ -180,7 +180,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
           <button
             type="button"
             onClick={handleClose}
-            className="flex size-8 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#fafaf8]"
+            className="flex size-8 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#FAFBF8]"
           >
             <X className="size-4" />
           </button>
@@ -196,16 +196,16 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                 onDrop={handleDrop}
                 onDragOver={(e) => e.preventDefault()}
                 onClick={() => inputRef.current?.click()}
-                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-[#edece7] bg-[#fafaf8] px-6 py-12 transition-colors hover:border-[#2a6b4a] hover:bg-[#f4faf6]"
+                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-[#E7EAE6] bg-[#FAFBF8] px-6 py-12 transition-colors hover:border-[#2a6b4a] hover:bg-[#f4faf6]"
               >
                 <div className="flex size-14 items-center justify-center rounded-lg bg-[#f0f9f4]">
                   <Upload className="size-6 text-[#2a6b4a]" />
                 </div>
                 <div className="text-center">
-                  <p className="font-semibold text-[#302f2b]">
+                  <p className="font-semibold text-[#0C0E0C]">
                     {loading ? 'Procesando...' : 'Arrastrá o hacé click para subir'}
                   </p>
-                  <p className="mt-1 text-sm text-[#726f6b]">Acepta .xlsx y .xls</p>
+                  <p className="mt-1 text-sm text-[#667069]">Acepta .xlsx y .xls</p>
                 </div>
               </div>
               <input
@@ -217,21 +217,21 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
               />
 
               {/* Formato esperado */}
-              <div className="rounded-xl border border-[#edece7] bg-[#fafaf8] p-4">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#726f6b]">
+              <div className="rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-4">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#667069]">
                   Formato sugerido (columnas)
                 </p>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-[#302f2b]">
+                  <table className="w-full text-xs text-[#0C0E0C]">
                     <thead>
-                      <tr className="border-b border-[#edece7]">
+                      <tr className="border-b border-[#E7EAE6]">
                         {['Día', 'Sección', 'Ejercicio', 'Series', 'Reps', 'Descanso', 'Notas'].map((h) => (
                           <th key={h} className="pb-1 pr-4 text-left font-semibold text-[#2a6b4a]">{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      <tr className="text-[#726f6b]">
+                      <tr className="text-[#667069]">
                         <td className="pr-4 pt-1.5">Día A</td>
                         <td className="pr-4">Entrada en calor</td>
                         <td className="pr-4">Trote suave</td>
@@ -240,7 +240,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                         <td className="pr-4">—</td>
                         <td></td>
                       </tr>
-                      <tr className="text-[#726f6b]">
+                      <tr className="text-[#667069]">
                         <td className="pr-4 pt-1">Día A</td>
                         <td className="pr-4">Principal</td>
                         <td className="pr-4">Sentadilla</td>
@@ -262,18 +262,18 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
           {/* ── Paso 2: Mapeo de columnas ──────────────────────────────── */}
           {step === 'mapping' && (
             <div className="space-y-4">
-              <p className="text-sm text-[#726f6b]">
-                Detectamos <strong className="text-[#302f2b]">{rows.length} filas</strong> y{' '}
-                <strong className="text-[#302f2b]">{headers.length} columnas</strong>. Verificá el mapeo:
+              <p className="text-sm text-[#667069]">
+                Detectamos <strong className="text-[#0C0E0C]">{rows.length} filas</strong> y{' '}
+                <strong className="text-[#0C0E0C]">{headers.length} columnas</strong>. Verificá el mapeo:
               </p>
 
               {/* Preview de primeras filas */}
-              <div className="overflow-x-auto rounded-xl border border-[#edece7] bg-[#fafaf8]">
+              <div className="overflow-x-auto rounded-xl border border-[#E7EAE6] bg-[#FAFBF8]">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-[#edece7]">
+                    <tr className="border-b border-[#E7EAE6]">
                       {headers.map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-semibold text-[#726f6b]">{h}</th>
+                        <th key={h} className="px-3 py-2 text-left font-semibold text-[#667069]">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -281,7 +281,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                     {previewRows.map((row, i) => (
                       <tr key={i} className="border-b border-[#f0efe9] last:border-none">
                         {headers.map((h) => (
-                          <td key={h} className="px-3 py-1.5 text-[#302f2b]">
+                          <td key={h} className="px-3 py-1.5 text-[#0C0E0C]">
                             {String(row[h] ?? '—').slice(0, 25)}
                           </td>
                         ))}
@@ -292,8 +292,8 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
               </div>
 
               {/* Mapeo */}
-              <div className="space-y-3 rounded-xl border border-[#edece7] bg-white p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#726f6b]">
+              <div className="space-y-3 rounded-xl border border-[#E7EAE6] bg-white p-4">
+                <p className="text-xs font-bold uppercase tracking-wide text-[#667069]">
                   Columna de BLOX → columna de tu Excel
                 </p>
                 <ColSelect label="Ejercicio" value={colMap.exercise} headers={headers} onChange={(v) => setColMap((p) => ({ ...p, exercise: v }))} required />
@@ -313,7 +313,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
               <div className="flex items-center gap-3 rounded-xl bg-[#f4faf6] px-4 py-3">
                 <Check className="size-5 text-[#2a6b4a]" />
                 <div>
-                  <p className="text-sm font-semibold text-[#302f2b]">
+                  <p className="text-sm font-semibold text-[#0C0E0C]">
                     {days.length} {days.length === 1 ? 'día' : 'días'} · {totalSec} secciones · {totalEx} ejercicios
                   </p>
                   <p className="text-xs text-[#4d8c6e]">
@@ -324,18 +324,18 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
 
               <div className="space-y-3 overflow-y-auto" style={{ maxHeight: '40vh' }}>
                 {days.map((day) => (
-                  <div key={day.id} className="rounded-xl border border-[#edece7] overflow-hidden">
+                  <div key={day.id} className="rounded-xl border border-[#E7EAE6] overflow-hidden">
                     <div className="bg-[#f4faf6] px-4 py-2.5">
                       <p className="text-sm font-bold text-[#2a6b4a]">{day.name}</p>
                     </div>
                     {day.sections.map((sec) => (
-                      <div key={sec.id} className="border-t border-[#edece7] px-4 py-2">
-                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#726f6b]">
+                      <div key={sec.id} className="border-t border-[#E7EAE6] px-4 py-2">
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#667069]">
                           {sec.name}
                         </p>
                         <ul className="space-y-0.5">
                           {sec.exercises.map((ex) => (
-                            <li key={ex.id} className="flex items-center justify-between text-sm text-[#302f2b]">
+                            <li key={ex.id} className="flex items-center justify-between text-sm text-[#0C0E0C]">
                               <span>{ex.name}</span>
                               {(ex.sets || ex.reps) && (
                                 <span className="text-xs font-semibold text-[#2a6b4a]">
@@ -363,14 +363,14 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[#edece7] px-5 py-4">
+        <div className="flex items-center justify-between border-t border-[#E7EAE6] px-5 py-4">
           <button
             type="button"
             onClick={step === 'upload' ? handleClose : () => {
               if (step === 'mapping') setStep('upload')
               if (step === 'preview') setStep('mapping')
             }}
-            className="rounded-xl border border-[#edece7] bg-white px-5 py-2 text-sm font-medium text-[#5e5d5c] transition-colors hover:bg-[#fafaf8]"
+            className="rounded-xl border border-[#E7EAE6] bg-white px-5 py-2 text-sm font-medium text-[#667069] transition-colors hover:bg-[#FAFBF8]"
           >
             {step === 'upload' ? 'Cancelar' : '← Volver'}
           </button>

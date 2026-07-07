@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { Send, MessageCircle, Dumbbell } from 'lucide-react'
+import { IconSend as Send, IconMessageCircle as MessageCircle, IconBarbell as Dumbbell } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { localDateKey } from '@/lib/timezone'
@@ -223,7 +223,7 @@ export function StudentChat({ token }: { token: string }) {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
-  const font: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
+  const font: React.CSSProperties = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }
 
   if (!authReady || loading) {
     return (

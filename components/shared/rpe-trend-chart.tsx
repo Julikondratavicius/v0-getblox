@@ -104,7 +104,7 @@ function SegmentControl<T extends string>({
   dark?: boolean
 }) {
   return (
-    <div className={cn('flex rounded-xl p-0.5', dark ? 'bg-white/10' : 'bg-[#f0efea]')}>
+    <div className={cn('flex rounded-xl p-0.5', dark ? 'bg-white/10' : 'bg-[#E7EAE6]')}>
       {options.map((opt) => {
         const active = opt.value === value
         return (
@@ -117,10 +117,10 @@ function SegmentControl<T extends string>({
               active
                 ? dark
                   ? 'bg-white text-[#0c1e14] shadow-sm'
-                  : 'bg-white text-[#302f2b] shadow-sm'
+                  : 'bg-white text-[#0C0E0C] shadow-sm'
                 : dark
                   ? 'text-white/60 hover:text-white/80'
-                  : 'text-[#726f6b] hover:text-[#302f2b]',
+                  : 'text-[#667069] hover:text-[#0C0E0C]',
             )}
           >
             {opt.label}
@@ -155,7 +155,7 @@ function RpeTooltip({
   return (
     <div
       className="flex flex-col items-center rounded-xl px-3 py-2 shadow-lg"
-      style={{ background: dark ? 'rgba(12,30,20,0.96)' : '#302f2b', border: `2px solid ${color}` }}
+      style={{ background: dark ? 'rgba(12,30,20,0.96)' : '#0C0E0C', border: `2px solid ${color}` }}
     >
       <span className="text-[18px] font-black leading-none" style={{ color }}>
         {point.rpe}
@@ -270,12 +270,12 @@ export function RpeTrendChart({
   // `dark` (prop) = hero de club → card transparente. `appDark` = modo noche de
   // la app del atleta → card con superficie oscura propia. Ambos oscurecen los
   // ejes/grid/tooltip (isDark), pero solo el hero es transparente.
-  const gridColor  = isDark ? 'rgba(255,255,255,0.08)' : '#f0efea'
+  const gridColor  = isDark ? 'rgba(255,255,255,0.08)' : '#E7EAE6'
   const axisColor  = isDark ? 'rgba(255,255,255,0.35)' : '#b7b6b1'
   const bgCard     = dark ? 'transparent' : appDark ? '#141b16' : '#ffffff'
-  const borderCard = dark ? 'rgba(255,255,255,0.10)' : appDark ? 'rgba(233,240,233,0.09)' : '#edece7'
-  const titleColor = isDark ? '#eef1ec' : '#302f2b'
-  const subColor   = isDark ? 'rgba(238,241,236,0.55)' : '#726f6b'
+  const borderCard = dark ? 'rgba(255,255,255,0.10)' : appDark ? 'rgba(233,240,233,0.09)' : '#E7EAE6'
+  const titleColor = isDark ? '#eef1ec' : '#0C0E0C'
+  const subColor   = isDark ? 'rgba(238,241,236,0.55)' : '#667069'
 
   const header = (
     <div className="mb-4 flex items-start justify-between gap-3">
@@ -316,7 +316,7 @@ export function RpeTrendChart({
       {data.length === 0 ? (
         <div
           className="flex h-[160px] items-center justify-center rounded-lg"
-          style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#fafaf8' }}
+          style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#FAFBF8' }}
         >
           <p className="text-[12px]" style={{ color: subColor }}>Sin datos para el período seleccionado</p>
         </div>

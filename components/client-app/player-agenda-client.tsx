@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, MapPin, CalendarDays, Trophy, X, Clock3, ListChecks, ExternalLink } from 'lucide-react'
+import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconMapPin as MapPin, IconCalendarMonth as CalendarDays, IconTrophy as Trophy, IconX as X, IconClock as Clock3, IconListCheck as ListChecks, IconExternalLink as ExternalLink } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { PushActivation } from '@/components/client-app/push-activation'
 import {

@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import {
-  X, Loader2, Check, AlertCircle, Search, Plus, Send, Users, ArrowUpRight,
-} from 'lucide-react'
+import { IconX as X, IconLoader2 as Loader2, IconCheck as Check, IconAlertCircle as AlertCircle, IconSearch as Search, IconPlus as Plus, IconSend as Send, IconUsers as Users, IconArrowUpRight as ArrowUpRight } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { Avatar, avatarInitials } from '@/components/shared/avatar'
 import type { ClubEvent } from '@/lib/club/calendar-types'
@@ -347,11 +345,11 @@ export function ConvocatoriaBuilder({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#f0efea] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E7EAE6] px-5 py-4">
           <div className="min-w-0">
             <p className="text-[11px] font-black uppercase tracking-widest text-[#2a6b4a]">{readOnly ? 'Respuestas' : 'Convocatoria'}</p>
-            <p className="mt-0.5 truncate text-[17px] font-black text-[#302f2b]">{event.title}</p>
-            <p className="mt-0.5 text-[12px] text-[#726f6b]">
+            <p className="mt-0.5 truncate text-[17px] font-black text-[#0C0E0C]">{event.title}</p>
+            <p className="mt-0.5 text-[12px] text-[#667069]">
               {event.opponent ? `vs ${event.opponent} · ` : ''}{eventDate}
             </p>
           </div>
@@ -359,7 +357,7 @@ export function ConvocatoriaBuilder({
             type="button"
             onClick={() => { if (!saving) onClose() }}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#726f6b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97]"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#667069] transition-[background-color,transform] hover:bg-[#E7EAE6] active:scale-[0.97]"
           >
             <X className="size-4" />
           </button>
@@ -372,8 +370,8 @@ export function ConvocatoriaBuilder({
               <Check className="size-7" strokeWidth={2.5} />
             </span>
             <div>
-              <p className="text-[17px] font-black text-[#302f2b]">Convocatoria guardada</p>
-              <p className="mt-1 text-[13px] text-[#726f6b]">
+              <p className="text-[17px] font-black text-[#0C0E0C]">Convocatoria guardada</p>
+              <p className="mt-1 text-[13px] text-[#667069]">
                 {savedCount} {savedCount === 1 ? 'jugador convocado' : 'jugadores convocados'}. Compartila en el grupo del equipo.
               </p>
             </div>
@@ -387,7 +385,7 @@ export function ConvocatoriaBuilder({
             <button
               type="button"
               onClick={onClose}
-              className="text-[13px] font-semibold text-[#726f6b] transition-colors hover:text-[#302f2b]"
+              className="text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
             >
               Listo
             </button>
@@ -395,13 +393,13 @@ export function ConvocatoriaBuilder({
         ) : loading ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3">
             <Loader2 className="size-6 animate-spin text-[#2a6b4a]" />
-            <p className="text-[13px] font-semibold text-[#726f6b]">Cargando plantel…</p>
+            <p className="text-[13px] font-semibold text-[#667069]">Cargando plantel…</p>
           </div>
         ) : (
           <>
             {/* Barra fija: búsqueda + filtros + atajos */}
             {players.length > 0 && (
-              <div className="border-b border-[#f0efea] px-4 py-3">
+              <div className="border-b border-[#E7EAE6] px-4 py-3">
                 {/* Desglose de respuestas — tocá una card para filtrar */}
                 <div className="mb-2.5 grid grid-cols-4 gap-1.5">
                   {RESPONSE_STATS.map((s) => {
@@ -420,13 +418,13 @@ export function ConvocatoriaBuilder({
                     )
                   })}
                 </div>
-                <div className="flex items-center gap-2 rounded-lg border border-[#edece7] bg-white px-2.5">
+                <div className="flex items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5">
                   <Search className="size-4 shrink-0 text-[#b8b7b2]" />
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Buscar por nombre o número…"
-                    className="min-h-[40px] w-full bg-transparent text-[14px] text-[#302f2b] outline-none placeholder:text-[#b8b7b2]"
+                    className="min-h-[40px] w-full bg-transparent text-[14px] text-[#0C0E0C] outline-none placeholder:text-[#b8b7b2]"
                   />
                   {search && (
                     <button type="button" onClick={() => setSearch('')} aria-label="Limpiar búsqueda" className="text-[#b8b7b2]">
@@ -439,7 +437,7 @@ export function ConvocatoriaBuilder({
                     type="button"
                     onClick={() => setFilter('todos')}
                     className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
-                      filter === 'todos' ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
+                      filter === 'todos' ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'bg-[#E7EAE6] text-[#667069] hover:bg-[#D9DED9]'
                     }`}
                   >
                     Todos
@@ -449,7 +447,7 @@ export function ConvocatoriaBuilder({
                       type="button"
                       onClick={() => setFilter(filter === 'bajas' ? 'todos' : 'bajas')}
                       className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
-                        filter === 'bajas' ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
+                        filter === 'bajas' ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'bg-[#E7EAE6] text-[#667069] hover:bg-[#D9DED9]'
                       }`}
                     >
                       Bajas {counts.bajas}
@@ -467,7 +465,7 @@ export function ConvocatoriaBuilder({
                       <button
                         type="button"
                         onClick={limpiar}
-                        className="rounded-full px-2.5 py-1.5 text-[12px] font-bold text-[#726f6b] transition-colors hover:bg-[#f0efea]"
+                        className="rounded-full px-2.5 py-1.5 text-[12px] font-bold text-[#667069] transition-colors hover:bg-[#E7EAE6]"
                       >
                         Limpiar
                       </button>
@@ -487,15 +485,15 @@ export function ConvocatoriaBuilder({
 
               {players.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 py-10 text-center">
-                  <Users className="size-7 text-[#8a8985]" strokeWidth={1.5} />
-                  <p className="text-[13px] text-[#726f6b]">
+                  <Users className="size-7 text-[#8A928C]" strokeWidth={1.5} />
+                  <p className="text-[13px] text-[#667069]">
                     {readOnly
                       ? 'Todavía no hay jugadores con disponibilidad en esta categoría.'
                       : 'Este evento todavía no tiene jugadores en la categoría. Sumalos abajo.'}
                   </p>
                 </div>
               ) : filteredPlayers.length === 0 ? (
-                <p className="py-8 text-center text-[13px] text-[#726f6b]">
+                <p className="py-8 text-center text-[13px] text-[#667069]">
                   Nadie coincide con la búsqueda o el filtro.
                 </p>
               ) : (
@@ -509,13 +507,13 @@ export function ConvocatoriaBuilder({
                           src={p.avatar_url}
                           alt={p.full_name}
                           className={`size-9 rounded-full text-[12px] font-black tracking-tight ${
-                            !readOnly && on ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] ring-2 ring-[#2a6b4a]' : 'bg-[#f0efea] text-[#726f6b]'
+                            !readOnly && on ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] ring-2 ring-[#2a6b4a]' : 'bg-[#E7EAE6] text-[#667069]'
                           }`}
                         >
                           {avatarInitials(p.full_name)}
                         </Avatar>
                         <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-1.5 truncate text-[14px] font-bold text-[#302f2b]">
+                          <p className="flex items-center gap-1.5 truncate text-[14px] font-bold text-[#0C0E0C]">
                             {p.full_name}
                             {p.is_other_squad && (
                               <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#ede9fe] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#5b21b6]">
@@ -524,7 +522,7 @@ export function ConvocatoriaBuilder({
                             )}
                           </p>
                           {p.playing_position && (
-                            <p className="mt-0.5 truncate text-[11px] text-[#726f6b]">{p.playing_position}</p>
+                            <p className="mt-0.5 truncate text-[11px] text-[#667069]">{p.playing_position}</p>
                           )}
                         </div>
                         <span
@@ -547,7 +545,7 @@ export function ConvocatoriaBuilder({
                     return (
                       <li key={p.player_id}>
                         {readOnly ? (
-                          <div className="flex w-full items-center gap-3 rounded-xl border border-[#edece7] bg-white px-3 py-2.5">
+                          <div className="flex w-full items-center gap-3 rounded-xl border border-[#E7EAE6] bg-white px-3 py-2.5">
                             {inner}
                           </div>
                         ) : (
@@ -555,7 +553,7 @@ export function ConvocatoriaBuilder({
                             type="button"
                             onClick={() => toggle(p.player_id)}
                             className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-[background-color,border-color,transform] active:scale-[0.99] ${
-                              on ? 'border-[#2a6b4a]/30 bg-[#f0f9f4]' : 'border-[#edece7] bg-white'
+                              on ? 'border-[#2a6b4a]/30 bg-[#f0f9f4]' : 'border-[#E7EAE6] bg-white'
                             }`}
                           >
                             {inner}
@@ -571,15 +569,15 @@ export function ConvocatoriaBuilder({
               {!readOnly && (
               <div className="mt-3">
                 {showAdd ? (
-                  <div className="rounded-xl border border-[#edece7] bg-[#fafaf8] p-2.5">
-                    <div className="flex items-center gap-2 rounded-lg border border-[#edece7] bg-white px-2.5">
+                  <div className="rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-2.5">
+                    <div className="flex items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5">
                       <Search className="size-4 shrink-0 text-[#b8b7b2]" />
                       <input
                         autoFocus
                         value={addQuery}
                         onChange={(e) => setAddQuery(e.target.value)}
                         placeholder="Buscar jugador de otra categoría…"
-                        className="min-h-[40px] w-full bg-transparent text-[14px] text-[#302f2b] outline-none placeholder:text-[#b8b7b2]"
+                        className="min-h-[40px] w-full bg-transparent text-[14px] text-[#0C0E0C] outline-none placeholder:text-[#b8b7b2]"
                       />
                       <button type="button" onClick={() => { setShowAdd(false); setAddQuery('') }} aria-label="Cancelar" className="text-[#b8b7b2]">
                         <X className="size-4" />
@@ -597,12 +595,12 @@ export function ConvocatoriaBuilder({
                               <Avatar
                                 src={r.avatar_url}
                                 alt={r.full_name}
-                                className="size-7 rounded-full bg-[#f0efea] text-[10px] font-black tracking-tight text-[#726f6b]"
+                                className="size-7 rounded-full bg-[#E7EAE6] text-[10px] font-black tracking-tight text-[#667069]"
                               >
                                 {avatarInitials(r.full_name)}
                               </Avatar>
-                              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#302f2b]">{r.full_name}</span>
-                              <span className="shrink-0 text-[11px] text-[#726f6b]">{r.current_squad_name}</span>
+                              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0C0E0C]">{r.full_name}</span>
+                              <span className="shrink-0 text-[11px] text-[#667069]">{r.current_squad_name}</span>
                               <Plus className="size-4 shrink-0 text-[#2a6b4a]" />
                             </button>
                           </li>
@@ -625,7 +623,7 @@ export function ConvocatoriaBuilder({
 
             {/* Footer */}
             {!readOnly && (
-              <div className="border-t border-[#f0efea] px-4 py-3">
+              <div className="border-t border-[#E7EAE6] px-4 py-3">
                 <button
                   type="button"
                   onClick={() => void save()}

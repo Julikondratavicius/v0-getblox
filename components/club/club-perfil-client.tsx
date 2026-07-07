@@ -3,12 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useParams } from 'next/navigation'
-import {
-  Camera, Check, ChevronDown,
-  User, Phone, Mail, Calendar, FileText,
-  Shield, Loader2, LogOut,
-  Building2, ShieldCheck,
-} from 'lucide-react'
+import { IconCamera as Camera, IconCheck as Check, IconChevronDown as ChevronDown, IconUser as User, IconPhone as Phone, IconMail as Mail, IconCalendar as Calendar, IconFileText as FileText, IconShield as Shield, IconLoader2 as Loader2, IconLogout as LogOut, IconBuilding as Building2, IconShieldCheck as ShieldCheck } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import { useCoach } from '@/components/blox-admin/coach-context'
 
@@ -74,12 +69,12 @@ function FieldRow({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex items-start gap-3 py-4 border-b border-[#f5f5f3] last:border-0">
-      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f5f5f3] text-[#726f6b]">
+    <div className="flex items-start gap-3 py-4 border-b border-[#F3F5F2] last:border-0">
+      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#F3F5F2] text-[#667069]">
         {icon}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">{label}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">{label}</span>
         {children}
       </div>
     </div>
@@ -103,7 +98,7 @@ function InlineInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder ?? '—'}
-      className="w-full bg-transparent text-[15px] font-semibold text-[#302f2b] placeholder:text-[#8a8985] outline-none focus:border-b focus:border-[#2a6b4a] transition-colors"
+      className="w-full bg-transparent text-[15px] font-semibold text-[#0C0E0C] placeholder:text-[#8A928C] outline-none focus:border-b focus:border-[#2a6b4a] transition-colors"
     />
   )
 }
@@ -124,14 +119,14 @@ function InlineSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="flex-1 appearance-none bg-transparent text-[15px] font-semibold text-[#302f2b] outline-none"
+        className="flex-1 appearance-none bg-transparent text-[15px] font-semibold text-[#0C0E0C] outline-none"
       >
         <option value="">{placeholder ?? '—'}</option>
         {options.map((o) => (
           <option key={o} value={o}>{o}</option>
         ))}
       </select>
-      <ChevronDown className="size-4 shrink-0 text-[#8a8985] pointer-events-none" />
+      <ChevronDown className="size-4 shrink-0 text-[#8A928C] pointer-events-none" />
     </div>
   )
 }
@@ -305,7 +300,7 @@ export function ClubPerfilClient() {
   if (loading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
+        <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#E7EAE6] border-t-[#2a6b4a]" />
       </div>
     )
   }
@@ -325,11 +320,11 @@ export function ClubPerfilClient() {
   return (
     <div
       className="flex flex-col gap-5 px-5 py-6 pb-12 md:px-6"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
 
       {/* ── Hero card ─────────────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
         {/* Accent bar */}
         <div
           className="h-1.5 w-full"
@@ -340,7 +335,7 @@ export function ClubPerfilClient() {
           {/* Avatar */}
           <div className="relative size-[72px] shrink-0 sm:size-20">
             {avatarUrl ? (
-              <div className="size-full overflow-hidden rounded-2xl border-2 border-[#edece7]">
+              <div className="size-full overflow-hidden rounded-2xl border-2 border-[#E7EAE6]">
                 <Image
                   src={avatarUrl}
                   alt={displayName}
@@ -363,7 +358,7 @@ export function ClubPerfilClient() {
               aria-label="Cambiar foto"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadingAvatar}
-              className="absolute -bottom-1.5 -right-1.5 flex size-7 items-center justify-center rounded-xl border border-[#edece7] bg-white text-[#726f6b] shadow-sm transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a] disabled:opacity-50"
+              className="absolute -bottom-1.5 -right-1.5 flex size-7 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#667069] shadow-sm transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a] disabled:opacity-50"
             >
               {uploadingAvatar
                 ? <Loader2 className="size-3.5 animate-spin" />
@@ -382,7 +377,7 @@ export function ClubPerfilClient() {
           {/* Nombre + rol */}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[22px] font-black leading-tight text-[#302f2b] sm:text-[26px]">
+              <h1 className="text-[22px] font-black leading-tight text-[#0C0E0C] sm:text-[26px]">
                 {displayName}
               </h1>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
@@ -390,13 +385,13 @@ export function ClubPerfilClient() {
                 {resolvedRole}
               </span>
             </div>
-            <p className="mt-0.5 text-[14px] text-[#726f6b]">
+            <p className="mt-0.5 text-[14px] text-[#667069]">
               {form.email || 'Entrenador'}
             </p>
             {clubInfo && (
               <div className="mt-2 flex items-center gap-1.5">
-                <Building2 className="size-3.5 text-[#8a8985]" strokeWidth={2} />
-                <span className="text-[12px] text-[#726f6b]">{clubInfo.clubName}</span>
+                <Building2 className="size-3.5 text-[#8A928C]" strokeWidth={2} />
+                <span className="text-[12px] text-[#667069]">{clubInfo.clubName}</span>
               </div>
             )}
           </div>
@@ -404,12 +399,12 @@ export function ClubPerfilClient() {
       </div>
 
       {/* ── Información personal ─────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
-        <div className="flex items-center gap-2.5 border-b border-[#f0efea] px-5 py-4">
-          <div className="flex size-8 items-center justify-center rounded-xl bg-[#f5f5f3]">
-            <User className="size-4 text-[#302f2b]" />
+      <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
+        <div className="flex items-center gap-2.5 border-b border-[#E7EAE6] px-5 py-4">
+          <div className="flex size-8 items-center justify-center rounded-xl bg-[#F3F5F2]">
+            <User className="size-4 text-[#0C0E0C]" />
           </div>
-          <span className="text-[15px] font-bold text-[#302f2b]">Información personal</span>
+          <span className="text-[15px] font-bold text-[#0C0E0C]">Información personal</span>
         </div>
 
         <div className="px-5">
@@ -486,8 +481,8 @@ export function ClubPerfilClient() {
           </p>
         )}
 
-        <div className="flex items-center justify-between border-t border-[#f0efea] px-5 py-4">
-          <p className="text-[12px] text-[#8a8985]">
+        <div className="flex items-center justify-between border-t border-[#E7EAE6] px-5 py-4">
+          <p className="text-[12px] text-[#8A928C]">
             {dirty ? 'Tenés cambios sin guardar' : saved ? '¡Cambios guardados!' : 'Tus datos están al día.'}
           </p>
           <button
@@ -511,30 +506,30 @@ export function ClubPerfilClient() {
 
       {/* ── Info del club ─────────────────────────────────────────────────────── */}
       {clubInfo && (
-        <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
-          <div className="flex items-center gap-2.5 border-b border-[#f0efea] px-5 py-4">
+        <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
+          <div className="flex items-center gap-2.5 border-b border-[#E7EAE6] px-5 py-4">
             <div className="flex size-8 items-center justify-center rounded-xl bg-[#f0f9f4]">
               <Building2 className="size-4 text-[#2a6b4a]" />
             </div>
-            <span className="text-[15px] font-bold text-[#302f2b]">Tu club</span>
+            <span className="text-[15px] font-bold text-[#0C0E0C]">Tu club</span>
           </div>
           <div className="px-5 py-5 flex flex-col gap-3">
             <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f5f5f3] text-[#726f6b]">
+              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#F3F5F2] text-[#667069]">
                 <Building2 className="size-4" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">Institución</p>
-                <p className="text-[15px] font-semibold text-[#302f2b]">{clubInfo.clubName}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Institución</p>
+                <p className="text-[15px] font-semibold text-[#0C0E0C]">{clubInfo.clubName}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f5f5f3] text-[#726f6b]">
+              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#F3F5F2] text-[#667069]">
                 <ShieldCheck className="size-4" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">Rol en el club</p>
-                <p className="text-[15px] font-semibold text-[#302f2b]">{resolvedRole}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Rol en el club</p>
+                <p className="text-[15px] font-semibold text-[#0C0E0C]">{resolvedRole}</p>
               </div>
             </div>
           </div>
@@ -552,26 +547,26 @@ export function ClubPerfilClient() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-semibold text-[#dc2626]">Cerrar sesión</p>
-          <p className="text-[12px] text-[#726f6b]">Salir de tu cuenta en este dispositivo</p>
+          <p className="text-[12px] text-[#667069]">Salir de tu cuenta en este dispositivo</p>
         </div>
       </button>
 
       {/* ── Modal de confirmación sign-out ─────────────────────────────────── */}
       {confirmSignOut && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }}>
-          <div className="w-full max-w-sm rounded-2xl border border-[#edece7] bg-white p-6 shadow-xl">
+          <div className="w-full max-w-sm rounded-2xl border border-[#E7EAE6] bg-white p-6 shadow-xl">
             <div className="flex size-12 items-center justify-center rounded-2xl bg-[#fff0f0] mx-auto">
               <LogOut className="size-6 text-[#dc2626]" strokeWidth={1.75} />
             </div>
-            <p className="mt-4 text-center text-[17px] font-black text-[#302f2b]">¿Cerrar sesión?</p>
-            <p className="mt-1 text-center text-[13px] text-[#726f6b]">
+            <p className="mt-4 text-center text-[17px] font-black text-[#0C0E0C]">¿Cerrar sesión?</p>
+            <p className="mt-1 text-center text-[13px] text-[#667069]">
               Vas a salir de tu cuenta de BLOX en este dispositivo.
             </p>
             <div className="mt-6 flex gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmSignOut(false)}
-                className="flex-1 rounded-xl border border-[#edece7] bg-white py-3 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+                className="flex-1 rounded-xl border border-[#E7EAE6] bg-white py-3 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
               >
                 Cancelar
               </button>

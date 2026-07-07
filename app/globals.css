@@ -5,11 +5,14 @@
 
 :root {
   --font-dm-sans: 'DM Sans', ui-sans-serif, sans-serif;
+  /* DS v1.0 §8: DM Sans everywhere. Alias puente — cualquier referencia vieja a
+     General Sans / Satoshi resuelve a DM Sans sin tocar cada componente. */
+  --font-general-sans: var(--font-dm-sans);
 
   /* Blox dashboard tokens — landing */
-  --color-bg: #fafaf8;
+  --color-bg: #FAFBF8;
   --color-surface: #ffffff;
-  --color-border: #edece7;
+  --color-border: #E7EAE6;
   --color-primary: #2a6b4a;            /* verde legible — texto/íconos/bordes del admin */
   --color-mint: #5AE493;               /* menta — fondos de CTA/estado activo (rebrand) */
   --color-on-mint: #0F1610;            /* tinta oscura sobre menta */
@@ -17,11 +20,11 @@
   --admin-btn: #123528;                /* CTA admin en light: verde profundo + blanco */
   --admin-btn-fg: #ffffff;
   --admin-btn-hover: #1a3829;
-  --color-text-primary: #302F2B;
-  --color-text-secondary: #726f6b;
-  --color-text-muted: #828383;
+  --color-text-primary: #0C0E0C;
+  --color-text-secondary: #667069;
+  --color-text-muted: #8A928C;
   --color-avatar-bg: #f4f9f4;
-  --color-section-alt: #f4f3ef;
+  --color-section-alt: #F3F5F2;
 
   --blox-primary: var(--color-primary);
   --blox-primary-dark: #1e5238;
@@ -51,18 +54,18 @@
   /* ─── App del jugador (/c/[token]) — superficies, texto y acento ───
      Light mantiene superficies/textos base; los CTAs usan --app-btn para contraste.
      El modo noche flipea estos mismos tokens en .app-dark. Nada hardcodeado. */
-  --app-bg:                 #fafaf8;
+  --app-bg:                 #FAFBF8;
   --app-surface:            #ffffff;
   --app-surface-2:          #f9f9f7;
-  --app-surface-3:          #f5f5f3;
-  --app-surface-4:          #f0efea;
-  --app-border:             #edece7;
-  --app-border-2:           #f0efea;
-  --app-border-3:           #e8e7e2;
-  --app-text:               #302f2b;
-  --app-text-muted:         #726f6b;
-  --app-text-soft:          #5f5e59;
-  --app-text-faint:         #8a8985;
+  --app-surface-3:          #F3F5F2;
+  --app-surface-4:          #E7EAE6;
+  --app-border:             #E7EAE6;
+  --app-border-2:           #E7EAE6;
+  --app-border-3:           #D9DED9;
+  --app-text:               #0C0E0C;
+  --app-text-muted:         #667069;
+  --app-text-soft:          #667069;
+  --app-text-faint:         #8A928C;
   /* Escala de marca (rebrand menta). El acento es menta viva para FONDOS de
      CTA/estado activo, SIEMPRE con tinta oscura encima (--app-on-accent).
      --app-accent-fg queda en verde legible para texto/íconos/charts sobre claro. */
@@ -112,6 +115,79 @@
   --teams-radius-xl: 36px;
   --teams-section-py: clamp(88px, 10vw, 176px);
   --teams-container: 1180px;
+
+  /* ═══════════════════════════════════════════════════════════════════
+     BLOX DESIGN SYSTEM v1.0 — capa semántica única (Light / Editorial Mode)
+     Fuente de verdad: docs/design-system.md §4 (color), §6 (status), §7 (data-viz).
+     Los componentes consumen ESTOS tokens, nunca HEX directo ni primitives.
+     El Dark (Stealth Mode) flipea los mismos nombres en .dark / .app-dark.
+     Los namespaces viejos (--color-*, --app-*) se migran a estos por superficie.
+     ═══════════════════════════════════════════════════════════════════ */
+  /* Backgrounds */
+  --bg-app:              #FAFBF8;
+  --bg-surface:          #FFFFFF;
+  --bg-surface-soft:     #F4FEF7;
+  --bg-surface-brand:    #CFFCDE;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-surface-hover:    #F4FEF7;
+  --bg-overlay:          rgba(12, 14, 12, 0.56);
+  /* Text */
+  --text-primary:   #0C0E0C;
+  --text-secondary: #667069;
+  --text-tertiary:  #8A928C;
+  --text-disabled:  #AEB5AF;
+  --text-inverse:   #FFFFFF;
+  --text-brand:     #004C15;
+  --text-live:      #007633;
+  --text-danger:    #B42318;
+  --text-warning:   #B76A00;
+  /* Borders */
+  --border-subtle:  #E7EAE6;
+  --border-default: #D9DED9;
+  --border-strong:  #AEB5AF;
+  --border-focus:   #004C15;
+  --border-brand:   #CFFCDE;
+  --border-danger:  #F5B5B0;
+  /* Actions — CTA principal light = forest oscuro (no mint); mint = energético */
+  --action-primary-bg:         #002500;
+  --action-primary-bg-hover:   #004C15;
+  --action-primary-bg-pressed: #001A00;
+  --action-primary-text:       #FFFFFF;
+  --action-secondary-bg:       #FFFFFF;
+  --action-secondary-bg-hover: #F4FEF7;
+  --action-secondary-border:   #E7EAE6;
+  --action-secondary-text:     #0C0E0C;
+  --action-ghost-bg-hover:     #F4FEF7;
+  --action-ghost-text:         #004C15;
+  --action-energetic-bg:       #5AE493;
+  --action-energetic-bg-hover: #90F8B4;
+  --action-energetic-text:     #0C0E0C;
+  --action-disabled-bg:        #D9DED9;
+  --action-disabled-text:      #8A928C;
+  /* Status (bg / text / border) — §6. Reemplazan la paleta Tailwind genérica */
+  --status-available-bg:    #E8F8EF;  --status-available-text:    #007633;  --status-available-border:    #BCECCF;
+  --status-restriction-bg:  #E8F5FB;  --status-restriction-text:  #0277A8;  --status-restriction-border:  #B8E1F2;
+  --status-injured-bg:      #FDECEC;  --status-injured-text:      #B42318;  --status-injured-border:      #F5B5B0;
+  --status-recovery-bg:     #FFF4DE;  --status-recovery-text:     #B76A00;  --status-recovery-border:     #F7D69A;
+  --status-suspended-bg:    #F1ECFF;  --status-suspended-text:    #6941C6;  --status-suspended-border:    #D6BBFB;
+  --status-absent-bg:       #F2F4F3;  --status-absent-text:       #667069;  --status-absent-border:       #D9DED9;
+  --status-unselected-bg:   #F7F8F6;  --status-unselected-text:   #8A928C;  --status-unselected-border:   #E7EAE6;
+  /* Data-viz — §7. Verde/mint = señal viva, ámbar = atención, rojo = riesgo */
+  --data-chart-line:        #007633;
+  --data-chart-line-strong: #004C15;
+  --data-chart-fill:        rgba(90, 228, 147, 0.16);
+  --data-chart-grid:        #E7EAE6;
+  --data-chart-axis:        #8A928C;
+  --data-point-default:     #007633;
+  --data-point-live:        #00A158;
+  --data-point-warning:     #F59E0B;
+  --data-point-danger:      #EF4444;
+  --data-ring-track:        #E7EAE6;
+  --data-ring-fill:         #007633;
+  /* Radius de superficie — §10 (cards 20, modales 24, pills full) */
+  --radius-card:   20px;
+  --radius-modal:  24px;
+  --radius-pill:   999px;
 }
 
 :where(.blox-admin, .club-admin) :where(a, button):where([class*="bg-[var(--admin-btn)]"]) {
@@ -204,6 +280,79 @@
   --ring:              var(--color-primary);
 }
 
+/* ═══════════════════════════════════════════════════════════════════
+   BLOX DESIGN SYSTEM v1.0 — capa semántica (Dark / Stealth Mode)
+   Mismos nombres que en :root, valores dark. Fuente: design-system.md §5,§6,§7.
+   Aplica a ambos scopes dark: .dark (admin/next-themes) y .app-dark (app atleta).
+   Elevación dark = superficie más clara + borde translúcido + glow mint (sin sombra negra).
+   ═══════════════════════════════════════════════════════════════════ */
+.dark, .app-dark {
+  /* Backgrounds */
+  --bg-app:              #0C0E0C;
+  --bg-hero:             #07110B;
+  --bg-surface:          #111A14;
+  --bg-surface-soft:     #171A18;
+  --bg-surface-brand:    rgba(90, 228, 147, 0.12);
+  --bg-surface-elevated: #18251D;
+  --bg-surface-hover:    rgba(255, 255, 255, 0.04);
+  --bg-surface-active:   rgba(90, 228, 147, 0.12);
+  --bg-overlay:          rgba(0, 0, 0, 0.72);
+  --bg-glow-mint:        rgba(90, 228, 147, 0.24);
+  /* Text */
+  --text-primary:   #FFFFFF;
+  --text-secondary: #AEB5AF;
+  --text-tertiary:  #667069;
+  --text-disabled:  #454D47;
+  --text-inverse:   #0C0E0C;
+  --text-brand:     #5AE493;
+  --text-live:      #5AE493;
+  --text-danger:    #F5B5B0;
+  --text-warning:   #F7D69A;
+  /* Borders */
+  --border-subtle:  rgba(255, 255, 255, 0.08);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong:  #303631;
+  --border-focus:   #5AE493;
+  --border-brand:   rgba(90, 228, 147, 0.24);
+  --border-danger:  rgba(245, 181, 176, 0.24);
+  /* Actions — CTA principal dark = blanco (estructural); mint = energético */
+  --action-primary-bg:         #FFFFFF;
+  --action-primary-bg-hover:   #F4FEF7;
+  --action-primary-bg-pressed: #D9DED9;
+  --action-primary-text:       #0C0E0C;
+  --action-secondary-bg:       transparent;
+  --action-secondary-bg-hover: rgba(255, 255, 255, 0.04);
+  --action-secondary-border:   rgba(255, 255, 255, 0.16);
+  --action-secondary-text:     #FFFFFF;
+  --action-ghost-bg-hover:     rgba(90, 228, 147, 0.10);
+  --action-ghost-text:         #5AE493;
+  --action-energetic-bg:       #5AE493;
+  --action-energetic-bg-hover: #90F8B4;
+  --action-energetic-text:     #0C0E0C;
+  --action-disabled-bg:        #303631;
+  --action-disabled-text:      #667069;
+  /* Status dark */
+  --status-available-bg:    rgba(90, 228, 147, 0.12);  --status-available-text:    #90F8B4;  --status-available-border:    rgba(90, 228, 147, 0.24);
+  --status-restriction-bg:  rgba(2, 119, 168, 0.16);   --status-restriction-text:  #B8E1F2;  --status-restriction-border:  rgba(184, 225, 242, 0.24);
+  --status-injured-bg:      rgba(180, 35, 24, 0.15);   --status-injured-text:      #F5B5B0;  --status-injured-border:      rgba(245, 181, 176, 0.24);
+  --status-recovery-bg:     rgba(183, 106, 0, 0.16);   --status-recovery-text:     #F7D69A;  --status-recovery-border:     rgba(247, 214, 154, 0.24);
+  --status-suspended-bg:    rgba(105, 65, 198, 0.16);  --status-suspended-text:    #D6BBFB;  --status-suspended-border:    rgba(214, 187, 251, 0.24);
+  --status-absent-bg:       rgba(255, 255, 255, 0.06); --status-absent-text:       #AEB5AF;  --status-absent-border:       rgba(255, 255, 255, 0.10);
+  --status-unselected-bg:   rgba(255, 255, 255, 0.04); --status-unselected-text:   #667069;  --status-unselected-border:   rgba(255, 255, 255, 0.08);
+  /* Data-viz dark */
+  --data-chart-line:        #5AE493;
+  --data-chart-line-strong: #90F8B4;
+  --data-chart-fill:        rgba(90, 228, 147, 0.18);
+  --data-chart-grid:        rgba(255, 255, 255, 0.08);
+  --data-chart-axis:        #667069;
+  --data-point-default:     #5AE493;
+  --data-point-live:        #90F8B4;
+  --data-point-warning:     #FFD166;
+  --data-point-danger:      #F97066;
+  --data-ring-track:        #303631;
+  --data-ring-fill:         #5AE493;
+}
+
 @theme inline {
   --font-sans: 'DM Sans', system-ui, sans-serif;
   --font-mono: 'DM Sans', system-ui, sans-serif;
@@ -243,14 +392,13 @@
   body {
     @apply bg-background text-foreground font-sans;
   }
-  /* Títulos: General Sans (carga vía Fontshare en layout). */
+  /* DS v1.0 §8: DM Sans everywhere. Títulos y cuerpo comparten familia. */
   h1,
   h2,
   h3,
   h4 {
-    font-family: var(--font-general-sans);
+    font-family: var(--font-dm-sans);
   }
-  /* Cuerpo y descripciones heredan Outfit desde --font-sans / body. */
 }
 
 /* Custom animations */

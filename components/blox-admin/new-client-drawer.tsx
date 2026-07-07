@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { X } from 'lucide-react'
+import { IconX as X } from '@tabler/icons-react'
 import type { BloxClient } from '@/lib/blox-admin/types'
 import { supabaseErrorMessage } from '@/lib/createClient'
 import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
@@ -219,7 +219,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
         aria-labelledby="agregar-cliente-title"
         onClick={(e) => e.stopPropagation()}
         style={{
-          fontFamily: "'Satoshi', system-ui, sans-serif",
+          fontFamily: "var(--font-dm-sans), system-ui, sans-serif",
           transition: 'opacity 180ms ease, transform 180ms ease',
           opacity: isShowing ? 1 : 0,
           transform: isShowing ? 'translateY(0)' : 'translateY(16px)',

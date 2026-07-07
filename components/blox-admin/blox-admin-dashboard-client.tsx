@@ -2,13 +2,13 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { AlertTriangle, BookOpen, Plus, TrendingUp, Users, Zap, Clock, RefreshCw } from 'lucide-react'
+import { IconAlertTriangle as AlertTriangle, IconBook as BookOpen, IconPlus as Plus, IconTrendingUp as TrendingUp, IconUsers as Users, IconBolt as Zap, IconClock as Clock, IconRefresh as RefreshCw } from '@tabler/icons-react'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
 import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
 import { listExpiringAssignments, type ExpiringAssignment } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 
-const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -127,8 +127,8 @@ export function BloxAdminDashboardClient() {
     <div className="p-6" style={font}>
       {/* Saludo */}
       <div className="mb-6">
-        <h1 className="text-[24px] font-medium text-[#302f2b]">
-          {greeting}, {firstName} 👋
+        <h1 className="text-[24px] font-medium text-[#0C0E0C]">
+          {greeting}, {firstName}
         </h1>
         <p className="mt-0.5 text-[14px] text-[#9ca3af]">
           {new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}
@@ -141,7 +141,7 @@ export function BloxAdminDashboardClient() {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-28 animate-pulse rounded-lg border border-[#edece7] bg-[#f7f7f5]"
+              className="h-28 animate-pulse rounded-lg border border-[#E7EAE6] bg-[#f7f7f5]"
             />
           ))}
         </div>
@@ -172,7 +172,7 @@ export function BloxAdminDashboardClient() {
             icon={<AlertTriangle className="size-5" strokeWidth={1.75} />}
             label="En riesgo"
             value={atRisk}
-            sub={atRisk > 0 ? 'Más de 7 días sin entrenar' : 'Todo en orden 🎉'}
+            sub={atRisk > 0 ? 'Más de 7 días sin entrenar' : 'Todo en orden'}
             accent={atRisk > 0 ? '#b45309' : '#2a6b4a'}
             highlight={atRisk > 0}
           />
@@ -194,7 +194,7 @@ export function BloxAdminDashboardClient() {
           </Link>
           <Link
             href="/blox/admin/clientes"
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#edece7] bg-white px-5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-5 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
           >
             <Users className="size-4" strokeWidth={2} />
             Ver clientes
@@ -256,7 +256,7 @@ export function BloxAdminDashboardClient() {
           <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[#9ca3af]">
             Actividad reciente
           </h2>
-          <div className="overflow-hidden rounded-lg border border-[#edece7] bg-white">
+          <div className="overflow-hidden rounded-lg border border-[#E7EAE6] bg-white">
             {recentActivity.map((item, i) => {
               const ac = avatarColor(item.id)
               const s = item.lastSession!
@@ -298,7 +298,7 @@ export function BloxAdminDashboardClient() {
             <BookOpen className="size-8 text-[#2a6b4a]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-[17px] font-semibold text-[#302f2b]">
+            <p className="text-[17px] font-semibold text-[#0C0E0C]">
               Todo listo para arrancar
             </p>
             <p className="mt-1 max-w-xs text-[14px] text-[#9ca3af]">
@@ -338,12 +338,12 @@ function MetricCard({
   return (
     <div
       className={`flex flex-col gap-3 rounded-lg border p-5 transition-shadow hover:shadow-sm ${
-        highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#edece7] bg-white'
+        highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#E7EAE6] bg-white'
       }`}
     >
       <span style={{ color: accent }}>{icon}</span>
       <div>
-        <p className="text-[28px] font-bold leading-none text-[#302f2b]">{value}</p>
+        <p className="text-[28px] font-bold leading-none text-[#0C0E0C]">{value}</p>
         <p className="mt-1 text-[12px] font-semibold uppercase tracking-wider text-[#9ca3af]">
           {label}
         </p>

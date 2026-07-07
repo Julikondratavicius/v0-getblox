@@ -3,9 +3,7 @@
 import { useEffect, useState, useCallback, useRef, use } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import {
-  ArrowLeft, Eye, EyeOff, Trophy, Users
-} from 'lucide-react'
+import { IconArrowLeft as ArrowLeft, IconEye as Eye, IconEyeOff as EyeOff, IconTrophy as Trophy, IconUsers as Users } from '@tabler/icons-react'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'

@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-
+import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight } from '@tabler/icons-react'
 export const PAGE_SIZE = 25
 
 /**
@@ -48,8 +47,8 @@ export function ListPagination({
 
   return (
     <div className="mt-3 flex items-center justify-between gap-3">
-      <p className="text-[13px] text-[#726f6b]">
-        Mostrando <span className="font-semibold text-[#302f2b]">{start}–{end}</span> de {total} {noun}
+      <p className="text-[13px] text-[#667069]">
+        Mostrando <span className="font-semibold text-[#0C0E0C]">{start}–{end}</span> de {total} {noun}
       </p>
       {pageCount > 1 && (
         <div className="flex items-center gap-1">
@@ -58,11 +57,11 @@ export function ListPagination({
             onClick={() => onPageChange(page - 1)}
             disabled={page <= 1}
             aria-label="Página anterior"
-            className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-colors hover:bg-[#f5f5f3] disabled:opacity-40 disabled:hover:bg-white"
+            className="flex size-9 items-center justify-center rounded-lg border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#F3F5F2] disabled:opacity-40 disabled:hover:bg-white"
           >
             <ChevronLeft className="size-4" />
           </button>
-          <span className="min-w-[62px] text-center text-[13px] font-semibold tabular-nums text-[#302f2b]">
+          <span className="min-w-[62px] text-center text-[13px] font-semibold tabular-nums text-[#0C0E0C]">
             {page} / {pageCount}
           </span>
           <button
@@ -70,7 +69,7 @@ export function ListPagination({
             onClick={() => onPageChange(page + 1)}
             disabled={page >= pageCount}
             aria-label="Página siguiente"
-            className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#5f5e59] transition-colors hover:bg-[#f5f5f3] disabled:opacity-40 disabled:hover:bg-white"
+            className="flex size-9 items-center justify-center rounded-lg border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#F3F5F2] disabled:opacity-40 disabled:hover:bg-white"
           >
             <ChevronRight className="size-4" />
           </button>

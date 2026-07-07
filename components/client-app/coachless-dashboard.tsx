@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { LogOut, LogIn, Users, Search, ChevronRight, Dumbbell } from 'lucide-react'
-
+import { IconLogout as LogOut, IconLogin as LogIn, IconUsers as Users, IconSearch as Search, IconChevronRight as ChevronRight, IconBarbell as Dumbbell } from '@tabler/icons-react'
 type Props = {
   userName: string | null
   onSignOut: () => void
@@ -32,7 +31,7 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
   return (
     <div
       className="min-h-screen"
-      style={{ background: 'var(--app-bg)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ background: 'var(--app-bg)', fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* ── Hero (light) ──────────────────────────────────────────────────────── */}
       <div

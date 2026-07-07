@@ -23,14 +23,14 @@ export function ClientesShell() {
     return <ClientesPageClient />
   }
 
-  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+  const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
   return (
     <div style={font}>
       {/* ── Tabs ──────────────────────────────────────────────────────────────── */}
       <div className="border-b border-[#e5e7eb] px-6 pt-6">
         {/* Encabezado de la sección */}
-        <h1 className="mb-4 text-[24px] font-medium text-[#302f2b]">Mis clientes</h1>
+        <h1 className="mb-4 text-[24px] font-medium text-[#0C0E0C]">Mis clientes</h1>
 
         {/* Tab pills */}
         <div className="flex gap-1">

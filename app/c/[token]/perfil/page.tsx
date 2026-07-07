@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ChevronRight, LogOut, Bell, Lock, User, Trophy, Medal, Camera, MessageSquareHeart, Moon, Sun } from 'lucide-react'
+import { IconChevronRight as ChevronRight, IconLogout as LogOut, IconBell as Bell, IconLock as Lock, IconUser as User, IconTrophy as Trophy, IconMedal as Medal, IconCamera as Camera, IconMessageHeart as MessageSquareHeart, IconMoon as Moon, IconSun as Sun } from '@tabler/icons-react'
 import { IconLogout, IconWorld } from '@tabler/icons-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { PwaInstallPrompt } from '@/components/client-app/pwa-install-prompt'
@@ -168,7 +168,7 @@ export default function PerfilPage() {
   return (
     <div
       className="min-h-screen pb-8"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* ── Header ──────────────────────────────────────────────────────────── */}
       <div
@@ -353,7 +353,7 @@ export default function PerfilPage() {
 
       {/* ── Modal confirmación logout ────────────────────────────────────────── */}
       {showLogoutConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}>
           <div
             className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
             onClick={() => !loggingOut && setShowLogoutConfirm(false)}

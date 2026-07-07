@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, Check, Save, User, Mail, Phone, MessageSquare } from 'lucide-react'
+import { IconArrowLeft as ArrowLeft, IconCheck as Check, IconDeviceFloppy as Save, IconUser as User, IconMail as Mail, IconPhone as Phone, IconMessage as MessageSquare } from '@tabler/icons-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 
 type FormValues = {
@@ -165,7 +165,7 @@ export default function InformacionPersonalPage() {
   return (
     <div
       className="min-h-screen pb-32 pt-5"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* Header */}
       <div className="mb-6 flex items-center gap-3 px-4">

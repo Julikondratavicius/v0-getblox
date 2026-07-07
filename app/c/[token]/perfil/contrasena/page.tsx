@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, Check, Eye, EyeOff, Lock } from 'lucide-react'
+import { IconArrowLeft as ArrowLeft, IconCheck as Check, IconEye as Eye, IconEyeOff as EyeOff, IconLock as Lock } from '@tabler/icons-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 
 export default function EditarContrasenaPage() {
@@ -87,7 +87,7 @@ export default function EditarContrasenaPage() {
   return (
     <div
       className="min-h-screen pb-32 pt-5"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* Header */}
       <div className="mb-6 flex items-center gap-3 px-4">

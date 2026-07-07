@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertCircle, Bell, CheckCheck, Clock, Zap } from 'lucide-react'
+import { IconAlertCircle as AlertCircle, IconBell as Bell, IconChecks as CheckCheck, IconClock as Clock, IconBolt as Zap } from '@tabler/icons-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import type { NotificationWithDetails } from '@/lib/supabase/notificationsRepo'
@@ -49,7 +49,7 @@ export function NotificationsDropdown({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="relative flex size-9 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#f5f5f3] hover:text-[#5e5d5c]"
+          className="relative flex size-9 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
           aria-label="Notificaciones"
         >
           <Bell className="size-5" strokeWidth={2} />
@@ -66,8 +66,8 @@ export function NotificationsDropdown({
         className="w-[380px] max-w-[calc(100vw-2rem)] rounded-xl border-0 bg-white p-0 shadow-[0px_12px_16px_-4px_rgba(10,13,18,0.08),0px_4px_6px_-2px_rgba(10,13,18,0.03)]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#edece7] px-4 py-3">
-          <h3 className="text-[15px] font-semibold text-[#302f2b]">Notificaciones</h3>
+        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-4 py-3">
+          <h3 className="text-[15px] font-semibold text-[#0C0E0C]">Notificaciones</h3>
           {unreadCount > 0 && (
             <button
               type="button"
@@ -84,7 +84,7 @@ export function NotificationsDropdown({
         <div className="max-h-[360px] overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center py-10">
-              <div className="size-5 animate-spin rounded-full border-2 border-[#edece7] border-t-[#2a6b4a]" />
+              <div className="size-5 animate-spin rounded-full border-2 border-[#E7EAE6] border-t-[#2a6b4a]" />
             </div>
           ) : recent.length === 0 ? (
             <div className="px-4 py-10 text-center">
@@ -103,7 +103,7 @@ export function NotificationsDropdown({
                   type="button"
                   onClick={() => void onDismiss(n.id)}
                   className={cn(
-                    'flex w-full items-start gap-3 border-b border-[#f3f4f6] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[#fafaf8]',
+                    'flex w-full items-start gap-3 border-b border-[#f3f4f6] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[#FAFBF8]',
                     n.status === 'unread' ? 'bg-[#f4f9f4]/60' : 'bg-white',
                   )}
                   style={{ borderLeft: `3px solid ${accentColor}` }}
@@ -124,13 +124,13 @@ export function NotificationsDropdown({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className={cn(
-                      'text-[13px] leading-snug text-[#302f2b]',
+                      'text-[13px] leading-snug text-[#0C0E0C]',
                       n.status === 'unread' && 'font-semibold',
                     )}>
                       {isKickoff ? n.message : n.client_name}
                     </p>
                     {!isKickoff && (
-                      <p className="mt-0.5 truncate text-[12px] text-[#726f6b]">
+                      <p className="mt-0.5 truncate text-[12px] text-[#667069]">
                         {n.routine_name}
                         {days !== null && (
                           <span className={cn(
@@ -142,7 +142,7 @@ export function NotificationsDropdown({
                         )}
                       </p>
                     )}
-                    <p className="mt-0.5 text-[11px] text-[#8a8985]">
+                    <p className="mt-0.5 text-[11px] text-[#8A928C]">
                       {formatRelativeDate(n.created_at)}
                     </p>
                   </div>

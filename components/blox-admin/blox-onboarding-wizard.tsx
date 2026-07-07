@@ -2,14 +2,14 @@
 
 import * as React from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Users, FileText, BarChart3, CheckCircle2, X, ChevronRight } from 'lucide-react'
+import { IconUsers as Users, IconFileText as FileText, IconChartBar as BarChart3, IconCircleCheck as CheckCircle2, IconX as X, IconChevronRight as ChevronRight } from '@tabler/icons-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useFeatures } from '@/hooks/useFeatures'
 import { useOnboarding } from '@/hooks/useOnboarding'
 
-const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
+const FONT: React.CSSProperties = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }
 
 type TourStep = {
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
@@ -192,10 +192,10 @@ export function BloxOnboardingWizard() {
             <div className="mb-5 flex size-14 items-center justify-center rounded-lg bg-[#f0faf4]">
               <CheckCircle2 className="size-8 text-[#2a6b4a]" strokeWidth={1.75} />
             </div>
-            <h2 className="text-[20px] font-black text-[#302f2b]">
+            <h2 className="text-[20px] font-black text-[#0C0E0C]">
               ¡Listo para arrancar!
             </h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-[#726f6b]">
+            <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
               Ya conocés lo principal de BLOX. Ahora sumá tu primer alumno y creá tu primera rutina.
             </p>
             <div className="mt-6 flex flex-col gap-3">
@@ -211,7 +211,7 @@ export function BloxOnboardingWizard() {
               <button
                 type="button"
                 onClick={handleDone}
-                className="py-2 text-[13px] font-semibold text-[#726f6b] transition-colors hover:text-[#302f2b]"
+                className="py-2 text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
               >
                 Explorar por mi cuenta
               </button>
@@ -248,7 +248,7 @@ export function BloxOnboardingWizard() {
               <button
                 type="button"
                 onClick={handleSkip}
-                className="flex size-8 items-center justify-center rounded-xl text-[#8a8985] transition-colors hover:bg-[#f5f5f3] hover:text-[#726f6b]"
+                className="flex size-8 items-center justify-center rounded-xl text-[#8A928C] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
                 aria-label="Cerrar tour"
               >
                 <X className="size-4" />
@@ -272,10 +272,10 @@ export function BloxOnboardingWizard() {
                       <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-[#f0faf4]">
                         <Icon className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
                       </div>
-                      <h3 className="text-[18px] font-black text-[#302f2b]">
+                      <h3 className="text-[18px] font-black text-[#0C0E0C]">
                         {currentTourStep.title}
                       </h3>
-                      <p className="mt-2 text-[14px] leading-relaxed text-[#726f6b]">
+                      <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
                         {currentTourStep.body}
                       </p>
                     </>
@@ -285,13 +285,13 @@ export function BloxOnboardingWizard() {
             </AnimatePresence>
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-[#f0efea] px-6 py-4 pb-8 sm:pb-4">
+            <div className="flex items-center justify-between border-t border-[#E7EAE6] px-6 py-4 pb-8 sm:pb-4">
               <StepDots total={totalSteps} current={step - 1} />
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={handleSkip}
-                  className="text-[13px] font-semibold text-[#8a8985] transition-colors hover:text-[#726f6b]"
+                  className="text-[13px] font-semibold text-[#8A928C] transition-colors hover:text-[#667069]"
                 >
                   Omitir
                 </button>

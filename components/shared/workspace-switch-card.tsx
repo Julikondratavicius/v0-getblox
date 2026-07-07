@@ -14,7 +14,7 @@
  */
 
 import * as React from 'react'
-import { ArrowLeftRight } from 'lucide-react'
+import { IconArrowsLeftRight as ArrowLeftRight } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 
 export function WorkspaceSwitchCard({
@@ -38,7 +38,7 @@ export function WorkspaceSwitchCard({
       href={href}
       onClick={onClick}
       className={cn(
-        'group flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-[#edece7] bg-[#fbfcfb] px-3 py-2.5 text-left transition-all duration-150 hover:border-[#c8ecd8] hover:bg-[#f0f9f4]',
+        'group flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-[#E7EAE6] bg-[#fbfcfb] px-3 py-2.5 text-left transition-all duration-150 hover:border-[#c8ecd8] hover:bg-[#f0f9f4]',
         className,
       )}
     >
@@ -46,11 +46,11 @@ export function WorkspaceSwitchCard({
         {emblem}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[14px] font-bold leading-tight text-[#302f2b]">{title}</span>
+        <span className="truncate text-[14px] font-bold leading-tight text-[#0C0E0C]">{title}</span>
         <span className="truncate text-[11px] font-medium text-[#8f9a90]">{subtitle}</span>
       </span>
       <ArrowLeftRight
-        className="size-4 shrink-0 text-[#8a8985] transition-colors group-hover:text-[#2a6b4a]"
+        className="size-4 shrink-0 text-[#8A928C] transition-colors group-hover:text-[#2a6b4a]"
         strokeWidth={2}
         aria-hidden
       />

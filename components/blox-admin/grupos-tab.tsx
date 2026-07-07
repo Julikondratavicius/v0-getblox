@@ -13,7 +13,7 @@
 
 import * as React from 'react'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, UserMinus, UserPlus, X } from 'lucide-react'
+import { IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconPencil as Pencil, IconPlus as Plus, IconTrash as Trash2, IconUserMinus as UserMinus, IconUserPlus as UserPlus, IconX as X, IconFolders } from '@tabler/icons-react'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useFeatures } from '@/hooks/useFeatures'
 import { GroupCollaborators } from '@/components/blox-admin/group-collaborators'
@@ -286,7 +286,7 @@ export function GruposTab() {
     toast.success('Cliente quitado del grupo')
   }
 
-  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+  const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
   // ── Loading ─────────────────────────────────────────────────────────────────
 
@@ -323,9 +323,9 @@ export function GruposTab() {
       {groups.length === 0 && (
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <div className="mb-4 flex size-16 items-center justify-center rounded-lg bg-[#f0f9f4]">
-            <span className="text-3xl">🗂️</span>
+            <IconFolders className="size-7 text-[#2a6b4a]" stroke={1.5} />
           </div>
-          <p className="text-[17px] font-semibold text-[#302f2b]">
+          <p className="text-[17px] font-semibold text-[#0C0E0C]">
             Todavía no creaste grupos
           </p>
           <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-[#6b7280]">
@@ -357,7 +357,7 @@ export function GruposTab() {
             >
               {/* Header del grupo */}
               <div
-                className="flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#fafaf8]"
+                className="flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAFBF8]"
                 onClick={() => toggleGroup(group)}
                 role="button"
                 tabIndex={0}
@@ -372,7 +372,7 @@ export function GruposTab() {
 
                 {/* Nombre + descripción */}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-semibold text-[#302f2b] leading-5">
+                  <p className="text-[15px] font-semibold text-[#0C0E0C] leading-5">
                     {group.name}
                   </p>
                   {group.description && (
@@ -442,11 +442,11 @@ export function GruposTab() {
 
                           {/* Datos */}
                           <div className="min-w-0 flex-1">
-                            <p className="text-[14px] font-medium text-[#302f2b] leading-5">
+                            <p className="text-[14px] font-medium text-[#0C0E0C] leading-5">
                               {m.client_name}
                             </p>
                             <p className="truncate text-[12px] text-[#9ca3af]">
-                              {m.client_email ?? (m.client_routine_name ? `📋 ${m.client_routine_name}` : 'Sin datos')}
+                              {m.client_email ?? (m.client_routine_name ? `${m.client_routine_name}` : 'Sin datos')}
                             </p>
                           </div>
 
@@ -540,7 +540,7 @@ function GroupFormModal({
   const [description, setDesc]    = React.useState(initial?.description ?? '')
   const [saving, setSaving]       = React.useState(false)
   const [error, setError]         = React.useState<string | null>(null)
-  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+  const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
   // Escape para cerrar
   React.useEffect(() => {
@@ -594,7 +594,7 @@ function GroupFormModal({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 px-6 pb-6 pt-2">
           {/* Nombre */}
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[#302f2b]">
+            <label className="mb-1.5 block text-[12px] font-semibold text-[#0C0E0C]">
               Nombre del grupo <span className="text-[#ef4444]">*</span>
             </label>
             <input
@@ -604,13 +604,13 @@ function GroupFormModal({
               placeholder="Ej: Avanzados, Online, Mañana…"
               maxLength={80}
               autoFocus
-              className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
+              className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
             />
           </div>
 
           {/* Color */}
           <div>
-            <label className="mb-2 block text-[12px] font-semibold text-[#302f2b]">
+            <label className="mb-2 block text-[12px] font-semibold text-[#0C0E0C]">
               Color
             </label>
             <div className="flex flex-wrap gap-2">
@@ -633,7 +633,7 @@ function GroupFormModal({
 
           {/* Descripción (opcional) */}
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[#302f2b]">
+            <label className="mb-1.5 block text-[12px] font-semibold text-[#0C0E0C]">
               Descripción <span className="text-[#9ca3af] font-normal">(opcional)</span>
             </label>
             <input
@@ -642,7 +642,7 @@ function GroupFormModal({
               onChange={(e) => setDesc(e.target.value)}
               placeholder="Ej: Clientes que entrenan lunes, miércoles y viernes"
               maxLength={200}
-              className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
+              className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
             />
           </div>
 
@@ -692,7 +692,7 @@ function AddMemberModal({
   onClose:     () => void
 }) {
   const [search, setSearch] = React.useState('')
-  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+  const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -752,7 +752,7 @@ function AddMemberModal({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre o email"
             autoFocus
-            className="h-9 w-full rounded-xl border border-[#e5e7eb] bg-[#fafaf8] px-4 text-[13px] text-[#302f2b] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none"
+            className="h-9 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 text-[13px] text-[#0C0E0C] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
 
@@ -787,7 +787,7 @@ function AddMemberModal({
                       {initials(c.name)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-medium text-[#302f2b]">{c.name}</p>
+                      <p className="text-[14px] font-medium text-[#0C0E0C]">{c.name}</p>
                       {c.email && (
                         <p className="truncate text-[12px] text-[#9ca3af]">{c.email}</p>
                       )}
@@ -816,7 +816,7 @@ function DeleteConfirmModal({
   onClose:   () => void
 }) {
   const [deleting, setDeleting] = React.useState(false)
-  const font = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
+  const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }

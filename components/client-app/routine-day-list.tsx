@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ChevronDown, ChevronUp, Play, Video } from 'lucide-react'
+import { IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconPlayerPlay as Play, IconVideo as Video } from '@tabler/icons-react'
 import type { ClientAppRoutine } from '@/lib/supabase/clientAppRepo'
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 

@@ -7,10 +7,7 @@ import { StudentAuthScreen } from './student-auth-screen'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import {
-  CalendarClock, ChevronRight, Dumbbell, Flame,
-  MessageCircle, Play, LayoutGrid, LogOut,
-} from 'lucide-react'
+import { IconCalendarClock as CalendarClock, IconChevronRight as ChevronRight, IconBarbell as Dumbbell, IconFlame as Flame, IconMessageCircle as MessageCircle, IconPlayerPlay as Play, IconLayoutGrid as LayoutGrid, IconLogout as LogOut } from '@tabler/icons-react'
 import { IconLink, IconFlame } from '@tabler/icons-react'
 import { RpeQuickCard } from './rpe-quick-card'
 import { PwaInstallPrompt } from './pwa-install-prompt'
@@ -437,7 +434,7 @@ export function StudentDashboard({ token }: { token: string }) {
       // fixed + z-50 para tapar la navbar del shell cuando hay error
       <div
         className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-(--app-bg) px-6 text-center"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         <div
           className="mx-auto mb-4 flex size-16 items-center justify-center rounded-lg"
@@ -490,7 +487,7 @@ export function StudentDashboard({ token }: { token: string }) {
   return (
     <div
       className="flex flex-col"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
 
       {/* ── Hero (light) ─────────────────────────────────────────────────── */}

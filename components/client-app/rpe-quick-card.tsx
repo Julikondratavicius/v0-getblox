@@ -1,8 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
-
+import { IconCircleCheck as CheckCircle2 } from '@tabler/icons-react'
 type Props = {
   alreadyLogged: boolean
   existingRpe?: number | null

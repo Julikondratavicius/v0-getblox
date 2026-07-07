@@ -7,7 +7,7 @@
  */
 
 import { useState } from 'react'
-import { CheckCircle2, Send, Sparkles } from 'lucide-react'
+import { IconCircleCheck as CheckCircle2, IconSend as Send, IconSparkles as Sparkles } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { EVENT_TYPE_LABEL, EVENT_TYPE_ICON } from '@/components/client-app/player-agenda-shared'

@@ -29,14 +29,14 @@ function PeriodTooltip({
   const d = payload[0].payload
   return (
     <div
-      className="rounded-xl border border-[#edece7] bg-white px-3 py-2.5 shadow-lg"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      className="rounded-xl border border-[#E7EAE6] bg-white px-3 py-2.5 shadow-lg"
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
-      <p className="text-[12px] font-bold text-[#302f2b]">Semana {d.week}</p>
+      <p className="text-[12px] font-bold text-[#0C0E0C]">Semana {d.week}</p>
       {d.isDeload && (
         <p className="text-[11px] font-semibold text-[#d97706]">↓ Deload</p>
       )}
-      <p className="mt-0.5 text-[12px] text-[#5e5d5c]">
+      <p className="mt-0.5 text-[12px] text-[#667069]">
         {primaryMetric === 'tonnage'
           ? `${formatTonnage(d.rawValue)} kg`
           : `${d.rawValue} series`}
@@ -58,7 +58,7 @@ function BarLabel(props: {
       textAnchor="middle"
       fontSize={10}
       fontWeight={700}
-      fill={isDeload ? AMBER : '#302f2b'}
+      fill={isDeload ? AMBER : '#0C0E0C'}
     >
       {value}
     </text>
@@ -95,7 +95,7 @@ export function PeriodizationChart({ summary }: { summary: PeriodizationSummary 
         <BarChart data={data} barSize={22} margin={{ top: 22, right: 8, left: 8, bottom: 0 }}>
           <XAxis
             dataKey="xLabel"
-            tick={{ fontSize: 10, fontWeight: 600, fill: '#726f6b' }}
+            tick={{ fontSize: 10, fontWeight: 600, fill: '#667069' }}
             axisLine={false}
             tickLine={false}
           />
@@ -107,7 +107,7 @@ export function PeriodizationChart({ summary }: { summary: PeriodizationSummary 
                 primaryMetric={primaryMetric}
               />
             )}
-            cursor={{ fill: '#f5f5f3', radius: 6 }}
+            cursor={{ fill: '#F3F5F2', radius: 6 }}
           />
           <Bar dataKey="value" radius={[6, 6, 3, 3]} isAnimationActive={false}>
             <LabelList
@@ -133,7 +133,7 @@ export function PeriodizationChart({ summary }: { summary: PeriodizationSummary 
       </ResponsiveContainer>
 
       {/* Leyenda */}
-      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] text-[#726f6b]">
+      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] text-[#667069]">
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm" style={{ background: GREEN }} />
           {primaryMetric === 'tonnage' ? 'Tonelaje (kg×reps)' : 'Series totales'}

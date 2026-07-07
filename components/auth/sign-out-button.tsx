@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { LogOut } from 'lucide-react'
+import { IconLogout as LogOut } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 
 type Props = {

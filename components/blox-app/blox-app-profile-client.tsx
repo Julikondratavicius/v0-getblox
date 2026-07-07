@@ -20,22 +20,22 @@ export function BloxAppProfileClient() {
         >
           {initials(c.name)}
         </div>
-        <h1 className="mt-4 text-xl font-bold text-[#302f2b]">{c.name}</h1>
-        <p className="mt-1 text-sm text-[#726f6b]">{c.email}</p>
+        <h1 className="mt-4 text-xl font-bold text-[#0C0E0C]">{c.name}</h1>
+        <p className="mt-1 text-sm text-[#667069]">{c.email}</p>
       </div>
 
-      <ul className="mt-10 space-y-4 rounded-xl border border-[#edece7] bg-white p-5" style={{ borderRadius: 12 }}>
-        <li className="flex flex-col gap-0.5 border-b border-[#edece7] pb-4">
-          <span className="text-[13px] text-[#726f6b]">Entrenador</span>
-          <span className="text-base font-semibold text-[#302f2b]">{c.trainer}</span>
+      <ul className="mt-10 space-y-4 rounded-xl border border-[#E7EAE6] bg-white p-5" style={{ borderRadius: 12 }}>
+        <li className="flex flex-col gap-0.5 border-b border-[#E7EAE6] pb-4">
+          <span className="text-[13px] text-[#667069]">Entrenador</span>
+          <span className="text-base font-semibold text-[#0C0E0C]">{c.trainer}</span>
         </li>
-        <li className="flex flex-col gap-0.5 border-b border-[#edece7] pb-4">
-          <span className="text-[13px] text-[#726f6b]">Plan</span>
-          <span className="text-base font-semibold text-[#302f2b]">{c.plan}</span>
+        <li className="flex flex-col gap-0.5 border-b border-[#E7EAE6] pb-4">
+          <span className="text-[13px] text-[#667069]">Plan</span>
+          <span className="text-base font-semibold text-[#0C0E0C]">{c.plan}</span>
         </li>
         <li className="flex flex-col gap-0.5">
-          <span className="text-[13px] text-[#726f6b]">Miembro desde</span>
-          <span className="text-base font-semibold text-[#302f2b]">{c.memberSince}</span>
+          <span className="text-[13px] text-[#667069]">Miembro desde</span>
+          <span className="text-base font-semibold text-[#0C0E0C]">{c.memberSince}</span>
         </li>
       </ul>
     </div>

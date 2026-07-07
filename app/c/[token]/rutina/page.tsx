@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { Play, BookOpen } from 'lucide-react'
+import { IconPlayerPlay as Play, IconBook as BookOpen } from '@tabler/icons-react'
 import { getClientAppData } from '@/lib/supabase/clientAppRepo'
 import { RoutineDayList } from '@/components/client-app/routine-day-list'
 
@@ -19,7 +19,7 @@ export default async function ClientRutinaPage({
     return (
       <div
         className="flex min-h-screen flex-col items-center justify-center px-6 text-center"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         <div
           className="mb-4 flex size-14 items-center justify-center rounded-lg"
@@ -43,7 +43,7 @@ export default async function ClientRutinaPage({
   return (
     <div
       className="pb-[100px]"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* ── Header (light) ──────────────────────────────────────────────────── */}
       <div

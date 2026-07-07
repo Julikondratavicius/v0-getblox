@@ -12,16 +12,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-  ArrowLeft, Plus, Check, Trash2, ShieldCheck, Clock, X,
-} from 'lucide-react'
+import { IconArrowLeft as ArrowLeft, IconPlus as Plus, IconCheck as Check, IconTrash as Trash2, IconShieldCheck as ShieldCheck, IconClock as Clock, IconX as X } from '@tabler/icons-react'
 import { IconTrophy, IconMedal, IconFlagCheck, IconBarbell, IconCircleCheck } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 import { MARK_EXERCISES, markLabel, markExercise } from '@/lib/marks/catalog'
 import { markKeyIcon, type AppIcon } from '@/components/client-app/app-icons'
 
-const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
+const FONT: React.CSSProperties = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }
 
 // ─── Tipos (espejo de los RETURNS de los RPCs) ────────────────────────────────
 

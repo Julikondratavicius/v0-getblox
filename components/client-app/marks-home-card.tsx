@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Trophy, ChevronRight } from 'lucide-react'
+import { IconTrophy as Trophy, IconChevronRight as ChevronRight } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 export function MarksHomeCard({ token }: { token: string }) {

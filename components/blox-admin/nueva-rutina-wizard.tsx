@@ -6,23 +6,8 @@ import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
-import {
-  Archive,
-  BarChart3,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Dumbbell,
-  Link2,
-  Lock,
-  Plus,
-  Search,
-  Settings2,
-  Timer,
-  TrendingUp,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconCopy as Copy, IconBarbell as Dumbbell, IconLink as Link2, IconLock as Lock, IconPlus as Plus, IconSearch as Search, IconSettings as Settings2, IconStopwatch as Timer, IconTrendingUp as TrendingUp, IconTrash as Trash2, IconX as X } from '@tabler/icons-react'
+import { IconFlame, IconHeartbeat, IconTarget, IconStretching } from '@tabler/icons-react'
 import { computePeriodization } from '@/lib/blox-admin/periodization'
 import { PeriodizationChart } from '@/components/blox-admin/periodization-chart'
 import {
@@ -79,11 +64,11 @@ function getSectionAccent(name: string) {
 
 /* ─── Presets de bloques ─── */
 const BLOCK_PRESETS = [
-  { label: 'Entrada en calor', emoji: '🔥' },
-  { label: 'Bloque principal', emoji: '💪' },
-  { label: 'Cardio', emoji: '❤️' },
-  { label: 'Core', emoji: '🎯' },
-  { label: 'Estiramiento', emoji: '🧘' },
+  { label: 'Entrada en calor', icon: IconFlame },
+  { label: 'Bloque principal', icon: Dumbbell },
+  { label: 'Cardio', icon: IconHeartbeat },
+  { label: 'Core', icon: IconTarget },
+  { label: 'Estiramiento', icon: IconStretching },
 ] as const
 
 const WEIGHT_LABELS: Record<WeightType, string> = {
@@ -152,10 +137,10 @@ const THUMB_COLORS: Record<string, string> = {
   Pecho: '#f59e0b', Espalda: '#3b82f6', Hombros: '#8b5cf6',
   'Bíceps': '#10b981', 'Tríceps': '#ef4444', 'Cuádriceps': '#f97316',
   Isquiotibiales: '#a16207', 'Glúteos': '#ec4899', Core: '#d97706',
-  Cardio: '#dc2626', 'Full body': '#2a6b4a', Otro: '#726f6b',
+  Cardio: '#dc2626', 'Full body': '#2a6b4a', Otro: '#667069',
 }
 function ExerciseThumb({ muscleGroup }: { muscleGroup?: string }) {
-  const bg = (muscleGroup && THUMB_COLORS[muscleGroup]) ?? '#726f6b'
+  const bg = (muscleGroup && THUMB_COLORS[muscleGroup]) ?? '#667069'
   return (
     <div className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[12px] font-bold text-white" style={{ background: bg }}>
       {muscleGroup?.[0]?.toUpperCase() ?? '?'}
@@ -262,20 +247,20 @@ function ProgressionEditor({
   }, [totalWeeks, ex.weight, mode])
 
   return (
-    <div className="border-t border-[#f5f5f3] bg-[#fafaf8] px-3 py-3">
+    <div className="border-t border-[#F3F5F2] bg-[#FAFBF8] px-3 py-3">
       {/* Header: título + toggle Fija/Progresiva + cerrar */}
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
           <TrendingUp className="size-3.5 text-[#2a6b4a]" aria-hidden="true" />
-          <span className="text-[12px] font-bold text-[#302f2b]">Progresión semanal</span>
+          <span className="text-[12px] font-bold text-[#0C0E0C]">Progresión semanal</span>
         </div>
         <div className="flex flex-1 items-center justify-between gap-2">
-          <div className="flex items-center gap-0.5 rounded-lg bg-[#edece7] p-0.5">
+          <div className="flex items-center gap-0.5 rounded-lg bg-[#E7EAE6] p-0.5">
             <button
               type="button"
               onClick={disable}
               className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                !enabled ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#726f6b]'
+                !enabled ? 'bg-white text-[#0C0E0C] shadow-sm' : 'text-[#667069]'
               }`}
             >
               Fija
@@ -285,7 +270,7 @@ function ProgressionEditor({
               onClick={enable}
               disabled={!canProgressWeight}
               className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                enabled ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] shadow-sm' : 'text-[#726f6b]'
+                enabled ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] shadow-sm' : 'text-[#667069]'
               }`}
             >
               Progresiva
@@ -303,7 +288,7 @@ function ProgressionEditor({
 
       {/* Sin carga numérica → no se puede progresar el peso */}
       {!canProgressWeight && (
-        <p className="mt-2 text-[11px] leading-relaxed text-[#726f6b]">
+        <p className="mt-2 text-[11px] leading-relaxed text-[#667069]">
           Definí una carga en <strong>kg</strong> o <strong>%RM</strong> para programar la progresión del peso.
         </p>
       )}
@@ -321,7 +306,7 @@ function ProgressionEditor({
                 className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                   mode === m
                     ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
-                    : 'border border-[#edece7] bg-white text-[#5e5d5c] hover:border-[#2a6b4a]'
+                    : 'border border-[#E7EAE6] bg-white text-[#667069] hover:border-[#2a6b4a]'
                 }`}
               >
                 {m === 'linear' ? 'Lineal' : 'Manual'}
@@ -333,23 +318,23 @@ function ProgressionEditor({
           {mode === 'linear' && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] text-[#726f6b]">Cada semana</span>
+                <span className="text-[11px] text-[#667069]">Cada semana</span>
                 <span className="text-[11px] font-bold text-[#2a6b4a]">+</span>
                 <input
                   type="number"
                   step="0.5"
                   min="0"
-                  className="w-14 rounded-lg border border-[#edece7] bg-white py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+                  className="w-14 rounded-lg border border-[#E7EAE6] bg-white py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
                   value={step}
                   onChange={(e) => regenLinear({ step: parseNum(e.target.value) ?? 0 })}
                   aria-label="Incremento por semana"
                 />
-                <div className="flex items-center gap-0.5 rounded-lg bg-[#edece7] p-0.5">
+                <div className="flex items-center gap-0.5 rounded-lg bg-[#E7EAE6] p-0.5">
                   <button
                     type="button"
                     onClick={() => regenLinear({ stepUnit: 'kg' })}
                     className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                      stepUnit === 'kg' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#726f6b]'
+                      stepUnit === 'kg' ? 'bg-white text-[#0C0E0C] shadow-sm' : 'text-[#667069]'
                     }`}
                   >
                     {unit || 'abs'}
@@ -358,7 +343,7 @@ function ProgressionEditor({
                     type="button"
                     onClick={() => regenLinear({ stepUnit: 'pct' })}
                     className={`rounded-md px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                      stepUnit === 'pct' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#726f6b]'
+                      stepUnit === 'pct' ? 'bg-white text-[#0C0E0C] shadow-sm' : 'text-[#667069]'
                     }`}
                   >
                     %
@@ -373,7 +358,7 @@ function ProgressionEditor({
                   onChange={(e) => regenLinear({ deloadLast: e.target.checked })}
                   className="size-3.5 rounded accent-[#d97706]"
                 />
-                <span className="text-[11px] text-[#5e5d5c]">Deload última semana</span>
+                <span className="text-[11px] text-[#667069]">Deload última semana</span>
               </label>
             </div>
           )}
@@ -388,7 +373,7 @@ function ProgressionEditor({
                   className={`flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2 py-1.5 ${
                     w.isDeload
                       ? 'border-[#fde68a] bg-[#fffbeb]'
-                      : 'border-[#edece7] bg-white'
+                      : 'border-[#E7EAE6] bg-white'
                   }`}
                   style={{ minWidth: 56 }}
                 >
@@ -397,21 +382,21 @@ function ProgressionEditor({
                   </span>
                   {isManual ? (
                     <input
-                      className="w-12 bg-transparent text-center text-[13px] font-bold text-[#302f2b] outline-none"
+                      className="w-12 bg-transparent text-center text-[13px] font-bold text-[#0C0E0C] outline-none"
                       value={w.weight ?? ''}
                       onChange={(e) => updateWeek(i, { weight: e.target.value })}
                       placeholder="—"
                       aria-label={`Carga semana ${i + 1}`}
                     />
                   ) : (
-                    <span className="text-[13px] font-bold text-[#302f2b]">{w.weight?.trim() || '—'}</span>
+                    <span className="text-[13px] font-bold text-[#0C0E0C]">{w.weight?.trim() || '—'}</span>
                   )}
                   {isManual ? (
                     <button
                       type="button"
                       onClick={() => updateWeek(i, { isDeload: !w.isDeload })}
                       className={`text-[9px] font-semibold transition-colors ${
-                        w.isDeload ? 'text-[#d97706]' : 'text-[#8a8985] hover:text-[#d97706]'
+                        w.isDeload ? 'text-[#d97706]' : 'text-[#8A928C] hover:text-[#d97706]'
                       }`}
                       title="Marcar como deload"
                     >
@@ -463,13 +448,13 @@ function ExerciseRow({
       <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
         <span
           aria-hidden="true"
-          className="w-5 shrink-0 text-center text-[11px] font-bold text-[#8a8985]"
+          className="w-5 shrink-0 text-center text-[11px] font-bold text-[#8A928C]"
         >
           {index + 1}
         </span>
 
         <input
-          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#302f2b] outline-none placeholder:text-[#8a8985]"
+          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#0C0E0C] outline-none placeholder:text-[#8A928C]"
           value={ex.name}
           onChange={(e) => onUpdate({ name: e.target.value })}
           placeholder="Nombre del ejercicio"
@@ -488,8 +473,8 @@ function ExerciseRow({
               aria-label={hasProg ? 'Editar progresión semanal' : 'Agregar progresión semanal'}
               title={hasPlantillas ? (hasProg ? 'Progresión activa' : 'Progresión semanal') : 'Progresión semanal — Plan Coach'}
               className={`rounded-lg p-2 transition-colors ${
-                !hasPlantillas ? 'text-[#8a8985]' :
-                hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#8a8985] hover:bg-[#f5f5f3] hover:text-[#5e5d5c]'
+                !hasPlantillas ? 'text-[#8A928C]' :
+                hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
               }`}
             >
               {hasPlantillas ? <TrendingUp className="size-4" /> : <Lock className="size-4" />}
@@ -500,7 +485,7 @@ function ExerciseRow({
             onClick={() => setShowVideo((v) => !v)}
             aria-label={ex.videoUrl ? 'Editar link de video' : 'Agregar link de video'}
             className={`rounded-lg p-2 transition-colors ${
-              ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#8a8985] hover:bg-[#f5f5f3] hover:text-[#5e5d5c]'
+              ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
             }`}
           >
             <Link2 className="size-4" />
@@ -521,17 +506,17 @@ function ExerciseRow({
         {/* Sets × Reps / Tiempo */}
         <div className="flex items-center gap-1">
           <input
-            className="w-8 rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+            className="w-8 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
             value={ex.sets}
             onChange={(e) => onUpdate({ sets: e.target.value })}
             placeholder="3"
             aria-label="Series"
           />
-          <span className="text-[10px] text-[#726f6b]">×</span>
+          <span className="text-[10px] text-[#667069]">×</span>
           {isTimeMode ? (
             <>
               <input
-                className="w-12 rounded-lg border border-[#0891b2] bg-[#f0f9ff] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#0891b2]"
+                className="w-12 rounded-lg border border-[#0891b2] bg-[#f0f9ff] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#0891b2]"
                 value={ex.durationSeconds ?? ''}
                 onChange={(e) => onUpdate({ durationSeconds: e.target.value })}
                 placeholder="60"
@@ -543,7 +528,7 @@ function ExerciseRow({
             </>
           ) : (
             <input
-              className="w-10 rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+              className="w-10 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
               value={ex.reps}
               onChange={(e) => onUpdate({ reps: e.target.value })}
               placeholder="10"
@@ -557,7 +542,7 @@ function ExerciseRow({
           <div className="flex items-center gap-1">
             {!isBw && (
               <input
-                className="w-12 rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+                className="w-12 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
                 value={ex.weight}
                 onChange={(e) => onUpdate({ weight: e.target.value })}
                 placeholder="0"
@@ -565,7 +550,7 @@ function ExerciseRow({
               />
             )}
             <select
-              className="rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-[11px] text-[#5e5d5c] outline-none"
+              className="rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-[11px] text-[#667069] outline-none"
               style={{ paddingLeft: 6, paddingRight: 6 }}
               value={ex.weightType}
               onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
@@ -581,13 +566,13 @@ function ExerciseRow({
         {/* Descanso */}
         <div className="flex items-center gap-0.5">
           <input
-            className="w-10 rounded-lg border border-[#edece7] bg-[#fafaf8] py-1 text-center text-[12px] text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+            className="w-10 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
             value={ex.rest}
             onChange={(e) => onUpdate({ rest: e.target.value })}
             placeholder="90"
             aria-label="Descanso en segundos"
           />
-          <span className="text-[11px] text-[#726f6b]">s</span>
+          <span className="text-[11px] text-[#667069]">s</span>
         </div>
 
         {/* Toggle tiempo (siempre visible — no hover) */}
@@ -599,7 +584,7 @@ function ExerciseRow({
           className={`rounded-lg p-2 transition-colors ${
             isTimeMode
               ? 'bg-[#e0f2fe] text-[#0891b2]'
-              : 'text-[#8a8985] hover:bg-[#f5f5f3] hover:text-[#5e5d5c]'
+              : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
           }`}
         >
           <Timer className="size-4" />
@@ -608,10 +593,10 @@ function ExerciseRow({
 
       {/* ── URL de video (expandible) ── */}
       {showVideo && (
-        <div className="flex items-center gap-1.5 border-t border-[#f5f5f3] bg-[#fafaf8] px-3 py-2">
+        <div className="flex items-center gap-1.5 border-t border-[#F3F5F2] bg-[#FAFBF8] px-3 py-2">
           <Link2 className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
           <input
-            className="min-w-0 flex-1 bg-transparent text-[12px] text-[#5e5d5c] outline-none placeholder:text-[#8a8985]"
+            className="min-w-0 flex-1 bg-transparent text-[12px] text-[#667069] outline-none placeholder:text-[#8A928C]"
             value={ex.videoUrl ?? ''}
             onChange={(e) => onUpdate({ videoUrl: e.target.value })}
             placeholder="URL del video (YouTube, Instagram…)"
@@ -635,7 +620,7 @@ function ExerciseRow({
         <button
           type="button"
           onClick={() => setShowProgression(true)}
-          className="flex w-full items-center gap-1.5 border-t border-[#f5f5f3] bg-[#f0faf4] px-3 py-2.5 text-left"
+          className="flex w-full items-center gap-1.5 border-t border-[#F3F5F2] bg-[#f0faf4] px-3 py-2.5 text-left"
         >
           <TrendingUp className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-[#2a6b4a]">
@@ -711,13 +696,13 @@ function InlineSearch({
           type="button"
           role="option"
           aria-selected="false"
-          className="flex w-full items-center gap-3 border-b border-[#f3f4f6] px-4 py-3.5 text-left last:border-0 transition-colors active:bg-[#f0faf4] hover:bg-[#fafaf8]"
+          className="flex w-full items-center gap-3 border-b border-[#f3f4f6] px-4 py-3.5 text-left last:border-0 transition-colors active:bg-[#f0faf4] hover:bg-[#FAFBF8]"
           onClick={() => onPick(ex)}
         >
           <ExerciseThumb muscleGroup={ex.muscleGroup} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold text-[#302f2b]">{ex.name}</p>
-            <p className="flex items-center gap-1.5 text-[12px] text-[#726f6b]">
+            <p className="truncate text-[14px] font-semibold text-[#0C0E0C]">{ex.name}</p>
+            <p className="flex items-center gap-1.5 text-[12px] text-[#667069]">
               {ex.muscleGroup ?? 'Sin grupo'}
               {ex.measurementType === 'time' && (
                 <span className="inline-flex items-center gap-0.5 rounded-full bg-[#e0f2fe] px-1.5 py-0.5 text-[10px] font-semibold text-[#0891b2]">
@@ -735,14 +720,14 @@ function InlineSearch({
       {query.trim() && (
         <button
           type="button"
-          className="flex w-full items-center gap-3 border-t border-dashed border-[#edece7] px-4 py-3.5 text-left transition-colors active:bg-[#f0faf4] hover:bg-[#fafaf8]"
+          className="flex w-full items-center gap-3 border-t border-dashed border-[#E7EAE6] px-4 py-3.5 text-left transition-colors active:bg-[#f0faf4] hover:bg-[#FAFBF8]"
           onClick={() => onPick({ id: `custom-${Date.now()}`, name: query.trim() })}
         >
           <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f0faf4]">
             <Plus className="size-4 text-[#2a6b4a]" aria-hidden="true" />
           </div>
-          <p className="text-[13px] text-[#5e5d5c]">
-            Agregar <span className="font-semibold text-[#302f2b]">"{query.trim()}"</span> como ejercicio nuevo
+          <p className="text-[13px] text-[#667069]">
+            Agregar <span className="font-semibold text-[#0C0E0C]">"{query.trim()}"</span> como ejercicio nuevo
           </p>
         </button>
       )}
@@ -763,15 +748,15 @@ function InlineSearch({
         aria-modal="true"
         aria-label="Buscar ejercicio"
         className="fixed inset-0 z-50 flex flex-col bg-white"
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         {/* Header fijo */}
-        <div className="flex items-center gap-3 border-b border-[#edece7] px-4 py-3.5">
+        <div className="flex items-center gap-3 border-b border-[#E7EAE6] px-4 py-3.5">
           <div className="flex flex-1 items-center gap-2.5 rounded-lg border-2 border-[#2a6b4a] bg-[#f0faf4] px-4 py-2.5">
             <Search className="size-4 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
             <input
               ref={inputRef}
-              className="flex-1 bg-transparent text-[15px] text-[#302f2b] outline-none placeholder:text-[#726f6b]"
+              className="flex-1 bg-transparent text-[15px] text-[#0C0E0C] outline-none placeholder:text-[#667069]"
               placeholder="Buscar ejercicio…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -786,7 +771,7 @@ function InlineSearch({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Borrar búsqueda"
-                className="shrink-0 rounded-full p-1.5 text-[#726f6b] active:text-[#302f2b]"
+                className="shrink-0 rounded-full p-1.5 text-[#667069] active:text-[#0C0E0C]"
               >
                 <X className="size-4" />
               </button>
@@ -803,7 +788,7 @@ function InlineSearch({
 
         {/* Etiqueta de sección */}
         {filtered.length > 0 && (
-          <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">
+          <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-[#667069]">
             {query ? `${filtered.length} resultado${filtered.length > 1 ? 's' : ''}` : 'Sugeridos'}
           </p>
         )}
@@ -821,10 +806,10 @@ function InlineSearch({
   return (
     <div className="border-t border-[#f0efe9] p-2">
       <div className="flex items-center gap-2 rounded-lg border border-[#2a6b4a] bg-white px-3 py-1.5 shadow-sm">
-        <Search className="size-3.5 shrink-0 text-[#726f6b]" aria-hidden="true" />
+        <Search className="size-3.5 shrink-0 text-[#667069]" aria-hidden="true" />
         <input
           ref={inputRef}
-          className="flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#8a8985]"
+          className="flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#8A928C]"
           placeholder="Buscar o escribir nombre de ejercicio…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -835,25 +820,25 @@ function InlineSearch({
           type="button"
           onClick={onClose}
           aria-label="Cerrar búsqueda"
-          className="shrink-0 text-[#726f6b] hover:text-[#302f2b]"
+          className="shrink-0 text-[#667069] hover:text-[#0C0E0C]"
         >
           <X className="size-3.5" />
         </button>
       </div>
 
       {filtered.length > 0 && (
-        <div className="mt-1.5 max-h-52 overflow-y-auto rounded-lg border border-[#edece7] bg-white shadow-sm">
+        <div className="mt-1.5 max-h-52 overflow-y-auto rounded-lg border border-[#E7EAE6] bg-white shadow-sm">
           {filtered.map((ex) => (
             <button
               key={ex.id}
               type="button"
-              className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-[#fafaf8]"
+              className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-[#FAFBF8]"
               onClick={() => onPick(ex)}
             >
               <ExerciseThumb muscleGroup={ex.muscleGroup} />
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-[#302f2b]">{ex.name}</p>
-                {ex.muscleGroup && <p className="text-[11px] text-[#726f6b]">{ex.muscleGroup}</p>}
+                <p className="truncate text-[13px] font-semibold text-[#0C0E0C]">{ex.name}</p>
+                {ex.muscleGroup && <p className="text-[11px] text-[#667069]">{ex.muscleGroup}</p>}
               </div>
               <Plus className="ml-auto size-4 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
             </button>
@@ -864,7 +849,7 @@ function InlineSearch({
       {query.trim() && (
         <button
           type="button"
-          className="mt-1.5 flex w-full items-center gap-2 rounded-lg border border-dashed border-[#edece7] px-3 py-2 text-left text-[12px] text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:bg-[#fafaf8]"
+          className="mt-1.5 flex w-full items-center gap-2 rounded-lg border border-dashed border-[#E7EAE6] px-3 py-2 text-left text-[12px] text-[#667069] transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBF8]"
           onClick={() => onPick({ id: `custom-${Date.now()}`, name: query.trim() })}
         >
           <Plus className="size-3.5 text-[#2a6b4a]" aria-hidden="true" />
@@ -933,11 +918,11 @@ function SectionCard({
   }
 
   const MODAL_BG = 'rgba(0,0,0,0.45)'
-  const MODAL_FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
+  const MODAL_FONT: React.CSSProperties = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }
 
   return (
     <>
-      <div className="rounded-lg border border-[#edece7] bg-white">
+      <div className="rounded-lg border border-[#E7EAE6] bg-white">
         {/* Header de sección */}
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -956,7 +941,7 @@ function SectionCard({
 
             {/* Editar nombre */}
             <input
-              className="min-w-0 flex-1 bg-transparent text-[12px] text-[#726f6b] outline-none placeholder:text-[#8a8985] hover:text-[#5e5d5c] focus:text-[#302f2b]"
+              className="min-w-0 flex-1 bg-transparent text-[12px] text-[#667069] outline-none placeholder:text-[#8A928C] hover:text-[#667069] focus:text-[#0C0E0C]"
               value={section.name}
               onChange={(e) => onUpdate({ name: e.target.value })}
               placeholder="Nombre del bloque"
@@ -967,7 +952,7 @@ function SectionCard({
             <button
               type="button"
               onClick={handleDuplicateClick}
-              className="rounded-lg border border-[#edece7] px-2.5 py-1.5 text-[11px] font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+              className="rounded-lg border border-[#E7EAE6] px-2.5 py-1.5 text-[11px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
               aria-label="Duplicar bloque"
             >
               Duplicar
@@ -975,7 +960,7 @@ function SectionCard({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="rounded-lg p-2 text-[#8a8985] transition-colors hover:bg-[#fff5f5] hover:text-red-500"
+              className="rounded-lg p-2 text-[#8A928C] transition-colors hover:bg-[#fff5f5] hover:text-red-500"
               aria-label="Quitar bloque"
             >
               <X className="size-4" />
@@ -990,7 +975,7 @@ function SectionCard({
               /* Empty state */
               <div className="flex flex-col items-center gap-2 border-t border-[#f0efe9] py-6 text-center">
                 <Dumbbell className="size-6 text-[#d1d0cb]" />
-                <p className="text-[12px] text-[#726f6b]">Sin ejercicios todavía</p>
+                <p className="text-[12px] text-[#667069]">Sin ejercicios todavía</p>
                 <button
                   type="button"
                   onClick={() => setSearching(true)}
@@ -1030,7 +1015,7 @@ function SectionCard({
                     <button
                       type="button"
                       onClick={() => setSearching(true)}
-                      className="flex items-center gap-1.5 text-[12px] font-semibold text-[#5e5d5c] transition-colors hover:text-[#2a6b4a]"
+                      className="flex items-center gap-1.5 text-[12px] font-semibold text-[#667069] transition-colors hover:text-[#2a6b4a]"
                     >
                       <Plus className="size-3.5" />
                       Ejercicio
@@ -1061,17 +1046,17 @@ function SectionCard({
             <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-[#fff1f2]">
               <Trash2 className="size-6 text-[#dc2626]" />
             </div>
-            <h3 id="dlg-delete-title" className="text-[17px] font-bold text-[#302f2b]">
+            <h3 id="dlg-delete-title" className="text-[17px] font-bold text-[#0C0E0C]">
               ¿Eliminar &ldquo;{section.name}&rdquo;?
             </h3>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#726f6b]">
+            <p className="mt-2 text-[13px] leading-relaxed text-[#667069]">
               Se borran todos los ejercicios del bloque. Esta acción no se puede deshacer.
             </p>
             <div className="mt-5 flex gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="flex-1 rounded-xl border border-[#edece7] py-3 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+                className="flex-1 rounded-xl border border-[#E7EAE6] py-3 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
               >
                 Cancelar
               </button>
@@ -1106,10 +1091,10 @@ function SectionCard({
             <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-[#f0faf4]">
               <Copy className="size-6 text-[#2a6b4a]" />
             </div>
-            <h3 id="dlg-dup-title" className="text-[17px] font-bold text-[#302f2b]">
+            <h3 id="dlg-dup-title" className="text-[17px] font-bold text-[#0C0E0C]">
               ¿Duplicar &ldquo;{section.name}&rdquo;?
             </h3>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#726f6b]">
+            <p className="mt-2 text-[13px] leading-relaxed text-[#667069]">
               Se va a crear una copia del bloque con todos sus ejercicios.
             </p>
             <label className="mt-4 flex cursor-pointer items-center gap-2.5">
@@ -1119,13 +1104,13 @@ function SectionCard({
                 onChange={(e) => setNeverAskDuplicate(e.target.checked)}
                 className="size-4 rounded accent-[#2a6b4a]"
               />
-              <span className="text-[13px] text-[#5e5d5c]">No volver a preguntar</span>
+              <span className="text-[13px] text-[#667069]">No volver a preguntar</span>
             </label>
             <div className="mt-5 flex gap-3">
               <button
                 type="button"
                 onClick={() => setConfirmDuplicate(false)}
-                className="flex-1 rounded-xl border border-[#edece7] py-3 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8]"
+                className="flex-1 rounded-xl border border-[#E7EAE6] py-3 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
               >
                 Cancelar
               </button>
@@ -1182,9 +1167,9 @@ function DayEditor({
   return (
     <div className="flex flex-col gap-4">
       {/* Nombre del día */}
-      <div className="flex items-center gap-2 border-b border-[#edece7] pb-4">
+      <div className="flex items-center gap-2 border-b border-[#E7EAE6] pb-4">
         <input
-          className="flex-1 bg-transparent text-[15px] font-semibold text-[#302f2b] outline-none placeholder:text-[#8a8985]"
+          className="flex-1 bg-transparent text-[15px] font-semibold text-[#0C0E0C] outline-none placeholder:text-[#8A928C]"
           value={day.name}
           onChange={(e) => onUpdateDay({ name: e.target.value })}
           placeholder={`Día ${DAY_LABELS[dayIdx] ?? dayIdx + 1} — poné un nombre (ej. Empuje, Piernas…)`}
@@ -1192,14 +1177,14 @@ function DayEditor({
         <button
           type="button"
           onClick={onDuplicateDay}
-          className="shrink-0 rounded-lg border border-[#edece7] px-2.5 py-1 text-[11px] font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+          className="shrink-0 rounded-lg border border-[#E7EAE6] px-2.5 py-1 text-[11px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
         >
           Duplicar
         </button>
         <button
           type="button"
           onClick={onRemoveDay}
-          className="shrink-0 text-[#8a8985] transition-colors hover:text-red-500"
+          className="shrink-0 text-[#8A928C] transition-colors hover:text-red-500"
           aria-label="Eliminar día"
         >
           <Trash2 className="size-4" />
@@ -1235,16 +1220,16 @@ function DayEditor({
             key={p.label}
             type="button"
             onClick={() => onAddSection(p.label)}
-            className="flex items-center gap-1.5 rounded-xl border border-dashed border-[#edece7] px-3 py-1.5 text-[12px] font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+            className="flex items-center gap-1.5 rounded-xl border border-dashed border-[#E7EAE6] px-3 py-1.5 text-[12px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
           >
-            <span>{p.emoji}</span>
+            <p.icon className="size-3.5" stroke={1.75} />
             {p.label}
           </button>
         ))}
         <button
           type="button"
           onClick={() => onAddSection('Bloque personalizado')}
-          className="flex items-center gap-1.5 rounded-xl border border-dashed border-[#edece7] px-3 py-1.5 text-[12px] font-medium text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+          className="flex items-center gap-1.5 rounded-xl border border-dashed border-[#E7EAE6] px-3 py-1.5 text-[12px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
         >
           <Plus className="size-3.5" />
           Personalizado
@@ -1341,15 +1326,15 @@ function AssignDrawer({
       {/* Drawer */}
       <div
         className={`fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-md flex-col bg-white shadow-2xl transition-transform duration-300 ${open ? 'translate-x-0' : 'translate-x-full'}`}
-        style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#edece7] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
           <div>
-            <h2 className="text-[15px] font-bold text-[#302f2b]">Guardar rutina</h2>
-            <p className="text-[12px] text-[#726f6b]">"{name || 'Sin nombre'}"</p>
+            <h2 className="text-[15px] font-bold text-[#0C0E0C]">Guardar rutina</h2>
+            <p className="text-[12px] text-[#667069]">"{name || 'Sin nombre'}"</p>
           </div>
-          <button type="button" onClick={onClose} className="text-[#726f6b] hover:text-[#302f2b]">
+          <button type="button" onClick={onClose} className="text-[#667069] hover:text-[#0C0E0C]">
             <X className="size-5" />
           </button>
         </div>
@@ -1358,7 +1343,7 @@ function AssignDrawer({
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6 pb-32">
           {/* Duración */}
           <div>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Duración del programa</p>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Duración del programa</p>
             <div className="flex items-center gap-2">
               <input
                 type="number"
@@ -1378,7 +1363,7 @@ function AssignDrawer({
                   <option value="weeks">Semanas</option>
                   <option value="months">Meses</option>
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-[#726f6b]" />
+                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-[#667069]" />
               </div>
             </div>
           </div>
@@ -1386,7 +1371,7 @@ function AssignDrawer({
           {/* Fecha de inicio */}
           {hasPlantillas ? (
             <div>
-              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Fecha de inicio</p>
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Fecha de inicio</p>
               <input
                 type="date"
                 className="blox-input"
@@ -1395,7 +1380,7 @@ function AssignDrawer({
                 min={todayStr}
                 onChange={(e) => onStartDateChange(e.target.value || todayStr)}
               />
-              <p className={`mt-1.5 text-[11px] font-medium ${isFuture ? 'text-[#2a6b4a]' : 'text-[#726f6b]'}`}>
+              <p className={`mt-1.5 text-[11px] font-medium ${isFuture ? 'text-[#2a6b4a]' : 'text-[#667069]'}`}>
                 {isFuture
                   ? `Programada — el alumno recibe la rutina el ${new Date(startDate + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}`
                   : 'Se activa al momento de asignar'}
@@ -1404,13 +1389,13 @@ function AssignDrawer({
           ) : (
             <button
               type="button"
-              className="flex w-full items-center gap-2 rounded-xl border border-dashed border-[#edece7] bg-[#fafaf8] px-4 py-3 text-left transition-colors hover:border-[#2a6b4a]/30"
+              className="flex w-full items-center gap-2 rounded-xl border border-dashed border-[#E7EAE6] bg-[#FAFBF8] px-4 py-3 text-left transition-colors hover:border-[#2a6b4a]/30"
               onClick={() => toast('Desbloqueá programación con el plan Coach', { description: 'Asigná rutinas con fecha de inicio futura.' })}
             >
-              <Lock className="size-4 shrink-0 text-[#726f6b]" />
+              <Lock className="size-4 shrink-0 text-[#667069]" />
               <div>
-                <p className="text-[12px] font-semibold text-[#5e5d5c]">Programar fecha de inicio</p>
-                <p className="text-[11px] text-[#726f6b]">Disponible en el plan Coach</p>
+                <p className="text-[12px] font-semibold text-[#667069]">Programar fecha de inicio</p>
+                <p className="text-[11px] text-[#667069]">Disponible en el plan Coach</p>
               </div>
             </button>
           )}
@@ -1418,7 +1403,7 @@ function AssignDrawer({
           {/* Grupos de posición (solo modo club con jugadores cargados) */}
           {groupData && onBulkToggle && (
             <div>
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Asignar por grupo</p>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Asignar por grupo</p>
               <div className="flex flex-wrap gap-2">
                 {(['Forwards', 'Tres cuartos'] as const).map((grp) => {
                   const ids = groupData[grp]
@@ -1436,7 +1421,7 @@ function AssignDrawer({
                           ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                           : someSelected
                           ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
-                          : 'border-[#edece7] bg-[#fafaf8] text-[#5e5d5c] hover:border-[#2a6b4a]'
+                          : 'border-[#E7EAE6] bg-[#FAFBF8] text-[#667069] hover:border-[#2a6b4a]'
                       }`}
                     >
                       {grp}
@@ -1456,7 +1441,7 @@ function AssignDrawer({
 
           {/* Clientes */}
           <div>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Asignar a clientes</p>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Asignar a clientes</p>
             <input
               className="blox-input mb-2"
               style={{ borderRadius: 10 }}
@@ -1467,7 +1452,7 @@ function AssignDrawer({
             <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-0.5">
               {filtered.map((c) => (
                 <li key={c.id}>
-                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 transition-colors hover:border-[#2a6b4a]">
+                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-3 py-2 transition-colors hover:border-[#2a6b4a]">
                     <input
                       type="checkbox"
                       checked={selClients.has(c.id)}
@@ -1478,8 +1463,8 @@ function AssignDrawer({
                       {initialsFromName(c.name)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-semibold text-[#302f2b]">{c.name}</p>
-                      <p className="truncate text-[11px] text-[#726f6b]">
+                      <p className="truncate text-[13px] font-semibold text-[#0C0E0C]">{c.name}</p>
+                      <p className="truncate text-[11px] text-[#667069]">
                         {c.currentRoutineName ? `Rutina actual: ${c.currentRoutineName}` : 'Sin rutina'}
                       </p>
                     </div>
@@ -1487,7 +1472,7 @@ function AssignDrawer({
                 </li>
               ))}
               {filtered.length === 0 && (
-                <li className="py-4 text-center text-[13px] text-[#726f6b]">
+                <li className="py-4 text-center text-[13px] text-[#667069]">
                   Sin clientes. Crealos primero en la sección Clientes.
                 </li>
               )}
@@ -1497,10 +1482,10 @@ function AssignDrawer({
         </div>
 
         {/* Footer fijo */}
-        <div className="absolute bottom-0 left-0 right-0 flex gap-2 border-t border-[#edece7] bg-white p-4">
+        <div className="absolute bottom-0 left-0 right-0 flex gap-2 border-t border-[#E7EAE6] bg-white p-4">
           <button
             type="button"
-            className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a] disabled:opacity-40"
+            className="flex-1 rounded-xl border border-[#E7EAE6] py-2.5 text-[13px] font-semibold text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a] disabled:opacity-40"
             onClick={() => onSave(false)}
             disabled={saving}
           >
@@ -1943,12 +1928,12 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
 
   /* ─── RENDER ─── */
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#fafaf8]" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+    <div className="flex min-h-0 flex-1 flex-col bg-[#FAFBF8]" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}>
       {/* ── Header ── */}
-      <header className="sticky top-0 z-20 border-b border-[#edece7] bg-white">
+      <header className="sticky top-0 z-20 border-b border-[#E7EAE6] bg-white">
         <div className="flex items-center gap-3 px-4 py-3">
           <input
-            className="min-w-0 flex-1 bg-transparent text-[15px] font-bold text-[#302f2b] outline-none placeholder:text-[#8a8985]"
+            className="min-w-0 flex-1 bg-transparent text-[15px] font-bold text-[#0C0E0C] outline-none placeholder:text-[#8A928C]"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nombre del programa de entrenamiento…"
@@ -1959,7 +1944,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
               type="button"
               onClick={() => void handleShowArchiveModal()}
               title="Archivar rutina"
-              className="shrink-0 flex items-center justify-center rounded-xl border border-[#edece7] p-2 text-[#726f6b] transition-colors hover:border-[#fecaca] hover:bg-[#fff8f8] hover:text-[#dc2626]"
+              className="shrink-0 flex items-center justify-center rounded-xl border border-[#E7EAE6] p-2 text-[#667069] transition-colors hover:border-[#fecaca] hover:bg-[#fff8f8] hover:text-[#dc2626]"
             >
               <Archive className="size-4" />
             </button>
@@ -1978,14 +1963,14 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
 
         {/* Estadísticas */}
         <div className="flex items-center gap-4 border-t border-[#f0efe9] px-4 py-1.5">
-          <span className="text-[11px] text-[#726f6b]">
-            <strong className="text-[#302f2b]">{days.length}</strong> días
+          <span className="text-[11px] text-[#667069]">
+            <strong className="text-[#0C0E0C]">{days.length}</strong> días
           </span>
-          <span className="text-[11px] text-[#726f6b]">
-            <strong className="text-[#302f2b]">{countExercises(days)}</strong> ejercicios
+          <span className="text-[11px] text-[#667069]">
+            <strong className="text-[#0C0E0C]">{countExercises(days)}</strong> ejercicios
           </span>
-          <span className="text-[11px] text-[#726f6b]">
-            <strong className="text-[#302f2b]">{countSets(days)}</strong> series totales
+          <span className="text-[11px] text-[#667069]">
+            <strong className="text-[#0C0E0C]">{countSets(days)}</strong> series totales
           </span>
           <button
             type="button"
@@ -2003,7 +1988,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             Periodización
           </button>
           {draftSaved && !isEditMode && (
-            <span className="ml-auto text-[10px] font-medium text-[#10b981]">Borrador guardado ✓</span>
+            <span className="ml-auto text-[10px] font-medium text-[#10b981]">Borrador guardado</span>
           )}
         </div>
 
@@ -2017,7 +2002,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
               className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                 activeDayIdx === idx
                   ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
-                  : 'bg-[#f0efe9] text-[#5e5d5c] hover:bg-[#e8e7e2]'
+                  : 'bg-[#f0efe9] text-[#667069] hover:bg-[#D9DED9]'
               }`}
             >
               {d.name ? (d.name.length > 12 ? d.name.slice(0, 12) + '…' : d.name) : `Día ${DAY_LABELS[idx] ?? idx + 1}`}
@@ -2026,7 +2011,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
           <button
             type="button"
             onClick={addDay}
-            className="shrink-0 flex items-center gap-1 rounded-lg bg-[#f0efe9] px-2.5 py-1.5 text-[12px] font-semibold text-[#5e5d5c] transition-colors hover:bg-[#e8e7e2]"
+            className="shrink-0 flex items-center gap-1 rounded-lg bg-[#f0efe9] px-2.5 py-1.5 text-[12px] font-semibold text-[#667069] transition-colors hover:bg-[#D9DED9]"
           >
             <Plus className="size-3" />
             Día
@@ -2084,7 +2069,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
         ) : (
           <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
             <Dumbbell className="size-8 text-[#d1d0cb]" />
-            <p className="text-[14px] text-[#726f6b]">No hay días. Agregá el primero.</p>
+            <p className="text-[14px] text-[#667069]">No hay días. Agregá el primero.</p>
             <button type="button" onClick={addDay} className="blox-btn-primary" style={{ borderRadius: 12 }}>
               <Plus className="size-4" /> Agregar día
             </button>
@@ -2127,7 +2112,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
         <div
           role="presentation"
           className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-          style={{ background: 'rgba(0,0,0,0.45)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
+          style={{ background: 'rgba(0,0,0,0.45)', fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
           onClick={(e) => { if (e.target === e.currentTarget) setShowPeriodization(false) }}
         >
           <div
@@ -2137,20 +2122,20 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             className="flex max-h-[88vh] w-full max-w-lg flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#edece7] px-5 py-4">
+            <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
               <div>
-                <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#302f2b]">
+                <h2 className="flex items-center gap-2 text-[16px] font-bold text-[#0C0E0C]">
                   <BarChart3 className="size-4 text-[#2a6b4a]" />
                   Periodización
                 </h2>
-                <p className="text-[12px] text-[#726f6b]">
+                <p className="text-[12px] text-[#667069]">
                   La curva de carga de las {durWeeksApprox()} semanas del programa
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPeriodization(false)}
-                className="text-[#726f6b] hover:text-[#302f2b]"
+                className="text-[#667069] hover:text-[#0C0E0C]"
                 aria-label="Cerrar"
               >
                 <X className="size-5" />
@@ -2166,17 +2151,17 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
                   {!periodization.hasProgression && (
                     <p className="mt-4 rounded-xl bg-[#fffbeb] px-3 py-2.5 text-[12px] leading-relaxed text-[#92400e]">
                       Todavía no programaste ninguna progresión. La curva es plana porque la carga es fija
-                      todas las semanas. Activá <strong>Progresión</strong> en un ejercicio (ícono 📈) para
+                      todas las semanas. Activá <strong>Progresión</strong> en un ejercicio (ícono de progresión) para
                       ver la onda del mesociclo.
                     </p>
                   )}
 
                   {/* Resumen por semana */}
                   <div className="mt-5">
-                    <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">
+                    <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">
                       Detalle por semana
                     </p>
-                    <div className="overflow-hidden rounded-lg border border-[#edece7]">
+                    <div className="overflow-hidden rounded-lg border border-[#E7EAE6]">
                       {periodization.weeks.map((w, i) => (
                         <div
                           key={w.week}
@@ -2184,7 +2169,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
                             i > 0 ? 'border-t border-[#f3f4f2]' : ''
                           } ${w.isDeload ? 'bg-[#fffbeb]' : 'bg-white'}`}
                         >
-                          <span className="flex items-center gap-2 font-semibold text-[#302f2b]">
+                          <span className="flex items-center gap-2 font-semibold text-[#0C0E0C]">
                             Semana {w.week}
                             {w.isDeload && (
                               <span className="rounded-full bg-[#fef3c7] px-2 py-0.5 text-[10px] font-bold text-[#d97706]">
@@ -2192,10 +2177,10 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
                               </span>
                             )}
                           </span>
-                          <span className="flex items-center gap-3 text-[12px] text-[#726f6b]">
-                            <span><strong className="text-[#302f2b]">{w.totalSets}</strong> series</span>
+                          <span className="flex items-center gap-3 text-[12px] text-[#667069]">
+                            <span><strong className="text-[#0C0E0C]">{w.totalSets}</strong> series</span>
                             {w.tonnage > 0 && (
-                              <span><strong className="text-[#302f2b]">{w.tonnage.toLocaleString('es-AR')}</strong> kg</span>
+                              <span><strong className="text-[#0C0E0C]">{w.tonnage.toLocaleString('es-AR')}</strong> kg</span>
                             )}
                           </span>
                         </div>
@@ -2206,7 +2191,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
               ) : (
                 <div className="flex flex-col items-center gap-3 py-12 text-center">
                   <BarChart3 className="size-8 text-[#d1d0cb]" />
-                  <p className="text-[13px] text-[#726f6b]">
+                  <p className="text-[13px] text-[#667069]">
                     Agregá ejercicios para ver la periodización del programa.
                   </p>
                 </div>
@@ -2221,7 +2206,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
         <div
           role="presentation"
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.45)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
+          style={{ background: 'rgba(0,0,0,0.45)', fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
           onClick={(e) => { if (e.target === e.currentTarget) setShowArchiveConfirm(false) }}
         >
           <div
@@ -2233,8 +2218,8 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-[#fff7ed]">
               <Archive className="size-6 text-[#d97706]" />
             </div>
-            <h3 className="text-[17px] font-bold text-[#302f2b]">¿Archivar &ldquo;{name}&rdquo;?</h3>
-            <div className="mt-2 space-y-1 text-[13px] leading-relaxed text-[#726f6b]">
+            <h3 className="text-[17px] font-bold text-[#0C0E0C]">¿Archivar &ldquo;{name}&rdquo;?</h3>
+            <div className="mt-2 space-y-1 text-[13px] leading-relaxed text-[#667069]">
               <p>Esta rutina dejará de estar disponible para todos los alumnos que la tienen asignada.</p>
               {archiveAffectedCount > 0 && (
                 <p className="font-semibold text-[#d97706]">
@@ -2242,7 +2227,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
                 </p>
               )}
             </div>
-            <p className="mt-1.5 text-[12px] text-[#8a8985]">
+            <p className="mt-1.5 text-[12px] text-[#8A928C]">
               Podés restaurarla como borrador desde la sección de archivadas.
             </p>
             <div className="mt-5 flex gap-3">
@@ -2250,7 +2235,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
                 type="button"
                 onClick={() => setShowArchiveConfirm(false)}
                 disabled={archiving}
-                className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[14px] font-semibold text-[#302f2b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
+                className="flex-1 rounded-xl border border-[#E7EAE6] py-2.5 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] disabled:opacity-50"
               >
                 Cancelar
               </button>

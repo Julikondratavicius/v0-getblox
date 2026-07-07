@@ -12,8 +12,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { MessageSquare, ChevronDown, ChevronRight } from 'lucide-react'
-
+import { IconMessage as MessageSquare, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight } from '@tabler/icons-react'
 type FeedItem = {
   id: string
   client_id: string
@@ -64,7 +63,7 @@ export function CoachGroupActivity({ supabase, groupId }: { supabase: SupabaseCl
   }
 
   return (
-    <div className="mt-3 overflow-hidden rounded-xl border border-[#edece7] bg-[#fafaf8]">
+    <div className="mt-3 overflow-hidden rounded-xl border border-[#E7EAE6] bg-[#FAFBF8]">
       <button
         type="button"
         onClick={toggle}
@@ -74,7 +73,7 @@ export function CoachGroupActivity({ supabase, groupId }: { supabase: SupabaseCl
           <MessageSquare className="size-4 text-[#2a6b4a]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-bold text-[#302f2b]">Comentarios del equipo</p>
+          <p className="text-[13px] font-bold text-[#0C0E0C]">Comentarios del equipo</p>
           <p className="text-[12px] text-[#9ca3af]">Lo que dejan tus colaboradores sobre los atletas</p>
         </div>
         {unread > 0 && (
@@ -86,10 +85,10 @@ export function CoachGroupActivity({ supabase, groupId }: { supabase: SupabaseCl
       </button>
 
       {open && (
-        <div className="border-t border-[#edece7] px-3 py-3">
+        <div className="border-t border-[#E7EAE6] px-3 py-3">
           {items === null ? (
             <div className="flex justify-center py-6">
-              <div className="size-5 animate-spin rounded-full border-2 border-[#edece7] border-t-[#2a6b4a]" />
+              <div className="size-5 animate-spin rounded-full border-2 border-[#E7EAE6] border-t-[#2a6b4a]" />
             </div>
           ) : items.length === 0 ? (
             <p className="py-6 text-center text-[13px] text-[#9ca3af]">Todavía no hay comentarios.</p>
@@ -99,19 +98,19 @@ export function CoachGroupActivity({ supabase, groupId }: { supabase: SupabaseCl
                 <Link
                   key={it.id}
                   href={`/blox/admin/clientes/${it.client_id}`}
-                  className={`flex gap-2.5 rounded-xl border bg-white px-3 py-2.5 transition-colors hover:border-[#c8ecd8] ${it.is_unread ? 'border-[#c8ecd8]' : 'border-[#edece7]'}`}
+                  className={`flex gap-2.5 rounded-xl border bg-white px-3 py-2.5 transition-colors hover:border-[#c8ecd8] ${it.is_unread ? 'border-[#c8ecd8]' : 'border-[#E7EAE6]'}`}
                 >
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
                     {initials(it.author_name ?? '?')}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 text-[12px]">
-                      <span className="font-bold text-[#302f2b]">{it.author_name ?? 'Colaborador'}</span>
+                      <span className="font-bold text-[#0C0E0C]">{it.author_name ?? 'Colaborador'}</span>
                       <span className="text-[#9ca3af]">en</span>
                       <span className="truncate font-semibold text-[#2a6b4a]">{it.client_name}</span>
-                      <span className="ml-auto shrink-0 text-[#8a8985]">{rel(it.created_at)}</span>
+                      <span className="ml-auto shrink-0 text-[#8A928C]">{rel(it.created_at)}</span>
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-[12px] leading-relaxed text-[#5e5d5c]">{it.body}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[12px] leading-relaxed text-[#667069]">{it.body}</p>
                   </div>
                 </Link>
               ))}

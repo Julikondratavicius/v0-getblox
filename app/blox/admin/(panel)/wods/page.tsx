@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { Plus, Flame, Users, Calendar } from 'lucide-react'
+import { IconPlus as Plus, IconFlame as Flame, IconUsers as Users, IconCalendar as Calendar } from '@tabler/icons-react'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'

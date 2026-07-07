@@ -3,8 +3,7 @@
  * Si count === 0, no renderiza nada.
  */
 
-import { MessageSquare } from 'lucide-react'
-
+import { IconMessage as MessageSquare } from '@tabler/icons-react'
 export function UnreadBadge({ count, total }: { count: number; total?: number }) {
   // Hay nuevos → badge verde lleno con el número de nuevos.
   if (count > 0) {
@@ -18,7 +17,7 @@ export function UnreadBadge({ count, total }: { count: number; total?: number })
   // Sin nuevos pero hay comentarios → badge tenue con el total.
   if (total && total > 0) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f0ec] px-2 py-0.5 text-[11px] font-semibold text-[#726f6b]">
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f0ec] px-2 py-0.5 text-[11px] font-semibold text-[#667069]">
         <MessageSquare className="size-3" />
         {total}
       </span>

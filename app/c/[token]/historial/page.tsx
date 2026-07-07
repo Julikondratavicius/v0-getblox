@@ -3,9 +3,7 @@ import { getClientAppData } from '@/lib/supabase/clientAppRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import { WeeklySessionsChart } from '@/components/client-app/weekly-sessions-chart'
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
-import { CheckCircle2, Clock, TrendingUp, Dumbbell, Award, CalendarDays } from 'lucide-react'
-
-// Ventana de historial que se le muestra al atleta (en meses).
+import { IconCircleCheck as CheckCircle2, IconClock as Clock, IconTrendingUp as TrendingUp, IconBarbell as Dumbbell, IconAward as Award, IconCalendarMonth as CalendarDays } from '@tabler/icons-react'// Ventana de historial que se le muestra al atleta (en meses).
 const VISIBLE_MONTHS = 6
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -191,7 +189,7 @@ export default async function ClientHistorialPage({
   return (
     <div
       className="min-h-screen pb-8"
-      style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+      style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
     >
       {/* ── Header ──────────────────────────────────────────────────────────── */}
       <div

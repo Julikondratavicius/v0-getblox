@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useParams } from 'next/navigation'
-import { ChevronLeft, UserRound, LogOut, User, Briefcase } from 'lucide-react'
+import { IconChevronLeft as ChevronLeft, IconUser as UserRound, IconLogout as LogOut, IconUser as User, IconBriefcase as Briefcase } from '@tabler/icons-react'
 import type { Session } from '@supabase/supabase-js'
 import { PanelTopbar } from '@/components/shared/panel-topbar'
 import { LogoutConfirmDialog } from '@/components/shared/logout-confirm-dialog'
@@ -86,8 +86,8 @@ export function ClubMobileTopbar({
       <header
         className="relative shrink-0 bg-white px-4"
         style={{
-          fontFamily: "'Satoshi', system-ui, sans-serif",
-          borderBottom: '1px solid #f0efea',
+          fontFamily: "var(--font-dm-sans), system-ui, sans-serif",
+          borderBottom: '1px solid #E7EAE6',
           paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
@@ -96,7 +96,7 @@ export function ClubMobileTopbar({
             <button
               type="button"
               onClick={() => router.push(parentHref)}
-              className="flex size-9 items-center justify-center rounded-xl text-[#302f2b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+              className="flex size-9 items-center justify-center rounded-xl text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
               aria-label="Volver"
             >
               <ChevronLeft className="size-5" strokeWidth={2} />
@@ -109,7 +109,7 @@ export function ClubMobileTopbar({
           )}
 
           {parentHref && (
-            <p className="absolute left-1/2 -translate-x-1/2 truncate text-[16px] font-black text-[#302f2b]">
+            <p className="absolute left-1/2 -translate-x-1/2 truncate text-[16px] font-black text-[#0C0E0C]">
               {title}
             </p>
           )}
@@ -118,7 +118,7 @@ export function ClubMobileTopbar({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex size-9 items-center justify-center overflow-hidden rounded-full transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+                className="flex size-9 items-center justify-center overflow-hidden rounded-full transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
                 aria-label="Menú de perfil"
               >
                 {user.avatarUrl ? (
@@ -140,10 +140,10 @@ export function ClubMobileTopbar({
               className="min-w-[220px] rounded-xl border-0 bg-white p-1 shadow-[0px_12px_16px_-4px_rgba(10,13,18,0.08),0px_4px_6px_-2px_rgba(10,13,18,0.03)]"
             >
               <div className="px-3 py-2">
-                <p className="truncate text-[14px] font-bold text-[#302f2b]">{user.displayName}</p>
-                <p className="truncate text-[12px] text-[#726f6b]">{user.email}</p>
+                <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{user.displayName}</p>
+                <p className="truncate text-[12px] text-[#667069]">{user.email}</p>
               </div>
-              <div className="my-1 h-px bg-[#edece7]" />
+              <div className="my-1 h-px bg-[#E7EAE6]" />
               {coachHref && (
                 <>
                   <DropdownMenuItem
@@ -155,25 +155,25 @@ export function ClubMobileTopbar({
                       Mi negocio
                     </a>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="my-0 bg-[#edece7]" />
+                  <DropdownMenuSeparator className="my-0 bg-[#E7EAE6]" />
                 </>
               )}
               {slug && (
                 <>
                   <DropdownMenuItem
                     asChild
-                    className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
+                    className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
                   >
                     <Link href={`/club/${slug}/perfil`}>
                       <User className="size-5 shrink-0" strokeWidth={2} aria-hidden />
                       Perfil
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="my-0 bg-[#edece7]" />
+                  <DropdownMenuSeparator className="my-0 bg-[#E7EAE6]" />
                 </>
               )}
               <DropdownMenuItem
-                className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#5e5d5c] focus:bg-[#fafaf8]"
+                className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
                 onSelect={(e) => {
                   e.preventDefault()
                   setConfirmOpen(true)

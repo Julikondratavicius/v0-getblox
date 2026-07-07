@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronLeft, Menu, X, UserRound } from 'lucide-react'
+import { IconChevronLeft as ChevronLeft, IconMenu2 as Menu, IconX as X, IconUser as UserRound } from '@tabler/icons-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { BloxAdminAppTopbar } from '@/components/blox-admin/blox-admin-app-topbar'
@@ -46,8 +46,8 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
     <header
       className="relative shrink-0 bg-white px-4"
       style={{
-        fontFamily: "'Satoshi', system-ui, sans-serif",
-        borderBottom: '1px solid #f0efea',
+        fontFamily: "var(--font-dm-sans), system-ui, sans-serif",
+        borderBottom: '1px solid #E7EAE6',
         paddingTop: 'env(safe-area-inset-top, 0px)',
       }}
     >
@@ -56,7 +56,7 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
           <button
             type="button"
             onClick={() => router.push(parentHref)}
-            className="flex size-9 items-center justify-center rounded-xl text-[#302f2b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+            className="flex size-9 items-center justify-center rounded-xl text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
             aria-label="Volver"
           >
             <ChevronLeft className="size-5" strokeWidth={2} />
@@ -65,7 +65,7 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
           <button
             type="button"
             onClick={onMenuOpen}
-            className="flex size-9 items-center justify-center rounded-xl text-[#302f2b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+            className="flex size-9 items-center justify-center rounded-xl text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
             aria-label="Abrir menú"
           >
             <Menu className="size-5" strokeWidth={2} />
@@ -73,22 +73,22 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
         )}
 
         <p
-          className="absolute left-1/2 -translate-x-1/2 text-[16px] font-black text-[#302f2b]"
-          style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
+          className="absolute left-1/2 -translate-x-1/2 text-[16px] font-black text-[#0C0E0C]"
+          style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
         >
           {title}
         </p>
 
         <Link
           href="/blox/admin/perfil"
-          className="flex size-9 items-center justify-center overflow-hidden rounded-full transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+          className="flex size-9 items-center justify-center overflow-hidden rounded-full transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
           aria-label="Mi perfil"
         >
           {avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatarUrl} alt={name || 'Perfil'} className="size-9 rounded-full object-cover" />
           ) : (
-            <UserRound className="size-5 text-[#726f6b]" strokeWidth={1.75} />
+            <UserRound className="size-5 text-[#667069]" strokeWidth={1.75} />
           )}
         </Link>
       </div>
@@ -96,7 +96,7 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
   )
 }
 
-/** Fondo #fafaf8; sidebar fijo en desktop + bottom nav en mobile. */
+/** Fondo #FAFBF8; sidebar fijo en desktop + bottom nav en mobile. */
 export function BloxAdminShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -105,7 +105,7 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
     <BloxAdminNavProvider>
 
       {/* ── DESKTOP (lg+): sidebar fijo + contenido ─────────────────────── */}
-      <div className="blox-admin hidden lg:flex box-border h-screen overflow-hidden gap-3 bg-[#fafaf8] p-3">
+      <div className="blox-admin hidden lg:flex box-border h-screen overflow-hidden gap-3 bg-[#FAFBF8] p-3">
         <div className="flex h-full flex-col overflow-y-auto overflow-x-hidden shrink-0">
           <BloxAdminSidebar />
         </div>
@@ -116,7 +116,7 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* ── MOBILE (<lg): topbar + contenido + bottom nav ───────────────── */}
-      <div className="flex min-h-screen flex-col bg-[#fafaf8] lg:hidden">
+      <div className="flex min-h-screen flex-col bg-[#FAFBF8] lg:hidden">
         <MobileTopbar onMenuOpen={() => setDrawerOpen(true)} />
         <div
           className="min-h-0 flex-1 overflow-auto"
@@ -146,7 +146,7 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="flex size-9 items-center justify-center rounded-xl text-[#726f6b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+                className="flex size-9 items-center justify-center rounded-xl text-[#667069] transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
                 aria-label="Cerrar menú"
               >
                 <X className="size-5" />

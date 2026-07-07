@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ClipboardList, Dumbbell, Flame, UserRound } from 'lucide-react'
+import { IconClipboardList as ClipboardList, IconBarbell as Dumbbell, IconFlame as Flame, IconUser as UserRound } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 
 const NAV = [
@@ -22,7 +22,7 @@ export function BloxAppShell({ children }: { children: React.ReactNode }) {
 
       {!hideNav && (
         <nav
-          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#edece7] bg-white"
+          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E7EAE6] bg-white"
           style={{ height: 64 }}
           aria-label="Navegación principal"
         >
@@ -35,7 +35,7 @@ export function BloxAppShell({ children }: { children: React.ReactNode }) {
                     href={href}
                     className={cn(
                       'flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold',
-                      active ? 'text-[#2a6b4a]' : 'text-[#726f6b]',
+                      active ? 'text-[#2a6b4a]' : 'text-[#667069]',
                     )}
                   >
                     <Icon className="size-6 shrink-0" strokeWidth={active ? 2.25 : 2} aria-hidden />
