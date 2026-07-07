@@ -766,10 +766,35 @@ export type FullRoutine = {
 }
 
 /**
- * Trae una rutina completa con todo su árbol (1 query + 3 subqueries).
- * Orden garantizado por order_index en todos los niveles.
+ * Trae una rutina completa con todo su árbol.
+ *
+ * Camino principal: RPC `get_full_routine` (security definer) — arma el árbol en
+ * una sola llamada y saltea la evaluación fila-por-fila de las policies RLS de
+ * routine_exercises, que hacía timeout al leer plantillas globales de BLOX.
+ *
+ * Fallback: si el RPC todavía no está desplegado en la base (código PGRST202),
+ * cae al camino histórico de 1 query + 3 subqueries. Ese camino funciona para
+ * rutinas propias del coach, pero puede hacer timeout con plantillas globales:
+ * por eso hay que correr la migración get_full_routine_rpc para que funcione
+ * "Usar plantilla" sobre las plantillas BLOX.
  */
 export async function getFullRoutine(
+  supabase: SupabaseClient,
+  routineId: string,
+): Promise<FullRoutine | null> {
+  const rpc = await supabase.rpc('get_full_routine', { p_routine_id: routineId })
+  if (!rpc.error) {
+    return (rpc.data as FullRoutine | null) ?? null
+  }
+  // PGRST202 = función inexistente en el schema cache → RPC no desplegado aún.
+  const code = (rpc.error as { code?: string }).code
+  if (code !== 'PGRST202') throw supabaseErr('getFullRoutine:rpc', rpc.error)
+
+  return getFullRoutineLegacy(supabase, routineId)
+}
+
+/** Camino histórico (pre-RPC): 1 query + 3 subqueries desde el browser. */
+async function getFullRoutineLegacy(
   supabase: SupabaseClient,
   routineId: string,
 ): Promise<FullRoutine | null> {

@@ -9,7 +9,8 @@ import {
   Pencil, Plus, FileSpreadsheet, CopyPlus, Calendar, Loader2,
   LayoutTemplate, BookmarkPlus, BookmarkCheck, ArrowRight, X, Check,
   Archive, MoreVertical, RotateCcw, ChevronDown, ChevronUp, Lock,
-  Info, ListChecks,
+  Info, ListChecks, Dumbbell, TrendingUp, Timer, Search, CheckCheck,
+  Layers, AlertTriangle,
 } from 'lucide-react'
 import { useFeatures } from '@/hooks/useFeatures'
 import { toast } from 'sonner'
@@ -25,7 +26,10 @@ import {
   applyTemplate,
   archiveRoutine,
   unarchiveRoutine,
+  getFullRoutine,
   type RoutineRow,
+  type FullRoutine,
+  type RoutineExerciseRow,
 } from '@/lib/supabase/routinesRepo'
 import { todayLocalDateKey } from '@/lib/timezone'
 import { listClientsByClub, listClientsByTrainer } from '@/lib/supabase/clientsRepo'
@@ -305,16 +309,14 @@ function TemplateCard({
       )}
 
       <div className="flex items-center gap-2 border-t border-[#e3eee8] pt-3">
-        {r.is_global && (
-          <button
-            type="button"
-            onClick={() => onPreview(r)}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-[#e3eee8] bg-white px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-          >
-            <Info className="size-3.5" />
-            Detalle
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => onPreview(r)}
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-[#e3eee8] bg-white px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+        >
+          <Info className="size-3.5" />
+          Detalle
+        </button>
         <button
           type="button"
           onClick={() => onUse(r)}
@@ -572,15 +574,47 @@ function TemplateDetailModal({
   onClose: () => void
   onUse: (template: RoutineRow) => void
 }) {
+  const { supabase } = useCoach()
   const meta = template.template_meta
   const bestFor = asStringArray(meta?.bestFor)
   const notFor = asStringArray(meta?.notFor)
   const inside = asStringArray(meta?.inside)
   const checks = asStringArray(meta?.coachChecks)
 
+  const [full, setFull] = React.useState<FullRoutine | null>(null)
+  const [loadingTree, setLoadingTree] = React.useState(true)
+  const [treeError, setTreeError] = React.useState(false)
+
+  React.useEffect(() => {
+    let cancelled = false
+    setLoadingTree(true)
+    setTreeError(false)
+    ;(async () => {
+      try {
+        const data = await getFullRoutine(supabase, template.id)
+        if (!cancelled) setFull(data)
+      } catch {
+        if (!cancelled) setTreeError(true)
+      } finally {
+        if (!cancelled) setLoadingTree(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [supabase, template.id])
+
+  const totals = React.useMemo(() => {
+    if (!full) return { days: 0, exercises: 0 }
+    let exercises = 0
+    for (const d of full.days) for (const s of d.sections) exercises += s.exercises.length
+    return { days: full.days.length, exercises }
+  }, [full])
+
+  const title = template.is_global ? 'Plantilla BLOX' : 'Plantilla'
+
   return (
-    <ModalShell title="Plantilla BLOX" subtitle={template.name} onClose={onClose}>
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+    <ModalShell title={title} subtitle={template.name} onClose={onClose} size="xl">
+      <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+        {/* Cabecera de objetivo */}
         <div className="rounded-2xl border border-[#e3eee8] bg-[#f8fcfa] px-4 py-4">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {template.template_category && (
@@ -591,31 +625,80 @@ function TemplateDetailModal({
             <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#726f6b]">
               {template.duration_weeks} semanas
             </span>
+            {totals.days > 0 && (
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#726f6b]">
+                {totals.days} {totals.days === 1 ? 'día' : 'días'} · {totals.exercises} ejercicios
+              </span>
+            )}
           </div>
-          <p className="text-[15px] font-bold leading-snug text-[#1a1917]">{meta?.objective ?? template.description}</p>
+          <p className="text-[15px] font-bold leading-snug text-[#1a1917]">
+            {meta?.objective ?? template.description ?? template.name}
+          </p>
           {meta?.subtitle && (
             <p className="mt-2 text-[12px] leading-relaxed text-[#5e5d5c]">{meta.subtitle}</p>
           )}
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {meta?.level && <MetaPill label="Nivel" value={meta.level} />}
-          {meta?.frequency && <MetaPill label="Frecuencia" value={meta.frequency} />}
-          {meta?.sessionDuration && <MetaPill label="Sesion" value={meta.sessionDuration} />}
-          {meta?.equipment && <MetaPill label="Equipo" value={meta.equipment} />}
-        </div>
+        {(meta?.level || meta?.frequency || meta?.sessionDuration || meta?.equipment) && (
+          <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {meta?.level && <MetaPill label="Nivel" value={meta.level} />}
+            {meta?.frequency && <MetaPill label="Frecuencia" value={meta.frequency} />}
+            {meta?.sessionDuration && <MetaPill label="Sesión" value={meta.sessionDuration} />}
+            {meta?.equipment && <MetaPill label="Equipo" value={meta.equipment} />}
+          </div>
+        )}
 
-        {meta?.progression && <DetailSection title="Como progresa" items={[meta.progression]} />}
-        {inside.length > 0 && <DetailSection title="Que trae adentro" items={inside} />}
-        {bestFor.length > 0 && <DetailSection title="Para quien sirve" items={bestFor} />}
+        {/* Mapa de la rutina — los ejercicios reales */}
+        <section className="mt-5">
+          <div className="mb-2 flex items-center gap-2">
+            <Dumbbell className="size-4 text-[#2a6b4a]" strokeWidth={2} />
+            <p className="text-[13px] font-bold text-[#1a1917]">La rutina por dentro</p>
+          </div>
+
+          {loadingTree && (
+            <div className="space-y-2">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <div key={i} className="h-24 animate-pulse rounded-2xl border border-[#edece7] bg-[#f7f7f5]" />
+              ))}
+            </div>
+          )}
+
+          {!loadingTree && treeError && (
+            <div className="flex items-center gap-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[12px] font-medium text-[#92400e]">
+              <AlertTriangle className="size-4 shrink-0" />
+              No pudimos cargar los ejercicios. Igual podés usar la plantilla y verlos en el editor.
+            </div>
+          )}
+
+          {!loadingTree && !treeError && full && full.days.length === 0 && (
+            <p className="rounded-2xl border border-[#edece7] bg-[#fafaf8] px-4 py-3 text-[12px] text-[#726f6b]">
+              Esta plantilla todavía no tiene ejercicios cargados.
+            </p>
+          )}
+
+          {!loadingTree && !treeError && full && full.days.length > 0 && (
+            <div className="space-y-3">
+              {full.days.map((day, i) => (
+                <RoutineDayMap key={day.id} day={day} index={i} weeks={template.duration_weeks} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Guía del coach (metadata curada, sobre todo en plantillas BLOX) */}
+        {meta?.progression && <DetailSection title="Cómo progresa" items={[meta.progression]} />}
+        {inside.length > 0 && <DetailSection title="Qué trae adentro" items={inside} />}
+        {bestFor.length > 0 && <DetailSection title="Para quién sirve" items={bestFor} />}
         {notFor.length > 0 && <DetailSection title="No usar sin adaptar si" items={notFor} tone="warn" />}
-        {checks.length > 0 && <DetailSection title="Antes de asignar, revisa" items={checks} />}
+        {checks.length > 0 && <DetailSection title="Antes de asignar, revisá" items={checks} />}
 
-        <div className="mt-4 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3">
-          <p className="text-[12px] font-semibold leading-relaxed text-[#92400e]">
-            {meta?.reviewStatus ?? 'Base BLOX editable. Revisala y adaptala antes de asignarla.'}
-          </p>
-        </div>
+        {(meta?.reviewStatus || template.is_global) && (
+          <div className="mt-4 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3">
+            <p className="text-[12px] font-semibold leading-relaxed text-[#92400e]">
+              {meta?.reviewStatus ?? 'Base BLOX editable. Revisala y adaptala antes de asignarla.'}
+            </p>
+          </div>
+        )}
       </div>
 
       <ModalFooter>
@@ -629,13 +712,130 @@ function TemplateDetailModal({
         <button
           type="button"
           onClick={() => onUse(template)}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+          className="flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
         >
-          Usar plantilla
+          Usar y editar
           <ArrowRight className="size-3.5" />
         </button>
       </ModalFooter>
     </ModalShell>
+  )
+}
+
+// ── Mapa de la rutina: día → bloques → ejercicios ────────────────────────────────
+
+function exSetsReps(ex: RoutineExerciseRow): string {
+  if (ex.sets_reps_text) return ex.sets_reps_text
+  const s = ex.sets != null ? String(ex.sets) : ''
+  const r = ex.reps ?? ''
+  if (s && r) return `${s}×${r}`
+  return r || s || '—'
+}
+
+function exRest(ex: RoutineExerciseRow): string | null {
+  if (ex.rest_seconds != null) return `${ex.rest_seconds}s`
+  return ex.rest_text || null
+}
+
+const DAY_ACCENTS = ['#2a6b4a', '#3577b5', '#a15bb5', '#b5803a', '#b5525b', '#4a9d8e'] as const
+
+function RoutineDayMap({
+  day,
+  index,
+  weeks,
+}: {
+  day: FullRoutine['days'][number]
+  index: number
+  weeks: number
+}) {
+  const accent = DAY_ACCENTS[index % DAY_ACCENTS.length] as string
+  const exerciseCount = day.sections.reduce((n, s) => n + s.exercises.length, 0)
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      <div className="flex items-center gap-2.5 border-b border-[#f3f4f2] px-4 py-2.5">
+        <span
+          className="flex size-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold text-white"
+          style={{ background: accent }}
+        >
+          {index + 1}
+        </span>
+        <p className="min-w-0 flex-1 truncate text-[13px] font-bold text-[#1a1917]">{day.name}</p>
+        <span className="shrink-0 text-[11px] font-medium text-[#8a8985]">{exerciseCount} ej.</span>
+      </div>
+
+      <div className="divide-y divide-[#f6f6f4]">
+        {day.sections.map((section) => (
+          <div key={section.id} className="px-4 py-2.5">
+            <div className="mb-2 flex items-center gap-1.5">
+              <Layers className="size-3 text-[#a8a7a2]" />
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#8a8985]">{section.name}</p>
+            </div>
+            <div className="space-y-1.5">
+              {section.exercises.map((ex) => (
+                <ExerciseMapRow key={ex.id} ex={ex} weeks={weeks} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ExerciseMapRow({ ex, weeks }: { ex: RoutineExerciseRow; weeks: number }) {
+  const rest = exRest(ex)
+  const progWeeks = ex.progression?.weeks ?? []
+  const hasProg = progWeeks.length > 0
+  const baseReps = ex.reps ?? ''
+
+  return (
+    <div className="rounded-xl bg-[#fafaf8] px-3 py-2">
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-[#302f2b]">{ex.name}</p>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#2a6b4a] ring-1 ring-[#e3eee8]">
+            {exSetsReps(ex)}
+          </span>
+          {rest && (
+            <span className="flex items-center gap-0.5 text-[10px] font-medium text-[#a8a7a2]">
+              <Timer className="size-3" />
+              {rest}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Microciclo: cómo cambia semana a semana */}
+      {hasProg && (
+        <div className="mt-1.5 flex items-center gap-1">
+          <TrendingUp className="size-3 shrink-0 text-[#2a6b4a]" />
+          <div className="flex flex-1 gap-1 overflow-x-auto pb-0.5">
+            {progWeeks.slice(0, weeks || progWeeks.length).map((wk, i) => {
+              const reps = wk.reps ?? wk.weight ?? baseReps
+              return (
+                <span
+                  key={i}
+                  className={`flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                    wk.isDeload
+                      ? 'bg-[#fff7ed] text-[#c2410c] ring-1 ring-[#fed7aa]'
+                      : 'bg-white text-[#5e5d5c] ring-1 ring-[#edece7]'
+                  }`}
+                  title={wk.isDeload ? `Semana ${i + 1} · descarga` : `Semana ${i + 1}`}
+                >
+                  <span className="text-[9px] font-bold text-[#a8a7a2]">S{i + 1}</span>
+                  {reps || '·'}
+                </span>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {ex.notes && (
+        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#8a8985]">{ex.notes}</p>
+      )}
+    </div>
   )
 }
 
@@ -694,6 +894,7 @@ function UseTemplateModal({
   const [loadingClients, setLoadingClients] = React.useState(true)
   const [sel, setSel] = React.useState<Set<string>>(new Set())
   const [query, setQuery] = React.useState('')
+  const [clientFilter, setClientFilter] = React.useState<'all' | 'sin' | 'con'>('all')
   const [applying, setApplying] = React.useState(false)
 
   React.useEffect(() => {
@@ -715,11 +916,35 @@ function UseTemplateModal({
     return () => { cancelled = true }
   }, [supabase, trainerId, clubId])
 
+  const counts = React.useMemo(() => {
+    let sinRutina = 0
+    for (const c of clients) if (!c.currentRoutineName) sinRutina++
+    return { total: clients.length, sin: sinRutina, con: clients.length - sinRutina }
+  }, [clients])
+
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return clients
-    return clients.filter((c) => c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q))
-  }, [clients, query])
+    return clients.filter((c) => {
+      if (clientFilter === 'sin' && c.currentRoutineName) return false
+      if (clientFilter === 'con' && !c.currentRoutineName) return false
+      if (!q) return true
+      return c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)
+    })
+  }, [clients, query, clientFilter])
+
+  const allFilteredSelected = filtered.length > 0 && filtered.every((c) => sel.has(c.id))
+
+  function toggleAllFiltered() {
+    setSel((s) => {
+      const n = new Set(s)
+      if (allFilteredSelected) {
+        for (const c of filtered) n.delete(c.id)
+      } else {
+        for (const c of filtered) n.add(c.id)
+      }
+      return n
+    })
+  }
 
   async function handleApply(assign: boolean) {
     if (applying) return
@@ -745,7 +970,7 @@ function UseTemplateModal({
   }
 
   return (
-    <ModalShell title="Usar plantilla" subtitle={template.name} onClose={onClose}>
+    <ModalShell title="Usar plantilla" subtitle={template.name} onClose={onClose} size="lg">
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
         {template.is_global && (
           <div className="rounded-2xl border border-[#e3eee8] bg-[#f8fcfa] px-4 py-3">
@@ -791,18 +1016,64 @@ function UseTemplateModal({
         </div>
 
         <div>
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Asignar a clientes</p>
-          <input
-            className="blox-input mb-2"
-            style={{ borderRadius: 10 }}
-            placeholder="Buscar cliente…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Asignar a clientes</p>
+            {sel.size > 0 && (
+              <span className="rounded-full bg-[#eaf5ef] px-2 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
+                {sel.size} seleccionado{sel.size > 1 ? 's' : ''}
+              </span>
+            )}
+          </div>
+
+          {/* Buscador */}
+          <div className="relative mb-2">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#a8a7a2]" />
+            <input
+              className="blox-input pl-9"
+              style={{ borderRadius: 10 }}
+              placeholder="Buscar por nombre o email…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+
+          {/* Filtros rápidos */}
+          {!loadingClients && counts.total > 0 && (
+            <div className="mb-2 flex flex-wrap items-center gap-1.5">
+              {([
+                ['all', `Todos (${counts.total})`],
+                ['sin', `Sin rutina (${counts.sin})`],
+                ['con', `Con rutina (${counts.con})`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setClientFilter(key)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    clientFilter === key
+                      ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                      : 'border border-[#edece7] bg-white text-[#5e5d5c] hover:border-[#2a6b4a]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={toggleAllFiltered}
+                disabled={filtered.length === 0}
+                className="ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0faf4] disabled:opacity-40"
+              >
+                <CheckCheck className="size-3.5" />
+                {allFilteredSelected ? 'Quitar todos' : 'Seleccionar todos'}
+              </button>
+            </div>
+          )}
+
           {loadingClients ? (
             <div className="flex justify-center py-6"><Loader2 className="size-5 animate-spin text-[#726f6b]" /></div>
           ) : (
-            <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
+            <ul className="max-h-72 space-y-1.5 overflow-y-auto pr-0.5">
               {filtered.map((c) => {
                 const on = sel.has(c.id)
                 return (
@@ -822,8 +1093,8 @@ function UseTemplateModal({
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-semibold text-[#302f2b]">{c.name}</p>
-                        <p className="truncate text-[11px] text-[#726f6b]">
-                          {c.currentRoutineName ? `Rutina actual: ${c.currentRoutineName}` : 'Sin rutina'}
+                        <p className={`truncate text-[11px] ${c.currentRoutineName ? 'text-[#b45309]' : 'text-[#8a8985]'}`}>
+                          {c.currentRoutineName ? `Ya tiene: ${c.currentRoutineName}` : 'Sin rutina'}
                         </p>
                       </div>
                     </button>
@@ -831,7 +1102,9 @@ function UseTemplateModal({
                 )
               })}
               {filtered.length === 0 && (
-                <li className="py-4 text-center text-[13px] text-[#726f6b]">Sin clientes.</li>
+                <li className="py-6 text-center text-[13px] text-[#726f6b]">
+                  {query || clientFilter !== 'all' ? 'Ningún cliente coincide con el filtro.' : 'Todavía no tenés clientes.'}
+                </li>
               )}
             </ul>
           )}
@@ -862,18 +1135,25 @@ function UseTemplateModal({
 
 // ── Shells de modal reutilizables ─────────────────────────────────────────────────
 
+const MODAL_SIZE = {
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-3xl',
+} as const
+
 function ModalShell({
-  title, subtitle, onClose, children,
+  title, subtitle, onClose, children, size = 'md',
 }: {
   title: string
   subtitle?: string
   onClose: () => void
   children: React.ReactNode
+  size?: keyof typeof MODAL_SIZE
 }) {
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
       style={{ background: 'rgba(0,0,0,0.45)', fontFamily: "'Satoshi', system-ui, sans-serif" }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
@@ -881,7 +1161,7 @@ function ModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="flex max-h-[88vh] w-full max-w-md flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+        className={`flex max-h-[92vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:max-h-[88vh] sm:rounded-3xl ${MODAL_SIZE[size]}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[#edece7] px-5 py-4">
@@ -908,14 +1188,17 @@ function ModalFooter({ children }: { children: React.ReactNode }) {
 export function RutinasListClient({
   basePath = '/blox/admin/rutinas',
   clubSlug,
+  mode = 'both',
 }: {
   basePath?: string
   clubSlug?: string
+  /** 'both' = tabs Rutinas/Plantillas (legacy). 'rutinas'/'plantillas' = una sola sección (sidebar propio). */
+  mode?: 'both' | 'rutinas' | 'plantillas'
 } = {}) {
   const { trainerId, supabase } = useCoach()
   const features = useFeatures()
   const router = useRouter()
-  const [tab, setTab] = React.useState<'rutinas' | 'plantillas'>('rutinas')
+  const [tab, setTab] = React.useState<'rutinas' | 'plantillas'>(mode === 'plantillas' ? 'plantillas' : 'rutinas')
   const [state, setState] = React.useState<UiState>({ kind: 'loading' })
   const [templates, setTemplates] = React.useState<UiState>({ kind: 'loading' })
   const [importOpen, setImportOpen] = React.useState(false)
@@ -1090,27 +1373,39 @@ export function RutinasListClient({
     <div className="p-5" style={FONT}>
       {/* Header */}
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-[22px] font-bold text-[#1a1917]">Rutinas</h1>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setImportOpen(true)}
-            className="flex items-center gap-1.5 rounded-xl border border-[#edece7] bg-white px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-          >
-            <FileSpreadsheet className="size-4" />
-            <span className="hidden sm:inline">Importar Excel</span>
-          </button>
-          <Link
-            href={`${basePath}/nueva`}
-            className="flex items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-4 py-2 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
-          >
-            <Plus className="size-4" strokeWidth={2.5} />
-            Nueva rutina
-          </Link>
+        <div>
+          <h1 className="text-[22px] font-bold text-[#1a1917]">
+            {mode === 'plantillas' ? 'Plantillas' : 'Rutinas'}
+          </h1>
+          {mode === 'plantillas' && (
+            <p className="mt-0.5 text-[13px] text-[#726f6b]">
+              Bases reutilizables. Miralas, adaptalas y asignalas en dos taps.
+            </p>
+          )}
         </div>
+        {mode !== 'plantillas' && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="flex items-center gap-1.5 rounded-xl border border-[#edece7] bg-white px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+            >
+              <FileSpreadsheet className="size-4" />
+              <span className="hidden sm:inline">Importar Excel</span>
+            </button>
+            <Link
+              href={`${basePath}/nueva`}
+              className="flex items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-4 py-2 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+            >
+              <Plus className="size-4" strokeWidth={2.5} />
+              Nueva rutina
+            </Link>
+          </div>
+        )}
       </div>
 
-      {/* Tabs */}
+      {/* Tabs (solo en modo legacy 'both') */}
+      {mode === 'both' && (
       <div className="mb-6 flex items-center gap-1 rounded-xl bg-[#f0efe9] p-1">
         <button
           type="button"
@@ -1143,6 +1438,7 @@ export function RutinasListClient({
           {!features.plantillas && <span className="ml-0.5 rounded-full bg-[#f59e0b]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#b45309]">Pro</span>}
         </button>
       </div>
+      )}
 
       <ExcelImportModal open={importOpen} onClose={() => setImportOpen(false)} onImport={handleImport} />
 

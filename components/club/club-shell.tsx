@@ -13,7 +13,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useParams } from 'next/navigation'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { Briefcase, CalendarDays, Dumbbell, FileText, LayoutDashboard, UserRound, Users, UserCircle2, type LucideIcon } from 'lucide-react'
+import { Briefcase, CalendarDays, Dumbbell, FileText, LayoutDashboard, LayoutTemplate, UserRound, Users, UserCircle2, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { ClubTag } from '@/components/club/brand'
@@ -46,6 +46,7 @@ const MAIN_SECTIONS: Section[] = [
 
 const LIBRARY_SECTIONS: Section[] = [
   { key: 'rutinas',    label: 'Rutinas',    icon: FileText },
+  { key: 'plantillas', label: 'Plantillas', icon: LayoutTemplate },
   { key: 'ejercicios', label: 'Ejercicios', icon: Dumbbell },
 ]
 

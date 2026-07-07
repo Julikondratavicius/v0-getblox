@@ -6,5 +6,5 @@ export default async function ClubRutinasPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  return <RutinasListClient basePath={`/club/${slug}/rutinas`} clubSlug={slug} />
+  return <RutinasListClient basePath={`/club/${slug}/rutinas`} clubSlug={slug} mode="rutinas" />
 }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Building2, CreditCard, Dumbbell, FileText, Flame, Gift, LayoutGrid, Lock, MessageCircle, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { Building2, CreditCard, Dumbbell, FileText, Flame, Gift, LayoutGrid, LayoutTemplate, Lock, MessageCircle, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { WorkspaceSwitchCard } from '@/components/shared/workspace-switch-card'
 import { cn } from '@/lib/utils'
@@ -26,9 +26,10 @@ const MAIN_NAV_ITEMS: NavItem[] = [
 ]
 
 const LIBRARY_NAV_ITEMS: NavItem[] = [
-  { href: '/blox/admin/wods',       label: 'WODs',       icon: Flame,    featureKey: 'wods' },
-  { href: '/blox/admin/rutinas',    label: 'Rutinas',    icon: FileText, featureKey: 'rutinas' },
-  { href: '/blox/admin/ejercicios', label: 'Ejercicios', icon: Dumbbell, featureKey: 'ejercicios' },
+  { href: '/blox/admin/wods',       label: 'WODs',       icon: Flame,          featureKey: 'wods' },
+  { href: '/blox/admin/rutinas',    label: 'Rutinas',    icon: FileText,       featureKey: 'rutinas' },
+  { href: '/blox/admin/plantillas', label: 'Plantillas', icon: LayoutTemplate, featureKey: 'plantillas' },
+  { href: '/blox/admin/ejercicios', label: 'Ejercicios', icon: Dumbbell,       featureKey: 'ejercicios' },
 ]
 
 type DecoratedItem = NavItem & { locked: boolean }
