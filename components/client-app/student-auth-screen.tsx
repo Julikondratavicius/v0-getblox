@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Mail } from 'lucide-react'
 import { IconMailbox } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
@@ -264,7 +264,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   function renderGoogleBtn() {
     return (
       <button type="button" onClick={handleGoogle} disabled={loading}
-        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-(--app-surface) text-[14px] font-semibold text-(color:--app-text) shadow-sm transition-all active:scale-[0.98] disabled:opacity-60">
+        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-lg bg-(--app-surface) px-6 text-[14px] font-semibold text-(color:--app-text) shadow-sm transition-all active:scale-[0.98] disabled:opacity-60">
         <GoogleG />
         Continuar con Google
       </button>
@@ -284,8 +284,13 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   function renderSubmitBtn(label: string) {
     return (
       <button type="submit" disabled={loading}
-        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[15px] font-bold text-(--app-on-accent) transition-opacity disabled:opacity-60">
-        {loading ? renderSpinner() : label}
+        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-(--app-accent) px-6 text-[15px] font-bold text-(--app-on-accent) transition-opacity disabled:opacity-60">
+        {loading ? renderSpinner() : (
+          <>
+            {label}
+            <ArrowRight className="size-4" strokeWidth={2.25} />
+          </>
+        )}
       </button>
     )
   }
@@ -392,9 +397,14 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
               <button
                 type="submit"
                 disabled={loading || !password || !confirm}
-                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[15px] font-bold text-(--app-on-accent) transition-opacity disabled:opacity-60"
+                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-(--app-accent) px-6 text-[15px] font-bold text-(--app-on-accent) transition-opacity disabled:opacity-60"
               >
-                {loading ? renderSpinner() : 'Crear contraseña y entrar →'}
+                {loading ? renderSpinner() : (
+                  <>
+                    Crear contraseña y entrar
+                    <ArrowRight className="size-4" strokeWidth={2.25} />
+                  </>
+                )}
               </button>
             </form>
           </div>
@@ -444,8 +454,9 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
         <div className="flex flex-col gap-3">
           {renderGoogleBtn()}
           <button onClick={() => go('login')}
-            className="flex h-14 w-full items-center justify-center rounded-2xl text-[15px] font-bold text-white transition-all active:scale-[0.98]"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-white transition-all active:scale-[0.98]"
             style={{ background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.10)' }}>
+            <Mail className="size-4" strokeWidth={1.75} />
             Iniciar sesión con email
           </button>
           <p className="mt-1 text-center text-[12px] text-white/30">
@@ -494,7 +505,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
                 </div>
               </div>
               {renderError()}
-              {renderSubmitBtn('Ingresar →')}
+              {renderSubmitBtn('Ingresar')}
             </form>
             <div className="border-t border-(color:--app-border-2) px-6 py-4 text-center">
               <button type="button" onClick={() => go('forgot')}
@@ -563,7 +574,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
                 </div>
               </div>
               {renderError()}
-              {renderSubmitBtn('Crear cuenta →')}
+              {renderSubmitBtn('Crear cuenta')}
             </form>
           </div>
 
@@ -618,7 +629,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
               </div>
 
               {renderError()}
-              {renderSubmitBtn('Verificar →')}
+              {renderSubmitBtn('Verificar')}
             </form>
 
             <div className="border-t border-(color:--app-border-2) px-6 py-4 text-center">
@@ -686,7 +697,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
                 placeholder="tu@email.com" autoComplete="email" className={inputCls} />
             </div>
             {renderError()}
-            {renderSubmitBtn('Enviar link →')}
+            {renderSubmitBtn('Enviar link')}
           </form>
         </div>
       </div>

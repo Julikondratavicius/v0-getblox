@@ -288,7 +288,8 @@ function ClientCard({
               onClick={() => onAssign(client)}
               className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#d97706] py-2 text-[12px] font-bold text-white transition-colors hover:bg-[#b45309]"
             >
-              ⚠ Vence en {ctaState.daysLeft}d · Renovar
+              <AlertTriangle className="size-3.5" strokeWidth={2.25} />
+              Vence en {ctaState.daysLeft}d · Renovar
             </button>
             {ctaState.url && (
               <a

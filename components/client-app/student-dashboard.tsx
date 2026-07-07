@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   CalendarClock, ChevronRight, Dumbbell, Flame,
-  MessageCircle, Play, LayoutGrid,
+  MessageCircle, Play, LayoutGrid, LogOut,
 } from 'lucide-react'
 import { IconLink, IconFlame } from '@tabler/icons-react'
 import { RpeQuickCard } from './rpe-quick-card'
@@ -451,8 +451,9 @@ export function StudentDashboard({ token }: { token: string }) {
         </p>
         <button
           onClick={handleLogout}
-          className="mt-6 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-5 py-2.5 text-[13px] font-semibold text-(color:--app-text) shadow-sm transition-colors hover:bg-(--app-surface-3)"
+          className="mt-6 flex h-12 items-center justify-center gap-2 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-6 text-[13px] font-semibold text-(color:--app-text) shadow-sm transition-colors hover:bg-(--app-surface-3)"
         >
+          <LogOut className="size-4" strokeWidth={1.75} />
           Cerrar sesión
         </button>
       </div>
@@ -681,7 +682,7 @@ export function StudentDashboard({ token }: { token: string }) {
             <div className="flex flex-col gap-2 px-5 py-4">
               <Link
                 href={`/c/${token}/sesion?dia=${nextDayResult.index}`}
-                className="group flex h-[50px] w-full items-center justify-center gap-2 overflow-hidden rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
+                className="group flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-lg px-6 text-[15px] font-black text-white transition-all active:scale-[0.98]"
                 style={{ background: '#1a3829' }}
               >
                 <Play className="size-4 fill-white" strokeWidth={0} />
@@ -689,7 +690,7 @@ export function StudentDashboard({ token }: { token: string }) {
               </Link>
               <Link
                 href={`/c/${token}/rutina`}
-                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-(color:--app-border) text-[13px] font-semibold text-(color:--app-text) transition-colors hover:bg-(--app-surface-2)"
+                className="flex h-12 w-full items-center justify-center gap-1.5 rounded-lg border border-(color:--app-border) px-6 text-[13px] font-semibold text-(color:--app-text) transition-colors hover:bg-(--app-surface-2)"
               >
                 Ver plan completo
                 <ChevronRight className="size-4 text-(color:--app-text-faint)" />

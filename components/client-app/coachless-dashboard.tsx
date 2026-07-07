@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { LogOut, Users, Search, ChevronRight, Dumbbell } from 'lucide-react'
+import { LogOut, LogIn, Users, Search, ChevronRight, Dumbbell } from 'lucide-react'
 
 type Props = {
   userName: string | null
@@ -90,7 +90,7 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
             </p>
             <button
               disabled
-              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white/10 text-[14px] font-semibold text-white/40 cursor-not-allowed"
+              className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-white/10 px-6 text-[14px] font-semibold text-white/40 cursor-not-allowed"
             >
               <Search className="size-4" />
               Explorar coaches
@@ -140,11 +140,11 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
                 <button
                   type="submit"
                   disabled={!joinCode.trim() || joining}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-(--app-accent) text-[14px] font-bold text-(--app-on-accent) disabled:opacity-50"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-(--app-accent) px-6 text-[14px] font-bold text-(--app-on-accent) disabled:opacity-50"
                 >
                   {joining
                     ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    : 'Unirme →'}
+                    : (<><LogIn className="size-4" strokeWidth={2} /> Unirme</>)}
                 </button>
               </form>
             </div>

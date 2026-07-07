@@ -144,8 +144,9 @@ export function FeedbackModal({
             </p>
             <button
               onClick={onClose}
-              className="mt-6 h-11 w-full rounded-xl bg-[#2a6b4a] text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+              className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#2a6b4a] px-6 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
             >
+              <CheckCircle2 className="size-4" strokeWidth={2} />
               Listo
             </button>
           </div>
@@ -239,7 +240,7 @@ export function FeedbackModal({
               <button
                 onClick={handleSubmit}
                 disabled={!message.trim() || sending}
-                className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-all hover:bg-[#235a3e] disabled:cursor-not-allowed disabled:opacity-40"
+                className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#2a6b4a] px-6 text-[15px] font-bold text-white transition-all hover:bg-[#235a3e] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {sending
                   ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

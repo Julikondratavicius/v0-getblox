@@ -433,7 +433,7 @@ function MyMarksTab({
     <div>
       <button
         onClick={onNew}
-        className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
+        className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-white transition-all active:scale-[0.98]"
         style={{ background: '#1a3829' }}
       >
         <Plus className="size-5" strokeWidth={2.5} />
@@ -762,13 +762,16 @@ function NewMarkSheet({
         <button
           onClick={save}
           disabled={saving}
-          className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98] disabled:opacity-50"
+          className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-white transition-all active:scale-[0.98] disabled:opacity-50"
           style={{ background: '#1a3829' }}
         >
           {saving ? (
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
           ) : (
-            <>Cargar marca</>
+            <>
+              <Check className="size-4" strokeWidth={2.5} />
+              Cargar marca
+            </>
           )}
         </button>
         <p className="mt-2.5 text-center text-[12px] leading-relaxed text-(color:--app-text-muted)">

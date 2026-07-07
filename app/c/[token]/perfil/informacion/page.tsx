@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, Check, User, Mail, Phone, MessageSquare } from 'lucide-react'
+import { ArrowLeft, Check, Save, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 
 type FormValues = {
@@ -228,7 +228,7 @@ export default function InformacionPersonalPage() {
           <button
             onClick={handleSave}
             disabled={!dirty || saving}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40"
             style={{
               backgroundColor: saved ? '#16a34a' : 'var(--app-accent)',
             }}
@@ -241,7 +241,10 @@ export default function InformacionPersonalPage() {
             ) : saving ? (
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              'Guardar cambios'
+              <>
+                <Save className="size-4" strokeWidth={2} />
+                Guardar cambios
+              </>
             )}
           </button>
         </div>

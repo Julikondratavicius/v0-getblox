@@ -7,7 +7,7 @@
  */
 
 import { useState } from 'react'
-import { CheckCircle2, Sparkles } from 'lucide-react'
+import { CheckCircle2, Send, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { EVENT_TYPE_LABEL, EVENT_TYPE_ICON } from '@/components/client-app/player-agenda-shared'
@@ -182,10 +182,10 @@ export function PulseCheckinCard({
         <button
           onClick={() => void submit('responded')}
           disabled={!canSubmit || saving}
-          className="h-12 w-full rounded-xl text-[15px] font-bold text-white transition-opacity disabled:opacity-40"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-white transition-opacity disabled:opacity-40"
           style={{ backgroundColor: canSubmit ? 'var(--app-accent)' : '#9bb3a6' }}
         >
-          {saving ? 'Guardando…' : 'Registrar →'}
+          {saving ? 'Guardando…' : (<>Registrar <Send className="size-4" strokeWidth={2} /></>)}
         </button>
         <button
           onClick={() => void submit('skipped')}
