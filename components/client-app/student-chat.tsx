@@ -245,7 +245,8 @@ export function StudentChat({ token }: { token: string }) {
         <button
           type="button"
           onClick={() => router.push(`/c/${token}`)}
-          className="rounded-xl bg-(--app-accent) px-6 py-2.5 text-[14px] font-bold text-(--app-on-accent) transition-colors hover:bg-(--app-accent-hover)"
+          className="rounded-xl px-6 py-2.5 text-[14px] font-bold text-(color:--app-btn-fg) transition-opacity active:opacity-90"
+          style={{ background: 'var(--app-btn)' }}
         >
           Ir al inicio →
         </button>
@@ -294,7 +295,7 @@ export function StudentChat({ token }: { token: string }) {
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
             <div
-              className="flex size-16 items-center justify-center rounded-2xl shadow-sm"
+              className="flex size-16 items-center justify-center rounded-lg shadow-sm"
               style={{ background: 'var(--app-accent-soft)' }}
             >
               <MessageCircle className="size-8 text-(color:--app-accent-fg)" strokeWidth={1.5} />
@@ -368,7 +369,7 @@ export function StudentChat({ token }: { token: string }) {
       {/* Compose */}
       <div className="border-t border-(color:--app-border-2) bg-(--app-surface) px-4 pb-safe pt-3">
         <div className="flex items-end gap-2">
-          <div className="flex flex-1 items-end gap-2 rounded-2xl border border-(color:--app-border) bg-(--app-bg) px-4 py-2.5 focus-within:border-(color:--app-accent) transition-colors">
+          <div className="flex flex-1 items-end gap-2 rounded-xl border border-(color:--app-border) bg-(--app-bg) px-4 py-2.5 focus-within:border-(color:--app-accent) transition-colors">
             <textarea
               ref={textareaRef}
               value={draft}
@@ -384,11 +385,11 @@ export function StudentChat({ token }: { token: string }) {
             type="button"
             onClick={handleSend}
             disabled={!draft.trim() || sending}
-            className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-(color:--app-on-accent) transition-all disabled:opacity-40"
-            style={{ background: 'var(--app-accent)' }}
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-(color:--app-btn-fg) transition-all disabled:opacity-40"
+            style={{ background: 'var(--app-btn)' }}
           >
             {sending ? (
-              <div className="size-4 animate-spin rounded-full border-2 border-(color:--app-on-accent) border-t-transparent" />
+              <div className="size-4 animate-spin rounded-full border-2 border-(color:--app-btn-fg) border-t-transparent" />
             ) : (
               <Send className="size-4" />
             )}

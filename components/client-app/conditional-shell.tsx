@@ -83,7 +83,8 @@ export function ConditionalShell({
                     window.location.pathname + window.location.search,
                   )
                 }}
-                className="inline-block bg-(--app-accent) text-(--app-on-accent) font-semibold py-3 px-8 rounded-xl text-sm hover:bg-(--app-accent-hover) transition-colors"
+                className="inline-block rounded-xl px-8 py-3 text-sm font-semibold text-(color:--app-btn-fg) transition-opacity hover:opacity-90"
+                style={{ background: 'var(--app-btn)' }}
               >
                 Ir a mi rutina →
               </button>

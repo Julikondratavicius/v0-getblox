@@ -135,7 +135,7 @@ function VideoPlayer({ url }: { url: string }) {
   const embed = getYouTubeEmbed(url)
   if (embed) {
     return (
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
+      <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
         <iframe
           src={embed}
           className="absolute inset-0 h-full w-full"
@@ -221,7 +221,7 @@ function ExerciseSheet({
           {/* Sets / reps / peso */}
           {(setsReps !== '—' || weight) && (
             <div
-              className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3"
+              className="mb-4 flex flex-wrap items-center gap-2 rounded-lg px-4 py-3"
               style={{ background: 'var(--app-accent-soft)' }}
             >
               <div>
@@ -247,7 +247,7 @@ function ExerciseSheet({
 
           {/* Video */}
           {loading ? (
-            <div className="flex aspect-video items-center justify-center rounded-2xl bg-(--app-surface-3)">
+            <div className="flex aspect-video items-center justify-center rounded-lg bg-(--app-surface-3)">
               <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-(color:--app-border) border-t-(color:--app-accent)" />
             </div>
           ) : videoUrl ? (
@@ -258,7 +258,7 @@ function ExerciseSheet({
 
           {/* Nota del coach */}
           {note && (
-            <div className="mb-4 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-3">
+            <div className="mb-4 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-3">
               <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">Nota del coach</p>
               <p className="text-[13px] leading-relaxed text-(color:--app-text-soft)">{note}</p>
             </div>
@@ -305,7 +305,7 @@ function ExerciseCard({
     <button
       type="button"
       onClick={onTap}
-      className="flex w-full items-center gap-3 rounded-2xl border border-(color:--app-border-3) bg-(--app-surface) px-4 py-4 text-left transition-colors active:bg-(--app-surface-2)"
+      className="flex w-full items-center gap-3 rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-4 py-4 text-left transition-colors active:bg-(--app-surface-2)"
     >
       {/* Badge numérico */}
       <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#f0efe9] text-[14px] font-bold text-(color:--app-text-muted)">
@@ -513,7 +513,7 @@ export function ClientSessionView({
                 <button
                   type="button"
                   onClick={() => { setActiveDayIndex(i); setPhase('workout') }}
-                  className="flex w-full items-center justify-between rounded-2xl border border-(color:--app-border-3) bg-(--app-surface) px-5 py-4 text-left transition-all hover:border-(color:--app-accent) active:scale-[0.98]"
+                  className="flex w-full items-center justify-between rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-5 py-4 text-left transition-all hover:border-(color:--app-accent) active:scale-[0.98]"
                 >
                   <div>
                     <p className="font-bold text-[#1a1917]">{d.name || `Día ${i + 1}`}</p>
@@ -579,7 +579,7 @@ export function ClientSessionView({
             Comentario para tu entrenador
           </label>
           <textarea
-            className="mt-2 w-full rounded-2xl border border-(color:--app-border-3) bg-(--app-surface) px-4 py-3 text-[15px] text-[#1a1917] outline-none focus:border-(color:--app-accent)"
+            className="mt-2 w-full rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-4 py-3 text-[15px] text-[#1a1917] outline-none focus:border-(color:--app-accent)"
             rows={3}
             placeholder="Ej: Me cansé más de lo habitual en las sentadillas…"
             value={comments}
@@ -592,8 +592,8 @@ export function ClientSessionView({
             type="button"
             onClick={saveSession}
             disabled={phase === 'saving'}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[16px] font-black text-(color:--app-on-accent) transition-all disabled:opacity-60 active:scale-[0.98]"
-            style={{ background: 'var(--app-accent)' }}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[16px] font-black text-(color:--app-btn-fg) transition-all disabled:opacity-60 active:scale-[0.98]"
+            style={{ background: 'var(--app-btn)' }}
           >
             {phase === 'saving' ? 'Guardando…' : (<><Check className="size-5" strokeWidth={2.5} /> Guardar sesión</>)}
           </button>
@@ -624,8 +624,8 @@ export function ClientSessionView({
         <button
           type="button"
           onClick={() => { setSaveError(null); saveSession() }}
-          className="mt-8 flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-on-accent)"
-          style={{ background: 'var(--app-accent)' }}
+          className="mt-8 flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg)"
+          style={{ background: 'var(--app-btn)' }}
         >
           <RotateCcw className="size-4" strokeWidth={2.25} />
           Reintentar
@@ -663,8 +663,8 @@ export function ClientSessionView({
         </p>
         <Link
           href={`/c/${clientToken}`}
-          className="mt-8 flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-on-accent)"
-          style={{ background: 'var(--app-accent)' }}
+          className="mt-8 flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg)"
+          style={{ background: 'var(--app-btn)' }}
         >
           <Home className="size-4" strokeWidth={2.25} />
           Volver al inicio

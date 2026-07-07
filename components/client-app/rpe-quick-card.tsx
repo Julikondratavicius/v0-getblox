@@ -42,6 +42,8 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
   const [comment, setComment] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(alreadyLogged)
+  const ctaBg = selected ? (selected <= 3 ? 'var(--app-btn)' : rpeColor(selected)) : 'var(--app-btn)'
+  const ctaFg = selected && selected > 3 ? '#ffffff' : 'var(--app-btn-fg)'
 
   async function handleSave() {
     if (!selected) return
@@ -59,7 +61,7 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
     const rpe = selected ?? existingRpe
     return (
       <div
-        className="mb-5 rounded-2xl border p-5"
+        className="mb-5 rounded-lg border p-5"
         style={{
           borderColor: rpe ? rpeColor(rpe) + '40' : 'var(--app-border)',
           backgroundColor: rpe ? rpeBg(rpe) : 'var(--app-surface-2)',
@@ -84,9 +86,9 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
 
   // ── Estado: seleccionar RPE ────────────────────────────────────────────────
   return (
-    <div className="mb-5 overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
+    <div className="mb-5 overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface)">
       {/* Header */}
-      <div className="bg-(--app-accent) px-5 py-4">
+      <div className="px-5 py-4" style={{ background: '#1a3829' }}>
         <p className="text-[11px] font-semibold uppercase tracking-widest text-[#a8d8bc]">
           {dateLabel ? 'Registro pendiente' : 'Registro de hoy'}
         </p>
@@ -145,8 +147,8 @@ export function RpeQuickCard({ alreadyLogged, existingRpe, dateLabel, onSave }: 
         <button
           onClick={handleSave}
           disabled={!selected || saving}
-          className="h-12 w-full rounded-xl text-[15px] font-bold text-white transition-opacity disabled:opacity-40"
-          style={{ backgroundColor: selected ? rpeColor(selected) : 'var(--app-accent)' }}
+          className="h-12 w-full rounded-xl text-[15px] font-bold transition-opacity disabled:opacity-40"
+          style={{ backgroundColor: ctaBg, color: ctaFg }}
         >
           {saving ? 'Guardando...' : 'Registrar esfuerzo →'}
         </button>

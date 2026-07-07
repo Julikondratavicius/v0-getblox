@@ -35,7 +35,7 @@ export function StrengthProfileChart({ strengthData }: { strengthData: Record<st
   const max = rows[0]!.value
 
   return (
-    <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) p-4">
+    <div className="rounded-lg border border-(color:--app-border) bg-(--app-surface) p-4">
       <div className="mb-3">
         <p className="text-[13px] font-black text-(color:--app-text)">Perfil de fuerza</p>
         <p className="text-[11px] text-(color:--app-text-muted)">Tus máximos en 1 repetición (1RM)</p>

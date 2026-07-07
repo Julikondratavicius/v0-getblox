@@ -348,7 +348,7 @@ function AgendaEventCard({
   if (isPartido) {
     return (
       <li
-        className={`overflow-hidden rounded-2xl border border-[#12351f] ${past ? 'opacity-70 grayscale-[0.15]' : ''}`}
+        className={`overflow-hidden rounded-lg border border-[#12351f] ${past ? 'opacity-70 grayscale-[0.15]' : ''}`}
         style={{ background: '#1a3829' }}
       >
         <button type="button" onClick={() => onSelect(event)} className="block w-full p-4 text-left transition-transform active:scale-[0.99]">
@@ -383,7 +383,7 @@ function AgendaEventCard({
   }
 
   return (
-    <li className={`overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) ${past ? 'bg-(--app-bg) opacity-65' : ''}`}>
+    <li className={`overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface) ${past ? 'bg-(--app-bg) opacity-65' : ''}`}>
       <button type="button" onClick={() => onSelect(event)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-3.5 text-left transition-transform active:scale-[0.99]">
         <span
           className="flex size-10 shrink-0 items-center justify-center rounded-xl"
@@ -445,7 +445,7 @@ function AvailabilityPrompt({
     : `¿Estás disponible para este ${noun}?`
 
   return (
-    <div className={dark ? 'border-t border-white/10 px-4 pb-4 pt-3' : 'mt-5 rounded-2xl border border-(color:--app-accent-soft-2) bg-(--app-accent-soft) p-4'}>
+    <div className={dark ? 'border-t border-white/10 px-4 pb-4 pt-3' : 'mt-5 rounded-lg border border-(color:--app-accent-soft-2) bg-(--app-accent-soft) p-4'}>
       <p className={`text-[12px] font-black ${dark ? 'text-white' : 'text-(color:--app-text)'}`}>{title}</p>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {(['disponible', 'no_disponible', 'duda'] as AvailabilityValue[]).map((value) => {
@@ -543,7 +543,7 @@ function EventDetailSheet({
         />
 
         {event.description && (
-          <div className="mt-5 rounded-2xl border border-(color:--app-border) bg-(--app-bg) p-4">
+          <div className="mt-5 rounded-lg border border-(color:--app-border) bg-(--app-bg) p-4">
             <p className="text-[13px] leading-6 text-(color:--app-text-soft)">{event.description}</p>
           </div>
         )}
@@ -556,7 +556,7 @@ function EventDetailSheet({
             </div>
             <div className="flex flex-col gap-2">
               {event.plan_items.map((item, index) => (
-                <div key={item.id ?? `${item.activity}-${index}`} className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) p-3.5">
+                <div key={item.id ?? `${item.activity}-${index}`} className="rounded-lg border border-(color:--app-border) bg-(--app-surface) p-3.5">
                   <div className="flex items-start gap-3">
                     <span className="min-w-[48px] rounded-lg bg-(--app-accent-soft) px-2 py-1 text-center text-[12px] font-black tabular-nums text-(color:--app-accent-fg)">
                       {item.duration || '-'}
@@ -595,7 +595,7 @@ function EventDetailSheet({
 function EmptyMonth({ isCurrentMonth }: { isCurrentMonth: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-      <div className="flex size-14 items-center justify-center rounded-2xl bg-(--app-accent-soft)">
+      <div className="flex size-14 items-center justify-center rounded-lg bg-(--app-accent-soft)">
         <CalendarDays className="size-7 text-(color:--app-accent-fg)" strokeWidth={1.75} />
       </div>
       <p className="text-[16px] font-black text-(color:--app-text)">
@@ -620,7 +620,7 @@ function AgendaSkeleton() {
               <div className="h-2.5 w-14 animate-pulse rounded bg-(--app-surface-4)" />
             </div>
           </div>
-          <div className="h-[68px] animate-pulse rounded-2xl bg-(--app-border)" />
+          <div className="h-[68px] animate-pulse rounded-lg bg-(--app-border)" />
         </div>
       ))}
     </div>

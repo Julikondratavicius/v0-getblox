@@ -46,8 +46,8 @@
   --radius: 0.75rem;
 
   /* ─── App del jugador (/c/[token]) — superficies, texto y acento ───
-     Light = valores actuales exactos (la app no cambia ni un píxel).
-     El modo noche flipea estos mismos tokens en .dark. Nada hardcodeado. */
+     Light mantiene superficies/textos base; los CTAs usan --app-btn para contraste.
+     El modo noche flipea estos mismos tokens en .app-dark. Nada hardcodeado. */
   --app-bg:                 #fafaf8;
   --app-surface:            #ffffff;
   --app-surface-2:          #f9f9f7;
@@ -70,6 +70,11 @@
   --app-accent-soft:        #eafaf1;
   --app-accent-soft-2:      #dcf6e8;
   --app-accent-strong-text: #145235;
+  /* Botón primario (CTA). En LIGHT el fondo es verde profundo con texto blanco
+     (más contraste/prolijo sobre fondo claro que la menta viva). En DARK
+     (.app-dark) se flipea a menta con tinta oscura. */
+  --app-btn:                #123528;
+  --app-btn-fg:             #ffffff;
   --app-nav-bg:             rgba(255, 255, 255, 0.92);
   --app-nav-border:         rgba(255, 255, 255, 0.6);
 
@@ -130,6 +135,9 @@
   --app-accent-soft:        rgba(90, 228, 147, 0.15);
   --app-accent-soft-2:      rgba(90, 228, 147, 0.22);
   --app-accent-strong-text: #8fe6b4;
+  /* En dark el CTA sí es menta viva con tinta oscura (el que ya funciona bien). */
+  --app-btn:                #5AE493;
+  --app-btn-fg:             #0F1610;
   --app-nav-bg:             rgba(16, 22, 18, 0.88);
   --app-nav-border:         rgba(114, 224, 160, 0.14);
 }

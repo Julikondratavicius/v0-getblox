@@ -145,7 +145,7 @@ export default function FuerzaBasePage() {
       </div>
 
       {/* Descripción */}
-      <div className="mx-4 mb-5 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-3">
+      <div className="mx-4 mb-5 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-3">
         <p className="text-[13px] text-(color:--app-text-muted) leading-relaxed">
           Tu entrenador usa estos datos para calcular tus cargas automáticamente.
         </p>
@@ -173,7 +173,7 @@ export default function FuerzaBasePage() {
               </div>
 
               {/* Card de ejercicios */}
-              <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
+              <div className="overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface)">
                 {catExercises.map(({ key, label }, i) => {
                   const RowIcon = markKeyIcon(key)
                   return (
@@ -182,7 +182,7 @@ export default function FuerzaBasePage() {
                     className={`flex items-center gap-4 px-4 py-4 ${i > 0 ? 'border-t border-(color:--app-border-2)' : ''}`}
                   >
                     {/* Ícono */}
-                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${style.bg}`}>
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${style.bg}`}>
                       <RowIcon className="size-5 text-(color:--app-text)" stroke={1.75} />
                     </div>
 
@@ -227,8 +227,8 @@ export default function FuerzaBasePage() {
           <button
             onClick={handleSave}
             disabled={!dirty || saving}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40"
-            style={{ backgroundColor: saved ? '#16a34a' : 'var(--app-accent)' }}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-bold text-(color:--app-btn-fg) transition-all disabled:cursor-not-allowed disabled:opacity-40"
+            style={{ backgroundColor: saved ? '#16a34a' : 'var(--app-btn)' }}
           >
             {saved ? (
               <><Check className="size-5" />¡Guardado!</>

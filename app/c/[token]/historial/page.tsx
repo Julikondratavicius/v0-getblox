@@ -99,7 +99,7 @@ function SessionItem({ s, isLast }: { s: SessionLogRow; isLast: boolean }) {
 
       {/* Content */}
       <div className={`min-w-0 flex-1 ${isLast ? '' : 'pb-4'}`}>
-        <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
+        <div className="overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface)">
           {/* Header */}
           <div className="flex items-center justify-between gap-2 px-4 py-3">
             <div className="min-w-0">
@@ -206,19 +206,19 @@ export default async function ClientHistorialPage({
       {sessions.length > 0 && (
         <div className="px-4 pb-5">
           <div className="grid grid-cols-3 gap-2">
-            <div className="flex flex-col items-center gap-1 rounded-2xl border border-(color:--app-border) bg-(--app-surface) py-4">
+            <div className="flex flex-col items-center gap-1 rounded-lg border border-(color:--app-border) bg-(--app-surface) py-4">
               <Dumbbell className="size-5 text-(color:--app-accent-fg)" strokeWidth={1.75} />
               <p className="text-[20px] font-black text-(color:--app-text)">{sessions.length}</p>
               <p className="text-[10px] font-medium text-(color:--app-text-muted)">sesiones</p>
             </div>
-            <div className="flex flex-col items-center gap-1 rounded-2xl border border-(color:--app-border) bg-(--app-surface) py-4">
+            <div className="flex flex-col items-center gap-1 rounded-lg border border-(color:--app-border) bg-(--app-surface) py-4">
               <Award className="size-5 text-(color:--app-accent-fg)" strokeWidth={1.75} />
               <p className="text-[20px] font-black text-(color:--app-text)">
                 {avgRpe != null ? avgRpe : '—'}
               </p>
               <p className="text-[10px] font-medium text-(color:--app-text-muted)">RPE prom.</p>
             </div>
-            <div className="flex flex-col items-center gap-1 rounded-2xl border border-(color:--app-border) bg-(--app-surface) py-4">
+            <div className="flex flex-col items-center gap-1 rounded-lg border border-(color:--app-border) bg-(--app-surface) py-4">
               <TrendingUp className="size-5 text-(color:--app-accent-fg)" strokeWidth={1.75} />
               <p className="text-[20px] font-black text-(color:--app-text)">
                 {totalMinutes > 0 ? `${Math.round(totalMinutes / 60)}h` : '—'}
@@ -240,9 +240,9 @@ export default async function ClientHistorialPage({
 
       {/* ── Timeline ─────────────────────────────────────────────────────────── */}
       {sessions.length === 0 ? (
-        <div className="mx-4 rounded-2xl border border-dashed border-(color:--app-border) px-5 py-14 text-center">
+        <div className="mx-4 rounded-lg border border-dashed border-(color:--app-border) px-5 py-14 text-center">
           <div
-            className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl"
+            className="mx-auto mb-4 flex size-14 items-center justify-center rounded-lg"
             style={{ background: 'var(--app-accent-soft)' }}
           >
             <Dumbbell className="size-7 text-(color:--app-accent-fg)" strokeWidth={1.5} />

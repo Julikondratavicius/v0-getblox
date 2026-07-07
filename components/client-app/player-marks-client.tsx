@@ -201,7 +201,7 @@ export function PlayerMarksClient({ token }: { token: string }) {
   if (!isClubPlayer) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center px-8 text-center" style={FONT}>
-        <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-(--app-accent-soft)"><IconTrophy className="size-7 text-(color:--app-accent-fg)" stroke={1.75} /></div>
+        <div className="mb-3 flex size-14 items-center justify-center rounded-lg bg-(--app-accent-soft)"><IconTrophy className="size-7 text-(color:--app-accent-fg)" stroke={1.75} /></div>
         <p className="text-[16px] font-bold text-(color:--app-text)">Marcas del plantel</p>
         <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-(color:--app-text-muted)">
           Esta sección es para jugadores de un club. Cuando tu club esté en BLOX vas a poder competir en el ranking.
@@ -365,7 +365,7 @@ function LeaderCard({ row, rank }: { row: LeaderRow; rank: number }) {
   const medal = MEDAL[rank]
   return (
     <li
-      className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 ${
+      className={`flex items-center gap-3 rounded-lg border px-3.5 py-3 ${
         row.is_me ? 'border-(color:--app-accent) bg-(--app-accent-soft)' : 'border-(color:--app-border) bg-(--app-surface)'
       }`}
     >
@@ -433,8 +433,8 @@ function MyMarksTab({
     <div>
       <button
         onClick={onNew}
-        className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-on-accent) transition-all active:scale-[0.98]"
-        style={{ background: 'var(--app-accent)' }}
+        className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg) transition-all active:scale-[0.98]"
+        style={{ background: 'var(--app-btn)' }}
       >
         <Plus className="size-5" strokeWidth={2.5} />
         Cargar marca
@@ -501,7 +501,7 @@ function ImportableRow({
   }
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-(color:--app-border) border-dashed bg-(--app-surface) px-3.5 py-3">
+    <li className="flex items-center gap-3 rounded-lg border border-(color:--app-border) border-dashed bg-(--app-surface) px-3.5 py-3">
       <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-3)">
         <RowIcon className="size-5 text-(color:--app-text-soft)" stroke={1.75} />
       </div>
@@ -514,7 +514,8 @@ function ImportableRow({
       <button
         onClick={publish}
         disabled={publishing}
-        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--app-accent) px-3.5 text-[13px] font-black text-(--app-on-accent) transition-all active:scale-95 disabled:opacity-50"
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-black text-(color:--app-btn-fg) transition-all active:scale-95 disabled:opacity-50"
+        style={{ background: 'var(--app-btn)' }}
       >
         {publishing
           ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -528,7 +529,7 @@ function MyMarkCard({ mark, onDelete }: { mark: MyMark; onDelete: () => void }) 
   const validated = mark.status === 'validated'
   const RowIcon = markKeyIcon(mark.exercise_key)
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
+    <li className="flex items-center gap-3 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
       <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--app-surface-3)">
         <RowIcon className="size-5 text-(color:--app-text-soft)" stroke={1.75} />
       </div>
@@ -605,7 +606,7 @@ function ValidateTab({
 function ValidateCard({ mark, onValidate }: { mark: ToValidate; onValidate: () => void }) {
   const MarkIcon = markKeyIcon(mark.exercise_key)
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
+    <li className="flex items-center gap-3 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
       <div
         className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[12px] font-black text-(color:--app-accent-fg)"
         style={{ background: 'var(--app-accent-soft-2)' }}
@@ -629,7 +630,8 @@ function ValidateCard({ mark, onValidate }: { mark: ToValidate; onValidate: () =
 
       <button
         onClick={onValidate}
-        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-(--app-accent) px-3.5 text-[13px] font-black text-(--app-on-accent) transition-all active:scale-95"
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-black text-(color:--app-btn-fg) transition-all active:scale-95"
+        style={{ background: 'var(--app-btn)' }}
       >
         <Check className="size-4" strokeWidth={3} />
         Validar
@@ -762,11 +764,11 @@ function NewMarkSheet({
         <button
           onClick={save}
           disabled={saving}
-          className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-on-accent) transition-all active:scale-[0.98] disabled:opacity-50"
-          style={{ background: 'var(--app-accent)' }}
+          className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg) transition-all active:scale-[0.98] disabled:opacity-50"
+          style={{ background: 'var(--app-btn)' }}
         >
           {saving ? (
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-(color:--app-on-accent) border-t-transparent" />
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-(color:--app-btn-fg) border-t-transparent" />
           ) : (
             <>
               <Check className="size-4" strokeWidth={2.5} />
@@ -788,7 +790,7 @@ function ListSkeleton() {
   return (
     <ul className="space-y-2">
       {[0, 1, 2, 3].map((i) => (
-        <li key={i} className="h-[64px] animate-pulse rounded-2xl border border-(color:--app-border) bg-(--app-surface)" />
+        <li key={i} className="h-[64px] animate-pulse rounded-lg border border-(color:--app-border) bg-(--app-surface)" />
       ))}
     </ul>
   )
@@ -796,8 +798,8 @@ function ListSkeleton() {
 
 function EmptyState({ Icon, title, subtitle }: { Icon: AppIcon; title: string; subtitle: string }) {
   return (
-    <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-6 py-10 text-center">
-      <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-(--app-accent-soft)"><Icon className="size-6 text-(color:--app-accent-fg)" stroke={1.75} /></div>
+    <div className="rounded-lg border border-(color:--app-border) bg-(--app-surface) px-6 py-10 text-center">
+      <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg bg-(--app-accent-soft)"><Icon className="size-6 text-(color:--app-accent-fg)" stroke={1.75} /></div>
       <p className="text-[15px] font-bold text-(color:--app-text)">{title}</p>
       <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-(color:--app-text-muted)">{subtitle}</p>
     </div>

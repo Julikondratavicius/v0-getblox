@@ -113,7 +113,7 @@ export default function EditarContrasenaPage() {
       )}
 
       {/* Card con los campos de contraseña */}
-      <div className="mx-4 overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
+      <div className="mx-4 overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface)">
 
         {/* Contraseña actual */}
         <div className="px-4 py-4">
@@ -239,8 +239,8 @@ export default function EditarContrasenaPage() {
           <button
             onClick={handleSave}
             disabled={!dirty || !current || saving}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40"
-            style={{ backgroundColor: 'var(--app-accent)' }}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-bold text-(color:--app-btn-fg) transition-all disabled:cursor-not-allowed disabled:opacity-40"
+            style={{ backgroundColor: 'var(--app-btn)' }}
           >
             {saving ? (
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />

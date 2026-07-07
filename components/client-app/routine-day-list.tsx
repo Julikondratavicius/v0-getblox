@@ -143,7 +143,7 @@ function DayCard({ day, index, token }: { day: Day; index: number; token: string
   const label = day.name || `Día ${index + 1}`
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface) shadow-sm">
       {/* Encabezado del día */}
       <button
         className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-(--app-bg) active:bg-(--app-surface-2)"
@@ -187,8 +187,8 @@ function DayCard({ day, index, token }: { day: Day; index: number; token: string
           ))}
           <Link
             href={`/c/${token}/sesion?dia=${index}`}
-            className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[14px] font-black text-(color:--app-on-accent) transition-all active:scale-[0.98]"
-            style={{ background: 'var(--app-accent)' }}
+            className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[14px] font-black text-(color:--app-btn-fg) transition-all active:scale-[0.98]"
+            style={{ background: 'var(--app-btn)' }}
           >
             <Play className="size-3.5 fill-current" strokeWidth={0} />
             Iniciar este entrenamiento

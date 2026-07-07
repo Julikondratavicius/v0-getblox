@@ -22,7 +22,7 @@ export default async function ClientRutinaPage({
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
         <div
-          className="mb-4 flex size-14 items-center justify-center rounded-2xl"
+          className="mb-4 flex size-14 items-center justify-center rounded-lg"
           style={{ background: 'var(--app-accent-soft)' }}
         >
           <BookOpen className="size-7 text-(color:--app-accent-fg)" strokeWidth={1.5} />

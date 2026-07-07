@@ -440,7 +440,7 @@ export function StudentDashboard({ token }: { token: string }) {
         style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       >
         <div
-          className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl"
+          className="mx-auto mb-4 flex size-16 items-center justify-center rounded-lg"
           style={{ background: 'var(--app-accent-soft)' }}
         >
           <IconLink className="size-8 text-(color:--app-accent-fg)" stroke={1.75} />
@@ -598,7 +598,7 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* ── Rutina programada (start_date futuro) ─────────────────────── */}
         {isFutureStart && homeRoutine && (
-          <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
+          <div className="overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface) shadow-sm">
             <div
               className="flex items-center gap-3 px-5 py-5"
               style={{ background: '#1a3829' }}
@@ -623,7 +623,7 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* ── Próximo entrenamiento ──────────────────────────────────────── */}
         {!isFutureStart && homeRoutine && nextDayResult ? (
-          <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
+          <div className="overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface) shadow-sm">
             {/* Header del día */}
             <div
               className="relative overflow-hidden px-5 py-5"
@@ -682,8 +682,8 @@ export function StudentDashboard({ token }: { token: string }) {
             <div className="flex flex-col gap-2 px-5 py-4">
               <Link
                 href={`/c/${token}/sesion?dia=${nextDayResult.index}`}
-                className="group flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-lg px-6 text-[15px] font-black text-(color:--app-on-accent) transition-all active:scale-[0.98]"
-                style={{ background: 'var(--app-accent)' }}
+                className="group flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg) transition-all active:scale-[0.98]"
+                style={{ background: 'var(--app-btn)' }}
               >
                 <Play className="size-4 fill-current" strokeWidth={0} />
                 Comenzar entrenamiento
@@ -699,9 +699,9 @@ export function StudentDashboard({ token }: { token: string }) {
           </div>
         ) : !homeRoutine ? (
           <>
-            <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-5 py-8 text-center">
+            <div className="rounded-lg border border-(color:--app-border) bg-(--app-surface) px-5 py-8 text-center">
               <div
-                className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl"
+                className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg"
                 style={{ background: 'var(--app-accent-soft)' }}
               >
                 <Dumbbell className="size-6 text-(color:--app-accent-fg)" strokeWidth={1.75} />
@@ -714,7 +714,7 @@ export function StudentDashboard({ token }: { token: string }) {
 
             {/* CTA marketplace — visible cuando no hay rutina */}
             <div
-              className="rounded-2xl px-5 py-5"
+              className="rounded-lg px-5 py-5"
               style={{ background: 'var(--app-accent-soft)', border: '1px solid #c8eeda' }}
             >
               <p className="text-[14px] font-bold text-(color:--app-accent-strong-text)">¿Todavía no tenés entrenador?</p>
@@ -729,7 +729,7 @@ export function StudentDashboard({ token }: { token: string }) {
         {features.mensajes && lastCoachMsg && (
           <Link
             href={`/c/${token}/mensajes`}
-            className="group flex items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4 transition-all active:scale-[0.98]"
+            className="group flex items-center gap-3 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-4 transition-all active:scale-[0.98]"
           >
             <div
               className="flex size-10 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-(color:--app-accent-fg)"
@@ -756,7 +756,7 @@ export function StudentDashboard({ token }: { token: string }) {
         {/* ── Motivación ────────────────────────────────────────────────── */}
         {!pendingRpeSession && sessions.length > 0 && (!features.mensajes || !lastCoachMsg) && (
           <div
-            className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
+            className="flex items-center gap-3 rounded-lg px-4 py-3.5"
             style={{ background: 'var(--app-accent-soft)', border: '1px solid #c8eeda' }}
           >
             <IconFlame className="size-6 shrink-0 text-(color:--app-accent-strong-text)" stroke={1.75} />

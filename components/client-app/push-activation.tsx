@@ -77,7 +77,7 @@ export function PushActivation({ clientToken }: { clientToken?: string }) {
   if (!show) return null
 
   return (
-    <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#c8ecd8] bg-(--app-accent-soft) px-4 py-3">
+    <div className="mb-4 flex items-center gap-3 rounded-lg border border-[#c8ecd8] bg-(--app-accent-soft) px-4 py-3">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-(--app-surface) text-(color:--app-accent-fg)">
         <Bell className="size-4" strokeWidth={2.2} />
       </span>
@@ -96,7 +96,8 @@ export function PushActivation({ clientToken }: { clientToken?: string }) {
           type="button"
           onClick={() => void activate()}
           disabled={status === 'working'}
-          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-(--app-accent) px-3.5 text-[12px] font-bold text-(--app-on-accent) transition-transform active:scale-95 disabled:opacity-60"
+          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-[12px] font-bold text-(color:--app-btn-fg) transition-transform active:scale-95 disabled:opacity-60"
+          style={{ background: 'var(--app-btn)' }}
         >
           {status === 'working' ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
           Activar

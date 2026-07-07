@@ -116,7 +116,7 @@ export function PwaInstallPrompt({
     if (hideInstalled) return null
     return (
       <div
-        className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
+        className="flex items-center gap-3 rounded-lg px-4 py-3.5"
         style={{ background: 'var(--app-accent-soft)', border: '1px solid #c8eeda' }}
       >
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl"
@@ -139,7 +139,7 @@ export function PwaInstallPrompt({
 
   if (state === 'android-manual') {
     return (
-      <div className="relative rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4">
+      <div className="relative rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-4">
         <button
           onClick={handleDismiss}
           className="absolute right-3 top-3 flex size-6 items-center justify-center rounded-full text-(color:--app-text-faint) hover:bg-(--app-surface-3)"
@@ -173,7 +173,7 @@ export function PwaInstallPrompt({
   if (state === 'installable') {
     return (
       <div
-        className="relative flex items-center gap-3 rounded-2xl border border-[#c8eeda] px-4 py-4"
+        className="relative flex items-center gap-3 rounded-lg border border-[#c8eeda] px-4 py-4"
         style={{ background: 'var(--app-accent-soft)' }}
       >
         <div
@@ -188,7 +188,8 @@ export function PwaInstallPrompt({
         </div>
         <button
           onClick={handleInstall}
-          className="shrink-0 rounded-lg bg-(--app-accent) px-3 py-1.5 text-[11px] font-bold text-(--app-on-accent) transition-opacity active:opacity-80"
+          className="shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-bold text-(color:--app-btn-fg) transition-opacity active:opacity-80"
+          style={{ background: 'var(--app-btn)' }}
         >
           Instalar
         </button>

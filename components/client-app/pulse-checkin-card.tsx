@@ -78,7 +78,7 @@ export function PulseCheckinCard({
   // ── Estado: registrado ─────────────────────────────────────────────────────
   if (done) {
     return (
-      <div className="overflow-hidden rounded-2xl border border-[#c8ecd8] bg-(--app-accent-soft) p-5">
+      <div className="overflow-hidden rounded-lg border border-[#c8ecd8] bg-(--app-accent-soft) p-5">
         <div className="flex items-center gap-3">
           <CheckCircle2 className="size-6 shrink-0 text-(color:--app-accent-fg)" />
           <div>
@@ -92,7 +92,7 @@ export function PulseCheckinCard({
 
   // ── Estado: preguntar ──────────────────────────────────────────────────────
   return (
-    <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface) shadow-sm">
       {/* Header con pulse */}
       <div className="relative bg-(--app-accent) px-5 py-4">
         {/* punto pulsante */}
@@ -182,8 +182,8 @@ export function PulseCheckinCard({
         <button
           onClick={() => void submit('responded')}
           disabled={!canSubmit || saving}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-(color:--app-on-accent) transition-opacity disabled:opacity-40"
-          style={{ backgroundColor: canSubmit ? 'var(--app-accent)' : '#9bb3a6' }}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-(color:--app-btn-fg) transition-opacity disabled:opacity-40"
+          style={{ backgroundColor: canSubmit ? 'var(--app-btn)' : '#9bb3a6' }}
         >
           {saving ? 'Guardando…' : (<>Registrar <Send className="size-4" strokeWidth={2} /></>)}
         </button>

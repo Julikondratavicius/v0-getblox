@@ -62,9 +62,9 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
       <div className="flex flex-col gap-3 px-4 pb-10 pt-4">
 
         {/* Sin entrenador — info card */}
-        <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-5 py-7 text-center">
+        <div className="rounded-lg border border-(color:--app-border) bg-(--app-surface) px-5 py-7 text-center">
           <div
-            className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl"
+            className="mx-auto mb-3 flex size-12 items-center justify-center rounded-lg"
             style={{ background: 'var(--app-accent-soft)' }}
           >
             <Dumbbell className="size-6 text-(color:--app-accent-fg)" strokeWidth={1.75} />
@@ -77,7 +77,7 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
 
         {/* Marketplace de coaches */}
         <div
-          className="overflow-hidden rounded-2xl"
+          className="overflow-hidden rounded-lg"
           style={{ background: '#1a3829' }}
         >
           <div className="px-5 py-5">
@@ -99,12 +99,12 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
         </div>
 
         {/* Unirme a una rutina */}
-        <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
+        <div className="overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface)">
           <button
             onClick={() => { setShowJoin(v => !v); setJoinMsg(null) }}
             className="flex w-full items-center gap-3 px-5 py-4 transition-colors active:bg-(--app-surface-2)"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50">
               <Users className="size-5 text-blue-500" strokeWidth={1.75} />
             </div>
             <div className="flex-1 text-left">
@@ -140,7 +140,8 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
                 <button
                   type="submit"
                   disabled={!joinCode.trim() || joining}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-(--app-accent) px-6 text-[14px] font-bold text-(--app-on-accent) disabled:opacity-50"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[14px] font-bold text-(color:--app-btn-fg) disabled:opacity-50"
+                  style={{ background: 'var(--app-btn)' }}
                 >
                   {joining
                     ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

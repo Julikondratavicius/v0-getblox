@@ -202,6 +202,20 @@ export function RpeTrendChart({
   const [filter, setFilter] = React.useState<RpeFilter>('mensual')
   const gradientId = React.useId()
 
+  // La app del atleta togglea `.app-dark` sobre <html> (scope propio, no
+  // next-themes). El chart lo detecta para seguir el modo noche sin depender de
+  // que cada página server-rendered le pase la prop `dark`.
+  const [appDark, setAppDark] = React.useState(false)
+  React.useEffect(() => {
+    const el = document.documentElement
+    const sync = () => setAppDark(el.classList.contains('app-dark'))
+    sync()
+    const obs = new MutationObserver(sync)
+    obs.observe(el, { attributes: true, attributeFilter: ['class'] })
+    return () => obs.disconnect()
+  }, [])
+  const isDark = dark || appDark
+
   // Registros del período seleccionado, ordenados cronológico (viejo → nuevo).
   const cutoff =
     filter === 'semanal' ? subDays(new Date(), 7)
@@ -253,12 +267,15 @@ export function RpeTrendChart({
     filtered.length > 0 ? (filtered.reduce((acc, s) => acc + s.rpe, 0) / filtered.length).toFixed(1) : null
 
   // ── Tokens según modo ──────────────────────────────────────────────────────
-  const gridColor  = dark ? 'rgba(255,255,255,0.08)' : '#f0efea'
-  const axisColor  = dark ? 'rgba(255,255,255,0.35)' : '#b7b6b1'
-  const bgCard     = dark ? 'transparent' : '#ffffff'
-  const borderCard = dark ? 'rgba(255,255,255,0.10)' : '#edece7'
-  const titleColor = dark ? '#ffffff' : '#302f2b'
-  const subColor   = dark ? 'rgba(255,255,255,0.5)' : '#726f6b'
+  // `dark` (prop) = hero de club → card transparente. `appDark` = modo noche de
+  // la app del atleta → card con superficie oscura propia. Ambos oscurecen los
+  // ejes/grid/tooltip (isDark), pero solo el hero es transparente.
+  const gridColor  = isDark ? 'rgba(255,255,255,0.08)' : '#f0efea'
+  const axisColor  = isDark ? 'rgba(255,255,255,0.35)' : '#b7b6b1'
+  const bgCard     = dark ? 'transparent' : appDark ? '#141b16' : '#ffffff'
+  const borderCard = dark ? 'rgba(255,255,255,0.10)' : appDark ? 'rgba(233,240,233,0.09)' : '#edece7'
+  const titleColor = isDark ? '#eef1ec' : '#302f2b'
+  const subColor   = isDark ? 'rgba(238,241,236,0.55)' : '#726f6b'
 
   const header = (
     <div className="mb-4 flex items-start justify-between gap-3">
@@ -286,20 +303,20 @@ export function RpeTrendChart({
           }
           value={filter}
           onChange={setFilter}
-          dark={dark}
+          dark={isDark}
         />
       )}
     </div>
   )
 
   return (
-    <div className={cn('rounded-2xl border p-5', className)} style={{ background: bgCard, borderColor: borderCard }}>
+    <div className={cn('rounded-lg border p-5', className)} style={{ background: bgCard, borderColor: borderCard }}>
       {header}
 
       {data.length === 0 ? (
         <div
-          className="flex h-[160px] items-center justify-center rounded-xl"
-          style={{ background: dark ? 'rgba(255,255,255,0.04)' : '#fafaf8' }}
+          className="flex h-[160px] items-center justify-center rounded-lg"
+          style={{ background: isDark ? 'rgba(255,255,255,0.04)' : '#fafaf8' }}
         >
           <p className="text-[12px]" style={{ color: subColor }}>Sin datos para el período seleccionado</p>
         </div>
@@ -309,7 +326,7 @@ export function RpeTrendChart({
             <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={BLOX.brandLight} stopOpacity={dark ? 0.35 : 0.28} />
+                  <stop offset="0%" stopColor={BLOX.brandLight} stopOpacity={isDark ? 0.35 : 0.28} />
                   <stop offset="100%" stopColor={BLOX.brandLight} stopOpacity={0} />
                 </linearGradient>
               </defs>
@@ -333,7 +350,7 @@ export function RpeTrendChart({
               />
               <Tooltip
                 cursor={{ stroke: gridColor, strokeWidth: 1 }}
-                content={<RpeTooltip dark={dark} />}
+                content={<RpeTooltip dark={isDark} />}
                 isAnimationActive={false}
               />
               <Area

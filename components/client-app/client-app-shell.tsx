@@ -191,7 +191,7 @@ export function ClientAppShell({
         >
           <div className="mx-auto max-w-[430px]">
             <div
-              className="overflow-hidden rounded-2xl border"
+              className="overflow-hidden rounded-lg border"
               style={{
                 background: 'var(--app-nav-bg)',
                 borderColor: 'var(--app-nav-border)',

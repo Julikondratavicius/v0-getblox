@@ -33,7 +33,7 @@ export function MarksHomeCard({ token }: { token: string }) {
   return (
     <Link
       href={`/c/${token}/marcas`}
-      className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4 transition-transform active:scale-[0.98]"
+      className="group flex items-center gap-3 overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-4 transition-transform active:scale-[0.98]"
     >
       <div
         className="flex size-11 shrink-0 items-center justify-center rounded-xl"

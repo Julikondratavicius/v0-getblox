@@ -81,7 +81,7 @@ function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) 
     return (
       <Link
         href={`/c/${token}/agenda`}
-        className="block overflow-hidden rounded-2xl border border-[#12351f] transition-transform active:scale-[0.99]"
+        className="block overflow-hidden rounded-lg border border-[#12351f] transition-transform active:scale-[0.99]"
         style={{ background: '#1a3829' }}
       >
         <div className="h-[3px] w-full bg-(--app-accent)" />
@@ -114,7 +114,7 @@ function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) 
   return (
     <Link
       href={`/c/${token}/agenda`}
-      className="block overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) transition-transform active:scale-[0.99]"
+      className="block overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface) transition-transform active:scale-[0.99]"
     >
       <div className="flex items-stretch">
         {/* Banda de color a la izquierda */}

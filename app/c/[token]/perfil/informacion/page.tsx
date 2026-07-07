@@ -182,7 +182,7 @@ export default function InformacionPersonalPage() {
       </div>
 
       {/* Card con todos los campos */}
-      <div className="mx-4 overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
+      <div className="mx-4 overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface)">
         {FIELDS.map(({ key, label, placeholder, icon: Icon, type, multiline, hint }, idx) => (
           <div
             key={key}
@@ -228,9 +228,9 @@ export default function InformacionPersonalPage() {
           <button
             onClick={handleSave}
             disabled={!dirty || saving}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-(color:--app-on-accent) transition-all disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-(color:--app-btn-fg) transition-all disabled:cursor-not-allowed disabled:opacity-40"
             style={{
-              backgroundColor: saved ? '#16a34a' : 'var(--app-accent)',
+              backgroundColor: saved ? '#16a34a' : 'var(--app-btn)',
             }}
           >
             {saved ? (
@@ -239,7 +239,7 @@ export default function InformacionPersonalPage() {
                 ¡Guardado!
               </>
             ) : saving ? (
-              <div className="h-5 w-5 animate-spin rounded-full border-2 border-(color:--app-on-accent) border-t-transparent" />
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-(color:--app-btn-fg) border-t-transparent" />
             ) : (
               <>
                 <Save className="size-4" strokeWidth={2} />

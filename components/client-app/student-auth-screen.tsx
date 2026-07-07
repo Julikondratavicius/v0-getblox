@@ -284,7 +284,8 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   function renderSubmitBtn(label: string) {
     return (
       <button type="submit" disabled={loading}
-        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-(--app-accent) px-6 text-[15px] font-bold text-(--app-on-accent) transition-opacity disabled:opacity-60">
+        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-(color:--app-btn-fg) transition-opacity disabled:opacity-60"
+        style={{ background: 'var(--app-btn)' }}>
         {loading ? renderSpinner() : (
           <>
             {label}
@@ -297,7 +298,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
 
   function renderLogo() {
     return (
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl"
+      <div className="flex h-14 w-14 items-center justify-center rounded-lg"
         style={{ background: 'rgba(255,255,255,0.10)', border: '1px solid rgba(255,255,255,0.12)' }}>
         <span className="text-2xl font-black text-white">B</span>
       </div>
@@ -345,7 +346,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-(--app-surface) p-6 shadow-sm">
+          <div className="rounded-lg bg-(--app-surface) p-6 shadow-sm">
             {/* Email de solo lectura */}
             {email && (
               <div className="mb-4 rounded-xl bg-(--app-surface-2) px-4 py-2.5">
@@ -397,7 +398,8 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
               <button
                 type="submit"
                 disabled={loading || !password || !confirm}
-                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-(--app-accent) px-6 text-[15px] font-bold text-(--app-on-accent) transition-opacity disabled:opacity-60"
+                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-(color:--app-btn-fg) transition-opacity disabled:opacity-60"
+                style={{ background: 'var(--app-btn)' }}
               >
                 {loading ? renderSpinner() : (
                   <>
@@ -485,7 +487,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
           {renderGoogleBtn()}
           <div className="my-4">{renderDivider()}</div>
 
-          <div className="overflow-hidden rounded-2xl bg-(--app-surface) shadow-sm">
+          <div className="overflow-hidden rounded-lg bg-(--app-surface) shadow-sm">
             <form onSubmit={handleLogin} className="flex flex-col gap-3 p-6">
               <div>
                 <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Email</label>
@@ -542,7 +544,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
           {renderGoogleBtn()}
           <div className="my-4">{renderDivider()}</div>
 
-          <div className="overflow-hidden rounded-2xl bg-(--app-surface) shadow-sm">
+          <div className="overflow-hidden rounded-lg bg-(--app-surface) shadow-sm">
             <form onSubmit={handleRegister} className="flex flex-col gap-3 p-6">
               <div>
                 <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Email</label>
@@ -606,7 +608,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl bg-(--app-surface) shadow-sm">
+          <div className="overflow-hidden rounded-lg bg-(--app-surface) shadow-sm">
             <form onSubmit={handleVerifyOtp} className="flex flex-col gap-5 p-6" onPaste={handleOtpPaste}>
               {/* 6 cajas OTP */}
               <div className="flex justify-center gap-2">
@@ -659,7 +661,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   if (screen === 'forgot-sent') {
     return (
       <div className="flex min-h-screen items-center justify-center px-4" style={{ background: BG, ...FONT }}>
-        <div className="w-full max-w-sm rounded-2xl bg-(--app-surface) p-8 text-center">
+        <div className="w-full max-w-sm rounded-lg bg-(--app-surface) p-8 text-center">
           <IconMailbox className="mx-auto size-12 text-(color:--app-accent-fg)" stroke={1.5} />
           <p className="mt-4 text-[20px] font-bold text-(color:--app-text)">Revisá tu email</p>
           <p className="mt-2 text-[14px] leading-relaxed text-(color:--app-text-muted)">
@@ -689,7 +691,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
             </p>
           </div>
         </div>
-        <div className="overflow-hidden rounded-2xl bg-(--app-surface) shadow-sm">
+        <div className="overflow-hidden rounded-lg bg-(--app-surface) shadow-sm">
           <form onSubmit={handleForgot} className="flex flex-col gap-3 p-6">
             <div>
               <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Email</label>

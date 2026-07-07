@@ -179,7 +179,7 @@ export default function PerfilPage() {
       </div>
 
       {/* ── Hero del perfil ─────────────────────────────────────────────────── */}
-      <div className="mx-4 mb-4 overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
+      <div className="mx-4 mb-4 overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface)">
         {/* Gradient accent bar */}
         <div
           className="h-1.5 w-full"
@@ -188,7 +188,7 @@ export default function PerfilPage() {
         <div className="flex items-center gap-4 px-4 py-5">
           {/* Avatar con upload */}
           <button
-            className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-2xl focus:outline-none"
+            className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-lg focus:outline-none"
             style={{ background: '#1a1a1a' }}
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
@@ -249,10 +249,10 @@ export default function PerfilPage() {
           Configuración
         </p>
 
-        <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface)">
+        <div className="overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface)">
           {/* Notificaciones — toggle */}
           <div className="flex items-center gap-3 px-4 py-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-yellow-50">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-yellow-50">
               <Bell className="size-5 text-yellow-500" strokeWidth={1.75} />
             </div>
             <div className="flex-1">
@@ -275,7 +275,7 @@ export default function PerfilPage() {
           {/* Modo noche — toggle */}
           <div className="flex items-center gap-3 border-t border-(color:--app-border-2) px-4 py-4">
             <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-colors duration-300"
+              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg transition-colors duration-300"
               style={{ background: dark ? '#1a3829' : '#eef1fb' }}
             >
               {dark
@@ -310,7 +310,7 @@ export default function PerfilPage() {
               disabled={!href}
               className="flex w-full items-center gap-3 border-t border-(color:--app-border-2) px-4 py-4 text-left transition-colors hover:bg-(--app-bg) active:bg-(--app-surface-3) disabled:cursor-default"
             >
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${iconBg}`}>
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${iconBg}`}>
                 <Icon className={`size-5 ${iconColor}`} strokeWidth={1.75} />
               </div>
               <div className="flex-1 min-w-0">
@@ -327,9 +327,9 @@ export default function PerfilPage() {
       <div className="px-4 mb-4">
         <button
           onClick={() => setFeedbackOpen(true)}
-          className="flex w-full items-center gap-3 rounded-2xl border border-(color:--app-border) bg-(--app-surface) px-4 py-4 text-left transition-colors hover:bg-(--app-bg) active:bg-(--app-surface-3)"
+          className="flex w-full items-center gap-3 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-4 text-left transition-colors hover:bg-(--app-bg) active:bg-(--app-surface-3)"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-(--app-accent-soft)">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-(--app-accent-soft)">
             <MessageSquareHeart className="size-5 text-(color:--app-accent-fg)" strokeWidth={1.75} />
           </div>
           <div className="flex-1 min-w-0">
@@ -344,7 +344,7 @@ export default function PerfilPage() {
       <div className="px-4 mb-5">
         <button
           onClick={() => setShowLogoutConfirm(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-100 bg-(--app-surface) py-4 text-[14px] font-semibold text-red-500 transition-colors hover:bg-red-50 active:bg-red-100"
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-red-100 bg-(--app-surface) py-4 text-[14px] font-semibold text-red-500 transition-colors hover:bg-red-50 active:bg-red-100"
         >
           <LogOut className="size-4" strokeWidth={2} />
           Cerrar sesión
@@ -358,9 +358,9 @@ export default function PerfilPage() {
             className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
             onClick={() => !loggingOut && setShowLogoutConfirm(false)}
           />
-          <div className="relative w-full max-w-[320px] overflow-hidden rounded-2xl bg-(--app-surface) shadow-xl">
+          <div className="relative w-full max-w-[320px] overflow-hidden rounded-lg bg-(--app-surface) shadow-xl">
             <div className="px-6 pb-2 pt-6 text-center">
-              <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-red-50">
+              <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-lg bg-red-50">
                 <IconLogout className="size-6 text-red-500" stroke={1.75} />
               </div>
               <p className="text-[17px] font-black text-(color:--app-text)">¿Cerrar sesión?</p>

@@ -45,7 +45,7 @@ export function WeeklySessionsChart({ sessions }: { sessions: { logged_at: strin
   const thisWeek = buckets[buckets.length - 1]!.count
 
   return (
-    <div className="rounded-2xl border border-(color:--app-border) bg-(--app-surface) p-4">
+    <div className="rounded-lg border border-(color:--app-border) bg-(--app-surface) p-4">
       {/* Headline */}
       <div className="mb-4 flex items-end justify-between">
         <div>
