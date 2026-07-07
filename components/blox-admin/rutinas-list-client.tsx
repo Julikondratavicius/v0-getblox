@@ -692,13 +692,6 @@ function TemplateDetailModal({
         {notFor.length > 0 && <DetailSection title="No usar sin adaptar si" items={notFor} tone="warn" />}
         {checks.length > 0 && <DetailSection title="Antes de asignar, revisá" items={checks} />}
 
-        {(meta?.reviewStatus || template.is_global) && (
-          <div className="mt-4 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3">
-            <p className="text-[12px] font-semibold leading-relaxed text-[#92400e]">
-              {meta?.reviewStatus ?? 'Base BLOX editable. Revisala y adaptala antes de asignarla.'}
-            </p>
-          </div>
-        )}
       </div>
 
       <ModalFooter>

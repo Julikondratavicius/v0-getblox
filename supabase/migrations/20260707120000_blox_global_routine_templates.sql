@@ -1,12 +1,3 @@
--- BLOX global routine templates v1.
---
--- Product rule:
--- - These are editable starting points, not medical advice and not a replacement
---   for coach assessment.
--- - No fixed kg loads: prescriptions use RPE, RIR, rep ranges and progression.
--- - IDs are fixed so this seed can be safely re-run by replacing only these
---   global templates.
-
 alter table public.routines
   add column if not exists template_meta jsonb;
 
@@ -55,7 +46,6 @@ begin
     'Hipertrofia',
     jsonb_build_object(
       'version', '1.0',
-      'reviewStatus', 'Base BLOX pendiente de revision profesional externa',
       'subtitle', '3 dias por semana - 45 a 60 min - gimnasio basico',
       'objective', 'Ganar masa muscular general con volumen moderado y buena adherencia.',
       'level', 'Principiante con tecnica basica a intermedio temprano',
@@ -152,7 +142,6 @@ begin
     6, 'active', true, true, 'Fuerza',
     jsonb_build_object(
       'version','1.0',
-      'reviewStatus','Base BLOX pendiente de revision profesional externa',
       'subtitle','3 dias por semana - 50 a 65 min - fuerza general',
       'objective','Mejorar fuerza general manteniendo margen tecnico y recuperacion.',
       'level','Intermedio temprano con tecnica basica',
@@ -239,7 +228,6 @@ begin
     4, 'active', true, true, 'General',
     jsonb_build_object(
       'version','1.0',
-      'reviewStatus','Base BLOX pendiente de revision profesional externa',
       'subtitle','2 dias por semana - 35 a 45 min - inicio guiado',
       'objective','Construir habito, tecnica y confianza con patrones basicos.',
       'level','Principiante',
@@ -311,7 +299,6 @@ begin
     4, 'active', true, true, 'Reacondicionamiento',
     jsonb_build_object(
       'version','1.0',
-      'reviewStatus','Base BLOX pendiente de revision profesional externa',
       'subtitle','2 dias por semana - 30 a 45 min - baja carga',
       'objective','Reinstalar habito y tolerancia al movimiento con bajo riesgo y feedback claro.',
       'level','Retorno / baja experiencia',
@@ -381,7 +368,6 @@ begin
     4, 'active', true, true, 'Gluteos/Pierna',
     jsonb_build_object(
       'version','1.0',
-      'reviewStatus','Base BLOX pendiente de revision profesional externa',
       'subtitle','3 dias por semana - 45 a 60 min - foco tren inferior',
       'objective','Desarrollar gluteos y piernas con volumen progresivo y balance minimo de torso.',
       'level','Principiante/intermedio con tecnica base',

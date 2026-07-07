@@ -27,7 +27,6 @@ export type RoutineRow = {
 
 export type RoutineTemplateMeta = {
   version?: string
-  reviewStatus?: string
   subtitle?: string
   objective?: string
   level?: string

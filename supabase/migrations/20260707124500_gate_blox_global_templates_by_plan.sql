@@ -1,11 +1,3 @@
--- Gate BLOX global routine templates by plan.
---
--- Product rule:
--- - BLOX global templates are visible in paid admin contexts.
--- - Free personal admins should not see or read them.
--- - Club admins/staff can read them from the club workspace even if their
---   personal trainer plan is free.
-
 create or replace function public.can_read_blox_global_templates()
 returns boolean
 language sql
