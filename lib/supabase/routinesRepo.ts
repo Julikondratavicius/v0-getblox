@@ -19,9 +19,27 @@ export type RoutineRow = {
   template_category: string | null
   is_global: boolean
   has_template: boolean
+  template_meta?: RoutineTemplateMeta | null
   created_at: string
   updated_at: string
   creator_name?: string | null
+}
+
+export type RoutineTemplateMeta = {
+  version?: string
+  reviewStatus?: string
+  subtitle?: string
+  objective?: string
+  level?: string
+  frequency?: string
+  duration?: string
+  sessionDuration?: string
+  equipment?: string
+  progression?: string
+  bestFor?: string[]
+  notFor?: string[]
+  inside?: string[]
+  coachChecks?: string[]
 }
 
 export type RoutineDayRow = {

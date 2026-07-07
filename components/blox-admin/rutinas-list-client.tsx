@@ -9,6 +9,7 @@ import {
   Pencil, Plus, FileSpreadsheet, CopyPlus, Calendar, Loader2,
   LayoutTemplate, BookmarkPlus, BookmarkCheck, ArrowRight, X, Check,
   Archive, MoreVertical, RotateCcw, ChevronDown, ChevronUp, Lock,
+  Info, ListChecks,
 } from 'lucide-react'
 import { useFeatures } from '@/hooks/useFeatures'
 import { toast } from 'sonner'
@@ -35,6 +36,10 @@ import type { RoutineDay } from '@/lib/blox-admin/types'
 const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 
 const TEMPLATE_CATEGORIES = ['Hipertrofia', 'Fuerza', 'Resistencia', 'Potencia', 'General'] as const
+
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
+}
 
 type UiState =
   | { kind: 'loading' }
@@ -196,17 +201,21 @@ function TemplateCard({
   r,
   basePath,
   onUse,
+  onPreview,
   onArchive,
   showCreator,
 }: {
   r: RoutineRow
   basePath: string
   onUse: (r: RoutineRow) => void
+  onPreview: (r: RoutineRow) => void
   onArchive: (r: RoutineRow) => void
   showCreator: boolean
 }) {
   const [menuOpen, setMenuOpen] = React.useState(false)
   const menuRef = React.useRef<HTMLDivElement>(null)
+  const meta = r.template_meta
+  const inside = asStringArray(meta?.inside)
 
   React.useEffect(() => {
     if (!menuOpen) return
@@ -221,7 +230,9 @@ function TemplateCard({
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-2xl border border-[#e3eee8] bg-white p-4 transition-shadow hover:shadow-sm"
+      className={`flex flex-col gap-3 rounded-2xl border bg-white p-4 transition-shadow hover:shadow-sm ${
+        r.is_global ? 'border-[#e3eee8]' : 'border-[#edece7]'
+      }`}
       style={FONT}
     >
       <div className="flex items-start justify-between gap-2">
@@ -262,6 +273,10 @@ function TemplateCard({
         </div>
       </div>
 
+      {meta?.subtitle && (
+        <p className="-mt-1 text-[12px] leading-relaxed text-[#726f6b]">{meta.subtitle}</p>
+      )}
+
       <div className="flex flex-wrap gap-3 text-[12px] text-[#726f6b]">
         <span className="flex items-center gap-1">
           <Calendar className="size-3.5" strokeWidth={1.75} />
@@ -277,11 +292,37 @@ function TemplateCard({
         )}
       </div>
 
+      {r.is_global && inside.length > 0 && (
+        <div className="rounded-xl bg-[#fafaf8] px-3 py-2">
+          <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#8a8985]">
+            <ListChecks className="size-3" />
+            Incluye
+          </p>
+          <p className="line-clamp-2 text-[12px] leading-relaxed text-[#5e5d5c]">
+            {inside.slice(0, 3).join(' · ')}
+          </p>
+        </div>
+      )}
+
       <div className="flex items-center gap-2 border-t border-[#e3eee8] pt-3">
+        {r.is_global && (
+          <button
+            type="button"
+            onClick={() => onPreview(r)}
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-[#e3eee8] bg-white px-3 py-2 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+          >
+            <Info className="size-3.5" />
+            Detalle
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onUse(r)}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--color-mint)] py-2 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+          className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-bold transition-colors ${
+            r.is_global
+              ? 'border border-[#e3eee8] bg-[#f0faf4] text-[#2a6b4a] hover:border-[#2a6b4a]'
+              : 'bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[var(--color-mint-hover)]'
+          }`}
         >
           Usar plantilla
           <ArrowRight className="size-3.5" />
@@ -522,6 +563,121 @@ function SaveAsTemplateModal({
 
 // ── Modal: usar plantilla (aplicar) ───────────────────────────────────────────────
 
+function TemplateDetailModal({
+  template,
+  onClose,
+  onUse,
+}: {
+  template: RoutineRow
+  onClose: () => void
+  onUse: (template: RoutineRow) => void
+}) {
+  const meta = template.template_meta
+  const bestFor = asStringArray(meta?.bestFor)
+  const notFor = asStringArray(meta?.notFor)
+  const inside = asStringArray(meta?.inside)
+  const checks = asStringArray(meta?.coachChecks)
+
+  return (
+    <ModalShell title="Plantilla BLOX" subtitle={template.name} onClose={onClose}>
+      <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="rounded-2xl border border-[#e3eee8] bg-[#f8fcfa] px-4 py-4">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            {template.template_category && (
+              <span className="rounded-full bg-[#eaf5ef] px-2.5 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
+                {template.template_category}
+              </span>
+            )}
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#726f6b]">
+              {template.duration_weeks} semanas
+            </span>
+          </div>
+          <p className="text-[15px] font-bold leading-snug text-[#1a1917]">{meta?.objective ?? template.description}</p>
+          {meta?.subtitle && (
+            <p className="mt-2 text-[12px] leading-relaxed text-[#5e5d5c]">{meta.subtitle}</p>
+          )}
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {meta?.level && <MetaPill label="Nivel" value={meta.level} />}
+          {meta?.frequency && <MetaPill label="Frecuencia" value={meta.frequency} />}
+          {meta?.sessionDuration && <MetaPill label="Sesion" value={meta.sessionDuration} />}
+          {meta?.equipment && <MetaPill label="Equipo" value={meta.equipment} />}
+        </div>
+
+        {meta?.progression && <DetailSection title="Como progresa" items={[meta.progression]} />}
+        {inside.length > 0 && <DetailSection title="Que trae adentro" items={inside} />}
+        {bestFor.length > 0 && <DetailSection title="Para quien sirve" items={bestFor} />}
+        {notFor.length > 0 && <DetailSection title="No usar sin adaptar si" items={notFor} tone="warn" />}
+        {checks.length > 0 && <DetailSection title="Antes de asignar, revisa" items={checks} />}
+
+        <div className="mt-4 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3">
+          <p className="text-[12px] font-semibold leading-relaxed text-[#92400e]">
+            {meta?.reviewStatus ?? 'Base BLOX editable. Revisala y adaptala antes de asignarla.'}
+          </p>
+        </div>
+      </div>
+
+      <ModalFooter>
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex-1 rounded-xl border border-[#edece7] py-2.5 text-[13px] font-semibold text-[#5e5d5c] transition-colors hover:bg-[#fafaf8]"
+        >
+          Volver
+        </button>
+        <button
+          type="button"
+          onClick={() => onUse(template)}
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+        >
+          Usar plantilla
+          <ArrowRight className="size-3.5" />
+        </button>
+      </ModalFooter>
+    </ModalShell>
+  )
+}
+
+function MetaPill({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-[#edece7] bg-white px-3 py-2">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-[#8a8985]">{label}</p>
+      <p className="mt-0.5 text-[12px] font-semibold leading-snug text-[#302f2b]">{value}</p>
+    </div>
+  )
+}
+
+function DetailSection({
+  title,
+  items,
+  tone = 'default',
+}: {
+  title: string
+  items: string[]
+  tone?: 'default' | 'warn'
+}) {
+  return (
+    <section className="mt-4">
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">{title}</p>
+      <div className="space-y-1.5">
+        {items.map((item, idx) => (
+          <div
+            key={`${title}-${idx}`}
+            className={`rounded-xl border px-3 py-2 text-[12px] leading-relaxed ${
+              tone === 'warn'
+                ? 'border-[#fde68a] bg-[#fffbeb] text-[#92400e]'
+                : 'border-[#edece7] bg-white text-[#5e5d5c]'
+            }`}
+          >
+            {item}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function UseTemplateModal({
   template, onClose, onApplied, clubId,
 }: {
@@ -531,7 +687,7 @@ function UseTemplateModal({
   clubId?: string | null
 }) {
   const { trainerId, supabase } = useCoach()
-  const [name, setName] = React.useState(template.name)
+  const [name, setName] = React.useState(template.is_global ? template.name.replace(/^BLOX -\s*/, '') : template.name)
   const [startDate, setStartDate] = React.useState(todayLocalDateKey)
   const [durationWeeks, setDurationWeeks] = React.useState<number>(template.duration_weeks ?? 4)
   const [clients, setClients] = React.useState<ClientLite[]>([])
@@ -591,6 +747,14 @@ function UseTemplateModal({
   return (
     <ModalShell title="Usar plantilla" subtitle={template.name} onClose={onClose}>
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        {template.is_global && (
+          <div className="rounded-2xl border border-[#e3eee8] bg-[#f8fcfa] px-4 py-3">
+            <p className="text-[13px] font-bold text-[#1a1917]">Base editable BLOX</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-[#5e5d5c]">
+              Se va a crear una copia en tu biblioteca. Despues podés editar ejercicios, bloques y progresion antes de asignarla.
+            </p>
+          </div>
+        )}
         <div>
           <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Nombre de la rutina</label>
           <input className="blox-input" style={{ borderRadius: 10 }} value={name} onChange={(e) => setName(e.target.value)} />
@@ -758,6 +922,7 @@ export function RutinasListClient({
   const [duplicatingId, setDuplicatingId] = React.useState<string | null>(null)
   const [saveTemplateFor, setSaveTemplateFor] = React.useState<RoutineRow | null>(null)
   const [useTemplate, setUseTemplate] = React.useState<RoutineRow | null>(null)
+  const [previewTemplate, setPreviewTemplate] = React.useState<RoutineRow | null>(null)
   const [archiveTarget, setArchiveTarget] = React.useState<RoutineRow | null>(null)
   const [clubId, setClubId] = React.useState<string | null>(null)
   const [clubIdError, setClubIdError] = React.useState<string | null>(null)
@@ -913,7 +1078,9 @@ export function RutinasListClient({
   React.useEffect(() => { void loadRoutines() }, [loadRoutines])
   React.useEffect(() => { void loadTemplates() }, [loadTemplates])
 
-  const templateCount = templates.kind === 'ready' ? templates.rows.length : 0
+  const ownTemplates = templates.kind === 'ready' ? templates.rows.filter((r) => !r.is_global) : []
+  const bloxTemplates = templates.kind === 'ready' ? templates.rows.filter((r) => r.is_global) : []
+  const templateCount = ownTemplates.length
 
   return (
     <div className="p-5" style={FONT}>
@@ -1088,17 +1255,61 @@ export function RutinasListClient({
             </div>
           )}
           {templates.kind === 'ready' && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {templates.rows.map((r) => (
-                <TemplateCard
-                  key={r.id}
-                  r={r}
-                  basePath={basePath}
-                  onUse={setUseTemplate}
-                  onArchive={setArchiveTarget}
-                  showCreator={isClubMode}
-                />
-              ))}
+            <div className="space-y-7">
+              {ownTemplates.length > 0 && (
+                <section>
+                  <div className="mb-3 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[15px] font-bold text-[#1a1917]">Tus plantillas</p>
+                      <p className="mt-0.5 text-[12px] text-[#726f6b]">Tu biblioteca reutilizable queda primero.</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {ownTemplates.map((r) => (
+                      <TemplateCard
+                        key={r.id}
+                        r={r}
+                        basePath={basePath}
+                        onUse={setUseTemplate}
+                        onPreview={setPreviewTemplate}
+                        onArchive={setArchiveTarget}
+                        showCreator={isClubMode}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {bloxTemplates.length > 0 && (
+                <section>
+                  <div className="mb-3 rounded-2xl border border-[#e3eee8] bg-[#f8fcfa] px-4 py-3">
+                    <div className="flex items-start gap-3">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#eaf5ef]">
+                        <LayoutTemplate className="size-4 text-[#2a6b4a]" />
+                      </div>
+                      <div>
+                        <p className="text-[15px] font-bold text-[#1a1917]">Plantillas BLOX</p>
+                        <p className="mt-0.5 text-[12px] leading-relaxed text-[#5e5d5c]">
+                          Bases editables para ahorrar tiempo. Miralas, adaptalas y asignalas solo si encajan con el alumno.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {bloxTemplates.map((r) => (
+                      <TemplateCard
+                        key={r.id}
+                        r={r}
+                        basePath={basePath}
+                        onUse={setUseTemplate}
+                        onPreview={setPreviewTemplate}
+                        onArchive={setArchiveTarget}
+                        showCreator={isClubMode}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
 
@@ -1152,6 +1363,16 @@ export function RutinasListClient({
             setSaveTemplateFor(null)
             setTab('plantillas')
             void Promise.all([loadTemplates(), loadRoutines()])
+          }}
+        />
+      )}
+      {previewTemplate && (
+        <TemplateDetailModal
+          template={previewTemplate}
+          onClose={() => setPreviewTemplate(null)}
+          onUse={(template) => {
+            setPreviewTemplate(null)
+            setUseTemplate(template)
           }}
         />
       )}
