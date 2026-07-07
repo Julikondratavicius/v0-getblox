@@ -222,7 +222,7 @@ function ExerciseSheet({
           {(setsReps !== '—' || weight) && (
             <div
               className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3"
-              style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
+              style={{ background: 'var(--app-accent-soft)' }}
             >
               <div>
                 <p className="text-[16px] font-black text-(color:--app-accent-fg)">{setsReps}</p>
@@ -521,7 +521,7 @@ export function ClientSessionView({
                   </div>
                   <span
                     className="flex size-8 items-center justify-center rounded-xl text-white"
-                    style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+                    style={{ background: '#1a3829' }}
                   >
                     →
                   </span>
@@ -561,7 +561,7 @@ export function ClientSessionView({
                 onClick={() => setRpe(n)}
                 className="flex h-12 w-full items-center justify-center rounded-xl border-2 text-[17px] font-black transition-all active:scale-95"
                 style={rpe === n
-                  ? { borderColor: 'var(--app-accent)', background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)', color: '#fff' }
+                  ? { borderColor: 'var(--app-accent)', background: '#1a3829', color: '#fff' }
                   : { borderColor: 'var(--app-border-3)', background: '#fff', color: '#1a1917' }}
               >
                 {n}
@@ -593,7 +593,7 @@ export function ClientSessionView({
             onClick={saveSession}
             disabled={phase === 'saving'}
             className="h-[52px] w-full rounded-2xl text-[16px] font-black text-white transition-all disabled:opacity-60 active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+            style={{ background: '#1a3829' }}
           >
             {phase === 'saving' ? 'Guardando…' : 'Guardar sesión →'}
           </button>
@@ -625,7 +625,7 @@ export function ClientSessionView({
           type="button"
           onClick={() => { setSaveError(null); saveSession() }}
           className="mt-8 flex h-[52px] w-full max-w-xs items-center justify-center rounded-2xl text-[15px] font-black text-white"
-          style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+          style={{ background: '#1a3829' }}
         >
           Reintentar
         </button>
@@ -648,7 +648,7 @@ export function ClientSessionView({
       >
         <div
           className="mb-4 flex size-20 items-center justify-center rounded-3xl text-4xl"
-          style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
+          style={{ background: 'var(--app-accent-soft)' }}
         >
           🎉
         </div>
@@ -663,7 +663,7 @@ export function ClientSessionView({
         <Link
           href={`/c/${clientToken}`}
           className="mt-8 flex h-[52px] w-full max-w-xs items-center justify-center rounded-2xl text-[15px] font-black text-white"
-          style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+          style={{ background: '#1a3829' }}
         >
           Volver al inicio
         </Link>

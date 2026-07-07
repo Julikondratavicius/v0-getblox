@@ -110,7 +110,7 @@ export default function EquipoDashboard() {
               const mine = c.author_id === session.user.id
               return (
                 <Link key={c.id} href={`/equipo/${c.group_id}/atleta/${c.client_id}`} className={`flex gap-3 px-4 py-3.5 transition-colors hover:bg-[#fafaf8] ${i < ov.recent_comments.length - 1 ? 'border-b border-[#f3f4f6]' : ''}`}>
-                  <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]" style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}>
+                  <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
                     {initials(c.author_name ?? '?')}
                     {c.is_unread && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-white bg-[#2a6b4a]" />}
                   </span>
@@ -136,7 +136,7 @@ export default function EquipoDashboard() {
           <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
             {ov.recent_activity.map((a, i) => (
               <div key={`${a.client_id}-${i}`} className={`flex items-center gap-3 px-4 py-3.5 ${i < ov.recent_activity.length - 1 ? 'border-b border-[#f3f4f6]' : ''}`}>
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]" style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
                   {initials(a.client_name)}
                 </span>
                 <div className="min-w-0 flex-1">

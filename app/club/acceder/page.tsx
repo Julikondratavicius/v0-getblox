@@ -16,13 +16,13 @@ import { useEquipoSession } from '@/components/equipo/use-equipo-session'
 import { Loader2, Eye, EyeOff, ArrowLeft } from 'lucide-react'
 
 const BG: React.CSSProperties = {
-  background: 'linear-gradient(160deg, #061209 0%, #0c1e14 45%, #122819 100%)',
+  background: '#0c1e14',
   fontFamily: "'DM Sans', system-ui, sans-serif",
   minHeight:  '100svh',
 }
 
 const CARD: React.CSSProperties = {
-  background:     'linear-gradient(160deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.025) 100%)',
+  background:     'rgba(255,255,255,0.04)',
   border:         '1px solid rgba(255,255,255,0.09)',
   boxShadow:      '0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
   backdropFilter: 'blur(20px)',
@@ -34,7 +34,7 @@ const INPUT_STYLE: React.CSSProperties = {
 }
 
 const BTN_STYLE: React.CSSProperties = {
-  background: 'linear-gradient(135deg, #3db870 0%, #2a6b4a 100%)',
+  background: '#1a3829',
   boxShadow:  '0 4px 20px rgba(61,184,112,0.25)',
 }
 

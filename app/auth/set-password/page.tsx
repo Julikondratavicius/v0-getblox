@@ -181,7 +181,7 @@ function SetPasswordInner() {
   }
 
   const BG = {
-    background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
+    background: '#1a3829',
     fontFamily: "'DM Sans', system-ui, sans-serif",
   } as const
 
@@ -332,7 +332,7 @@ export default function SetPasswordPage() {
       fallback={
         <div
           className="flex min-h-screen items-center justify-center"
-          style={{ background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)' }}
+          style={{ background: '#1a3829' }}
         >
           <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/20 border-t-[#72e0a0]" />
         </div>

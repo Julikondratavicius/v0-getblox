@@ -107,7 +107,7 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
       {event && (
         <div
           className="overflow-hidden rounded-2xl"
-          style={{ background: 'linear-gradient(150deg, #0c1e14 0%, #1a3829 58%, #22503c 100%)' }}
+          style={{ background: '#1a3829' }}
         >
           <div className="flex flex-col gap-3 p-5">
             <div className="flex items-center justify-between">

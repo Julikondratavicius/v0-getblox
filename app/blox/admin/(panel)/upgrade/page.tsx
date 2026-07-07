@@ -57,7 +57,7 @@ function UpgradeInner() {
         {/* ── Hero ─────────────────────────────────────────────────────────── */}
         <div
           className="relative overflow-hidden px-7 pb-8 pt-9 text-center"
-          style={{ background: 'linear-gradient(155deg, #0c1e14 0%, #1a3829 50%, #2a6b4a 100%)' }}
+          style={{ background: '#1a3829' }}
         >
           <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full" style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.22), transparent 70%)' }} />
           <div className="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full" style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.10), transparent 70%)' }} />
@@ -107,7 +107,7 @@ function UpgradeInner() {
             target="_blank"
             rel="noopener noreferrer"
             className="group mt-7 flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-black text-white shadow-[0_10px_24px_-8px_rgba(42,107,74,0.6)] transition-all active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg, #2a6b4a, #3a8b60)' }}
+            style={{ background: '#1a3829' }}
           >
             Quiero el plan {planMeta.label}
             <ArrowUpRight className="size-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2.75} />

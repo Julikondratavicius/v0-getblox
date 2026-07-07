@@ -116,7 +116,7 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={a.avatar_url} alt={a.name} className="size-12 shrink-0 rounded-2xl object-cover" />
                 ) : (
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-[15px] font-black text-[#2a6b4a]" style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}>{initials(a.name)}</span>
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-[15px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>{initials(a.name)}</span>
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">

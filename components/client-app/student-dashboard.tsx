@@ -600,7 +600,7 @@ export function StudentDashboard({ token }: { token: string }) {
           <div className="overflow-hidden rounded-2xl border border-(color:--app-border) bg-(--app-surface) shadow-sm">
             <div
               className="flex items-center gap-3 px-5 py-5"
-              style={{ background: 'linear-gradient(135deg, #1a3829 0%, var(--app-accent) 100%)' }}
+              style={{ background: '#1a3829' }}
             >
               <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
                 <CalendarClock className="size-5 text-[#72e0a0]" strokeWidth={1.75} />
@@ -626,7 +626,7 @@ export function StudentDashboard({ token }: { token: string }) {
             {/* Header del día */}
             <div
               className="relative overflow-hidden px-5 py-5"
-              style={{ background: 'linear-gradient(135deg, #1a3829 0%, var(--app-accent) 100%)' }}
+              style={{ background: '#1a3829' }}
             >
               <div
                 className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full"
@@ -682,7 +682,7 @@ export function StudentDashboard({ token }: { token: string }) {
               <Link
                 href={`/c/${token}/sesion?dia=${nextDayResult.index}`}
                 className="group flex h-[50px] w-full items-center justify-center gap-2 overflow-hidden rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
-                style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+                style={{ background: '#1a3829' }}
               >
                 <Play className="size-4 fill-white" strokeWidth={0} />
                 Comenzar entrenamiento
@@ -714,7 +714,7 @@ export function StudentDashboard({ token }: { token: string }) {
             {/* CTA marketplace — visible cuando no hay rutina */}
             <div
               className="rounded-2xl px-5 py-5"
-              style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft))', border: '1px solid #c8eeda' }}
+              style={{ background: 'var(--app-accent-soft)', border: '1px solid #c8eeda' }}
             >
               <p className="text-[14px] font-bold text-(color:--app-accent-strong-text)">¿Todavía no tenés entrenador?</p>
               <p className="mt-1 text-[13px] leading-relaxed text-[#4a7c5e]">
@@ -745,7 +745,7 @@ export function StudentDashboard({ token }: { token: string }) {
             </div>
             <div
               className="flex size-8 shrink-0 items-center justify-center rounded-full"
-              style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+              style={{ background: '#1a3829' }}
             >
               <MessageCircle className="size-4 text-white" strokeWidth={1.75} />
             </div>
@@ -756,7 +756,7 @@ export function StudentDashboard({ token }: { token: string }) {
         {!pendingRpeSession && sessions.length > 0 && (!features.mensajes || !lastCoachMsg) && (
           <div
             className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
-            style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))', border: '1px solid #c8eeda' }}
+            style={{ background: 'var(--app-accent-soft)', border: '1px solid #c8eeda' }}
           >
             <IconFlame className="size-6 shrink-0 text-(color:--app-accent-strong-text)" stroke={1.75} />
             <p className="text-[13px] font-semibold text-(color:--app-accent-strong-text)">

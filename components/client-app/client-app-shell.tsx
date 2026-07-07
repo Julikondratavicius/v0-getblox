@@ -214,7 +214,7 @@ export function ClientAppShell({
                         {active && (
                           <div
                             className="absolute inset-x-1.5 inset-y-1.5 rounded-xl"
-                            style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
+                            style={{ background: 'var(--app-accent-soft)' }}
                           />
                         )}
 

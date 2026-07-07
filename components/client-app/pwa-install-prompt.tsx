@@ -117,7 +117,7 @@ export function PwaInstallPrompt({
     return (
       <div
         className="flex items-center gap-3 rounded-2xl px-4 py-3.5"
-        style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))', border: '1px solid #c8eeda' }}
+        style={{ background: 'var(--app-accent-soft)', border: '1px solid #c8eeda' }}
       >
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl"
           style={{ background: 'var(--app-accent-soft-2)' }}>
@@ -174,11 +174,11 @@ export function PwaInstallPrompt({
     return (
       <div
         className="relative flex items-center gap-3 rounded-2xl border border-[#c8eeda] px-4 py-4"
-        style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
+        style={{ background: 'var(--app-accent-soft)' }}
       >
         <div
           className="flex size-10 shrink-0 items-center justify-center rounded-xl"
-          style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+          style={{ background: '#1a3829' }}
         >
           <Download className="size-5 text-white" strokeWidth={2} />
         </div>

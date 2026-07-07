@@ -5,7 +5,7 @@
  */
 
 export const EQUIPO_BG = {
-  background: 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)',
+  background: '#1a3829',
   fontFamily: "'DM Sans', system-ui, sans-serif",
 } as const
 

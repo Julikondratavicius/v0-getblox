@@ -271,7 +271,7 @@ export function StudentChat({ token }: { token: string }) {
       {/* Header */}
       <div
         className="flex items-center gap-3 px-4 py-3"
-        style={{ background: 'linear-gradient(135deg, #0f2318 0%, #1a3829 100%)' }}
+        style={{ background: '#1a3829' }}
       >
         <div
           className="flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
@@ -295,7 +295,7 @@ export function StudentChat({ token }: { token: string }) {
           <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
             <div
               className="flex size-16 items-center justify-center rounded-2xl shadow-sm"
-              style={{ background: 'linear-gradient(135deg, var(--app-accent-soft), var(--app-accent-soft-2))' }}
+              style={{ background: 'var(--app-accent-soft)' }}
             >
               <MessageCircle className="size-8 text-(color:--app-accent-fg)" strokeWidth={1.5} />
             </div>
@@ -344,7 +344,7 @@ export function StudentChat({ token }: { token: string }) {
                               ? 'rounded-tl-md bg-(--app-surface) text-(color:--app-text) shadow-sm'
                               : 'rounded-br-md text-white',
                           ].join(' ')}
-                          style={!isFromCoach ? { background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' } : {}}
+                          style={!isFromCoach ? { background: '#1a3829' } : {}}
                         >
                           <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                           <p className={[
@@ -385,7 +385,7 @@ export function StudentChat({ token }: { token: string }) {
             onClick={handleSend}
             disabled={!draft.trim() || sending}
             className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-white transition-all disabled:opacity-40"
-            style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+            style={{ background: '#1a3829' }}
           >
             {sending ? (
               <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

@@ -89,7 +89,7 @@ export function WeeklySessionsChart({ sessions }: { sessions: { logged_at: strin
                   background: b.count === 0
                     ? 'var(--app-surface-4)'
                     : isCurrent
-                      ? 'linear-gradient(180deg, #3db870 0%, var(--app-accent) 100%)'
+                      ? 'var(--app-accent)'
                       : '#c8ecd8',
                 }}
               />

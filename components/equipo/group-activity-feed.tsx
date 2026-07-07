@@ -81,7 +81,7 @@ export function GroupActivityFeed({
               it.is_unread ? 'border-[#c8ecd8] bg-[#f7fcf9]' : 'border-[#edece7] hover:border-[#c8ecd8]'
             }`}
           >
-            <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-[#2a6b4a]" style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}>
+            <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
               {initials(it.author_name ?? '?')}
               {it.is_unread && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-white bg-[#2a6b4a]" />}
             </span>

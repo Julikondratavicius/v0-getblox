@@ -655,7 +655,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
                 href={`/club/${slug}/calendario`}
                 className="group mb-3 flex items-center justify-between gap-4 overflow-hidden rounded-2xl p-5 transition-all last:mb-0"
                 style={{
-                  background: `linear-gradient(135deg, #0c1e14 0%, #1a3829 100%)`,
+                  background: `#1a3829`,
                   boxShadow: '0 4px 24px rgba(42,107,74,0.2)',
                 }}
               >

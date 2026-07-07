@@ -13,7 +13,7 @@ type Props = {
   onSuccess: () => void
 }
 
-const BG = 'linear-gradient(160deg, #0c1e14 0%, #1a3829 55%, #2a5240 100%)'
+const BG = '#1a3829'
 const FONT: React.CSSProperties = { fontFamily: "'Satoshi', system-ui, sans-serif" }
 const inputCls =
   'h-11 w-full rounded-xl border border-(color:--app-border) bg-(--app-bg) px-4 text-[14px] text-(color:--app-text) placeholder:text-(color:--app-text-muted) focus:border-(color:--app-accent) focus:outline-none focus:ring-1 focus:ring-(--app-accent)'

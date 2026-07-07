@@ -480,13 +480,13 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       {/* ── Hero del cliente ──────────────────────────────────────────────────── */}
       <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
         {/* Top accent bar */}
-        <div className="h-1.5 w-full" style={{ background: 'linear-gradient(90deg, #2a6b4a 0%, #72e0a0 100%)' }} />
+        <div className="h-1.5 w-full" style={{ background: 'var(--app-accent)' }} />
 
         <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-start sm:gap-5">
           {/* Avatar */}
           <div
             className="flex size-16 shrink-0 items-center justify-center rounded-2xl text-[22px] font-black tracking-tight text-[#2a6b4a] sm:size-20 sm:text-[26px]"
-            style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}
+            style={{ background: '#e8f5ee' }}
           >
             {initials(client.name)}
           </div>

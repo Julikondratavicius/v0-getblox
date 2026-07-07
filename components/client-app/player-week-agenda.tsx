@@ -82,7 +82,7 @@ function NextEventHero({ event, token }: { event: PlayerEvent; token: string }) 
       <Link
         href={`/c/${token}/agenda`}
         className="block overflow-hidden rounded-2xl border border-[#12351f] transition-transform active:scale-[0.99]"
-        style={{ background: 'linear-gradient(150deg, #0c1e14 0%, #1a3829 58%, #22503c 100%)' }}
+        style={{ background: '#1a3829' }}
       >
         <div className="h-[3px] w-full bg-(--app-accent)" />
         <div className="p-4">

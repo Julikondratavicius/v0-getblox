@@ -183,7 +183,7 @@ export default function PerfilPage() {
         {/* Gradient accent bar */}
         <div
           className="h-1.5 w-full"
-          style={{ background: 'linear-gradient(90deg, var(--app-accent), #72e0a0)' }}
+          style={{ background: 'var(--app-accent)' }}
         />
         <div className="flex items-center gap-4 px-4 py-5">
           {/* Avatar con upload */}
@@ -204,7 +204,7 @@ export default function PerfilPage() {
               />
             ) : (
               <span className="flex h-full w-full items-center justify-center text-xl font-black text-white"
-                style={{ background: 'linear-gradient(135deg, #1a3829, var(--app-accent))' }}>
+                style={{ background: '#1a3829' }}>
                 {initials}
               </span>
             )}
@@ -276,7 +276,7 @@ export default function PerfilPage() {
           <div className="flex items-center gap-3 border-t border-(color:--app-border-2) px-4 py-4">
             <div
               className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl transition-colors duration-300"
-              style={{ background: dark ? 'linear-gradient(135deg, #1a3829, #2a6b4a)' : '#eef1fb' }}
+              style={{ background: dark ? '#1a3829' : '#eef1fb' }}
             >
               {dark
                 ? <Moon className="size-5 text-[#72e0a0]" strokeWidth={1.75} />

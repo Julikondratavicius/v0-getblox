@@ -333,7 +333,7 @@ export function ClubPerfilClient() {
         {/* Accent bar */}
         <div
           className="h-1.5 w-full"
-          style={{ background: 'linear-gradient(90deg, #2a6b4a, #72e0a0)' }}
+          style={{ background: 'var(--app-accent)' }}
         />
 
         <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:gap-6">

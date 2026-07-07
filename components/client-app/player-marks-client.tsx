@@ -356,9 +356,9 @@ function RankingTab({
 }
 
 const MEDAL: Record<number, { bg: string; ring: string }> = {
-  1: { bg: 'linear-gradient(135deg, #f5d76e, #e6b422)', ring: '#e6b422' },
-  2: { bg: 'linear-gradient(135deg, #e2e2e2, #b8b8b8)', ring: '#b8b8b8' },
-  3: { bg: 'linear-gradient(135deg, #e6b98f, #cd7f32)', ring: '#cd7f32' },
+  1: { bg: '#f5d76e', ring: '#e6b422' },
+  2: { bg: '#cfcfcf', ring: '#b8b8b8' },
+  3: { bg: '#cd7f32', ring: '#cd7f32' },
 }
 
 function LeaderCard({ row, rank }: { row: LeaderRow; rank: number }) {
@@ -434,7 +434,7 @@ function MyMarksTab({
       <button
         onClick={onNew}
         className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
-        style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+        style={{ background: '#1a3829' }}
       >
         <Plus className="size-5" strokeWidth={2.5} />
         Cargar marca
@@ -763,7 +763,7 @@ function NewMarkSheet({
           onClick={save}
           disabled={saving}
           className="mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98] disabled:opacity-50"
-          style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+          style={{ background: '#1a3829' }}
         >
           {saving ? (
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />

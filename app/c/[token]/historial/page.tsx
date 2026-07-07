@@ -86,7 +86,7 @@ function SessionItem({ s, isLast }: { s: SessionLogRow; isLast: boolean }) {
       <div className="flex flex-col items-center">
         <div
           className="flex size-8 shrink-0 items-center justify-center rounded-full"
-          style={{ background: isCalendar ? 'var(--app-accent-soft)' : 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+          style={{ background: isCalendar ? 'var(--app-accent-soft)' : '#1a3829' }}
         >
           {isCalendar
             ? <CalendarDays className="size-4 text-(color:--app-accent-fg)" strokeWidth={2} />

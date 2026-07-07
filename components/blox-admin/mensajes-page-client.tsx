@@ -821,7 +821,7 @@ export function MensajesPageClient() {
           <div className="flex h-full flex-col items-center justify-center gap-4 bg-[#fafaf8] p-8 text-center">
             <div
               className="flex size-20 items-center justify-center rounded-3xl shadow-sm"
-              style={{ background: 'linear-gradient(135deg, #f0f9f4 0%, #dcf5e8 100%)' }}
+              style={{ background: '#f0f9f4' }}
             >
               <MessageCircle className="size-9 text-[#2a6b4a]" strokeWidth={1.5} />
             </div>

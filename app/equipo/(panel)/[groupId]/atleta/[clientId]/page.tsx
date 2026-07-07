@@ -113,7 +113,7 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
             // eslint-disable-next-line @next/next/no-img-element
             <img src={client.avatar_url} alt={client.name} className="size-16 shrink-0 rounded-2xl object-cover" />
           ) : (
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl text-[22px] font-black text-[#2a6b4a]" style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}>{initials(client.name)}</span>
+            <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl text-[22px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>{initials(client.name)}</span>
           )}
           <div className="min-w-0">
             <h1 className="truncate text-[22px] font-black leading-tight text-[#302f2b] md:text-[24px]">{client.name}</h1>

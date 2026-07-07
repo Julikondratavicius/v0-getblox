@@ -37,7 +37,7 @@ export function MarksHomeCard({ token }: { token: string }) {
     >
       <div
         className="flex size-11 shrink-0 items-center justify-center rounded-xl"
-        style={{ background: 'linear-gradient(135deg, #f5d76e22, #e6b42233)' }}
+        style={{ background: '#f5d76e22' }}
       >
         <Trophy className="size-5 text-[#c79a1e]" strokeWidth={2} />
       </div>

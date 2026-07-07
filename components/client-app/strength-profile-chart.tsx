@@ -57,7 +57,7 @@ export function StrengthProfileChart({ strengthData }: { strengthData: Record<st
                   className="h-full rounded-full"
                   style={{
                     width: `${Math.max(6, Math.round((r.value / max) * 100))}%`,
-                    background: 'linear-gradient(90deg, var(--app-accent) 0%, #3db870 100%)',
+                    background: 'var(--app-accent)',
                   }}
                 />
               </div>

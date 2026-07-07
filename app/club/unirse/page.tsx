@@ -18,7 +18,7 @@ import { CheckCircle, XCircle, Loader2, ArrowRight, LogOut, RotateCcw, Eye, EyeO
 // ── Constantes ───────────────────────────────────────────────────────────────
 
 const BG: React.CSSProperties = {
-  background: 'linear-gradient(160deg, #061209 0%, #0c1e14 45%, #122819 100%)',
+  background: '#0c1e14',
   fontFamily: "'DM Sans', system-ui, sans-serif",
   minHeight:  '100svh',
 }
@@ -332,7 +332,7 @@ function UnirseInner() {
           <div
             className="w-full rounded-2xl px-5 py-5 text-center"
             style={{
-              background: 'linear-gradient(135deg, rgba(114,224,160,0.08) 0%, rgba(61,184,112,0.04) 100%)',
+              background: 'rgba(114,224,160,0.08)',
               border: '1px solid rgba(114,224,160,0.15)',
             }}
           >
@@ -481,7 +481,7 @@ function Card({ children }: { children: React.ReactNode }) {
     <div
       className="w-full max-w-[400px] rounded-3xl px-6 py-7"
       style={{
-        background:     'linear-gradient(160deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.025) 100%)',
+        background:     'rgba(255,255,255,0.04)',
         border:         '1px solid rgba(255,255,255,0.09)',
         boxShadow:      '0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
         backdropFilter: 'blur(20px)',
@@ -559,7 +559,7 @@ function StyleOverrides() {
         width: 100%;
         padding: 14px 24px;
         border-radius: 100px;
-        background: linear-gradient(135deg, #3db870 0%, #2a6b4a 100%);
+        background: #1a3829;
         color: #fff;
         font-size: 15px;
         font-weight: 700;

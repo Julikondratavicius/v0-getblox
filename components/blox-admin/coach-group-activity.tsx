@@ -101,7 +101,7 @@ export function CoachGroupActivity({ supabase, groupId }: { supabase: SupabaseCl
                   href={`/blox/admin/clientes/${it.client_id}`}
                   className={`flex gap-2.5 rounded-xl border bg-white px-3 py-2.5 transition-colors hover:border-[#c8ecd8] ${it.is_unread ? 'border-[#c8ecd8]' : 'border-[#edece7]'}`}
                 >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-black text-[#2a6b4a]" style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}>
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
                     {initials(it.author_name ?? '?')}
                   </span>
                   <div className="min-w-0 flex-1">

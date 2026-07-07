@@ -125,7 +125,7 @@ export function AthleteComments({
             const mine = c.author_id === currentUserId
             return (
               <div key={c.id} className="flex gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]" style={{ background: 'linear-gradient(135deg, #e8f5ee 0%, #c8ecd8 100%)' }}>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
                   {initials(c.author_name ?? '?')}
                 </span>
                 <div className="min-w-0 flex-1">

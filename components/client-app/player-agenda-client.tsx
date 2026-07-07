@@ -349,7 +349,7 @@ function AgendaEventCard({
     return (
       <li
         className={`overflow-hidden rounded-2xl border border-[#12351f] ${past ? 'opacity-70 grayscale-[0.15]' : ''}`}
-        style={{ background: 'linear-gradient(150deg, #0c1e14 0%, #1a3829 58%, #22503c 100%)' }}
+        style={{ background: '#1a3829' }}
       >
         <button type="button" onClick={() => onSelect(event)} className="block w-full p-4 text-left transition-transform active:scale-[0.99]">
           <div className="flex items-center justify-between">

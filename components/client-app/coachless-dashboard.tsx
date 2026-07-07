@@ -78,7 +78,7 @@ export function CoachlessDashboard({ userName, onSignOut }: Props) {
         {/* Marketplace de coaches */}
         <div
           className="overflow-hidden rounded-2xl"
-          style={{ background: 'linear-gradient(135deg, #0c1e14, #1a3829)' }}
+          style={{ background: '#1a3829' }}
         >
           <div className="px-5 py-5">
             <span className="inline-block rounded-full bg-[#72e0a0]/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#72e0a0]">

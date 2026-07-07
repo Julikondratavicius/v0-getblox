@@ -85,7 +85,7 @@ export default async function ClientRutinaPage({
           <Link
             href={`/c/${token}/sesion`}
             className="flex h-[50px] w-full items-center justify-center gap-2 rounded-xl text-[15px] font-black text-white transition-all active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg, var(--app-accent), #3a8b60)' }}
+            style={{ background: '#1a3829' }}
           >
             <Play className="size-4 fill-white" strokeWidth={0} />
             Empezar entrenamiento
