@@ -81,7 +81,7 @@ export default function WodsPage() {
           </p>
         </div>
         <Link href="/blox/admin/wods/nuevo">
-          <Button className="gap-2 bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[#235c3f]">
+          <Button className="gap-2 bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]">
             <Plus className="size-4" />
             Nuevo WOD
           </Button>
@@ -91,12 +91,12 @@ export default function WodsPage() {
       {loading ? (
         <div className="space-y-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full rounded-2xl" />
+            <Skeleton key={i} className="h-24 w-full rounded-lg" />
           ))}
         </div>
       ) : wods.length === 0 ? (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-zinc-200 px-6 py-14 text-center">
-          <div className="flex size-14 items-center justify-center rounded-2xl bg-zinc-100">
+        <div className="flex flex-col items-center rounded-lg border border-dashed border-zinc-200 px-6 py-14 text-center">
+          <div className="flex size-14 items-center justify-center rounded-lg bg-zinc-100">
             <Flame className="size-7 text-zinc-400" />
           </div>
           <p className="mt-4 text-lg font-bold text-zinc-700">Aún no creaste ningún WOD</p>
@@ -104,7 +104,7 @@ export default function WodsPage() {
             Publicá el WOD del día y tus atletas podrán registrar su score.
           </p>
           <Link href="/blox/admin/wods/nuevo" className="mt-5">
-            <Button className="gap-2 bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[#235c3f]">
+            <Button className="gap-2 bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]">
               <Plus className="size-4" />
               Crear primer WOD
             </Button>
@@ -128,7 +128,7 @@ export default function WodsPage() {
                     <Link
                       key={wod.id}
                       href={`/blox/admin/wods/${wod.id}`}
-                      className="flex items-center gap-4 rounded-2xl border border-zinc-100 bg-white px-4 py-3 transition-all hover:border-zinc-200 hover:shadow-sm"
+                      className="flex items-center gap-4 rounded-lg border border-zinc-100 bg-white px-4 py-3 transition-all hover:border-zinc-200 hover:shadow-sm"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">

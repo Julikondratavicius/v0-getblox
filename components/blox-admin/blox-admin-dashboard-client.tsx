@@ -141,7 +141,7 @@ export function BloxAdminDashboardClient() {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-28 animate-pulse rounded-2xl border border-[#edece7] bg-[#f7f7f5]"
+              className="h-28 animate-pulse rounded-lg border border-[#edece7] bg-[#f7f7f5]"
             />
           ))}
         </div>
@@ -187,7 +187,7 @@ export function BloxAdminDashboardClient() {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/blox/admin/rutinas/nueva"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             <Plus className="size-4" strokeWidth={2.5} />
             Nueva rutina
@@ -217,7 +217,7 @@ export function BloxAdminDashboardClient() {
           <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[#9ca3af]">
             Rutinas por vencer
           </h2>
-          <div className="overflow-hidden rounded-2xl border border-[#fde68a] bg-[#fffbeb]">
+          <div className="overflow-hidden rounded-lg border border-[#fde68a] bg-[#fffbeb]">
             {expiring.map((e, i) => (
               <div
                 key={`${e.clientId}-${e.routineName}`}
@@ -256,7 +256,7 @@ export function BloxAdminDashboardClient() {
           <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[#9ca3af]">
             Actividad reciente
           </h2>
-          <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+          <div className="overflow-hidden rounded-lg border border-[#edece7] bg-white">
             {recentActivity.map((item, i) => {
               const ac = avatarColor(item.id)
               const s = item.lastSession!
@@ -294,7 +294,7 @@ export function BloxAdminDashboardClient() {
       {/* Estado vacío — sin clientes */}
       {!loading && totalClients === 0 && (
         <div className="mt-12 flex flex-col items-center gap-4 text-center">
-          <div className="flex size-16 items-center justify-center rounded-2xl bg-[#f0f9f4]">
+          <div className="flex size-16 items-center justify-center rounded-lg bg-[#f0f9f4]">
             <BookOpen className="size-8 text-[#2a6b4a]" strokeWidth={1.5} />
           </div>
           <div>
@@ -307,7 +307,7 @@ export function BloxAdminDashboardClient() {
           </div>
           <Link
             href="/blox/admin/clientes"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-6 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             <Plus className="size-4" strokeWidth={2.5} />
             Agregar primer cliente
@@ -337,7 +337,7 @@ function MetricCard({
 }) {
   return (
     <div
-      className={`flex flex-col gap-3 rounded-2xl border p-5 transition-shadow hover:shadow-sm ${
+      className={`flex flex-col gap-3 rounded-lg border p-5 transition-shadow hover:shadow-sm ${
         highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#edece7] bg-white'
       }`}
     >

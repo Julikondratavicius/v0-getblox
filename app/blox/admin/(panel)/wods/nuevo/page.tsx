@@ -153,7 +153,7 @@ export default function NuevoWodPage() {
                   onClick={() => setType(t.value)}
                   className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
                     type === t.value
-                      ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                      ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                       : 'border-zinc-200 text-zinc-600 hover:border-zinc-300'
                   }`}
                 >
@@ -185,7 +185,7 @@ export default function NuevoWodPage() {
                   title={s.hint}
                   className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
                     scoreType === s.value
-                      ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                      ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                       : 'border-zinc-200 text-zinc-600 hover:border-zinc-300'
                   }`}
                 >
@@ -256,7 +256,7 @@ export default function NuevoWodPage() {
             <Button
               onClick={() => save(true)}
               disabled={saving || publishing}
-              className="flex-1 bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[#235c3f]"
+              className="flex-1 bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]"
             >
               {publishing ? 'Publicando...' : 'Publicar WOD →'}
             </Button>
@@ -268,7 +268,7 @@ export default function NuevoWodPage() {
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">
             Preview — cómo lo ve el atleta
           </p>
-          <div className="rounded-2xl bg-zinc-50 p-4">
+          <div className="rounded-lg bg-zinc-50 p-4">
             <WodCard
               wod={previewWod}
               variant="coach"

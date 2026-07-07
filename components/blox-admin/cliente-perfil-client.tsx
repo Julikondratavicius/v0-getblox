@@ -478,14 +478,14 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
     <div className="flex flex-col gap-5 p-5 pb-12 md:p-6" style={font}>
 
       {/* ── Hero del cliente ──────────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      <div className="overflow-hidden rounded-lg border border-[#edece7] bg-white">
         {/* Top accent bar */}
         <div className="h-1.5 w-full" style={{ background: 'var(--app-accent)' }} />
 
         <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-start sm:gap-5">
           {/* Avatar */}
           <div
-            className="flex size-16 shrink-0 items-center justify-center rounded-2xl text-[22px] font-black tracking-tight text-[#2a6b4a] sm:size-20 sm:text-[26px]"
+            className="flex size-16 shrink-0 items-center justify-center rounded-lg text-[22px] font-black tracking-tight text-[#2a6b4a] sm:size-20 sm:text-[26px]"
             style={{ background: '#e8f5ee' }}
           >
             {initials(client.name)}
@@ -541,7 +541,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 
         {/* Adherencia */}
-        <div className="flex flex-col gap-1.5 rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+        <div className="flex flex-col gap-1.5 rounded-lg border border-[#edece7] bg-white px-4 py-4">
           <div className="flex items-center gap-1.5">
             <TrendingUp className="size-4 shrink-0 text-[#726f6b]" />
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">Adherencia</span>
@@ -553,7 +553,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         </div>
 
         {/* Última sesión */}
-        <div className="flex flex-col gap-1.5 rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+        <div className="flex flex-col gap-1.5 rounded-lg border border-[#edece7] bg-white px-4 py-4">
           <div className="flex items-center gap-1.5">
             <Clock className="size-4 shrink-0 text-[#726f6b]" />
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">Última sesión</span>
@@ -567,7 +567,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         </div>
 
         {/* Total sesiones */}
-        <div className="flex flex-col gap-1.5 rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+        <div className="flex flex-col gap-1.5 rounded-lg border border-[#edece7] bg-white px-4 py-4">
           <div className="flex items-center gap-1.5">
             <Dumbbell className="size-4 shrink-0 text-[#726f6b]" />
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">Sesiones</span>
@@ -579,7 +579,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         </div>
 
         {/* RPE promedio */}
-        <div className="flex flex-col gap-1.5 rounded-2xl border border-[#edece7] bg-white px-4 py-4">
+        <div className="flex flex-col gap-1.5 rounded-lg border border-[#edece7] bg-white px-4 py-4">
           <div className="flex items-center gap-1.5">
             <Zap className="size-4 shrink-0 text-[#726f6b]" />
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">RPE prom.</span>
@@ -601,11 +601,11 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         <div className="flex flex-col gap-4">
 
           {/* Heatmap 12 semanas */}
-          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+          <div className="rounded-lg border border-[#edece7] bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
               <p className="text-[13px] font-bold text-[#302f2b]">Actividad — últimas 12 semanas</p>
               <div className="flex items-center gap-3 text-[11px] text-[#726f6b]">
-                <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[var(--color-mint)]" />Entrenó</span>
+                <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[var(--admin-btn)]" />Entrenó</span>
                 <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[#eeecea]" />Sin registro</span>
               </div>
             </div>
@@ -648,7 +648,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           )}
 
           {/* Historial de sesiones */}
-          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+          <div className="rounded-lg border border-[#edece7] bg-white p-5">
             <p className="mb-4 text-[13px] font-bold text-[#302f2b]">
               Historial de sesiones
               {sessions.length > 0 && (
@@ -713,7 +713,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         <div className="flex flex-col gap-4">
 
           {/* Rutina actual */}
-          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+          <div className="rounded-lg border border-[#edece7] bg-white p-5">
             <p className="mb-4 text-[13px] font-bold text-[#302f2b]">Rutina actual</p>
 
             {assignment ? (
@@ -750,7 +750,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                 <button
                   type="button"
                   onClick={openChangeRoutine}
-                  className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-4 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+                  className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
                 >
                   Asignar rutina →
                 </button>
@@ -759,7 +759,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           </div>
 
           {/* Info del cliente */}
-          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+          <div className="rounded-lg border border-[#edece7] bg-white p-5">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-[13px] font-bold text-[#302f2b]">Datos del cliente</p>
               {!clientEditing ? (
@@ -791,7 +791,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                     type="button"
                     onClick={saveClientData}
                     disabled={clientSaving || !editName.trim()}
-                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--color-mint)] px-3 text-[12px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-60"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--admin-btn)] px-3 text-[12px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-60"
                   >
                     {clientSaving ? (
                       <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -845,7 +845,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                         onClick={() => setEditDays(d)}
                         className={`h-9 w-9 rounded-xl text-[13px] font-semibold transition-colors ${
                           editDays === d
-                            ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                            ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                             : 'border border-[#edece7] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                         }`}
                       >
@@ -873,7 +873,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           </div>
 
           {/* Notas del coach */}
-          <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+          <div className="rounded-lg border border-[#edece7] bg-white p-5">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-[13px] font-bold text-[#302f2b]">Notas del coach</p>
               {!notesEditing ? (
@@ -897,7 +897,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                     type="button"
                     onClick={saveNotes}
                     disabled={notesSaving}
-                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--color-mint)] px-3 text-[12px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-60"
+                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--admin-btn)] px-3 text-[12px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-60"
                   >
                     {notesSaving ? (
                       <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -932,7 +932,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       </div>
 
       {/* ── Zona de peligro ─────────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-[#fee2e2] bg-[#fff8f8] p-5">
+      <div className="rounded-lg border border-[#fee2e2] bg-[#fff8f8] p-5">
         <p className="mb-1 text-[13px] font-bold text-[#dc2626]">Zona de peligro</p>
         <p className="mb-4 text-[12px] text-[#726f6b]">
           Al eliminar al cliente dejás de verlo en tu panel. Sus datos quedan guardados y pueden reactivarse.
@@ -958,11 +958,11 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl"
             style={font}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fee2e2]">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-[#fee2e2]">
               <AlertTriangle className="size-6 text-[#dc2626]" />
             </div>
             <h3 className="text-[17px] font-bold text-[#302f2b]">¿Eliminar a {client.name}?</h3>

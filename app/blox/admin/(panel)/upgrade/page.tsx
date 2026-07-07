@@ -75,7 +75,7 @@ function UpgradeInner() {
           </p>
 
           {/* Precio */}
-          <div className="relative mt-5 inline-flex items-baseline gap-1.5 rounded-2xl bg-white/10 px-5 py-2.5 backdrop-blur-sm">
+          <div className="relative mt-5 inline-flex items-baseline gap-1.5 rounded-lg bg-white/10 px-5 py-2.5 backdrop-blur-sm">
             <span className="text-[22px] font-black text-white">{planMeta.priceLabel}</span>
           </div>
         </div>
@@ -93,8 +93,8 @@ function UpgradeInner() {
           <ul className="space-y-3">
             {pitch.bullets.map((b) => (
               <li key={b} className="flex items-start gap-3">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-mint)]">
-                  <Check className="size-3 text-[var(--color-on-mint)]" strokeWidth={3.5} />
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--admin-btn)]">
+                  <Check className="size-3 text-[var(--admin-btn-fg)]" strokeWidth={3.5} />
                 </span>
                 <span className="text-[14px] font-medium leading-snug text-[#302f2b]">{b}</span>
               </li>
@@ -106,7 +106,7 @@ function UpgradeInner() {
             href={DEMO_CALENDLY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="group mt-7 flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-[16px] font-black text-white shadow-[0_10px_24px_-8px_rgba(42,107,74,0.6)] transition-all active:scale-[0.98]"
+            className="group mt-7 flex h-[54px] w-full items-center justify-center gap-2 rounded-lg text-[16px] font-black text-white shadow-[0_10px_24px_-8px_rgba(42,107,74,0.6)] transition-all active:scale-[0.98]"
             style={{ background: '#1a3829' }}
           >
             Quiero el plan {planMeta.label}

@@ -14,6 +14,9 @@
   --color-mint: #5AE493;               /* menta — fondos de CTA/estado activo (rebrand) */
   --color-on-mint: #0F1610;            /* tinta oscura sobre menta */
   --color-mint-hover: #96F5BD;         /* hover del CTA menta */
+  --admin-btn: #123528;                /* CTA admin en light: verde profundo + blanco */
+  --admin-btn-fg: #ffffff;
+  --admin-btn-hover: #1a3829;
   --color-text-primary: #302F2B;
   --color-text-secondary: #726f6b;
   --color-text-muted: #828383;

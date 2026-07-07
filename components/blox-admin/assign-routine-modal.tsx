@@ -71,7 +71,7 @@ export function AssignRoutineModal({
         aria-modal="true"
         aria-labelledby="assign-routine-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[480px] rounded-2xl bg-white shadow-2xl"
+        className="w-full max-w-[480px] rounded-lg bg-white shadow-2xl"
         style={font}
       >
         {/* Header */}
@@ -119,7 +119,7 @@ export function AssignRoutineModal({
               <Link
                 href="/blox/admin/rutinas/nueva"
                 onClick={onClose}
-                className="mt-4 inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--color-mint)] px-6 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+                className="mt-4 inline-flex h-12 items-center gap-2 rounded-lg bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
               >
                 <Plus className="size-4" strokeWidth={2.5} />
                 Crear rutina
@@ -199,7 +199,7 @@ export function AssignRoutineModal({
                   type="button"
                   onClick={onConfirm}
                   disabled={!selectedId || assigning}
-                  className="flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--color-mint)] px-6 text-[14px] font-bold text-[var(--color-on-mint)] transition-opacity hover:opacity-95 disabled:opacity-50"
+                  className="flex h-12 items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-95 disabled:opacity-50"
                 >
                   <BookOpen className="size-4" strokeWidth={2} />
                   {assigning ? 'Asignando…' : 'Asignar rutina'}

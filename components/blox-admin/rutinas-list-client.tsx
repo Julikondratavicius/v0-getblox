@@ -102,7 +102,7 @@ function RutinaCard({
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-2xl border border-[#edece7] bg-white p-4 transition-shadow hover:shadow-sm"
+      className="flex flex-col gap-3 rounded-lg border border-[#edece7] bg-white p-4 transition-shadow hover:shadow-sm"
       style={FONT}
     >
       <div className="flex items-start justify-between gap-2">
@@ -234,7 +234,7 @@ function TemplateCard({
 
   return (
     <div
-      className={`flex flex-col gap-3 rounded-2xl border bg-white p-4 transition-shadow hover:shadow-sm ${
+      className={`flex flex-col gap-3 rounded-lg border bg-white p-4 transition-shadow hover:shadow-sm ${
         r.is_global ? 'border-[#e3eee8]' : 'border-[#edece7]'
       }`}
       style={FONT}
@@ -323,7 +323,7 @@ function TemplateCard({
           className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-bold transition-colors ${
             r.is_global
               ? 'border border-[#e3eee8] bg-[#f0faf4] text-[#2a6b4a] hover:border-[#2a6b4a]'
-              : 'bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[var(--color-mint-hover)]'
+              : 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]'
           }`}
         >
           Usar plantilla
@@ -430,10 +430,10 @@ function ArchiveConfirmModal({
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+        className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#fff7ed]">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-[#fff7ed]">
           <Archive className="size-6 text-[#d97706]" />
         </div>
         <h3 className="text-[17px] font-bold text-[#302f2b]">
@@ -531,7 +531,7 @@ function SaveAsTemplateModal({
                 onClick={() => setCategory(c)}
                 className={`rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                   category === c
-                    ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                    ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                     : 'border border-[#edece7] bg-white text-[#5e5d5c] hover:border-[#2a6b4a]'
                 }`}
               >
@@ -553,7 +553,7 @@ function SaveAsTemplateModal({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50"
         >
           {saving ? <Loader2 className="size-4 animate-spin" /> : <BookmarkPlus className="size-4" />}
           Guardar plantilla
@@ -615,7 +615,7 @@ function TemplateDetailModal({
     <ModalShell title={title} subtitle={template.name} onClose={onClose} size="xl">
       <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
         {/* Cabecera de objetivo */}
-        <div className="rounded-2xl border border-[#e3eee8] bg-[#f8fcfa] px-4 py-4">
+        <div className="rounded-lg border border-[#e3eee8] bg-[#f8fcfa] px-4 py-4">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             {template.template_category && (
               <span className="rounded-full bg-[#eaf5ef] px-2.5 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
@@ -658,20 +658,20 @@ function TemplateDetailModal({
           {loadingTree && (
             <div className="space-y-2">
               {Array.from({ length: 2 }).map((_, i) => (
-                <div key={i} className="h-24 animate-pulse rounded-2xl border border-[#edece7] bg-[#f7f7f5]" />
+                <div key={i} className="h-24 animate-pulse rounded-lg border border-[#edece7] bg-[#f7f7f5]" />
               ))}
             </div>
           )}
 
           {!loadingTree && treeError && (
-            <div className="flex items-center gap-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[12px] font-medium text-[#92400e]">
+            <div className="flex items-center gap-2 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-[12px] font-medium text-[#92400e]">
               <AlertTriangle className="size-4 shrink-0" />
               No pudimos cargar los ejercicios. Igual podés usar la plantilla y verlos en el editor.
             </div>
           )}
 
           {!loadingTree && !treeError && full && full.days.length === 0 && (
-            <p className="rounded-2xl border border-[#edece7] bg-[#fafaf8] px-4 py-3 text-[12px] text-[#726f6b]">
+            <p className="rounded-lg border border-[#edece7] bg-[#fafaf8] px-4 py-3 text-[12px] text-[#726f6b]">
               Esta plantilla todavía no tiene ejercicios cargados.
             </p>
           )}
@@ -705,7 +705,7 @@ function TemplateDetailModal({
         <button
           type="button"
           onClick={() => onUse(template)}
-          className="flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+          className="flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
         >
           Usar y editar
           <ArrowRight className="size-3.5" />
@@ -745,7 +745,7 @@ function RoutineDayMap({
   const exerciseCount = day.sections.reduce((n, s) => n + s.exercises.length, 0)
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+    <div className="overflow-hidden rounded-lg border border-[#edece7] bg-white">
       <div className="flex items-center gap-2.5 border-b border-[#f3f4f2] px-4 py-2.5">
         <span
           className="flex size-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold text-white"
@@ -966,7 +966,7 @@ function UseTemplateModal({
     <ModalShell title="Usar plantilla" subtitle={template.name} onClose={onClose} size="lg">
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
         {template.is_global && (
-          <div className="rounded-2xl border border-[#e3eee8] bg-[#f8fcfa] px-4 py-3">
+          <div className="rounded-lg border border-[#e3eee8] bg-[#f8fcfa] px-4 py-3">
             <p className="text-[13px] font-bold text-[#1a1917]">Base editable BLOX</p>
             <p className="mt-1 text-[12px] leading-relaxed text-[#5e5d5c]">
               Se va a crear una copia en tu biblioteca. Despues podés editar ejercicios, bloques y progresion antes de asignarla.
@@ -1044,7 +1044,7 @@ function UseTemplateModal({
                   onClick={() => setClientFilter(key)}
                   className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     clientFilter === key
-                      ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                      ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                       : 'border border-[#edece7] bg-white text-[#5e5d5c] hover:border-[#2a6b4a]'
                   }`}
                 >
@@ -1078,8 +1078,8 @@ function UseTemplateModal({
                         on ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#edece7] bg-[#fafaf8] hover:border-[#2a6b4a]'
                       }`}
                     >
-                      <span className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${on ? 'border-[#2a6b4a] bg-[var(--color-mint)]' : 'border-[#d1d0cb] bg-white'}`}>
-                        {on && <Check className="size-3.5 text-[var(--color-on-mint)]" strokeWidth={3} />}
+                      <span className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${on ? 'border-[#2a6b4a] bg-[var(--admin-btn)]' : 'border-[#d1d0cb] bg-white'}`}>
+                        {on && <Check className="size-3.5 text-[var(--admin-btn-fg)]" strokeWidth={3} />}
                       </span>
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f4f9f4] text-[11px] font-bold text-[#2a6b4a]">
                         {initialsFromName(c.name)}
@@ -1117,7 +1117,7 @@ function UseTemplateModal({
           type="button"
           onClick={() => handleApply(true)}
           disabled={applying || sel.size === 0}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-40"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-40"
         >
           {applying ? <Loader2 className="size-4 animate-spin" /> : `Crear y asignar (${sel.size})`}
         </button>
@@ -1388,7 +1388,7 @@ export function RutinasListClient({
             </button>
             <Link
               href={`${basePath}/nueva`}
-              className="flex items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-4 py-2 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+              className="flex items-center gap-1.5 rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
             >
               <Plus className="size-4" strokeWidth={2.5} />
               Nueva rutina
@@ -1441,7 +1441,7 @@ export function RutinasListClient({
           {state.kind === 'loading' && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-[140px] animate-pulse rounded-2xl border border-[#edece7] bg-[#f7f7f5]" />
+                <div key={i} className="h-[140px] animate-pulse rounded-lg border border-[#edece7] bg-[#f7f7f5]" />
               ))}
             </div>
           )}
@@ -1459,7 +1459,7 @@ export function RutinasListClient({
               </p>
               <Link
                 href={`${basePath}/nueva`}
-                className="flex items-center gap-2 rounded-xl bg-[var(--color-mint)] px-8 py-3 text-[14px] font-bold text-[var(--color-on-mint)]"
+                className="flex items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-8 py-3 text-[14px] font-bold text-[var(--admin-btn-fg)]"
               >
                 <Plus className="size-4" strokeWidth={2.5} />
                 Nueva rutina
@@ -1525,7 +1525,7 @@ export function RutinasListClient({
           {templates.kind === 'loading' && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="h-[140px] animate-pulse rounded-2xl border border-[#edece7] bg-[#f7f7f5]" />
+                <div key={i} className="h-[140px] animate-pulse rounded-lg border border-[#edece7] bg-[#f7f7f5]" />
               ))}
             </div>
           )}
@@ -1537,7 +1537,7 @@ export function RutinasListClient({
           )}
           {templates.kind === 'empty' && (
             <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-[#f0faf4]">
+              <div className="flex size-14 items-center justify-center rounded-lg bg-[#f0faf4]">
                 <LayoutTemplate className="size-7 text-[#2a6b4a]" />
               </div>
               <p className="text-[15px] font-semibold text-[#302f2b]">Sin plantillas todavía</p>
@@ -1575,7 +1575,7 @@ export function RutinasListClient({
 
               {bloxTemplates.length > 0 && (
                 <section>
-                  <div className="mb-3 rounded-2xl border border-[#e3eee8] bg-[#f8fcfa] px-4 py-3">
+                  <div className="mb-3 rounded-lg border border-[#e3eee8] bg-[#f8fcfa] px-4 py-3">
                     <div className="flex items-start gap-3">
                       <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#eaf5ef]">
                         <LayoutTemplate className="size-4 text-[#2a6b4a]" />

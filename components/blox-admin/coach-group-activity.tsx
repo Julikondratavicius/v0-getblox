@@ -78,7 +78,7 @@ export function CoachGroupActivity({ supabase, groupId }: { supabase: SupabaseCl
           <p className="text-[12px] text-[#9ca3af]">Lo que dejan tus colaboradores sobre los atletas</p>
         </div>
         {unread > 0 && (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-mint)] px-1.5 text-[11px] font-bold text-[var(--color-on-mint)]">
+          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--admin-btn)] px-1.5 text-[11px] font-bold text-[var(--admin-btn-fg)]">
             {unread}
           </span>
         )}

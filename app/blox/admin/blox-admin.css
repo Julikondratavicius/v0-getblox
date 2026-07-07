@@ -10,6 +10,9 @@ body:has(.blox-admin) {
   --border: #edece7;
   --primary: #2a6b4a;
   --primary-light: #f4f9f4;
+  --admin-btn: #123528;
+  --admin-btn-fg: #ffffff;
+  --admin-btn-hover: #1a3829;
   --text-title: #302f2b;
   --text-body: #5e5d5c;
   --text-muted: #726f6b;
@@ -36,8 +39,8 @@ body:has(.blox-admin) {
   height: 38px;
   padding: 0 16px;
   border-radius: 8px;
-  background: var(--primary);
-  color: #fff;
+  background: var(--admin-btn);
+  color: var(--admin-btn-fg);
   font-size: 14px;
   font-weight: 600;
   border: none;
@@ -47,7 +50,7 @@ body:has(.blox-admin) {
 }
 
 .blox-admin .blox-btn-primary:hover:not(:disabled) {
-  background: #235a3e;
+  background: var(--admin-btn-hover);
 }
 
 .blox-admin .blox-btn-primary:disabled {

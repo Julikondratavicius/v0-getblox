@@ -96,7 +96,7 @@ function FeatureToggle({
         onClick={() => onChange(featureKey, !enabled)}
         className={[
           'flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
-          enabled ? 'bg-[var(--color-mint)]' : 'bg-[#e0dfd9]',
+          enabled ? 'bg-[var(--admin-btn)]' : 'bg-[#e0dfd9]',
         ].join(' ')}
         aria-checked={enabled}
         role="switch"
@@ -258,7 +258,7 @@ function OrgPanel({
           onClick={() => setIsActive((v) => !v)}
           className={[
             'flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
-            isActive ? 'bg-[var(--color-mint)]' : 'bg-[#e0dfd9]',
+            isActive ? 'bg-[var(--admin-btn)]' : 'bg-[#e0dfd9]',
           ].join(' ')}
           role="switch"
           aria-checked={isActive}
@@ -321,7 +321,7 @@ function OrgPanel({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[13px] font-semibold text-[var(--color-on-mint)] disabled:opacity-60"
+          className="flex h-10 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[13px] font-semibold text-[var(--admin-btn-fg)] disabled:opacity-60"
         >
           <Save className="size-4" />
           {saving ? 'Guardando…' : isNew ? 'Crear organización' : 'Guardar cambios'}
@@ -394,7 +394,7 @@ function OrgTrainersPanel({ orgId, orgName }: { orgId: string; orgName: string }
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
+    <div className="mt-4 rounded-lg border border-[#edece7] bg-[#fafaf8] p-4">
       <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Coaches en esta org</p>
 
       {loading ? (
@@ -433,7 +433,7 @@ function OrgTrainersPanel({ orgId, orgName }: { orgId: string; orgName: string }
           type="button"
           onClick={handleAssign}
           disabled={assigning || !assignEmail.trim()}
-          className="flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-3 text-[12px] font-semibold text-[var(--color-on-mint)] disabled:opacity-50"
+          className="flex h-9 items-center gap-1.5 rounded-xl bg-[var(--admin-btn)] px-3 text-[12px] font-semibold text-[var(--admin-btn-fg)] disabled:opacity-50"
         >
           <Plus className="size-3.5" />
           {assigning ? 'Asignando…' : 'Asignar'}
@@ -467,7 +467,7 @@ function OrgCard({
 
   return (
     <div className={[
-      'rounded-2xl border bg-white transition-all',
+      'rounded-lg border bg-white transition-all',
       org.is_active ? 'border-[#edece7]' : 'border-[#edece7] opacity-60',
     ].join(' ')}>
       <div className="flex items-center gap-4 p-4">
@@ -608,7 +608,7 @@ export function OrganizacionesManager() {
           <button
             type="button"
             onClick={() => setPanel('new')}
-            className="flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 text-[13px] font-semibold text-[var(--color-on-mint)] hover:bg-[#235c3e]"
+            className="flex h-10 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-semibold text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]"
           >
             <Plus className="size-4" />
             Nueva org
@@ -617,7 +617,7 @@ export function OrganizacionesManager() {
 
         {/* Panel de edición */}
         {panel !== 'closed' && (
-          <div className="mb-6 rounded-2xl border border-[#edece7] bg-white p-6">
+          <div className="mb-6 rounded-lg border border-[#edece7] bg-white p-6">
             <OrgPanel
               org={panelOrg}
               onSaved={handleSaved}
@@ -632,7 +632,7 @@ export function OrganizacionesManager() {
             <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
           </div>
         ) : orgs.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#edece7] p-12 text-center">
+          <div className="rounded-lg border border-dashed border-[#edece7] p-12 text-center">
             <Building2 className="mx-auto mb-3 size-8 text-[#8a8985]" />
             <p className="text-[15px] font-semibold text-[#302f2b]">Ninguna organización creada</p>
             <p className="mt-1 text-[13px] text-[#726f6b]">

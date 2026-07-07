@@ -140,7 +140,7 @@ export function NotificacionesPageClient() {
               className={cn(
                 'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition-colors',
                 activeTab === tab.key
-                  ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                  ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                   : 'bg-[#f3f4f6] text-[#6b7280] hover:bg-[#e5e7eb]',
               )}
             >
@@ -247,7 +247,7 @@ function NotificationCard({
             )}
           </div>
           {n.status === 'unread' && (
-            <span className="mt-1 size-2.5 shrink-0 rounded-full bg-[var(--color-mint)]" />
+            <span className="mt-1 size-2.5 shrink-0 rounded-full bg-[var(--admin-btn)]" />
           )}
         </div>
 

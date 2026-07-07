@@ -116,7 +116,7 @@ export function ReferidosPageClient() {
       </div>
 
       {/* Card principal: tu link */}
-      <div className="rounded-2xl border border-[#edece7] bg-white p-6">
+      <div className="rounded-lg border border-[#edece7] bg-white p-6">
         <div className="flex items-center gap-2 mb-4">
           <span className="flex size-8 items-center justify-center rounded-lg bg-[#f0fdf4]">
             <Share2 className="size-4 text-[#2a6b4a]" strokeWidth={1.75} />
@@ -139,7 +139,7 @@ export function ReferidosPageClient() {
             type="button"
             onClick={() => void handleCopy()}
             disabled={loading}
-            className="flex h-[46px] shrink-0 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 text-[14px] font-semibold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
+            className="flex h-[46px] shrink-0 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[14px] font-semibold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50"
           >
             {copied ? (
               <>
@@ -183,7 +183,7 @@ export function ReferidosPageClient() {
       </div>
 
       {/* Contador de referidos */}
-      <div className="rounded-2xl border border-[#edece7] bg-white p-6">
+      <div className="rounded-lg border border-[#edece7] bg-white p-6">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-xl bg-[#f0fdf4]">
             <Users className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
@@ -223,7 +223,7 @@ export function ReferidosPageClient() {
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[#f3f4f6]">
                     <div
-                      className="h-1.5 rounded-full bg-[var(--color-mint)] transition-all"
+                      className="h-1.5 rounded-full bg-[var(--admin-btn)] transition-all"
                       style={{ width: `${progress}%` }}
                     />
                   </div>
@@ -246,7 +246,7 @@ export function ReferidosPageClient() {
             return (
               <div
                 key={tier.threshold}
-                className={`flex items-start gap-4 rounded-2xl border p-5 transition-all ${
+                className={`flex items-start gap-4 rounded-lg border p-5 transition-all ${
                   unlocked
                     ? 'border-[#2a6b4a]/30 bg-[#f0fdf4]'
                     : 'border-[#edece7] bg-white'
@@ -292,7 +292,7 @@ export function ReferidosPageClient() {
       </div>
 
       {/* Cómo funciona */}
-      <div className="rounded-2xl border border-[#edece7] bg-[#fafaf8] p-5">
+      <div className="rounded-lg border border-[#edece7] bg-[#fafaf8] p-5">
         <div className="flex items-center gap-2">
           <Zap className="size-4 text-[#2a6b4a]" strokeWidth={2} />
           <p className="text-[13px] font-medium text-[#302f2b]">¿Cómo funciona?</p>
@@ -315,7 +315,7 @@ export function ReferidosPageClient() {
       </div>
 
       {/* Términos del programa */}
-      <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+      <div className="rounded-lg border border-[#edece7] bg-white p-5">
         <p className="text-[12px] font-semibold uppercase tracking-wider text-[#9ca3af]">
           Condiciones del programa
         </p>

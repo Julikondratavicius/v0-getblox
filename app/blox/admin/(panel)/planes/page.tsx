@@ -51,7 +51,7 @@ export default function BloxAdminPlanesPage() {
           return (
             <div
               key={item.title}
-              className="flex flex-col items-start gap-3 rounded-2xl border border-[#edece7] bg-white p-5 text-left"
+              className="flex flex-col items-start gap-3 rounded-lg border border-[#edece7] bg-white p-5 text-left"
             >
               <span className="flex size-10 items-center justify-center rounded-xl bg-[#f0f9f4]">
                 <Icon className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
@@ -66,7 +66,7 @@ export default function BloxAdminPlanesPage() {
       </div>
 
       {/* CTA de interés */}
-      <div className="mt-10 w-full max-w-md rounded-2xl border border-[#edece7] bg-[#fafaf8] p-6">
+      <div className="mt-10 w-full max-w-md rounded-lg border border-[#edece7] bg-[#fafaf8] p-6">
         <CheckCircle2 className="mx-auto size-8 text-[#2a6b4a]" strokeWidth={1.5} />
         <p className="mt-3 text-[15px] font-semibold text-[#302f2b]">
           ¿Querés ser de los primeros en usarlo?

@@ -124,8 +124,8 @@ export default function WodDetailPage({ params }: WodDetailPageProps) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-6 space-y-4">
         <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
+        <Skeleton className="h-40 w-full rounded-lg" />
+        <Skeleton className="h-64 w-full rounded-lg" />
       </div>
     )
   }
@@ -178,7 +178,7 @@ export default function WodDetailPage({ params }: WodDetailPageProps) {
           variant={isPublished ? 'outline' : 'default'}
           className={cn(
             'shrink-0 gap-2',
-            !isPublished && 'bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[#235c3f]',
+            !isPublished && 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]',
           )}
         >
           {isPublished ? (
@@ -190,7 +190,7 @@ export default function WodDetailPage({ params }: WodDetailPageProps) {
       </div>
 
       {/* WOD content */}
-      <div className="mb-6 space-y-3 rounded-2xl border border-zinc-100 bg-white p-5">
+      <div className="mb-6 space-y-3 rounded-lg border border-zinc-100 bg-white p-5">
         {wod.description && (
           <p className="text-sm text-zinc-600">{wod.description}</p>
         )}
@@ -231,7 +231,7 @@ export default function WodDetailPage({ params }: WodDetailPageProps) {
         </div>
 
         {scores.length === 0 ? (
-          <div className="flex flex-col items-center rounded-2xl border border-dashed border-zinc-200 px-6 py-8 text-center">
+          <div className="flex flex-col items-center rounded-lg border border-dashed border-zinc-200 px-6 py-8 text-center">
             <span className="text-3xl">🏅</span>
             <p className="mt-2 text-sm font-bold text-zinc-600">Todavía no hay scores</p>
             <p className="mt-1 text-xs text-zinc-400">

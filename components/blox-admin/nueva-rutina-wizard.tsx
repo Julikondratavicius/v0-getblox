@@ -285,7 +285,7 @@ function ProgressionEditor({
               onClick={enable}
               disabled={!canProgressWeight}
               className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                enabled ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)] shadow-sm' : 'text-[#726f6b]'
+                enabled ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] shadow-sm' : 'text-[#726f6b]'
               }`}
             >
               Progresiva
@@ -320,7 +320,7 @@ function ProgressionEditor({
                 onClick={() => switchMode(m)}
                 className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                   mode === m
-                    ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                    ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                     : 'border border-[#edece7] bg-white text-[#5e5d5c] hover:border-[#2a6b4a]'
                 }`}
               >
@@ -767,7 +767,7 @@ function InlineSearch({
       >
         {/* Header fijo */}
         <div className="flex items-center gap-3 border-b border-[#edece7] px-4 py-3.5">
-          <div className="flex flex-1 items-center gap-2.5 rounded-2xl border-2 border-[#2a6b4a] bg-[#f0faf4] px-4 py-2.5">
+          <div className="flex flex-1 items-center gap-2.5 rounded-lg border-2 border-[#2a6b4a] bg-[#f0faf4] px-4 py-2.5">
             <Search className="size-4 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
             <input
               ref={inputRef}
@@ -937,7 +937,7 @@ function SectionCard({
 
   return (
     <>
-      <div className="rounded-2xl border border-[#edece7] bg-white">
+      <div className="rounded-lg border border-[#edece7] bg-white">
         {/* Header de sección */}
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -1055,10 +1055,10 @@ function SectionCard({
             role="dialog"
             aria-modal="true"
             aria-labelledby="dlg-delete-title"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#fff1f2]">
+            <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-[#fff1f2]">
               <Trash2 className="size-6 text-[#dc2626]" />
             </div>
             <h3 id="dlg-delete-title" className="text-[17px] font-bold text-[#302f2b]">
@@ -1100,10 +1100,10 @@ function SectionCard({
             role="dialog"
             aria-modal="true"
             aria-labelledby="dlg-dup-title"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#f0faf4]">
+            <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-[#f0faf4]">
               <Copy className="size-6 text-[#2a6b4a]" />
             </div>
             <h3 id="dlg-dup-title" className="text-[17px] font-bold text-[#302f2b]">
@@ -1132,7 +1132,7 @@ function SectionCard({
               <button
                 type="button"
                 onClick={handleConfirmDuplicate}
-                className="flex-1 rounded-xl bg-[var(--color-mint)] py-3 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+                className="flex-1 rounded-xl bg-[var(--admin-btn)] py-3 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
               >
                 Duplicar
               </button>
@@ -1433,7 +1433,7 @@ function AssignDrawer({
                       onClick={() => onBulkToggle(ids)}
                       className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[13px] font-semibold transition-all ${
                         allSelected
-                          ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                          ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                           : someSelected
                           ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
                           : 'border-[#edece7] bg-[#fafaf8] text-[#5e5d5c] hover:border-[#2a6b4a]'
@@ -1442,7 +1442,7 @@ function AssignDrawer({
                       {grp}
                       <span
                         className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                          allSelected ? 'bg-white/25 text-[var(--color-on-mint)]' : 'bg-[var(--color-mint)]/10 text-[#2a6b4a]'
+                          allSelected ? 'bg-white/25 text-[var(--admin-btn-fg)]' : 'bg-[#f0f9f4] text-[#2a6b4a]'
                         }`}
                       >
                         {selectedCount}/{ids.length}
@@ -1508,7 +1508,7 @@ function AssignDrawer({
           </button>
           <button
             type="button"
-            className="flex-1 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-40"
+            className="flex-1 rounded-xl bg-[var(--admin-btn)] py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-40"
             onClick={() => onSave(true)}
             disabled={saving || selClients.size === 0}
           >
@@ -1970,7 +1970,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
               if (!name.trim()) { toast.error('Escribí un nombre para el programa'); return }
               setAssignOpen(true)
             }}
-            className="shrink-0 rounded-xl bg-[var(--color-mint)] px-4 py-2 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+            className="shrink-0 rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             {isEditMode ? 'Actualizar →' : 'Guardar →'}
           </button>
@@ -2016,7 +2016,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
               onClick={() => setActiveDayIdx(idx)}
               className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                 activeDayIdx === idx
-                  ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                  ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                   : 'bg-[#f0efe9] text-[#5e5d5c] hover:bg-[#e8e7e2]'
               }`}
             >
@@ -2176,7 +2176,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
                     <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">
                       Detalle por semana
                     </p>
-                    <div className="overflow-hidden rounded-2xl border border-[#edece7]">
+                    <div className="overflow-hidden rounded-lg border border-[#edece7]">
                       {periodization.weeks.map((w, i) => (
                         <div
                           key={w.week}
@@ -2227,10 +2227,10 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-lg bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fff7ed]">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-[#fff7ed]">
               <Archive className="size-6 text-[#d97706]" />
             </div>
             <h3 className="text-[17px] font-bold text-[#302f2b]">¿Archivar &ldquo;{name}&rdquo;?</h3>

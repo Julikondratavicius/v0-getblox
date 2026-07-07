@@ -72,8 +72,8 @@ export function BloxAdminBottomNav() {
                 strokeWidth={active ? 2.5 : 1.75}
               />
               {locked && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-[var(--color-mint)]">
-                  <Lock className="size-2 text-[var(--color-on-mint)]" strokeWidth={3} />
+                <span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-[var(--admin-btn)]">
+                  <Lock className="size-2 text-[var(--admin-btn-fg)]" strokeWidth={3} />
                 </span>
               )}
             </div>

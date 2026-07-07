@@ -98,12 +98,12 @@ export function BloxAdminSidebar({
         className={cn(
           'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
           active
-            ? 'rounded-full bg-[var(--color-mint)] font-medium text-[var(--color-on-mint)]'
+            ? 'rounded-full bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
             : 'rounded-full text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
         )}
       >
         <Icon
-          className={cn('size-6 shrink-0', active ? 'text-[var(--color-on-mint)]' : 'text-[#8a8985]')}
+          className={cn('size-6 shrink-0', active ? 'text-[var(--admin-btn-fg)]' : 'text-[#8a8985]')}
           strokeWidth={2}
           aria-hidden
         />
@@ -120,7 +120,7 @@ export function BloxAdminSidebar({
 
   return (
     <aside
-      className="flex w-[276px] shrink-0 flex-1 flex-col rounded-2xl bg-white px-6 pb-4 pt-6"
+      className="flex w-[276px] shrink-0 flex-1 flex-col rounded-lg bg-white px-6 pb-4 pt-6"
       style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}
       aria-label="Navegación principal"
     >
@@ -156,12 +156,12 @@ export function BloxAdminSidebar({
               className={cn(
                 'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/organizaciones')
-                  ? 'rounded-full bg-[var(--color-mint)] font-medium text-[var(--color-on-mint)]'
+                  ? 'rounded-full bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
                   : 'rounded-full text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
               )}
             >
               <Building2
-                className={cn('size-6 shrink-0', isActive('/blox/admin/organizaciones') ? 'text-[var(--color-on-mint)]' : 'text-[#8a8985]')}
+                className={cn('size-6 shrink-0', isActive('/blox/admin/organizaciones') ? 'text-[var(--admin-btn-fg)]' : 'text-[#8a8985]')}
                 strokeWidth={2}
                 aria-hidden
               />
@@ -173,12 +173,12 @@ export function BloxAdminSidebar({
               className={cn(
                 'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/clubs')
-                  ? 'rounded-full bg-[var(--color-mint)] font-medium text-[var(--color-on-mint)]'
+                  ? 'rounded-full bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
                   : 'rounded-full text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
               )}
             >
               <Building2
-                className={cn('size-6 shrink-0', isActive('/blox/admin/clubs') ? 'text-[var(--color-on-mint)]' : 'text-[#8a8985]')}
+                className={cn('size-6 shrink-0', isActive('/blox/admin/clubs') ? 'text-[var(--admin-btn-fg)]' : 'text-[#8a8985]')}
                 strokeWidth={2}
                 aria-hidden
               />

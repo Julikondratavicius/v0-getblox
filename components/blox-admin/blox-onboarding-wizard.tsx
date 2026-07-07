@@ -153,7 +153,7 @@ export function BloxOnboardingWizard() {
             <button
               type="button"
               onClick={advance}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[15px] font-bold text-white transition-opacity hover:opacity-90 active:opacity-75"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg text-[15px] font-bold text-white transition-opacity hover:opacity-90 active:opacity-75"
               style={{ background: '#3db870' }}
             >
               {isRelaunched ? 'Ver qué puedo hacer' : 'Empezar el tour'}
@@ -189,7 +189,7 @@ export function BloxOnboardingWizard() {
             className="w-full max-w-lg rounded-t-3xl bg-white p-6 pb-10 shadow-2xl sm:rounded-3xl sm:pb-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-[#f0faf4]">
+            <div className="mb-5 flex size-14 items-center justify-center rounded-lg bg-[#f0faf4]">
               <CheckCircle2 className="size-8 text-[#2a6b4a]" strokeWidth={1.75} />
             </div>
             <h2 className="text-[20px] font-black text-[#302f2b]">
@@ -202,7 +202,7 @@ export function BloxOnboardingWizard() {
               <Link
                 href="/blox/admin/clientes"
                 onClick={handleDone}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[15px] font-bold text-white transition-opacity hover:opacity-90"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-lg text-[15px] font-bold text-white transition-opacity hover:opacity-90"
                 style={{ background: '#3db870' }}
               >
                 <Users className="size-4" strokeWidth={2} />
@@ -269,7 +269,7 @@ export function BloxOnboardingWizard() {
                   const Icon = currentTourStep.icon
                   return (
                     <>
-                      <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#f0faf4]">
+                      <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-[#f0faf4]">
                         <Icon className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
                       </div>
                       <h3 className="text-[18px] font-black text-[#302f2b]">

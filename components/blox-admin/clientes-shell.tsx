@@ -46,7 +46,7 @@ export function ClientesShell() {
               onClick={() => setActiveTab(tab.id)}
               className={`relative h-9 rounded-t-lg px-4 text-[14px] font-semibold transition-colors ${
                 activeTab === tab.id
-                  ? 'text-[#2a6b4a] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--color-mint)] after:content-[""]'
+                  ? 'text-[#2a6b4a] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--admin-btn)] after:content-[""]'
                   : 'text-[#9ca3af] hover:text-[#6b7280]'
               }`}
             >

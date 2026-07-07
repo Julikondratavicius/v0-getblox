@@ -137,7 +137,7 @@ function QuickLink({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-3 rounded-2xl border border-[#edece7] bg-white p-4 transition-all hover:border-[#2a6b4a]/30 hover:bg-[#f5fbf7]"
+      className="group flex items-center gap-3 rounded-lg border border-[#edece7] bg-white p-4 transition-all hover:border-[#2a6b4a]/30 hover:bg-[#f5fbf7]"
     >
       <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4] text-[#2a6b4a] transition-colors group-hover:bg-[#dcf5e8]">
         {icon}
@@ -318,7 +318,7 @@ export function BloxAdminPerfilClient() {
     >
 
       {/* ── Hero card ─────────────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      <div className="overflow-hidden rounded-lg border border-[#edece7] bg-white">
         {/* Accent bar */}
         <div
           className="h-1.5 w-full"
@@ -329,7 +329,7 @@ export function BloxAdminPerfilClient() {
           {/* Avatar */}
           <div className="relative size-[72px] shrink-0 sm:size-20">
             {avatarUrl ? (
-              <div className="size-full overflow-hidden rounded-2xl border-2 border-[#edece7]">
+              <div className="size-full overflow-hidden rounded-lg border-2 border-[#edece7]">
                 <Image
                   src={avatarUrl}
                   alt={displayName}
@@ -341,7 +341,7 @@ export function BloxAdminPerfilClient() {
               </div>
             ) : (
               <div
-                className="flex size-full items-center justify-center rounded-2xl text-[24px] font-black tracking-tight sm:text-[28px]"
+                className="flex size-full items-center justify-center rounded-lg text-[24px] font-black tracking-tight sm:text-[28px]"
                 style={{ background: '#f0f9f4', color: '#2a6b4a' }}
               >
                 {initials}
@@ -428,7 +428,7 @@ export function BloxAdminPerfilClient() {
       </div>
 
       {/* ── Información personal ────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      <div className="overflow-hidden rounded-lg border border-[#edece7] bg-white">
         <div className="flex items-center gap-2.5 border-b border-[#f0efea] px-5 py-4">
           <div className="flex size-8 items-center justify-center rounded-xl bg-[#f5f5f3]">
             <User className="size-4 text-[#302f2b]" />
@@ -519,7 +519,7 @@ export function BloxAdminPerfilClient() {
             disabled={!dirty || saving}
             className={cn(
               'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-6 text-[14px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40',
-              saved ? 'bg-[#16a34a]' : 'bg-[var(--color-mint)] hover:bg-[var(--color-mint-hover)]',
+              saved ? 'bg-[#16a34a]' : 'bg-[var(--admin-btn)] hover:bg-[var(--admin-btn-hover)]',
             )}
           >
             {saved ? (
@@ -534,7 +534,7 @@ export function BloxAdminPerfilClient() {
       </div>
 
       {/* ── Plan ──────────────────────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+      <div className="overflow-hidden rounded-lg border border-[#edece7] bg-white">
         <div className="flex items-center gap-2.5 border-b border-[#f0efea] px-5 py-4">
           <div className="flex size-8 items-center justify-center rounded-xl bg-[#f0f9f4]">
             <Award className="size-4 text-[#2a6b4a]" />
@@ -559,7 +559,7 @@ export function BloxAdminPerfilClient() {
             href={DEMO_CALENDLY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-4 text-[13px] font-semibold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+            className="shrink-0 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-semibold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             Cambiar de plan →
           </a>
@@ -569,7 +569,7 @@ export function BloxAdminPerfilClient() {
       {/* ── Feedback ──────────────────────────────────────────────────────────── */}
       <button
         onClick={() => setFeedbackOpen(true)}
-        className="flex w-full items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2]"
+        className="flex w-full items-center gap-3 rounded-lg border border-[#edece7] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2]"
       >
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
           <MessageSquareHeart className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
@@ -590,7 +590,7 @@ export function BloxAdminPerfilClient() {
           localStorage.setItem('blox_onboarding_v1', JSON.stringify({ status: 'pending' }))
           window.dispatchEvent(new CustomEvent('blox:onboarding-reset'))
         }}
-        className="flex w-full items-center gap-3 rounded-2xl border border-[#edece7] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2]"
+        className="flex w-full items-center gap-3 rounded-lg border border-[#edece7] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fafaf8] active:bg-[#f3f4f2]"
       >
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
           <PlayCircle className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
@@ -606,7 +606,7 @@ export function BloxAdminPerfilClient() {
       <button
         type="button"
         onClick={() => setConfirmSignOut(true)}
-        className="flex w-full items-center gap-3 rounded-2xl border border-[#fde8e8] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fff5f5] active:bg-[#fee2e2]"
+        className="flex w-full items-center gap-3 rounded-lg border border-[#fde8e8] bg-white px-5 py-4 text-left transition-colors hover:bg-[#fff5f5] active:bg-[#fee2e2]"
       >
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#fff0f0]">
           <LogOut className="size-5 text-[#dc2626]" strokeWidth={1.75} />
@@ -620,8 +620,8 @@ export function BloxAdminPerfilClient() {
       {/* ── Modal de confirmación sign-out ─────────────────────────────────── */}
       {confirmSignOut && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }}>
-          <div className="w-full max-w-sm rounded-2xl border border-[#edece7] bg-white p-6 shadow-xl">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-[#fff0f0] mx-auto">
+          <div className="w-full max-w-sm rounded-lg border border-[#edece7] bg-white p-6 shadow-xl">
+            <div className="flex size-12 items-center justify-center rounded-lg bg-[#fff0f0] mx-auto">
               <LogOut className="size-6 text-[#dc2626]" strokeWidth={1.75} />
             </div>
             <p className="mt-4 text-center text-[17px] font-black text-[#302f2b]">¿Cerrar sesión?</p>

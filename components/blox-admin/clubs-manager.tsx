@@ -148,7 +148,7 @@ export function ClubsManager() {
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] hover:bg-[#1a3829] transition-colors"
+          className="flex items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)] transition-colors"
         >
           <Plus className="size-4" />
           Nuevo club
@@ -164,7 +164,7 @@ export function ClubsManager() {
       )}
 
       {clubs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#c8ecd8] bg-[#f0f9f4] py-14 text-center">
+        <div className="rounded-lg border border-dashed border-[#c8ecd8] bg-[#f0f9f4] py-14 text-center">
           <Building2 className="mx-auto mb-3 size-9 text-[#c8ecd8]" strokeWidth={1.5} />
           <p className="font-bold text-[#2a6b4a]">Todavía no hay clubs</p>
           <p className="mt-1 text-[13px] text-[#4b7a60]">Creá el primero con el botón de arriba.</p>
@@ -218,7 +218,7 @@ function ClubRow({
   }, [isExpanded]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
+    <div className="overflow-hidden rounded-lg border border-[#edece7] bg-white">
       {/* Header */}
       <button
         onClick={onToggle}
@@ -439,7 +439,7 @@ function EditStaffModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }}>
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#edece7] bg-white shadow-xl">
+      <div className="w-full max-w-md overflow-hidden rounded-lg border border-[#edece7] bg-white shadow-xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#f5f4f0] px-5 py-4">
           <div>
@@ -537,7 +537,7 @@ function EditStaffModal({
           <button
             onClick={handleSave}
             disabled={status === 'saving'}
-            className="flex items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] hover:bg-[#1a3829] disabled:opacity-60"
+            className="flex items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)] disabled:opacity-60"
           >
             {status === 'saving' ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
             Guardar cambios
@@ -610,7 +610,7 @@ function InviteStaffForm({
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-[#edece7] bg-[#fafaf8] p-4">
+    <div className="mt-4 rounded-lg border border-[#edece7] bg-[#fafaf8] p-4">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <p className="text-[13px] font-black text-[#302f2b]">Invitar al cuerpo técnico</p>
@@ -665,7 +665,7 @@ function InviteStaffForm({
       <button
         onClick={handleSend}
         disabled={status === 'sending'}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] hover:bg-[#1a3829] transition-colors disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)] transition-colors disabled:opacity-60"
       >
         {status === 'sending' ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
         {status === 'sending' ? 'Enviando…' : 'Enviar invitación'}
@@ -723,7 +723,7 @@ function CreateClubForm({
   }
 
   return (
-    <div className="mb-4 rounded-2xl border border-[#c8ecd8] bg-[#f0f9f4] p-5">
+    <div className="mb-4 rounded-lg border border-[#c8ecd8] bg-[#f0f9f4] p-5">
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <ShieldCheck className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
@@ -774,7 +774,7 @@ function CreateClubForm({
         <button
           onClick={handleCreate}
           disabled={saving}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] hover:bg-[#1a3829] transition-colors disabled:opacity-60"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)] transition-colors disabled:opacity-60"
         >
           {saving ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
           {saving ? 'Creando…' : 'Crear club'}

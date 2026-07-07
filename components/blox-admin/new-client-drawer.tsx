@@ -224,7 +224,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
           opacity: isShowing ? 1 : 0,
           transform: isShowing ? 'translateY(0)' : 'translateY(16px)',
         }}
-        className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto rounded-lg bg-white shadow-2xl"
       >
         {/* Header pegajoso */}
         <div className="sticky top-0 z-10 rounded-t-2xl border-b border-[#f0efeb] bg-white px-8 pb-4 pt-8">
@@ -347,7 +347,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                     onClick={() => updateDraft('trainingDays', d)}
                     className={`h-10 w-10 rounded-xl text-[15px] font-semibold transition-colors ${
                       trainingDays === d
-                        ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)] shadow-sm'
+                        ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] shadow-sm'
                         : 'border border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                     }`}
                   >
@@ -376,7 +376,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                     onClick={() => updateDraft('objective', objective === obj ? '' : obj)}
                     className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                       objective === obj
-                        ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                        ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                         : 'border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                     }`}
                   >
@@ -439,7 +439,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               <button
                 type="submit"
                 disabled={saving || !name.trim() || !email.trim()}
-                className="rounded-xl bg-[var(--color-mint)] px-7 py-2.5 text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
+                className="rounded-xl bg-[var(--admin-btn)] px-7 py-2.5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50"
               >
                 {saving ? 'Agregando…' : 'Agregar cliente'}
               </button>

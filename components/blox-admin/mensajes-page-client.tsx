@@ -463,7 +463,7 @@ export function MensajesPageClient() {
                     className={[
                       'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors',
                       isSelected
-                        ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                        ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                         : 'hover:bg-white',
                     ].join(' ')}
                   >
@@ -478,13 +478,13 @@ export function MensajesPageClient() {
                     {/* Info */}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-1">
-                        <p className={['truncate text-[14px] font-semibold', isSelected ? 'text-[var(--color-on-mint)]' : 'text-[#302f2b]'].join(' ')}>
+                        <p className={['truncate text-[14px] font-semibold', isSelected ? 'text-[var(--admin-btn-fg)]' : 'text-[#302f2b]'].join(' ')}>
                           {client.name}
                         </p>
                         <div className="flex shrink-0 items-center gap-1">
                           {/* Badge de no leídos */}
                           {!isSelected && (client.unreadCount ?? 0) > 0 && (
-                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-mint)] px-1.5 text-[10px] font-black text-[var(--color-on-mint)]">
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--admin-btn)] px-1.5 text-[10px] font-black text-[var(--admin-btn-fg)]">
                               {client.unreadCount}
                             </span>
                           )}
@@ -583,7 +583,7 @@ export function MensajesPageClient() {
                 </div>
               ) : messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-                  <div className="flex size-16 items-center justify-center rounded-2xl bg-white shadow-sm">
+                  <div className="flex size-16 items-center justify-center rounded-lg bg-white shadow-sm">
                     <MessageCircle className="size-8 text-[#8a8985]" strokeWidth={1.5} />
                   </div>
                   <div>
@@ -653,9 +653,9 @@ export function MensajesPageClient() {
 
                               <div
                                 className={[
-                                  'relative rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed',
+                                  'relative rounded-lg px-4 py-2.5 text-[14px] leading-relaxed',
                                   isOut
-                                    ? 'rounded-br-md bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                                    ? 'rounded-br-md bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                                     : msg.channel === 'app'
                                     ? 'rounded-bl-md bg-[#eff6ff] text-[#1e40af] shadow-sm'
                                     : 'rounded-bl-md bg-white text-[#302f2b] shadow-sm',
@@ -697,7 +697,7 @@ export function MensajesPageClient() {
                   className={[
                     'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
                     !isInbound && !isNote
-                      ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                      ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                       : 'text-[#726f6b] hover:bg-[#f5f5f3] hover:text-[#302f2b]',
                   ].join(' ')}
                 >
@@ -763,7 +763,7 @@ export function MensajesPageClient() {
 
                 {/* Textarea */}
                 <div className={[
-                  'flex flex-1 items-end gap-2 rounded-2xl border px-4 py-2.5 transition-colors focus-within:border-[#2a6b4a]',
+                  'flex flex-1 items-end gap-2 rounded-lg border px-4 py-2.5 transition-colors focus-within:border-[#2a6b4a]',
                   isNote ? 'border-amber-300 bg-amber-50' : 'border-[#edece7] bg-[#fafaf8]',
                 ].join(' ')}>
                   <textarea
@@ -791,7 +791,7 @@ export function MensajesPageClient() {
                     'flex size-9 shrink-0 items-center justify-center rounded-xl transition-all disabled:opacity-40',
                     isNote
                       ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                      : 'bg-[var(--color-mint)] hover:bg-[var(--color-mint-hover)] text-[var(--color-on-mint)]',
+                      : 'bg-[var(--admin-btn)] hover:bg-[var(--admin-btn-hover)] text-[var(--admin-btn-fg)]',
                   ].join(' ')}
                   title={isNote ? 'Guardar nota' : 'Enviar mensaje'}
                 >

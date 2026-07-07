@@ -303,7 +303,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-xl bg-[var(--color-mint)] py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
+              className="flex-1 rounded-xl bg-[var(--admin-btn)] py-2.5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50"
             >
               {saving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Guardar ejercicio'}
             </button>

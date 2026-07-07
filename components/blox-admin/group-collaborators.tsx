@@ -94,7 +94,7 @@ export function GroupCollaborators({
         <button
           type="button"
           onClick={() => setInviteOpen(true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--color-mint)] px-3 text-[12px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[12px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
         >
           <Plus className="size-3.5" strokeWidth={2.5} />
           Invitar
@@ -224,7 +224,7 @@ function InviteModal({
       <div className="relative w-full max-w-[420px] overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
         {/* Header */}
         <div className="flex items-center gap-3 border-b border-[#edece7] px-5 py-4">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#f0f9f4]">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#f0f9f4]">
             <UserPlus className="size-5 text-[#2a6b4a]" strokeWidth={2} />
           </div>
           <div className="min-w-0 flex-1">
@@ -267,15 +267,15 @@ function InviteModal({
                     active ? 'border-[#2a6b4a] bg-[#f0f9f4]' : 'border-[#edece7] bg-white hover:border-[#c8eeda]'
                   }`}
                 >
-                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]' : 'bg-[#f4f9f4] text-[#2a6b4a]'}`}>
+                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'bg-[#f4f9f4] text-[#2a6b4a]'}`}>
                     <Icon className="size-4" strokeWidth={2} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] font-bold text-[#302f2b]">{r.label}</span>
                     <span className="block text-[12px] text-[#726f6b]">{r.desc}</span>
                   </span>
-                  <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${active ? 'border-[#2a6b4a] bg-[var(--color-mint)]' : 'border-[#d6d5d0]'}`}>
-                    {active && <Check className="size-3 text-[var(--color-on-mint)]" strokeWidth={3} />}
+                  <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${active ? 'border-[#2a6b4a] bg-[var(--admin-btn)]' : 'border-[#d6d5d0]'}`}>
+                    {active && <Check className="size-3 text-[var(--admin-btn-fg)]" strokeWidth={3} />}
                   </span>
                 </button>
               )
@@ -285,7 +285,7 @@ function InviteModal({
           <button
             onClick={handleSend}
             disabled={sending || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())}
-            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] text-[15px] font-bold text-[var(--color-on-mint)] transition-all hover:bg-[var(--color-mint-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] text-[15px] font-bold text-[var(--admin-btn-fg)] transition-all hover:bg-[var(--admin-btn-hover)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {sending
               ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

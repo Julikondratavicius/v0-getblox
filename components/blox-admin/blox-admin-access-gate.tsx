@@ -32,7 +32,7 @@ const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 const INPUT_CLS =
   'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#726f6b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
 const BTN_CLS =
-  'mt-1 h-11 w-full rounded-xl bg-[var(--color-mint)] text-[15px] font-semibold text-[var(--color-on-mint)] transition-opacity hover:opacity-95 disabled:opacity-50'
+  'mt-1 h-11 w-full rounded-xl bg-[var(--admin-btn)] text-[15px] font-semibold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-95 disabled:opacity-50'
 
 async function fetchProviders(email: string): Promise<string[]> {
   try {
@@ -502,7 +502,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
   if (pendingConfirm) {
     return (
       <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
-        <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8 text-center">
+        <div className="w-full max-w-[400px] rounded-lg border border-[#edece7] bg-white p-8 text-center">
           <p className="text-4xl">📬</p>
           <p className="mt-4 text-[17px] font-bold text-[#302f2b]">Revisá tu email</p>
           <p className="mt-2 text-sm text-[#726f6b]">
@@ -529,7 +529,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
   if (mode === 'forgot') {
     return (
       <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
-        <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8">
+        <div className="w-full max-w-[400px] rounded-lg border border-[#edece7] bg-white p-8">
           <button
             type="button"
             onClick={() => {
@@ -616,7 +616,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
   if (mode === 'verify-otp') {
     return (
       <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
-        <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8">
+        <div className="w-full max-w-[400px] rounded-lg border border-[#edece7] bg-white p-8">
           <button
             type="button"
             onClick={() => {
@@ -694,7 +694,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
   if (mode === 'new-password') {
     return (
       <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
-        <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8">
+        <div className="w-full max-w-[400px] rounded-lg border border-[#edece7] bg-white p-8">
           <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-[#f0f9f4]">
             <KeyRound className="size-5 text-[#2a6b4a]" />
           </div>
@@ -775,7 +775,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
 
   return (
     <div className="blox-admin flex min-h-screen items-center justify-center bg-[#fafaf8] px-4" style={FONT}>
-      <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8">
+      <div className="w-full max-w-[400px] rounded-lg border border-[#edece7] bg-white p-8">
         {/* Logo */}
         <div className="mb-6 flex justify-center">
           <BloxLogoLink href="/" widthPx={120} className="justify-center" />

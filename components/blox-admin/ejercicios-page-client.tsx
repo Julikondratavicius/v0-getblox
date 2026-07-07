@@ -191,7 +191,7 @@ export function EjerciciosPageClient() {
         <button
           type="button"
           onClick={() => { setEditingExercise(null); setDrawerOpen(true) }}
-          className="flex items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+          className="flex items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 py-2.5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
         >
           <Plus className="size-4" />
           Nuevo ejercicio
@@ -333,7 +333,7 @@ export function EjerciciosPageClient() {
                     <button
                       type="button"
                       onClick={() => { setEditingExercise(null); setDrawerOpen(true) }}
-                      className="mt-3 flex items-center gap-1.5 mx-auto rounded-xl bg-[var(--color-mint)] px-4 py-2 text-[13px] font-semibold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+                      className="mt-3 flex items-center gap-1.5 mx-auto rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-semibold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
                     >
                       <Plus className="size-3.5" />
                       Agregar el primero

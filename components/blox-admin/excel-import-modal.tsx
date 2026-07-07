@@ -161,7 +161,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
       onClick={(e) => { if (e.target === e.currentTarget) handleClose() }}
     >
       <div
-        className="flex w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="flex w-full max-w-lg flex-col overflow-hidden rounded-lg bg-white shadow-2xl"
         style={{ maxHeight: '90vh' }}
       >
         {/* Header */}
@@ -196,9 +196,9 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                 onDrop={handleDrop}
                 onDragOver={(e) => e.preventDefault()}
                 onClick={() => inputRef.current?.click()}
-                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[#edece7] bg-[#fafaf8] px-6 py-12 transition-colors hover:border-[#2a6b4a] hover:bg-[#f4faf6]"
+                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-[#edece7] bg-[#fafaf8] px-6 py-12 transition-colors hover:border-[#2a6b4a] hover:bg-[#f4faf6]"
               >
-                <div className="flex size-14 items-center justify-center rounded-2xl bg-[#f0f9f4]">
+                <div className="flex size-14 items-center justify-center rounded-lg bg-[#f0f9f4]">
                   <Upload className="size-6 text-[#2a6b4a]" />
                 </div>
                 <div className="text-center">
@@ -379,7 +379,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
               type="button"
               disabled={!colMap.exercise}
               onClick={buildPreview}
-              className="rounded-xl bg-[var(--color-mint)] px-6 py-2 text-sm font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-xl bg-[var(--admin-btn)] px-6 py-2 text-sm font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Vista previa →
             </button>
@@ -388,7 +388,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
             <button
               type="button"
               onClick={handleConfirm}
-              className="rounded-xl bg-[var(--color-mint)] px-6 py-2 text-sm font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+              className="rounded-xl bg-[var(--admin-btn)] px-6 py-2 text-sm font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
             >
               Importar al builder →
             </button>

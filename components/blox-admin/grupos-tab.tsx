@@ -312,7 +312,7 @@ export function GruposTab() {
         <button
           type="button"
           onClick={() => setGroupModal({ kind: 'create' })}
-          className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+          className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
         >
           <Plus className="size-4" strokeWidth={2.5} />
           Nuevo grupo
@@ -322,7 +322,7 @@ export function GruposTab() {
       {/* Empty state */}
       {groups.length === 0 && (
         <div className="flex flex-col items-center justify-center py-24 text-center">
-          <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-[#f0f9f4]">
+          <div className="mb-4 flex size-16 items-center justify-center rounded-lg bg-[#f0f9f4]">
             <span className="text-3xl">🗂️</span>
           </div>
           <p className="text-[17px] font-semibold text-[#302f2b]">
@@ -335,7 +335,7 @@ export function GruposTab() {
           <button
             type="button"
             onClick={() => setGroupModal({ kind: 'create' })}
-            className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             <Plus className="size-4" strokeWidth={2.5} />
             Crear primer grupo
@@ -353,7 +353,7 @@ export function GruposTab() {
           return (
             <div
               key={group.id}
-              className="overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white"
+              className="overflow-hidden rounded-lg border border-[#e5e7eb] bg-white"
             >
               {/* Header del grupo */}
               <div
@@ -573,7 +573,7 @@ function GroupFormModal({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] rounded-2xl bg-white shadow-2xl"
+        className="w-full max-w-[420px] rounded-lg bg-white shadow-2xl"
         style={font}
       >
         {/* Header */}
@@ -663,7 +663,7 @@ function GroupFormModal({
             <button
               type="submit"
               disabled={saving || !name.trim()}
-              className="rounded-xl bg-[var(--color-mint)] px-6 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="rounded-xl bg-[var(--admin-btn)] px-6 py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {saving ? 'Guardando…' : mode === 'create' ? 'Crear grupo' : 'Guardar cambios'}
             </button>
@@ -723,7 +723,7 @@ function AddMemberModal({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-[420px] flex-col rounded-2xl bg-white shadow-2xl"
+        className="flex w-full max-w-[420px] flex-col rounded-lg bg-white shadow-2xl"
         style={{ ...font, maxHeight: '80vh' }}
       >
         {/* Header */}
@@ -840,10 +840,10 @@ function DeleteConfirmModal({
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[380px] rounded-2xl bg-white p-6 shadow-2xl"
+        className="w-full max-w-[380px] rounded-lg bg-white p-6 shadow-2xl"
         style={font}
       >
-        <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-[#fee2e2]">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-[#fee2e2]">
           <Trash2 className="size-5 text-[#dc2626]" strokeWidth={2} />
         </div>
         <h2 className="text-[17px] font-semibold text-[#1a1a1a]">
