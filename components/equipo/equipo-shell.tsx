@@ -47,10 +47,10 @@ export function EquipoShell({
       href="/equipo"
       className={cn(
         'flex h-12 w-full items-center gap-3 rounded-full px-4 py-3 text-base font-medium transition-all duration-150',
-        groupsActive ? 'bg-[#2a6b4a] text-[#faf9f6]' : 'text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+        groupsActive ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]' : 'text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
       )}
     >
-      <LayoutGrid className={cn('size-6 shrink-0', groupsActive ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')} strokeWidth={2} />
+      <LayoutGrid className={cn('size-6 shrink-0', groupsActive ? 'text-[var(--color-on-mint)]' : 'text-[#8a8985]')} strokeWidth={2} />
       <span className="flex-1">Grupos</span>
     </Link>
   )
@@ -72,11 +72,11 @@ export function EquipoShell({
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f0f9f4] text-[13px] font-bold text-[#2a6b4a]">
                 {(email[0] ?? '?').toUpperCase()}
               </span>
-              <p className="min-w-0 flex-1 truncate text-[12px] text-[#8f8e8b]">{email}</p>
+              <p className="min-w-0 flex-1 truncate text-[12px] text-[#726f6b]">{email}</p>
             </div>
             <button
               onClick={logout}
-              className="mt-1 flex h-11 w-full items-center gap-3 rounded-full px-4 text-[14px] font-semibold text-[#c1c0bb] transition-colors hover:bg-[#fafaf8] hover:text-[#8f8e8b]"
+              className="mt-1 flex h-11 w-full items-center gap-3 rounded-full px-4 text-[14px] font-semibold text-[#8a8985] transition-colors hover:bg-[#fafaf8] hover:text-[#726f6b]"
             >
               <LogOut className="size-4 shrink-0" strokeWidth={2} /> Salir
             </button>
@@ -100,7 +100,7 @@ export function EquipoShell({
           </div>
           <button
             onClick={logout}
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-[#726f6b] transition-colors hover:bg-[#fafaf8]"
           >
             <LogOut className="size-4" /> Salir
           </button>
@@ -123,14 +123,14 @@ export function EquipoPageHeader({
   return (
     <div className="border-b border-[#f0efea] px-5 py-4 md:px-6">
       {back && (
-        <Link href={back.href} className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#2a6b4a]">
+        <Link href={back.href} className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#726f6b] transition-colors hover:text-[#2a6b4a]">
           ← {back.label}
         </Link>
       )}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-[22px] font-black text-[#302f2b]">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-[13px] text-[#8f8e8b]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-[13px] text-[#726f6b]">{subtitle}</p>}
         </div>
         {action}
       </div>

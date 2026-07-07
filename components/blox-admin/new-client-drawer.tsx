@@ -347,7 +347,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                     onClick={() => updateDraft('trainingDays', d)}
                     className={`h-10 w-10 rounded-xl text-[15px] font-semibold transition-colors ${
                       trainingDays === d
-                        ? 'bg-[#2a6b4a] text-white shadow-sm'
+                        ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)] shadow-sm'
                         : 'border border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                     }`}
                   >
@@ -376,7 +376,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                     onClick={() => updateDraft('objective', objective === obj ? '' : obj)}
                     className={`rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                       objective === obj
-                        ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
+                        ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                         : 'border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                     }`}
                   >
@@ -439,7 +439,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               <button
                 type="submit"
                 disabled={saving || !name.trim() || !email.trim()}
-                className="rounded-xl bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+                className="rounded-xl bg-[var(--color-mint)] px-7 py-2.5 text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
               >
                 {saving ? 'Agregando…' : 'Agregar cliente'}
               </button>

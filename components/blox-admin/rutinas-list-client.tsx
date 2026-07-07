@@ -106,7 +106,7 @@ function RutinaCard({
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-3 text-[12px] text-[#8f8e8b]">
+      <div className="flex flex-wrap gap-3 text-[12px] text-[#726f6b]">
         <span className="flex items-center gap-1">
           <Calendar className="size-3.5" strokeWidth={1.75} />
           {r.duration_weeks} sem.
@@ -131,7 +131,7 @@ function RutinaCard({
       )}
 
       {showCreator && r.creator_name && (
-        <p className="-mt-1 text-[12px] font-medium text-[#8f8e8b]">
+        <p className="-mt-1 text-[12px] font-medium text-[#726f6b]">
           Creado por {r.creator_name}
         </p>
       )}
@@ -169,7 +169,7 @@ function RutinaCard({
             <button
               type="button"
               onClick={() => toast.error('Plantillas disponibles en el plan Coach')}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#c1c0bb]"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-[13px] font-semibold text-[#8a8985]"
               title="Disponible en plan Coach"
             >
               <Lock className="size-3.5" />
@@ -240,7 +240,7 @@ function TemplateCard({
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
-                className="flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#f0efea] hover:text-[#302f2b]"
+                className="flex size-8 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#f0efea] hover:text-[#302f2b]"
                 aria-label="Más opciones"
               >
                 <MoreVertical className="size-4" />
@@ -262,13 +262,13 @@ function TemplateCard({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3 text-[12px] text-[#8f8e8b]">
+      <div className="flex flex-wrap gap-3 text-[12px] text-[#726f6b]">
         <span className="flex items-center gap-1">
           <Calendar className="size-3.5" strokeWidth={1.75} />
           {r.duration_weeks} sem.
         </span>
         {r.is_global && (
-          <span className="rounded-full bg-[#f0efe9] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8f8e8b]">
+          <span className="rounded-full bg-[#f0efe9] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#726f6b]">
             BLOX
           </span>
         )}
@@ -281,7 +281,7 @@ function TemplateCard({
         <button
           type="button"
           onClick={() => onUse(r)}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2a6b4a] py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--color-mint)] py-2 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
         >
           Usar plantilla
           <ArrowRight className="size-3.5" />
@@ -317,9 +317,9 @@ function ArchivedCard({
       style={FONT}
     >
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-semibold text-[#8f8e8b]">{r.name}</p>
+        <p className="text-[14px] font-semibold text-[#726f6b]">{r.name}</p>
         {r.updated_at && (
-          <p className="text-[11px] text-[#c1c0bb]">
+          <p className="text-[11px] text-[#8a8985]">
             {format(new Date(r.updated_at), 'd MMM yyyy', { locale: es })}
           </p>
         )}
@@ -396,12 +396,12 @@ function ArchiveConfirmModal({
         <h3 className="text-[17px] font-bold text-[#302f2b]">
           ¿Archivar &ldquo;{routine.name}&rdquo;?
         </h3>
-        <div className="mt-2 space-y-1 text-[13px] leading-relaxed text-[#8f8e8b]">
+        <div className="mt-2 space-y-1 text-[13px] leading-relaxed text-[#726f6b]">
           <p>
             Esta {routine.is_template ? 'plantilla' : 'rutina'} dejará de estar disponible para todos los alumnos que la tienen asignada.
           </p>
           {affectedCount === null ? (
-            <div className="flex items-center gap-1.5 text-[#8f8e8b]">
+            <div className="flex items-center gap-1.5 text-[#726f6b]">
               <Loader2 className="size-3 animate-spin" />
               <span>Verificando alumnos afectados…</span>
             </div>
@@ -411,7 +411,7 @@ function ArchiveConfirmModal({
             </p>
           ) : null}
         </div>
-        <p className="mt-2 text-[12px] text-[#c1c0bb]">
+        <p className="mt-2 text-[12px] text-[#8a8985]">
           Podés restaurarla como borrador desde la sección de archivadas. Las rutinas archivadas se eliminan automáticamente a los 90 días.
         </p>
         <div className="mt-5 flex gap-3">
@@ -469,7 +469,7 @@ function SaveAsTemplateModal({
     <ModalShell title="Guardar como plantilla" subtitle="Reutilizá este programa con otros clientes" onClose={onClose}>
       <div className="space-y-4 px-5 py-4">
         <div>
-          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Nombre</label>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Nombre</label>
           <input
             className="blox-input"
             style={{ borderRadius: 10 }}
@@ -479,7 +479,7 @@ function SaveAsTemplateModal({
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Categoría</label>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Categoría</label>
           <div className="flex flex-wrap gap-2">
             {TEMPLATE_CATEGORIES.map((c) => (
               <button
@@ -488,7 +488,7 @@ function SaveAsTemplateModal({
                 onClick={() => setCategory(c)}
                 className={`rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                   category === c
-                    ? 'bg-[#2a6b4a] text-white'
+                    ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                     : 'border border-[#edece7] bg-white text-[#5e5d5c] hover:border-[#2a6b4a]'
                 }`}
               >
@@ -510,7 +510,7 @@ function SaveAsTemplateModal({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
         >
           {saving ? <Loader2 className="size-4 animate-spin" /> : <BookmarkPlus className="size-4" />}
           Guardar plantilla
@@ -592,12 +592,12 @@ function UseTemplateModal({
     <ModalShell title="Usar plantilla" subtitle={template.name} onClose={onClose}>
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
         <div>
-          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Nombre de la rutina</label>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Nombre de la rutina</label>
           <input className="blox-input" style={{ borderRadius: 10 }} value={name} onChange={(e) => setName(e.target.value)} />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Fecha de inicio</label>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Fecha de inicio</label>
           <input
             type="date"
             className="blox-input"
@@ -605,13 +605,13 @@ function UseTemplateModal({
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
           />
-          <p className="mt-1 text-[11px] text-[#8f8e8b]">
+          <p className="mt-1 text-[11px] text-[#726f6b]">
             Define en qué semana de la progresión arranca cada cliente.
           </p>
         </div>
 
         <div>
-          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Duración (semanas)</label>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Duración (semanas)</label>
           <input
             type="number"
             min={1}
@@ -621,13 +621,13 @@ function UseTemplateModal({
             value={durationWeeks}
             onChange={(e) => setDurationWeeks(Math.max(1, Math.min(52, Number(e.target.value) || 1)))}
           />
-          <p className="mt-1 text-[11px] text-[#8f8e8b]">
+          <p className="mt-1 text-[11px] text-[#726f6b]">
             Cuando vence, la rutina sale de la Home del jugador hasta que le asignes otra.
           </p>
         </div>
 
         <div>
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Asignar a clientes</p>
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Asignar a clientes</p>
           <input
             className="blox-input mb-2"
             style={{ borderRadius: 10 }}
@@ -636,7 +636,7 @@ function UseTemplateModal({
             onChange={(e) => setQuery(e.target.value)}
           />
           {loadingClients ? (
-            <div className="flex justify-center py-6"><Loader2 className="size-5 animate-spin text-[#8f8e8b]" /></div>
+            <div className="flex justify-center py-6"><Loader2 className="size-5 animate-spin text-[#726f6b]" /></div>
           ) : (
             <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
               {filtered.map((c) => {
@@ -650,15 +650,15 @@ function UseTemplateModal({
                         on ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#edece7] bg-[#fafaf8] hover:border-[#2a6b4a]'
                       }`}
                     >
-                      <span className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${on ? 'border-[#2a6b4a] bg-[#2a6b4a]' : 'border-[#d1d0cb] bg-white'}`}>
-                        {on && <Check className="size-3.5 text-white" strokeWidth={3} />}
+                      <span className={`flex size-5 shrink-0 items-center justify-center rounded-md border ${on ? 'border-[#2a6b4a] bg-[var(--color-mint)]' : 'border-[#d1d0cb] bg-white'}`}>
+                        {on && <Check className="size-3.5 text-[var(--color-on-mint)]" strokeWidth={3} />}
                       </span>
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f4f9f4] text-[11px] font-bold text-[#2a6b4a]">
                         {initialsFromName(c.name)}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-semibold text-[#302f2b]">{c.name}</p>
-                        <p className="truncate text-[11px] text-[#8f8e8b]">
+                        <p className="truncate text-[11px] text-[#726f6b]">
                           {c.currentRoutineName ? `Rutina actual: ${c.currentRoutineName}` : 'Sin rutina'}
                         </p>
                       </div>
@@ -667,7 +667,7 @@ function UseTemplateModal({
                 )
               })}
               {filtered.length === 0 && (
-                <li className="py-4 text-center text-[13px] text-[#8f8e8b]">Sin clientes.</li>
+                <li className="py-4 text-center text-[13px] text-[#726f6b]">Sin clientes.</li>
               )}
             </ul>
           )}
@@ -687,7 +687,7 @@ function UseTemplateModal({
           type="button"
           onClick={() => handleApply(true)}
           disabled={applying || sel.size === 0}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-40"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-40"
         >
           {applying ? <Loader2 className="size-4 animate-spin" /> : `Crear y asignar (${sel.size})`}
         </button>
@@ -723,9 +723,9 @@ function ModalShell({
         <div className="flex items-center justify-between border-b border-[#edece7] px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-[16px] font-bold text-[#302f2b]">{title}</h2>
-            {subtitle && <p className="truncate text-[12px] text-[#8f8e8b]">{subtitle}</p>}
+            {subtitle && <p className="truncate text-[12px] text-[#726f6b]">{subtitle}</p>}
           </div>
-          <button type="button" onClick={onClose} className="shrink-0 text-[#8f8e8b] hover:text-[#302f2b]" aria-label="Cerrar">
+          <button type="button" onClick={onClose} className="shrink-0 text-[#726f6b] hover:text-[#302f2b]" aria-label="Cerrar">
             <X className="size-5" />
           </button>
         </div>
@@ -931,7 +931,7 @@ export function RutinasListClient({
           </button>
           <Link
             href={`${basePath}/nueva`}
-            className="flex items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-4 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+            className="flex items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-4 py-2 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
           >
             <Plus className="size-4" strokeWidth={2.5} />
             Nueva rutina
@@ -945,7 +945,7 @@ export function RutinasListClient({
           type="button"
           onClick={() => setTab('rutinas')}
           className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-semibold transition-colors ${
-            tab === 'rutinas' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
+            tab === 'rutinas' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#726f6b]'
           }`}
         >
             {isClubMode ? 'Rutinas' : 'Mis rutinas'}
@@ -960,7 +960,7 @@ export function RutinasListClient({
             setTab('plantillas')
           }}
           className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-semibold transition-colors ${
-            tab === 'plantillas' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#8f8e8b]'
+            tab === 'plantillas' ? 'bg-white text-[#302f2b] shadow-sm' : 'text-[#726f6b]'
           }`}
         >
           {features.plantillas ? (
@@ -988,18 +988,18 @@ export function RutinasListClient({
           {state.kind === 'error' && (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <p className="text-[15px] font-semibold text-[#302f2b]">Ocurrió un error</p>
-              <p className="mt-1 text-[13px] text-[#8f8e8b]">{state.msg}</p>
+              <p className="mt-1 text-[13px] text-[#726f6b]">{state.msg}</p>
             </div>
           )}
           {state.kind === 'empty' && (
             <div className="flex flex-col items-center justify-center gap-6 py-16 text-center">
               <p className="text-[15px] font-semibold text-[#302f2b]">Todavía no creaste ninguna rutina</p>
-              <p className="max-w-sm text-[13px] text-[#8f8e8b]">
+              <p className="max-w-sm text-[13px] text-[#726f6b]">
                 Creá tu primera rutina, o partí de una plantilla para ahorrar tiempo.
               </p>
               <Link
                 href={`${basePath}/nueva`}
-                className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-8 py-3 text-[14px] font-bold text-white"
+                className="flex items-center gap-2 rounded-xl bg-[var(--color-mint)] px-8 py-3 text-[14px] font-bold text-[var(--color-on-mint)]"
               >
                 <Plus className="size-4" strokeWidth={2.5} />
                 Nueva rutina
@@ -1030,7 +1030,7 @@ export function RutinasListClient({
             <button
               type="button"
               onClick={toggleArchived}
-              className="flex items-center gap-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+              className="flex items-center gap-1.5 text-[13px] font-semibold text-[#726f6b] transition-colors hover:text-[#302f2b]"
             >
               {showArchived ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
               Archivadas{archived && archivedForTab.length > 0 ? ` (${archivedForTab.length})` : ''}
@@ -1039,11 +1039,11 @@ export function RutinasListClient({
               <div className="mt-3 space-y-2">
                 {archivedLoading && (
                   <div className="flex justify-center py-6">
-                    <Loader2 className="size-5 animate-spin text-[#8f8e8b]" />
+                    <Loader2 className="size-5 animate-spin text-[#726f6b]" />
                   </div>
                 )}
                 {!archivedLoading && archivedForTab.length === 0 && (
-                  <p className="py-4 text-center text-[13px] text-[#c1c0bb]">Sin rutinas archivadas.</p>
+                  <p className="py-4 text-center text-[13px] text-[#8a8985]">Sin rutinas archivadas.</p>
                 )}
                 {!archivedLoading && archivedForTab.map((r) => (
                   <ArchivedCard
@@ -1072,7 +1072,7 @@ export function RutinasListClient({
           {templates.kind === 'error' && (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <p className="text-[15px] font-semibold text-[#302f2b]">Ocurrió un error</p>
-              <p className="mt-1 text-[13px] text-[#8f8e8b]">{templates.msg}</p>
+              <p className="mt-1 text-[13px] text-[#726f6b]">{templates.msg}</p>
             </div>
           )}
           {templates.kind === 'empty' && (
@@ -1081,7 +1081,7 @@ export function RutinasListClient({
                 <LayoutTemplate className="size-7 text-[#2a6b4a]" />
               </div>
               <p className="text-[15px] font-semibold text-[#302f2b]">Sin plantillas todavía</p>
-              <p className="max-w-sm text-[13px] text-[#8f8e8b]">
+              <p className="max-w-sm text-[13px] text-[#726f6b]">
                 Guardá cualquier rutina como plantilla (con su progresión incluida) y reutilizala con
                 otros clientes en dos taps. Tocá <BookmarkPlus className="inline size-3.5 -mt-0.5" /> en una rutina.
               </p>
@@ -1107,7 +1107,7 @@ export function RutinasListClient({
             <button
               type="button"
               onClick={toggleArchived}
-              className="flex items-center gap-1.5 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+              className="flex items-center gap-1.5 text-[13px] font-semibold text-[#726f6b] transition-colors hover:text-[#302f2b]"
             >
               {showArchived ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
               Archivadas{archived && archivedForTab.length > 0 ? ` (${archivedForTab.length})` : ''}
@@ -1116,11 +1116,11 @@ export function RutinasListClient({
               <div className="mt-3 space-y-2">
                 {archivedLoading && (
                   <div className="flex justify-center py-6">
-                    <Loader2 className="size-5 animate-spin text-[#8f8e8b]" />
+                    <Loader2 className="size-5 animate-spin text-[#726f6b]" />
                   </div>
                 )}
                 {!archivedLoading && archivedForTab.length === 0 && (
-                  <p className="py-4 text-center text-[13px] text-[#c1c0bb]">Sin plantillas archivadas.</p>
+                  <p className="py-4 text-center text-[13px] text-[#8a8985]">Sin plantillas archivadas.</p>
                 )}
                 {!archivedLoading && archivedForTab.map((r) => (
                   <ArchivedCard

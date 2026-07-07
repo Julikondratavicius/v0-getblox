@@ -187,7 +187,7 @@ export function BloxAdminDashboardClient() {
         <div className="flex flex-wrap gap-3">
           <Link
             href="/blox/admin/rutinas/nueva"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
           >
             <Plus className="size-4" strokeWidth={2.5} />
             Nueva rutina
@@ -307,7 +307,7 @@ export function BloxAdminDashboardClient() {
           </div>
           <Link
             href="/blox/admin/clientes"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#2a6b4a] px-6 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-6 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
           >
             <Plus className="size-4" strokeWidth={2.5} />
             Agregar primer cliente

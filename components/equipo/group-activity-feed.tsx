@@ -64,7 +64,7 @@ export function GroupActivityFeed({
           <MessageSquare className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
         </div>
         <p className="text-[15px] font-bold text-[#302f2b]">Todavía no hay comentarios</p>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">Cuando alguien comente sobre un atleta, lo vas a ver acá.</p>
+        <p className="mt-1 text-[13px] text-[#726f6b]">Cuando alguien comente sobre un atleta, lo vas a ver acá.</p>
       </div>
     )
   }
@@ -83,18 +83,18 @@ export function GroupActivityFeed({
           >
             <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
               {initials(it.author_name ?? '?')}
-              {it.is_unread && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-white bg-[#2a6b4a]" />}
+              {it.is_unread && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-white bg-[var(--color-mint)]" />}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-[12px]">
                 <span className="font-bold text-[#302f2b]">{mine ? 'Vos' : (it.author_name ?? 'Colaborador')}</span>
-                <span className="text-[#8f8e8b]">en</span>
+                <span className="text-[#726f6b]">en</span>
                 <span className="truncate font-semibold text-[#2a6b4a]">{it.client_name}</span>
-                <span className="ml-auto shrink-0 text-[#c1c0bb]">{formatRelative(it.created_at)}</span>
+                <span className="ml-auto shrink-0 text-[#8a8985]">{formatRelative(it.created_at)}</span>
               </div>
               <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-[#5e5d5c]">{it.body}</p>
             </div>
-            <ChevronRight className="size-4 shrink-0 self-center text-[#c1c0bb] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
+            <ChevronRight className="size-4 shrink-0 self-center text-[#8a8985] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
           </Link>
         )
       })}

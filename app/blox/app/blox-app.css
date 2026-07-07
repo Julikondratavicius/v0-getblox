@@ -7,7 +7,7 @@
   --blox-app-primary-light: #f4f9f4;
   --blox-app-text-title: #302f2b;
   --blox-app-text-body: #5e5d5c;
-  --blox-app-text-muted: #8f8e8b;
+  --blox-app-text-muted: #726f6b;
   font-family: 'Satoshi', system-ui, sans-serif;
   background: var(--blox-app-bg);
   color: var(--blox-app-text-body);

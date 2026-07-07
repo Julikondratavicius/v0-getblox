@@ -14,7 +14,7 @@ export function BloxAdminPageHeading({ title, subtitle, actions }: Props) {
     >
       <div className="min-w-0">
         <h1 className="text-2xl font-bold text-[#302f2b]">{title}</h1>
-        {subtitle ? <p className="mt-1 max-w-2xl text-sm text-[#8f8e8b]">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1 max-w-2xl text-sm text-[#726f6b]">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>

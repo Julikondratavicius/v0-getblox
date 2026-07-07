@@ -23,7 +23,7 @@ export default function TerminosPage() {
           <Link href="/" className="text-[18px] font-black tracking-tight text-[#302f2b]">
             Blox
           </Link>
-          <span className="text-[13px] text-[#8f8e8b]">Términos y Condiciones</span>
+          <span className="text-[13px] text-[#726f6b]">Términos y Condiciones</span>
         </div>
       </header>
 
@@ -34,7 +34,7 @@ export default function TerminosPage() {
           <h1 className="mb-3 text-[32px] font-bold leading-tight text-[#302f2b]">
             Términos y Condiciones de Uso
           </h1>
-          <p className="text-[14px] text-[#8f8e8b]">
+          <p className="text-[14px] text-[#726f6b]">
             Última actualización: <strong>{LAST_UPDATE}</strong>
           </p>
         </div>
@@ -325,7 +325,7 @@ export default function TerminosPage() {
         </div>
 
         {/* Footer nav */}
-        <div className="mt-14 flex flex-wrap items-center gap-6 border-t border-[#edece7] pt-8 text-[13px] text-[#8f8e8b]">
+        <div className="mt-14 flex flex-wrap items-center gap-6 border-t border-[#edece7] pt-8 text-[13px] text-[#726f6b]">
           <Link href="/" className="hover:text-[#302f2b]">← Volver al inicio</Link>
           <Link href="/privacidad" className="hover:text-[#302f2b]">Política de Privacidad</Link>
           <span>© {new Date().getFullYear()} Blox Technologies S.R.L.</span>

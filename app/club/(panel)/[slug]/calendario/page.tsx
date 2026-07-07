@@ -312,8 +312,8 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   if (!clubInfo?.ok) {
     return (
       <div className="flex h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center">
-        <AlertCircle className="size-8 text-[#c1c0bb]" />
-        <p className="text-[14px] text-[#8f8e8b]">No tenés acceso al calendario de este club.</p>
+        <AlertCircle className="size-8 text-[#8a8985]" />
+        <p className="text-[14px] text-[#726f6b]">No tenés acceso al calendario de este club.</p>
       </div>
     )
   }
@@ -323,7 +323,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   const createBtn = canCreateAny ? (
     <button
       onClick={() => setShowCreate(true)}
-      className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2a6b4a] px-4 py-2.5 text-[13px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:px-5"
+      className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--color-mint)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:px-5"
     >
       <Plus className="size-4" /> <span className="hidden sm:inline">Nuevo evento</span><span className="sm:hidden">Evento</span>
     </button>
@@ -342,7 +342,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
               onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
               disabled={loading}
               aria-label="Mes anterior"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#8f8e8b] transition-[background-color,color,transform] hover:bg-[#fafaf8] active:scale-[0.97] disabled:opacity-50"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#726f6b] transition-[background-color,color,transform] hover:bg-[#fafaf8] active:scale-[0.97] disabled:opacity-50"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -354,7 +354,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
               onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
               disabled={loading}
               aria-label="Mes siguiente"
-              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#8f8e8b] transition-[background-color,color,transform] hover:bg-[#fafaf8] active:scale-[0.97] disabled:opacity-50"
+              className="flex size-9 items-center justify-center rounded-lg border border-[#edece7] bg-white text-[#726f6b] transition-[background-color,color,transform] hover:bg-[#fafaf8] active:scale-[0.97] disabled:opacity-50"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -381,7 +381,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
               <AlertCircle className="mt-0.5 size-5 shrink-0 text-[#dc2626]" />
               <div>
                 <p className="text-[14px] font-black text-[#302f2b]">No se pudo cargar el calendario</p>
-                <p className="mt-1 text-[13px] text-[#8f8e8b]">{eventsError}</p>
+                <p className="mt-1 text-[13px] text-[#726f6b]">{eventsError}</p>
                 <button
                   type="button"
                   onClick={() => { void load() }}
@@ -413,7 +413,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
                       className="flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold"
                       style={{
                         background: today ? '#2a6b4a' : '#f0efea',
-                        color: today ? '#fff' : '#8f8e8b',
+                        color: today ? '#fff' : '#726f6b',
                       }}
                     >
                       {items.length}
@@ -505,7 +505,7 @@ function CalendarLoadingState({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`flex flex-col items-center justify-center gap-3 px-4 text-center ${compact ? 'min-h-[260px]' : 'min-h-[50vh] py-8'}`}>
       <Loader2 className="size-6 animate-spin text-[#2a6b4a]" />
-      <p className="text-[13px] font-semibold text-[#8f8e8b]">Cargando calendario...</p>
+      <p className="text-[13px] font-semibold text-[#726f6b]">Cargando calendario...</p>
     </div>
   )
 }
@@ -518,7 +518,7 @@ function EmptyState({ canCreate, onCreate }: { canCreate: boolean; onCreate: () 
       </div>
       <div>
         <p className="text-[15px] font-black text-[#302f2b]">Sin eventos este mes</p>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">
+        <p className="mt-1 text-[13px] text-[#726f6b]">
           {canCreate
             ? 'Creá el primer entrenamiento o partido del plantel.'
             : 'Cuando el cuerpo técnico cargue eventos, los vas a ver acá.'}
@@ -527,7 +527,7 @@ function EmptyState({ canCreate, onCreate }: { canCreate: boolean; onCreate: () 
       {canCreate && (
         <button
           onClick={onCreate}
-          className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[#2a6b4a] px-5 py-2.5 text-[13px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98]"
+          className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--color-mint)] px-5 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98]"
         >
           <Plus className="size-4" /> Nuevo evento
         </button>
@@ -579,7 +579,7 @@ function DeleteEventDialog({
             </span>
             <div>
               <p id="delete-event-title" className="text-[17px] font-black text-[#302f2b]">Eliminar evento</p>
-              <p id="delete-event-description" className="mt-1 text-[13px] leading-5 text-[#8f8e8b]">
+              <p id="delete-event-description" className="mt-1 text-[13px] leading-5 text-[#726f6b]">
                 Vas a eliminar <span className="font-bold text-[#302f2b]">"{event.title}"</span> del calendario del plantel.
               </p>
               <p className="mt-2 text-[12px] leading-5 text-[#dc2626]">
@@ -592,7 +592,7 @@ function DeleteEventDialog({
             onClick={handleCancel}
             disabled={loading}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97] disabled:opacity-50"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#726f6b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97] disabled:opacity-50"
           >
             <X className="size-4" />
           </button>

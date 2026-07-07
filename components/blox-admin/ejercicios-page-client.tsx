@@ -183,7 +183,7 @@ export function EjerciciosPageClient() {
         <div>
           <h1 className="text-[22px] font-semibold text-[#302f2b]">Ejercicios</h1>
           {!loading && (
-            <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+            <p className="mt-0.5 text-[13px] text-[#726f6b]">
               {rows.length} ejercicios en el catálogo
             </p>
           )}
@@ -191,7 +191,7 @@ export function EjerciciosPageClient() {
         <button
           type="button"
           onClick={() => { setEditingExercise(null); setDrawerOpen(true) }}
-          className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          className="flex items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
         >
           <Plus className="size-4" />
           Nuevo ejercicio
@@ -213,12 +213,12 @@ export function EjerciciosPageClient() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         {/* Search */}
         <div className="relative flex-1 min-w-[200px] max-w-[400px]">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8f8e8b]" />
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#726f6b]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar ejercicio…"
-            className="h-10 w-full rounded-xl border border-[#edece7] bg-white pl-9 pr-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-white pl-9 pr-4 text-[14px] text-[#302f2b] placeholder:text-[#726f6b] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
 
@@ -276,7 +276,7 @@ export function EjerciciosPageClient() {
           <button
             type="button"
             onClick={() => setMuscleFilter('')}
-            className="text-[13px] text-[#8f8e8b] hover:text-[#302f2b]"
+            className="text-[13px] text-[#726f6b] hover:text-[#302f2b]"
           >
             Limpiar filtro
           </button>
@@ -288,16 +288,16 @@ export function EjerciciosPageClient() {
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b border-[#edece7] bg-[#fafaf8]">
-              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#726f6b]">
                 Ejercicio
               </th>
-              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#726f6b]">
                 Grupo muscular
               </th>
-              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#726f6b]">
                 Medición
               </th>
-              <th className="w-16 px-4 py-3 text-right text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+              <th className="w-16 px-4 py-3 text-right text-[12px] font-semibold uppercase tracking-wide text-[#726f6b]">
                 Video
               </th>
               <th className="w-14 px-4 py-3" />
@@ -324,7 +324,7 @@ export function EjerciciosPageClient() {
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-12 text-center">
-                  <p className="text-[14px] text-[#8f8e8b]">
+                  <p className="text-[14px] text-[#726f6b]">
                     {rows.length === 0
                       ? 'No hay ejercicios en el catálogo todavía.'
                       : 'Ningún ejercicio coincide con la búsqueda.'}
@@ -333,7 +333,7 @@ export function EjerciciosPageClient() {
                     <button
                       type="button"
                       onClick={() => { setEditingExercise(null); setDrawerOpen(true) }}
-                      className="mt-3 flex items-center gap-1.5 mx-auto rounded-xl bg-[#2a6b4a] px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
+                      className="mt-3 flex items-center gap-1.5 mx-auto rounded-xl bg-[var(--color-mint)] px-4 py-2 text-[13px] font-semibold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
                     >
                       <Plus className="size-3.5" />
                       Agregar el primero
@@ -350,7 +350,7 @@ export function EjerciciosPageClient() {
                     <td className="px-4 py-3">
                       <p className="text-[14px] font-medium text-[#302f2b]">{row.name}</p>
                       {row.description && (
-                        <p className="mt-0.5 line-clamp-1 text-[12px] text-[#8f8e8b]">
+                        <p className="mt-0.5 line-clamp-1 text-[12px] text-[#726f6b]">
                           {row.description}
                         </p>
                       )}
@@ -368,7 +368,7 @@ export function EjerciciosPageClient() {
 
                     {/* Medición */}
                     <td className="px-4 py-3">
-                      <span className="text-[12px] text-[#8f8e8b]">
+                      <span className="text-[12px] text-[#726f6b]">
                         {MEASUREMENT_LABELS[row.measurementType] ?? row.measurementType}
                       </span>
                     </td>
@@ -397,7 +397,7 @@ export function EjerciciosPageClient() {
                           <button
                             type="button"
                             className={cn(
-                              'inline-flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] outline-none',
+                              'inline-flex size-8 items-center justify-center rounded-lg text-[#726f6b] outline-none',
                               'opacity-0 transition-all group-hover:opacity-100',
                               'hover:bg-[#f0efe9] hover:text-[#302f2b] focus-visible:opacity-100',
                             )}
@@ -457,7 +457,7 @@ export function EjerciciosPageClient() {
 
       {/* Footer contador */}
       {!loading && rows.length > 0 && (
-        <div className="mt-3 flex items-center justify-between px-1 text-[13px] text-[#8f8e8b]">
+        <div className="mt-3 flex items-center justify-between px-1 text-[13px] text-[#726f6b]">
           <span>
             Mostrando <strong className="text-[#302f2b]">{filtered.length}</strong> de{' '}
             <strong className="text-[#302f2b]">{rows.length}</strong> ejercicios

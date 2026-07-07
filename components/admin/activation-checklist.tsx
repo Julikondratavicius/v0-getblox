@@ -48,7 +48,7 @@ export function ActivationChecklist() {
                   className={cn(
                     'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-xs',
                     isDone
-                      ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
+                      ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                       : 'border-slate-300 text-transparent'
                   )}
                   aria-hidden

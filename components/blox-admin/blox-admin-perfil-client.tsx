@@ -60,11 +60,11 @@ function FieldRow({
 }) {
   return (
     <div className="flex items-start gap-3 py-4 border-b border-[#f5f5f3] last:border-0">
-      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f5f5f3] text-[#8f8e8b]">
+      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f5f5f3] text-[#726f6b]">
         {icon}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">{label}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">{label}</span>
         {children}
       </div>
     </div>
@@ -88,7 +88,7 @@ function InlineInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder ?? '—'}
-      className="w-full bg-transparent text-[15px] font-semibold text-[#302f2b] placeholder:text-[#c1c0bb] outline-none focus:border-b focus:border-[#2a6b4a] transition-colors"
+      className="w-full bg-transparent text-[15px] font-semibold text-[#302f2b] placeholder:text-[#8a8985] outline-none focus:border-b focus:border-[#2a6b4a] transition-colors"
     />
   )
 }
@@ -116,7 +116,7 @@ function InlineSelect({
           <option key={o} value={o}>{o}</option>
         ))}
       </select>
-      <ChevronDown className="size-4 shrink-0 text-[#c1c0bb] pointer-events-none" />
+      <ChevronDown className="size-4 shrink-0 text-[#8a8985] pointer-events-none" />
     </div>
   )
 }
@@ -144,9 +144,9 @@ function QuickLink({
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-bold text-[#302f2b]">{label}</p>
-        <p className="text-[12px] text-[#8f8e8b]">{sub}</p>
+        <p className="text-[12px] text-[#726f6b]">{sub}</p>
       </div>
-      <ChevronRight className="size-4 shrink-0 text-[#c1c0bb] transition-colors group-hover:text-[#2a6b4a]" />
+      <ChevronRight className="size-4 shrink-0 text-[#8a8985] transition-colors group-hover:text-[#2a6b4a]" />
     </Link>
   )
 }
@@ -352,7 +352,7 @@ export function BloxAdminPerfilClient() {
               aria-label="Cambiar foto"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadingAvatar}
-              className="absolute -bottom-1.5 -right-1.5 flex size-7 items-center justify-center rounded-xl border border-[#edece7] bg-white text-[#8f8e8b] shadow-sm transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a] disabled:opacity-50"
+              className="absolute -bottom-1.5 -right-1.5 flex size-7 items-center justify-center rounded-xl border border-[#edece7] bg-white text-[#726f6b] shadow-sm transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a] disabled:opacity-50"
             >
               {uploadingAvatar
                 ? <Loader2 className="size-3.5 animate-spin" />
@@ -379,7 +379,7 @@ export function BloxAdminPerfilClient() {
                 Plan Fundador
               </span>
             </div>
-            <p className="mt-0.5 text-[14px] text-[#8f8e8b]">
+            <p className="mt-0.5 text-[14px] text-[#726f6b]">
               {form.email || 'Entrenador personal'}
             </p>
           </div>
@@ -389,22 +389,22 @@ export function BloxAdminPerfilClient() {
         <div className="grid grid-cols-3 divide-x divide-[#f0efea] border-t border-[#f0efea]">
           <div className="flex flex-col items-center gap-0.5 px-3 py-4 text-center">
             <p className="text-[22px] font-black text-[#302f2b]">{stats.clientCount}</p>
-            <p className="text-[11px] font-medium text-[#8f8e8b]">clientes</p>
+            <p className="text-[11px] font-medium text-[#726f6b]">clientes</p>
           </div>
           <div className="flex flex-col items-center gap-0.5 px-3 py-4 text-center">
             <p className="text-[22px] font-black text-[#302f2b]">{stats.routineCount}</p>
-            <p className="text-[11px] font-medium text-[#8f8e8b]">rutinas</p>
+            <p className="text-[11px] font-medium text-[#726f6b]">rutinas</p>
           </div>
           <div className="flex flex-col items-center gap-0.5 px-3 py-4 text-center">
             <p className="text-[18px] font-black text-[#2a6b4a]">✓</p>
-            <p className="text-[11px] font-medium text-[#8f8e8b]">activo</p>
+            <p className="text-[11px] font-medium text-[#726f6b]">activo</p>
           </div>
         </div>
       </div>
 
       {/* ── Accesos rápidos ────────────────────────────────────────────────── */}
       <div>
-        <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">Accesos rápidos</p>
+        <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[#726f6b]">Accesos rápidos</p>
         <div className="grid gap-3 sm:grid-cols-3">
           <QuickLink
             href="/blox/admin/clientes"
@@ -511,7 +511,7 @@ export function BloxAdminPerfilClient() {
         )}
 
         <div className="flex items-center justify-between border-t border-[#f0efea] px-5 py-4">
-          <p className="text-[12px] text-[#c1c0bb]">
+          <p className="text-[12px] text-[#8a8985]">
             {dirty ? 'Tenés cambios sin guardar' : saved ? '¡Cambios guardados!' : 'Tus datos están al día.'}
           </p>
           <button
@@ -519,7 +519,7 @@ export function BloxAdminPerfilClient() {
             disabled={!dirty || saving}
             className={cn(
               'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-6 text-[14px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40',
-              saved ? 'bg-[#16a34a]' : 'bg-[#2a6b4a] hover:bg-[#235a3e]',
+              saved ? 'bg-[#16a34a]' : 'bg-[var(--color-mint)] hover:bg-[var(--color-mint-hover)]',
             )}
           >
             {saved ? (
@@ -549,7 +549,7 @@ export function BloxAdminPerfilClient() {
                 Activo
               </span>
             </div>
-            <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+            <p className="mt-0.5 text-[13px] text-[#726f6b]">
               {planMeta.maxClients === Infinity
                 ? `Alumnos ilimitados · ${planMeta.priceLabel}`
                 : `Hasta ${planMeta.maxClients} alumnos · ${planMeta.priceLabel}`}
@@ -559,7 +559,7 @@ export function BloxAdminPerfilClient() {
             href={DEMO_CALENDLY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
+            className="shrink-0 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-4 text-[13px] font-semibold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
           >
             Cambiar de plan →
           </a>
@@ -576,7 +576,7 @@ export function BloxAdminPerfilClient() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-semibold text-[#302f2b]">Enviar feedback</p>
-          <p className="text-[12px] text-[#8f8e8b]">Contanos qué mejorarías de BLOX</p>
+          <p className="text-[12px] text-[#726f6b]">Contanos qué mejorarías de BLOX</p>
         </div>
         <ChevronRight className="size-4 shrink-0 text-[#c0bfbc]" />
       </button>
@@ -597,7 +597,7 @@ export function BloxAdminPerfilClient() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-semibold text-[#302f2b]">Ver tutorial de nuevo</p>
-          <p className="text-[12px] text-[#8f8e8b]">Recorrido por las funciones principales de BLOX</p>
+          <p className="text-[12px] text-[#726f6b]">Recorrido por las funciones principales de BLOX</p>
         </div>
         <ChevronRight className="size-4 shrink-0 text-[#c0bfbc]" />
       </button>
@@ -613,7 +613,7 @@ export function BloxAdminPerfilClient() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-semibold text-[#dc2626]">Cerrar sesión</p>
-          <p className="text-[12px] text-[#8f8e8b]">Salir de tu cuenta de BLOX</p>
+          <p className="text-[12px] text-[#726f6b]">Salir de tu cuenta de BLOX</p>
         </div>
       </button>
 
@@ -625,7 +625,7 @@ export function BloxAdminPerfilClient() {
               <LogOut className="size-6 text-[#dc2626]" strokeWidth={1.75} />
             </div>
             <p className="mt-4 text-center text-[17px] font-black text-[#302f2b]">¿Cerrar sesión?</p>
-            <p className="mt-1 text-center text-[13px] text-[#8f8e8b]">
+            <p className="mt-1 text-center text-[13px] text-[#726f6b]">
               Vas a salir de tu cuenta de BLOX en este dispositivo.
             </p>
             <div className="mt-6 flex gap-3">

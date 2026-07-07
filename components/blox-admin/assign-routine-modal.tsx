@@ -119,7 +119,7 @@ export function AssignRoutineModal({
               <Link
                 href="/blox/admin/rutinas/nueva"
                 onClick={onClose}
-                className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+                className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
               >
                 <Plus className="size-4" strokeWidth={2.5} />
                 Crear rutina
@@ -198,7 +198,7 @@ export function AssignRoutineModal({
                   type="button"
                   onClick={onConfirm}
                   disabled={!selectedId || assigning}
-                  className="rounded-xl bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+                  className="rounded-xl bg-[var(--color-mint)] px-6 py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-opacity hover:opacity-95 disabled:opacity-50"
                 >
                   {assigning ? 'Asignando…' : 'Asignar rutina'}
                 </button>

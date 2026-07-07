@@ -84,17 +84,17 @@ function UpgradeInner() {
         <div className="px-7 py-7">
           {/* Comparativa de plan */}
           <div className="mb-6 flex items-center justify-center gap-2 text-[13px] font-semibold">
-            <span className="rounded-lg bg-[#f5f5f3] px-2.5 py-1 text-[#8f8e8b]">{currentMeta.label}</span>
+            <span className="rounded-lg bg-[#f5f5f3] px-2.5 py-1 text-[#726f6b]">{currentMeta.label}</span>
             <TrendingUp className="size-4 text-[#2a6b4a]" strokeWidth={2.5} />
             <span className="rounded-lg bg-[#f0f9f4] px-2.5 py-1 text-[#2a6b4a]">{planMeta.label}</span>
           </div>
 
-          <p className="mb-3 text-[11px] font-black uppercase tracking-[0.14em] text-[#8f8e8b]">Qué vas a desbloquear</p>
+          <p className="mb-3 text-[11px] font-black uppercase tracking-[0.14em] text-[#726f6b]">Qué vas a desbloquear</p>
           <ul className="space-y-3">
             {pitch.bullets.map((b) => (
               <li key={b} className="flex items-start gap-3">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[#2a6b4a]">
-                  <Check className="size-3 text-white" strokeWidth={3.5} />
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-mint)]">
+                  <Check className="size-3 text-[var(--color-on-mint)]" strokeWidth={3.5} />
                 </span>
                 <span className="text-[14px] font-medium leading-snug text-[#302f2b]">{b}</span>
               </li>
@@ -112,13 +112,13 @@ function UpgradeInner() {
             Quiero el plan {planMeta.label}
             <ArrowUpRight className="size-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2.75} />
           </a>
-          <p className="mt-2.5 text-center text-[12px] text-[#8f8e8b]">
+          <p className="mt-2.5 text-center text-[12px] text-[#726f6b]">
             Coordinás una llamada de 15 min con el equipo de BLOX. Sin compromiso.
           </p>
 
           <Link
             href="/blox/admin/clientes"
-            className="mt-3 flex h-10 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[#c1c0bb] transition-colors hover:text-[#8f8e8b]"
+            className="mt-3 flex h-10 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[#8a8985] transition-colors hover:text-[#726f6b]"
           >
             Ahora no
           </Link>

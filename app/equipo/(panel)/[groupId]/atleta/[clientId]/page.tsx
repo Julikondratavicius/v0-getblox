@@ -64,7 +64,7 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
         <p className="text-[17px] font-bold text-[#302f2b]">{error}</p>
-        <Link href={`/equipo/${groupId}`} className="rounded-xl bg-[#2a6b4a] px-5 py-2.5 text-[14px] font-semibold text-white">Volver al grupo</Link>
+        <Link href={`/equipo/${groupId}`} className="rounded-xl bg-[var(--color-mint)] px-5 py-2.5 text-[14px] font-semibold text-[var(--color-on-mint)]">Volver al grupo</Link>
       </div>
     )
   }
@@ -87,7 +87,7 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
   const sessionsInLast28 = last28.filter((d) => sessionDays.has(d)).length
   const expectedIn28 = client.training_days_per_week * 4
   const adherencia = expectedIn28 > 0 ? Math.min(100, Math.round((sessionsInLast28 / expectedIn28) * 100)) : null
-  const adherenciaColor = adherencia == null ? '#8f8e8b' : adherencia >= 80 ? '#2a6b4a' : adherencia >= 50 ? '#d97706' : '#dc2626'
+  const adherenciaColor = adherencia == null ? '#726f6b' : adherencia >= 80 ? '#2a6b4a' : adherencia >= 50 ? '#d97706' : '#dc2626'
   const lastSession = sessions[0] ?? null
   const sessionsWithRpe = sessions.filter((s) => s.rpe != null).slice(0, 10)
   const avgRpe = sessionsWithRpe.length > 0 ? (sessionsWithRpe.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / sessionsWithRpe.length).toFixed(1) : null
@@ -105,7 +105,7 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
     <div>
       {/* Header del atleta */}
       <div className="border-b border-[#f0efea] px-5 py-4 md:px-6">
-        <Link href={`/equipo/${groupId}`} className="mb-2 inline-flex items-center gap-1 text-[12px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#2a6b4a]">
+        <Link href={`/equipo/${groupId}`} className="mb-2 inline-flex items-center gap-1 text-[12px] font-semibold text-[#726f6b] transition-colors hover:text-[#2a6b4a]">
           <ArrowLeft className="size-3.5" /> Volver al grupo
         </Link>
         <div className="flex items-center gap-4">
@@ -117,7 +117,7 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
           )}
           <div className="min-w-0">
             <h1 className="truncate text-[22px] font-black leading-tight text-[#302f2b] md:text-[24px]">{client.name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[#8f8e8b]">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[#726f6b]">
               <span className="inline-flex items-center gap-1"><Dumbbell className="size-3" />{client.training_days_per_week} días/sem</span>
               <span className="inline-flex items-center gap-1"><Calendar className="size-3" />Desde {formatFullDate(client.created_at)}</span>
             </div>
@@ -131,7 +131,7 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
           <Metric icon={<TrendingUp className="size-4" />} label="Adherencia" value={adherencia !== null ? `${adherencia}%` : '—'} sub="últ. 4 sem." color={adherenciaColor} />
           <Metric icon={<Clock className="size-4" />} label="Última sesión" value={lastSession ? formatRelative(lastSession.logged_at) : '—'} sub={lastSession ? formatFullDate(lastSession.logged_at) : ''} color="#302f2b" small />
           <Metric icon={<Dumbbell className="size-4" />} label="Sesiones" value={String(total_sessions)} sub="totales" color="#302f2b" />
-          <Metric icon={<Zap className="size-4" />} label="RPE prom." value={avgRpe ?? '—'} sub="últ. 10" color={avgRpe ? rpeColor(parseFloat(avgRpe)) : '#c1c0bb'} />
+          <Metric icon={<Zap className="size-4" />} label="RPE prom." value={avgRpe ?? '—'} sub="últ. 10" color={avgRpe ? rpeColor(parseFloat(avgRpe)) : '#8a8985'} />
         </div>
 
         {/* Rutina actual */}
@@ -144,8 +144,8 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-5 text-center">
-              <BookOpen className="size-7 text-[#c1c0bb]" strokeWidth={1.5} />
-              <p className="mt-2 text-[13px] text-[#8f8e8b]">Sin rutina asignada</p>
+              <BookOpen className="size-7 text-[#8a8985]" strokeWidth={1.5} />
+              <p className="mt-2 text-[13px] text-[#726f6b]">Sin rutina asignada</p>
             </div>
           )}
         </div>
@@ -154,10 +154,10 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
         <div className="mt-4 rounded-2xl border border-[#edece7] bg-white p-5">
           <div className="mb-4 flex items-center justify-between">
             <p className="text-[13px] font-bold text-[#302f2b]">Actividad — 12 semanas</p>
-            <span className="flex items-center gap-1 text-[11px] text-[#8f8e8b]"><span className="block size-2.5 rounded-sm bg-[#2a6b4a]" />Entrenó</span>
+            <span className="flex items-center gap-1 text-[11px] text-[#726f6b]"><span className="block size-2.5 rounded-sm bg-[var(--color-mint)]" />Entrenó</span>
           </div>
           <div className="flex gap-1.5">
-            {DOW_LABELS.map((l) => <div key={l} className="w-[16px] text-center text-[10px] font-semibold text-[#c1c0bb]">{l}</div>)}
+            {DOW_LABELS.map((l) => <div key={l} className="w-[16px] text-center text-[10px] font-semibold text-[#8a8985]">{l}</div>)}
           </div>
           <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
             {heatmapWeeks.map((week, wi) => (
@@ -183,16 +183,16 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
 
         {/* Historial de sesiones */}
         <div className="mt-4 rounded-2xl border border-[#edece7] bg-white p-5">
-          <p className="mb-4 text-[13px] font-bold text-[#302f2b]">Historial de sesiones{sessions.length > 0 && <span className="ml-2 text-[12px] font-normal text-[#8f8e8b]">({sessions.length})</span>}</p>
+          <p className="mb-4 text-[13px] font-bold text-[#302f2b]">Historial de sesiones{sessions.length > 0 && <span className="ml-2 text-[12px] font-normal text-[#726f6b]">({sessions.length})</span>}</p>
           {sessions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center"><Clock className="size-8 text-[#c1c0bb]" strokeWidth={1.5} /><p className="mt-2 text-[13px] text-[#8f8e8b]">Sin sesiones registradas todavía</p></div>
+            <div className="flex flex-col items-center justify-center py-8 text-center"><Clock className="size-8 text-[#8a8985]" strokeWidth={1.5} /><p className="mt-2 text-[13px] text-[#726f6b]">Sin sesiones registradas todavía</p></div>
           ) : (
             <div className="flex flex-col gap-2">
               {sessions.slice(0, 14).map((s, i) => (
                 <div key={i} className="flex items-center justify-between gap-3 rounded-xl border border-[#f3f4f6] px-4 py-3">
                   <div className="min-w-0">
                     <p className="text-[13px] font-semibold text-[#302f2b]">{formatRelative(s.logged_at)}</p>
-                    <p className="text-[11px] text-[#8f8e8b]">{formatFullDate(s.logged_at)}</p>
+                    <p className="text-[11px] text-[#726f6b]">{formatFullDate(s.logged_at)}</p>
                     {s.comments && <p className="mt-0.5 truncate text-[12px] text-[#5e5d5c]">&ldquo;{s.comments}&rdquo;</p>}
                   </div>
                   {s.rpe != null && (
@@ -222,9 +222,9 @@ export default function AthleteProfilePage({ params }: { params: Promise<{ group
 function Metric({ icon, label, value, sub, color, small }: { icon: React.ReactNode; label: string; value: string; sub: string; color: string; small?: boolean }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-2xl border border-[#edece7] bg-white px-4 py-4">
-      <div className="flex items-center gap-1.5 text-[#8f8e8b]">{icon}<span className="text-[11px] font-semibold uppercase tracking-wide">{label}</span></div>
+      <div className="flex items-center gap-1.5 text-[#726f6b]">{icon}<span className="text-[11px] font-semibold uppercase tracking-wide">{label}</span></div>
       <p className={`${small ? 'text-[18px]' : 'text-[26px]'} font-black leading-none`} style={{ color }}>{value}</p>
-      {sub && <p className="text-[11px] text-[#c1c0bb]">{sub}</p>}
+      {sub && <p className="text-[11px] text-[#8a8985]">{sub}</p>}
     </div>
   )
 }

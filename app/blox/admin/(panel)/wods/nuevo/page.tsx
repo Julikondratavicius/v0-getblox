@@ -153,7 +153,7 @@ export default function NuevoWodPage() {
                   onClick={() => setType(t.value)}
                   className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
                     type === t.value
-                      ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
+                      ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                       : 'border-zinc-200 text-zinc-600 hover:border-zinc-300'
                   }`}
                 >
@@ -185,7 +185,7 @@ export default function NuevoWodPage() {
                   title={s.hint}
                   className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
                     scoreType === s.value
-                      ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
+                      ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                       : 'border-zinc-200 text-zinc-600 hover:border-zinc-300'
                   }`}
                 >
@@ -256,7 +256,7 @@ export default function NuevoWodPage() {
             <Button
               onClick={() => save(true)}
               disabled={saving || publishing}
-              className="flex-1 bg-[#2a6b4a] text-white hover:bg-[#235c3f]"
+              className="flex-1 bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[#235c3f]"
             >
               {publishing ? 'Publicando...' : 'Publicar WOD →'}
             </Button>

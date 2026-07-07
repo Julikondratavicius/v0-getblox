@@ -81,7 +81,7 @@ export default function WodsPage() {
           </p>
         </div>
         <Link href="/blox/admin/wods/nuevo">
-          <Button className="gap-2 bg-[#2a6b4a] text-white hover:bg-[#235c3f]">
+          <Button className="gap-2 bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[#235c3f]">
             <Plus className="size-4" />
             Nuevo WOD
           </Button>
@@ -104,7 +104,7 @@ export default function WodsPage() {
             Publicá el WOD del día y tus atletas podrán registrar su score.
           </p>
           <Link href="/blox/admin/wods/nuevo" className="mt-5">
-            <Button className="gap-2 bg-[#2a6b4a] text-white hover:bg-[#235c3f]">
+            <Button className="gap-2 bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[#235c3f]">
               <Plus className="size-4" />
               Crear primer WOD
             </Button>

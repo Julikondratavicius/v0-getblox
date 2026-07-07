@@ -50,7 +50,7 @@ export function WorkspaceSwitchCard({
         <span className="truncate text-[11px] font-medium text-[#8f9a90]">{subtitle}</span>
       </span>
       <ArrowLeftRight
-        className="size-4 shrink-0 text-[#c1c0bb] transition-colors group-hover:text-[#2a6b4a]"
+        className="size-4 shrink-0 text-[#8a8985] transition-colors group-hover:text-[#2a6b4a]"
         strokeWidth={2}
         aria-hidden
       />

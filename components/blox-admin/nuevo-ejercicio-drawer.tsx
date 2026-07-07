@@ -152,13 +152,13 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
               {isEditing ? 'Editar ejercicio' : 'Nuevo ejercicio'}
             </h2>
             {isEditing && (
-              <p className="mt-0.5 text-[12px] text-[#8f8e8b]">{editingExercise!.name}</p>
+              <p className="mt-0.5 text-[12px] text-[#726f6b]">{editingExercise!.name}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] hover:text-[#302f2b]"
+            className="flex size-8 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#fafaf8] hover:text-[#302f2b]"
             aria-label="Cerrar"
           >
             <X className="size-5" strokeWidth={2} />
@@ -230,7 +230,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
                   </label>
                 ))}
               </div>
-              <p className="text-[12px] text-[#8f8e8b]">
+              <p className="text-[12px] text-[#726f6b]">
                 {measurementType === 'reps_weight' && 'Para ejercicios que se miden en series, reps y carga (la mayoría).'}
                 {measurementType === 'time' && 'Para planchas, isométricos y ejercicios de tiempo sostenido.'}
                 {measurementType === 'distance' && 'Para correr, caminata cargada y ejercicios de distancia.'}
@@ -244,7 +244,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
                 <span className="text-[12px] font-normal text-[#929697]">(opcional)</span>
               </label>
               <div className="flex items-center gap-2 rounded-xl border border-[#edece7] px-3 focus-within:border-[#2a6b4a]">
-                <Link2 className="size-4 shrink-0 text-[#8f8e8b]" />
+                <Link2 className="size-4 shrink-0 text-[#726f6b]" />
                 <input
                   id="ex-video"
                   type="url"
@@ -264,7 +264,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
                   </a>
                 )}
               </div>
-              <p className="text-[12px] text-[#8f8e8b]">
+              <p className="text-[12px] text-[#726f6b]">
                 El cliente ve este video al revisar su rutina. YouTube, Instagram, etc.
               </p>
             </div>
@@ -303,7 +303,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-xl bg-[#2a6b4a] py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+              className="flex-1 rounded-xl bg-[var(--color-mint)] py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
             >
               {saving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Guardar ejercicio'}
             </button>

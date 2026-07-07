@@ -36,7 +36,7 @@ export function PlanLimitModal({
         <button
           onClick={onClose}
           aria-label="Cerrar"
-          className="absolute right-3 top-3 flex size-7 items-center justify-center rounded-full text-[#c1c0bb] transition-colors hover:bg-[#f5f5f3]"
+          className="absolute right-3 top-3 flex size-7 items-center justify-center rounded-full text-[#8a8985] transition-colors hover:bg-[#f5f5f3]"
         >
           <X className="size-4" />
         </button>
@@ -46,7 +46,7 @@ export function PlanLimitModal({
             <Users className="size-7 text-[#2a6b4a]" strokeWidth={1.75} />
           </div>
           <p className="text-[18px] font-black text-[#302f2b]">Llegaste al tope de tu plan</p>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
+          <p className="mt-2 text-[13px] leading-relaxed text-[#726f6b]">
             Tu plan <span className="font-semibold text-[#302f2b]">{meta.label}</span> permite hasta{' '}
             <span className="font-semibold text-[#302f2b]">{meta.maxClients} alumnos</span>.
             {nextMeta
@@ -60,7 +60,7 @@ export function PlanLimitModal({
             <Link
               href={`/blox/admin/perfil?upgrade=${nextPlan}`}
               onClick={onClose}
-              className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[#2a6b4a] text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+              className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--color-mint)] text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
             >
               Subir al plan {nextMeta.label}
               <ArrowUpRight className="size-4" strokeWidth={2.5} />
@@ -69,7 +69,7 @@ export function PlanLimitModal({
             <a
               href="mailto:getbloxapp@gmail.com"
               onClick={onClose}
-              className="flex h-12 w-full items-center justify-center rounded-xl bg-[#2a6b4a] text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+              className="flex h-12 w-full items-center justify-center rounded-xl bg-[var(--color-mint)] text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
             >
               Contactar a soporte
             </a>

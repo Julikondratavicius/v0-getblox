@@ -55,7 +55,7 @@ function ColSelect({
             <option key={h} value={h}>{h}</option>
           ))}
         </select>
-        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-[#8f8e8b]" />
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-[#726f6b]" />
       </div>
     </div>
   )
@@ -170,7 +170,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
             <FileSpreadsheet className="size-5 text-[#2a6b4a]" />
             <div>
               <h2 className="text-[16px] font-bold text-[#302f2b]">Importar desde Excel</h2>
-              <p className="text-[12px] text-[#8f8e8b]">
+              <p className="text-[12px] text-[#726f6b]">
                 {step === 'upload'  && 'Subí tu planilla de entrenamiento'}
                 {step === 'mapping' && 'Paso 2 de 3 — Mapeá las columnas'}
                 {step === 'preview' && 'Paso 3 de 3 — Confirmá la importación'}
@@ -180,7 +180,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
           <button
             type="button"
             onClick={handleClose}
-            className="flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#fafaf8]"
+            className="flex size-8 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#fafaf8]"
           >
             <X className="size-4" />
           </button>
@@ -205,7 +205,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                   <p className="font-semibold text-[#302f2b]">
                     {loading ? 'Procesando...' : 'Arrastrá o hacé click para subir'}
                   </p>
-                  <p className="mt-1 text-sm text-[#8f8e8b]">Acepta .xlsx y .xls</p>
+                  <p className="mt-1 text-sm text-[#726f6b]">Acepta .xlsx y .xls</p>
                 </div>
               </div>
               <input
@@ -218,7 +218,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
 
               {/* Formato esperado */}
               <div className="rounded-xl border border-[#edece7] bg-[#fafaf8] p-4">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#8f8e8b]">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#726f6b]">
                   Formato sugerido (columnas)
                 </p>
                 <div className="overflow-x-auto">
@@ -231,7 +231,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr className="text-[#8f8e8b]">
+                      <tr className="text-[#726f6b]">
                         <td className="pr-4 pt-1.5">Día A</td>
                         <td className="pr-4">Entrada en calor</td>
                         <td className="pr-4">Trote suave</td>
@@ -240,7 +240,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                         <td className="pr-4">—</td>
                         <td></td>
                       </tr>
-                      <tr className="text-[#8f8e8b]">
+                      <tr className="text-[#726f6b]">
                         <td className="pr-4 pt-1">Día A</td>
                         <td className="pr-4">Principal</td>
                         <td className="pr-4">Sentadilla</td>
@@ -262,7 +262,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
           {/* ── Paso 2: Mapeo de columnas ──────────────────────────────── */}
           {step === 'mapping' && (
             <div className="space-y-4">
-              <p className="text-sm text-[#8f8e8b]">
+              <p className="text-sm text-[#726f6b]">
                 Detectamos <strong className="text-[#302f2b]">{rows.length} filas</strong> y{' '}
                 <strong className="text-[#302f2b]">{headers.length} columnas</strong>. Verificá el mapeo:
               </p>
@@ -273,7 +273,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                   <thead>
                     <tr className="border-b border-[#edece7]">
                       {headers.map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-semibold text-[#8f8e8b]">{h}</th>
+                        <th key={h} className="px-3 py-2 text-left font-semibold text-[#726f6b]">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -293,7 +293,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
 
               {/* Mapeo */}
               <div className="space-y-3 rounded-xl border border-[#edece7] bg-white p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#8f8e8b]">
+                <p className="text-xs font-bold uppercase tracking-wide text-[#726f6b]">
                   Columna de BLOX → columna de tu Excel
                 </p>
                 <ColSelect label="Ejercicio" value={colMap.exercise} headers={headers} onChange={(v) => setColMap((p) => ({ ...p, exercise: v }))} required />
@@ -330,7 +330,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
                     </div>
                     {day.sections.map((sec) => (
                       <div key={sec.id} className="border-t border-[#edece7] px-4 py-2">
-                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#8f8e8b]">
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#726f6b]">
                           {sec.name}
                         </p>
                         <ul className="space-y-0.5">
@@ -379,7 +379,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
               type="button"
               disabled={!colMap.exercise}
               onClick={buildPreview}
-              className="rounded-xl bg-[#2a6b4a] px-6 py-2 text-sm font-bold text-white transition-colors hover:bg-[#235a3e] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-xl bg-[var(--color-mint)] px-6 py-2 text-sm font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Vista previa →
             </button>
@@ -388,7 +388,7 @@ export function ExcelImportModal({ open, onClose, onImport }: Props) {
             <button
               type="button"
               onClick={handleConfirm}
-              className="rounded-xl bg-[#2a6b4a] px-6 py-2 text-sm font-bold text-white transition-colors hover:bg-[#235a3e]"
+              className="rounded-xl bg-[var(--color-mint)] px-6 py-2 text-sm font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
             >
               Importar al builder →
             </button>

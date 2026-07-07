@@ -67,19 +67,19 @@ export function BloxAdminBottomNav() {
             >
               <Icon
                 className={`size-[22px] transition-colors duration-200 ${
-                  active ? 'text-[#2a6b4a]' : 'text-[#c1c0bb]'
+                  active ? 'text-[#2a6b4a]' : 'text-[#8a8985]'
                 }`}
                 strokeWidth={active ? 2.5 : 1.75}
               />
               {locked && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-[#2a6b4a]">
-                  <Lock className="size-2 text-white" strokeWidth={3} />
+                <span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-[var(--color-mint)]">
+                  <Lock className="size-2 text-[var(--color-on-mint)]" strokeWidth={3} />
                 </span>
               )}
             </div>
             <span
               className={`text-[10px] font-bold leading-none transition-colors duration-200 ${
-                active ? 'text-[#2a6b4a]' : 'text-[#c1c0bb]'
+                active ? 'text-[#2a6b4a]' : 'text-[#8a8985]'
               }`}
             >
               {label}

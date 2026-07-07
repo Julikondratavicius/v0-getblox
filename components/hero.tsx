@@ -100,7 +100,7 @@ export function Hero() {
                   aria-invalid={showInputError ? true : undefined}
                   className={[
                     'h-12 w-full rounded-xl border bg-[#faf9f6] px-4 text-base text-[#1a1a1a]',
-                    'placeholder:text-[#8f8e8b]',
+                    'placeholder:text-[#726f6b]',
                     'border-[#f7f4e8]',
                     'focus:outline-none focus:ring-2 focus:ring-[#2a6b4a] focus:ring-offset-0',
                     'disabled:opacity-60',

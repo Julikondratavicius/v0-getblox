@@ -96,7 +96,7 @@ export function EquipoLogin({
   }
 
   const inputCls =
-    'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+    'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#726f6b] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4" style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
@@ -112,7 +112,7 @@ export function EquipoLogin({
                 <Check className="size-7 text-[#2a6b4a]" />
               </div>
               <p className="text-[16px] font-bold text-[#302f2b]">Revisá tu mail</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#8f8e8b]">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#726f6b]">
                 Te enviamos un link de acceso a <span className="font-semibold text-[#302f2b]">{email.trim().toLowerCase()}</span>. Abrilo desde este dispositivo.
               </p>
               <button
@@ -136,19 +136,19 @@ export function EquipoLogin({
                     placeholder="Contraseña" autoComplete="current-password" required
                     className={`${inputCls} pr-11`}
                   />
-                  <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                  <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#726f6b]">
                     {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
                 </div>
                 {error && <p className="text-[13px] text-red-600">{error}</p>}
-                <button type="submit" disabled={signing} className="mt-1 flex h-12 w-full items-center justify-center rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60">
+                <button type="submit" disabled={signing} className="mt-1 flex h-12 w-full items-center justify-center rounded-xl bg-[var(--color-mint)] text-[15px] font-bold text-[var(--color-on-mint)] transition-opacity hover:opacity-95 disabled:opacity-60">
                   {signing ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : 'Ingresar'}
                 </button>
               </form>
 
               <div className="my-4 flex items-center gap-3">
                 <div className="h-px flex-1 bg-[#edece7]" />
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#c1c0bb]">o</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8a8985]">o</span>
                 <div className="h-px flex-1 bg-[#edece7]" />
               </div>
 
@@ -171,12 +171,12 @@ export function EquipoLogin({
             <>
               <button
                 onClick={() => { setMode('password'); setError(null) }}
-                className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold text-[#8f8e8b] hover:text-[#302f2b]"
+                className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold text-[#726f6b] hover:text-[#302f2b]"
               >
                 <ArrowLeft className="size-3.5" /> Volver
               </button>
               <p className="mb-1 text-[16px] font-bold text-[#302f2b]">Acceso por link</p>
-              <p className="mb-4 text-[13px] leading-relaxed text-[#8f8e8b]">
+              <p className="mb-4 text-[13px] leading-relaxed text-[#726f6b]">
                 Te mandamos un link a tu mail para entrar sin contraseña.
               </p>
               <form onSubmit={handleMagic} className="flex flex-col gap-3">
@@ -189,7 +189,7 @@ export function EquipoLogin({
                   />
                 </div>
                 {error && <p className="text-[13px] text-red-600">{error}</p>}
-                <button type="submit" disabled={magicSending} className="mt-1 flex h-12 w-full items-center justify-center rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60">
+                <button type="submit" disabled={magicSending} className="mt-1 flex h-12 w-full items-center justify-center rounded-xl bg-[var(--color-mint)] text-[15px] font-bold text-[var(--color-on-mint)] transition-opacity hover:opacity-95 disabled:opacity-60">
                   {magicSending ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : 'Enviarme el link'}
                 </button>
               </form>

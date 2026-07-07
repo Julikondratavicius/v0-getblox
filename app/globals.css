@@ -10,10 +10,13 @@
   --color-bg: #fafaf8;
   --color-surface: #ffffff;
   --color-border: #edece7;
-  --color-primary: #2a6b4a;
+  --color-primary: #2a6b4a;            /* verde legible — texto/íconos/bordes del admin */
+  --color-mint: #5AE493;               /* menta — fondos de CTA/estado activo (rebrand) */
+  --color-on-mint: #0b2016;            /* tinta oscura sobre menta (contraste 10.5:1) */
+  --color-mint-hover: #96F5BD;         /* hover del CTA menta */
   --color-text-primary: #302F2B;
-  --color-text-secondary: #8f8e8b;
-  --color-text-muted: #b7b9b9;
+  --color-text-secondary: #726f6b;
+  --color-text-muted: #828383;
   --color-avatar-bg: #f4f9f4;
   --color-section-alt: #f4f3ef;
 
@@ -54,9 +57,9 @@
   --app-border-2:           #f0efea;
   --app-border-3:           #e8e7e2;
   --app-text:               #302f2b;
-  --app-text-muted:         #8f8e8b;
+  --app-text-muted:         #726f6b;
   --app-text-soft:          #5f5e59;
-  --app-text-faint:         #c1c0bb;
+  --app-text-faint:         #8a8985;
   /* Escala de marca (rebrand menta). El acento es menta viva para FONDOS de
      CTA/estado activo, SIEMPRE con tinta oscura encima (--app-on-accent).
      --app-accent-fg queda en verde legible para texto/íconos/charts sobre claro. */

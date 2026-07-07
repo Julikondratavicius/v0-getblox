@@ -103,7 +103,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
           Tiempo: {formatMmSs(elapsed)} · {doneCount} ejercicios completados
           {rpe ? ` · RPE ${rpe}/10` : ''}
         </p>
-        <p className="mt-6 max-w-xs text-sm text-[#8f8e8b]">
+        <p className="mt-6 max-w-xs text-sm text-[#726f6b]">
           Tu entrenador va a ver tu progreso. ¡Buen trabajo!
         </p>
         <button
@@ -122,7 +122,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
     return (
       <div className="flex min-h-screen flex-col px-5 py-10" style={{ fontFamily: "'Satoshi', system-ui, sans-serif", background: '#fafaf8' }}>
         <h2 className="text-xl font-bold text-[#302f2b]">¿Cómo te sentiste?</h2>
-        <p className="mt-1 text-sm text-[#8f8e8b]">Tiempo total: {formatMmSs(elapsed)}</p>
+        <p className="mt-1 text-sm text-[#726f6b]">Tiempo total: {formatMmSs(elapsed)}</p>
 
         <div className="mt-8">
           <p className="mb-3 text-sm font-semibold text-[#302f2b]">Esfuerzo percibido (RPE 1–10)</p>
@@ -143,7 +143,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
               </button>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-xs text-[#8f8e8b]">
+          <div className="mt-1 flex justify-between text-xs text-[#726f6b]">
             <span>Muy fácil</span>
             <span>Máximo esfuerzo</span>
           </div>
@@ -173,7 +173,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
         <button
           type="button"
           onClick={() => setPhase('session')}
-          className="mt-3 text-sm text-[#8f8e8b]"
+          className="mt-3 text-sm text-[#726f6b]"
         >
           ← Volver a los ejercicios
         </button>
@@ -190,7 +190,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
             <h1 className="text-lg font-bold text-[#302f2b]">
               {day ? (day.name || `Día ${activeDay + 1}`) : 'Sesión'}
             </h1>
-            <p className="flex items-center gap-1 text-sm text-[#8f8e8b]">
+            <p className="flex items-center gap-1 text-sm text-[#726f6b]">
               <Clock className="size-3.5" />
               {formatMmSs(elapsed)}
             </p>
@@ -230,12 +230,12 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
                     }
                   </button>
                   <div className="min-w-0 flex-1">
-                    <p className={cn('font-semibold', done ? 'text-[#8f8e8b] line-through' : 'text-[#302f2b]')}>{ex.name}</p>
-                    <p className="text-[13px] text-[#8f8e8b]">
+                    <p className={cn('font-semibold', done ? 'text-[#726f6b] line-through' : 'text-[#302f2b]')}>{ex.name}</p>
+                    <p className="text-[13px] text-[#726f6b]">
                       {formatSetsReps(ex)}{rest ? ` · ${rest} descanso` : ''}
                     </p>
                   </div>
-                  {expanded ? <ChevronUp className="size-4 shrink-0 text-[#8f8e8b]" /> : <ChevronDown className="size-4 shrink-0 text-[#8f8e8b]" />}
+                  {expanded ? <ChevronUp className="size-4 shrink-0 text-[#726f6b]" /> : <ChevronDown className="size-4 shrink-0 text-[#726f6b]" />}
                 </button>
                 {expanded && (ex.notes) && (
                   <div className="border-t border-[#edece7] px-4 pb-3 pt-2">
@@ -292,7 +292,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
                   'shrink-0 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',
                   i === activeDay
                     ? 'bg-[#f4f9f4] text-[#2a6b4a]'
-                    : 'text-[#8f8e8b] hover:text-[#302f2b]',
+                    : 'text-[#726f6b] hover:text-[#302f2b]',
                 )}
               >
                 {d.name || `Día ${i + 1}`}
@@ -325,7 +325,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
                         className="rounded-xl border border-[#edece7] bg-white p-4"
                       >
                         <p className="font-semibold text-[#302f2b]">{ex.name}</p>
-                        <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+                        <p className="mt-0.5 text-[13px] text-[#726f6b]">
                           {formatSetsReps(ex)}
                           {formatRest(ex) ? ` · ${formatRest(ex)} descanso` : ''}
                         </p>
@@ -340,7 +340,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
             })}
           </div>
         ) : (
-          <p className="py-12 text-center text-sm text-[#8f8e8b]">Esta rutina no tiene días cargados aún.</p>
+          <p className="py-12 text-center text-sm text-[#726f6b]">Esta rutina no tiene días cargados aún.</p>
         )}
       </div>
 

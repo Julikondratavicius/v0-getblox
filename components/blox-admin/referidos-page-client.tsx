@@ -139,7 +139,7 @@ export function ReferidosPageClient() {
             type="button"
             onClick={() => void handleCopy()}
             disabled={loading}
-            className="flex h-[46px] shrink-0 items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 text-[14px] font-semibold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+            className="flex h-[46px] shrink-0 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 text-[14px] font-semibold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
           >
             {copied ? (
               <>
@@ -223,7 +223,7 @@ export function ReferidosPageClient() {
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-[#f3f4f6]">
                     <div
-                      className="h-1.5 rounded-full bg-[#2a6b4a] transition-all"
+                      className="h-1.5 rounded-full bg-[var(--color-mint)] transition-all"
                       style={{ width: `${progress}%` }}
                     />
                   </div>

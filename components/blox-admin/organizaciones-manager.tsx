@@ -96,7 +96,7 @@ function FeatureToggle({
         onClick={() => onChange(featureKey, !enabled)}
         className={[
           'flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
-          enabled ? 'bg-[#2a6b4a]' : 'bg-[#e0dfd9]',
+          enabled ? 'bg-[var(--color-mint)]' : 'bg-[#e0dfd9]',
         ].join(' ')}
         aria-checked={enabled}
         role="switch"
@@ -192,7 +192,7 @@ function OrgPanel({
         <h2 className="text-[17px] font-bold text-[#302f2b]">
           {isNew ? 'Nueva organización' : `Editar · ${org!.name}`}
         </h2>
-        <button type="button" onClick={onClose} className="text-[#8f8e8b] hover:text-[#302f2b]">
+        <button type="button" onClick={onClose} className="text-[#726f6b] hover:text-[#302f2b]">
           <X className="size-5" />
         </button>
       </div>
@@ -200,7 +200,7 @@ function OrgPanel({
       {/* Datos básicos */}
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">
             Nombre
           </label>
           <input
@@ -208,11 +208,11 @@ function OrgPanel({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="CrossFit Norte"
-            className="h-10 w-full rounded-xl border border-[#edece7] bg-white px-3 text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-white px-3 text-[14px] text-[#302f2b] placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">
             Slug
           </label>
           <input
@@ -220,11 +220,11 @@ function OrgPanel({
             value={slug}
             onChange={(e) => setSlug(slugify(e.target.value))}
             placeholder="crossfit-norte"
-            className="h-10 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 font-mono text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 font-mono text-[13px] text-[#302f2b] placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">
             Plan base
           </label>
           <select
@@ -238,7 +238,7 @@ function OrgPanel({
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">
             Email de contacto
           </label>
           <input
@@ -246,7 +246,7 @@ function OrgPanel({
             value={contactEmail}
             onChange={(e) => setContactEmail(e.target.value)}
             placeholder="dueño@gym.com"
-            className="h-10 w-full rounded-xl border border-[#edece7] bg-white px-3 text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#edece7] bg-white px-3 text-[14px] text-[#302f2b] placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
       </div>
@@ -258,7 +258,7 @@ function OrgPanel({
           onClick={() => setIsActive((v) => !v)}
           className={[
             'flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
-            isActive ? 'bg-[#2a6b4a]' : 'bg-[#e0dfd9]',
+            isActive ? 'bg-[var(--color-mint)]' : 'bg-[#e0dfd9]',
           ].join(' ')}
           role="switch"
           aria-checked={isActive}
@@ -274,7 +274,7 @@ function OrgPanel({
 
       {/* Feature overrides */}
       <div>
-        <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+        <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-[#726f6b]">
           Features — overrides sobre el plan {plan}
         </p>
         <p className="mb-3 text-[12px] text-[#aaa]">
@@ -295,7 +295,7 @@ function OrgPanel({
 
       {/* Notas internas */}
       <div>
-        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">
           Notas internas
         </label>
         <textarea
@@ -303,7 +303,7 @@ function OrgPanel({
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
           placeholder="Contrato firmado el… · Paga vía transferencia…"
-          className="w-full rounded-xl border border-[#edece7] bg-white px-3 py-2 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+          className="w-full rounded-xl border border-[#edece7] bg-white px-3 py-2 text-[13px] text-[#302f2b] placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:outline-none"
         />
       </div>
 
@@ -313,7 +313,7 @@ function OrgPanel({
         <button
           type="button"
           onClick={onClose}
-          className="h-10 rounded-xl border border-[#edece7] px-5 text-[13px] font-semibold text-[#8f8e8b] hover:border-[#302f2b] hover:text-[#302f2b]"
+          className="h-10 rounded-xl border border-[#edece7] px-5 text-[13px] font-semibold text-[#726f6b] hover:border-[#302f2b] hover:text-[#302f2b]"
         >
           Cancelar
         </button>
@@ -321,7 +321,7 @@ function OrgPanel({
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[13px] font-semibold text-white disabled:opacity-60"
+          className="flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[13px] font-semibold text-[var(--color-on-mint)] disabled:opacity-60"
         >
           <Save className="size-4" />
           {saving ? 'Guardando…' : isNew ? 'Crear organización' : 'Guardar cambios'}
@@ -398,21 +398,21 @@ function OrgTrainersPanel({ orgId, orgName }: { orgId: string; orgName: string }
       <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Coaches en esta org</p>
 
       {loading ? (
-        <p className="text-[13px] text-[#8f8e8b]">Cargando…</p>
+        <p className="text-[13px] text-[#726f6b]">Cargando…</p>
       ) : trainers.length === 0 ? (
-        <p className="text-[13px] text-[#c1c0bb]">Ningún coach asignado todavía.</p>
+        <p className="text-[13px] text-[#8a8985]">Ningún coach asignado todavía.</p>
       ) : (
         <div className="mb-3 flex flex-col gap-2">
           {trainers.map((t) => (
             <div key={t.id} className="flex items-center justify-between rounded-xl bg-white px-3 py-2.5 text-[13px]">
               <div>
                 <p className="font-semibold text-[#302f2b]">{t.name || '(sin nombre)'}</p>
-                <p className="text-[11px] text-[#8f8e8b]">{t.email} · {t.plan}</p>
+                <p className="text-[11px] text-[#726f6b]">{t.email} · {t.plan}</p>
               </div>
               <button
                 type="button"
                 onClick={() => handleRemove(t.id)}
-                className="text-[#c1c0bb] hover:text-red-500"
+                className="text-[#8a8985] hover:text-red-500"
               >
                 <Trash2 className="size-4" />
               </button>
@@ -427,13 +427,13 @@ function OrgTrainersPanel({ orgId, orgName }: { orgId: string; orgName: string }
           value={assignEmail}
           onChange={(e) => setAssignEmail(e.target.value)}
           placeholder="email del coach"
-          className="h-9 flex-1 rounded-xl border border-[#edece7] bg-white px-3 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+          className="h-9 flex-1 rounded-xl border border-[#edece7] bg-white px-3 text-[13px] text-[#302f2b] placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:outline-none"
         />
         <button
           type="button"
           onClick={handleAssign}
           disabled={assigning || !assignEmail.trim()}
-          className="flex h-9 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-3 text-[12px] font-semibold text-white disabled:opacity-50"
+          className="flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-3 text-[12px] font-semibold text-[var(--color-on-mint)] disabled:opacity-50"
         >
           <Plus className="size-3.5" />
           {assigning ? 'Asignando…' : 'Asignar'}
@@ -478,12 +478,12 @@ function OrgCard({
           <div className="flex items-center gap-2">
             <p className="truncate text-[15px] font-bold text-[#302f2b]">{org.name}</p>
             {!org.is_active && (
-              <span className="rounded-full bg-[#f3f4f2] px-2 py-0.5 text-[10px] font-bold uppercase text-[#8f8e8b]">
+              <span className="rounded-full bg-[#f3f4f2] px-2 py-0.5 text-[10px] font-bold uppercase text-[#726f6b]">
                 Inactiva
               </span>
             )}
           </div>
-          <p className="text-[12px] text-[#8f8e8b]">
+          <p className="text-[12px] text-[#726f6b]">
             {org.slug} · Plan {org.plan} · {activeFeatures.length} features activas
           </p>
         </div>
@@ -491,7 +491,7 @@ function OrgCard({
           <button
             type="button"
             onClick={() => onToggleActive(org)}
-            className="h-8 rounded-xl border border-[#edece7] px-3 text-[12px] font-semibold text-[#8f8e8b] hover:border-[#302f2b] hover:text-[#302f2b]"
+            className="h-8 rounded-xl border border-[#edece7] px-3 text-[12px] font-semibold text-[#726f6b] hover:border-[#302f2b] hover:text-[#302f2b]"
           >
             {org.is_active ? 'Desactivar' : 'Activar'}
           </button>
@@ -505,7 +505,7 @@ function OrgCard({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#edece7] text-[#8f8e8b] hover:text-[#302f2b]"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#edece7] text-[#726f6b] hover:text-[#302f2b]"
           >
             {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
           </button>
@@ -514,7 +514,7 @@ function OrgCard({
 
       {expanded && (
         <div className="border-t border-[#edece7] px-4 pb-4 pt-3">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#8f8e8b]">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">
             Features activas
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -529,12 +529,12 @@ function OrgCard({
             ))}
           </div>
           {org.contact_email && (
-            <p className="mt-3 text-[12px] text-[#8f8e8b]">
+            <p className="mt-3 text-[12px] text-[#726f6b]">
               Contacto: <span className="text-[#302f2b]">{org.contact_email}</span>
             </p>
           )}
           {org.notes && (
-            <p className="mt-1 text-[12px] text-[#8f8e8b]">{org.notes}</p>
+            <p className="mt-1 text-[12px] text-[#726f6b]">{org.notes}</p>
           )}
           <OrgTrainersPanel orgId={org.id} orgName={org.name} />
         </div>
@@ -601,14 +601,14 @@ export function OrganizacionesManager() {
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h1 className="text-[22px] font-bold text-[#302f2b]">Organizaciones</h1>
-            <p className="text-[13px] text-[#8f8e8b]">
+            <p className="text-[13px] text-[#726f6b]">
               Empresas y marcas con acceso custom a BLOX. Solo visible para superadmin.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setPanel('new')}
-            className="flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-semibold text-white hover:bg-[#235c3e]"
+            className="flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 text-[13px] font-semibold text-[var(--color-on-mint)] hover:bg-[#235c3e]"
           >
             <Plus className="size-4" />
             Nueva org
@@ -633,9 +633,9 @@ export function OrganizacionesManager() {
           </div>
         ) : orgs.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#edece7] p-12 text-center">
-            <Building2 className="mx-auto mb-3 size-8 text-[#c1c0bb]" />
+            <Building2 className="mx-auto mb-3 size-8 text-[#8a8985]" />
             <p className="text-[15px] font-semibold text-[#302f2b]">Ninguna organización creada</p>
-            <p className="mt-1 text-[13px] text-[#8f8e8b]">
+            <p className="mt-1 text-[13px] text-[#726f6b]">
               Creá una para asignarle features custom a un conjunto de coaches.
             </p>
           </div>

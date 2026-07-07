@@ -60,9 +60,9 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
         <div className="flex size-14 items-center justify-center rounded-2xl bg-[#f0f9f4]"><Users className="size-7 text-[#2a6b4a]" /></div>
         <div>
           <p className="text-[17px] font-bold text-[#302f2b]">No tenés acceso a este grupo</p>
-          <p className="mt-1 text-[14px] text-[#8f8e8b]">Quizá la invitación fue revocada.</p>
+          <p className="mt-1 text-[14px] text-[#726f6b]">Quizá la invitación fue revocada.</p>
         </div>
-        <Link href="/equipo" className="rounded-xl bg-[#2a6b4a] px-5 py-2.5 text-[14px] font-semibold text-white">Volver a mis grupos</Link>
+        <Link href="/equipo" className="rounded-xl bg-[var(--color-mint)] px-5 py-2.5 text-[14px] font-semibold text-[var(--color-on-mint)]">Volver a mis grupos</Link>
       </div>
     )
   }
@@ -89,13 +89,13 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
       <div className="mx-auto max-w-2xl px-4 py-5 md:px-6">
         {/* Tabs */}
         <div className="mb-5 flex gap-1 rounded-2xl bg-[#f3f3ef] p-1">
-          <button onClick={() => setTab('atletas')} className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-bold transition-colors ${tab === 'atletas' ? 'bg-white text-[#1a3829] shadow-sm' : 'text-[#8f8e8b] hover:text-[#302f2b]'}`}>
+          <button onClick={() => setTab('atletas')} className={`flex-1 rounded-xl px-3 py-2 text-[13px] font-bold transition-colors ${tab === 'atletas' ? 'bg-white text-[#1a3829] shadow-sm' : 'text-[#726f6b] hover:text-[#302f2b]'}`}>
             Atletas
           </button>
-          <button onClick={() => setTab('actividad')} className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold transition-colors ${tab === 'actividad' ? 'bg-white text-[#1a3829] shadow-sm' : 'text-[#8f8e8b] hover:text-[#302f2b]'}`}>
+          <button onClick={() => setTab('actividad')} className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold transition-colors ${tab === 'actividad' ? 'bg-white text-[#1a3829] shadow-sm' : 'text-[#726f6b] hover:text-[#302f2b]'}`}>
             Actividad
             {totalUnread > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2a6b4a] px-1.5 text-[11px] font-bold text-white">{totalUnread}</span>
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-mint)] px-1.5 text-[11px] font-bold text-[var(--color-on-mint)]">{totalUnread}</span>
             )}
           </button>
         </div>
@@ -106,7 +106,7 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
           <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-10 text-center">
             <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4]"><Users className="size-6 text-[#2a6b4a]" strokeWidth={1.75} /></div>
             <p className="text-[15px] font-bold text-[#302f2b]">Este grupo no tiene atletas todavía</p>
-            <p className="mt-1 text-[13px] text-[#8f8e8b]">Cuando el coach agregue atletas, los vas a ver acá.</p>
+            <p className="mt-1 text-[13px] text-[#726f6b]">Cuando el coach agregue atletas, los vas a ver acá.</p>
           </div>
         ) : (
           <div className="flex flex-col gap-2.5">
@@ -123,16 +123,16 @@ export default function GroupRosterPage({ params }: { params: Promise<{ groupId:
                     <p className="truncate text-[15px] font-black text-[#302f2b]">{a.name}</p>
                     <UnreadBadge count={a.unread_comments} total={a.total_comments} />
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[#8f8e8b]">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[#726f6b]">
                     <span className="inline-flex items-center gap-1"><Dumbbell className="size-3 shrink-0" />{a.current_routine_name ?? 'Sin rutina'}</span>
                     <span className="inline-flex items-center gap-1"><Clock className="size-3 shrink-0" />{formatRelative(a.last_session_at)}</span>
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-col items-end">
                   <span className="text-[15px] font-black leading-none text-[#2a6b4a]">{a.sessions_28}</span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-[#c1c0bb]">4 sem</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-[#8a8985]">4 sem</span>
                 </div>
-                <ChevronRight className="size-5 shrink-0 text-[#c1c0bb] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
+                <ChevronRight className="size-5 shrink-0 text-[#8a8985] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
               </Link>
             ))}
           </div>

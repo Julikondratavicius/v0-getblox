@@ -97,12 +97,12 @@ export function BloxAdminSidebar({
         className={cn(
           'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
           active
-            ? 'rounded-full bg-[#2a6b4a] font-medium text-[#faf9f6]'
-            : 'rounded-full text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+            ? 'rounded-full bg-[var(--color-mint)] font-medium text-[var(--color-on-mint)]'
+            : 'rounded-full text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
         )}
       >
         <Icon
-          className={cn('size-6 shrink-0', active ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')}
+          className={cn('size-6 shrink-0', active ? 'text-[var(--color-on-mint)]' : 'text-[#8a8985]')}
           strokeWidth={2}
           aria-hidden
         />
@@ -136,7 +136,7 @@ export function BloxAdminSidebar({
 
         {libraryItems.length > 0 && (
           <div className="px-4 pt-2">
-            <p className="text-xs font-medium text-[#c1c0bb]">Biblioteca</p>
+            <p className="text-xs font-medium text-[#8a8985]">Biblioteca</p>
           </div>
         )}
         <div className="flex flex-col gap-0">
@@ -147,7 +147,7 @@ export function BloxAdminSidebar({
         {features.colaboradores && (
           <div className="flex flex-col gap-0">
             <div className="px-4 pt-2">
-              <p className="text-xs font-medium text-[#c1c0bb]">Superadmin</p>
+              <p className="text-xs font-medium text-[#8a8985]">Superadmin</p>
             </div>
             <Link
               href="/blox/admin/organizaciones"
@@ -155,12 +155,12 @@ export function BloxAdminSidebar({
               className={cn(
                 'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/organizaciones')
-                  ? 'rounded-full bg-[#2a6b4a] font-medium text-[#faf9f6]'
-                  : 'rounded-full text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+                  ? 'rounded-full bg-[var(--color-mint)] font-medium text-[var(--color-on-mint)]'
+                  : 'rounded-full text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
               )}
             >
               <Building2
-                className={cn('size-6 shrink-0', isActive('/blox/admin/organizaciones') ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')}
+                className={cn('size-6 shrink-0', isActive('/blox/admin/organizaciones') ? 'text-[var(--color-on-mint)]' : 'text-[#8a8985]')}
                 strokeWidth={2}
                 aria-hidden
               />
@@ -172,12 +172,12 @@ export function BloxAdminSidebar({
               className={cn(
                 'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/clubs')
-                  ? 'rounded-full bg-[#2a6b4a] font-medium text-[#faf9f6]'
-                  : 'rounded-full text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+                  ? 'rounded-full bg-[var(--color-mint)] font-medium text-[var(--color-on-mint)]'
+                  : 'rounded-full text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
               )}
             >
               <Building2
-                className={cn('size-6 shrink-0', isActive('/blox/admin/clubs') ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')}
+                className={cn('size-6 shrink-0', isActive('/blox/admin/clubs') ? 'text-[var(--color-on-mint)]' : 'text-[#8a8985]')}
                 strokeWidth={2}
                 aria-hidden
               />
@@ -190,7 +190,7 @@ export function BloxAdminSidebar({
       {/* Cambio de espacio: otros contextos del mismo usuario (club, app de atleta) */}
       {(clubs.length > 0 || athleteToken) && (
         <div className="mt-auto flex flex-col gap-2 pt-4" style={{ borderTop: '1px solid #f0efea' }}>
-          <p className="px-2 text-xs font-medium text-[#c1c0bb]">Espacios</p>
+          <p className="px-2 text-xs font-medium text-[#8a8985]">Espacios</p>
 
           {/* Panel de club si el coach es parte del cuerpo técnico de uno */}
           {clubs.length > 0 && (

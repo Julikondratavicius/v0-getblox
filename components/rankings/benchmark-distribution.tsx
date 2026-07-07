@@ -55,7 +55,7 @@ export function BenchmarkDistribution({
               type="number"
               domain={['dataMin', 'dataMax']}
               tickFormatter={(s) => formatTime(s)}
-              tick={{ fontSize: 10, fill: 'var(--color-muted-foreground, #8f8e8b)' }}
+              tick={{ fontSize: 10, fill: 'var(--color-muted-foreground, #726f6b)' }}
               tickCount={5}
               stroke="var(--color-border, #edece7)"
             />
@@ -63,7 +63,7 @@ export function BenchmarkDistribution({
               dataKey="percentil"
               domain={[0, 100]}
               tickFormatter={(v) => `${v}%`}
-              tick={{ fontSize: 10, fill: 'var(--color-muted-foreground, #8f8e8b)' }}
+              tick={{ fontSize: 10, fill: 'var(--color-muted-foreground, #726f6b)' }}
               tickCount={5}
               stroke="var(--color-border, #edece7)"
             />

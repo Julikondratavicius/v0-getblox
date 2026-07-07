@@ -248,10 +248,10 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
         <p className="truncate text-[15px] font-black text-[#302f2b]">{player.full_name}</p>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
           {player.playing_position && (
-            <span className="text-[12px] text-[#8f8e8b]">{player.playing_position}</span>
+            <span className="text-[12px] text-[#726f6b]">{player.playing_position}</span>
           )}
           {player.playing_position && player.current_squad_name && (
-            <span className="text-[11px] text-[#c1c0bb]">·</span>
+            <span className="text-[11px] text-[#8a8985]">·</span>
           )}
           {player.current_squad_name && (
             <span className="rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[11px] font-semibold text-[#6b7280]">
@@ -266,7 +266,7 @@ function PlayerCard({ player, onClick }: { player: Player; onClick: () => void }
         <StatusBadge status={player.player_status} />
         <FedBadge status={player.federation_status} />
       </div>
-      <ChevronRight className="size-4 shrink-0 text-[#c1c0bb]" />
+      <ChevronRight className="size-4 shrink-0 text-[#8a8985]" />
     </button>
   )
 }
@@ -513,7 +513,7 @@ function PlayerProfilePanel({
     ? Math.min(100, Math.round((sessionsIn28 / expected28) * 100))
     : null
   const adherenciaColor =
-    adherencia == null ? '#8f8e8b'
+    adherencia == null ? '#726f6b'
     : adherencia >= 80 ? '#2a6b4a'
     : adherencia >= 50 ? '#d97706'
     : '#dc2626'
@@ -654,7 +654,7 @@ function PlayerProfilePanel({
           <div className="min-w-0">
             <h1 className="truncate text-[22px] font-black text-[#302f2b]">{displayName}</h1>
             {(displayPosition ?? player.current_squad_name) && (
-              <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+              <p className="mt-0.5 text-[13px] text-[#726f6b]">
                 {displayPosition ?? player.current_squad_name}
               </p>
             )}
@@ -682,7 +682,7 @@ function PlayerProfilePanel({
 
           {/* ── Hero ─────────────────────────────────────────────────── */}
           <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
-            <div className="h-1.5 bg-[#2a6b4a]" />
+            <div className="h-1.5 bg-[var(--color-mint)]" />
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div className="flex min-w-0 items-center gap-4">
                 <Avatar
@@ -696,7 +696,7 @@ function PlayerProfilePanel({
                   <h2 className="truncate text-[20px] font-black leading-tight text-[#302f2b]">
                     {displayName}
                   </h2>
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#8f8e8b]">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-[#726f6b]">
                     {(client?.email ?? playerEmail) && (
                       <span className="inline-flex items-center gap-1.5">
                         <Mail className="size-3.5" />{client?.email ?? playerEmail}
@@ -737,10 +737,10 @@ function PlayerProfilePanel({
 
           {/* ── 4 métricas ───────────────────────────────────────────── */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <ProfileStat icon={<TrendingUp className="size-4 text-[#8f8e8b]" />} label="Adherencia" value={adherencia != null ? `${adherencia}%` : '—'} valueColor={adherenciaColor} hint="últimas 4 sem." />
-            <ProfileStat icon={<Clock className="size-4 text-[#8f8e8b]" />} label="Última sesión" value={lastSession ? fmtRelative(lastSession.logged_at) : '—'} hint={lastSession ? fmtDate(lastSession.logged_at) : 'Sin registros'} />
-            <ProfileStat icon={<Dumbbell className="size-4 text-[#8f8e8b]" />} label="Sesiones" value={String(totalSessions)} hint="totales registradas" />
-            <ProfileStat icon={<Zap className="size-4 text-[#8f8e8b]" />} label="RPE prom." value={avgRpe ?? '—'} valueColor={avgRpe ? rpeColor(parseFloat(avgRpe)) : '#c1c0bb'} hint="últ. 10 sesiones" />
+            <ProfileStat icon={<TrendingUp className="size-4 text-[#726f6b]" />} label="Adherencia" value={adherencia != null ? `${adherencia}%` : '—'} valueColor={adherenciaColor} hint="últimas 4 sem." />
+            <ProfileStat icon={<Clock className="size-4 text-[#726f6b]" />} label="Última sesión" value={lastSession ? fmtRelative(lastSession.logged_at) : '—'} hint={lastSession ? fmtDate(lastSession.logged_at) : 'Sin registros'} />
+            <ProfileStat icon={<Dumbbell className="size-4 text-[#726f6b]" />} label="Sesiones" value={String(totalSessions)} hint="totales registradas" />
+            <ProfileStat icon={<Zap className="size-4 text-[#726f6b]" />} label="RPE prom." value={avgRpe ?? '—'} valueColor={avgRpe ? rpeColor(parseFloat(avgRpe)) : '#8a8985'} hint="últ. 10 sesiones" />
           </div>
 
           {/* ── Columnas ─────────────────────────────────────────────── */}
@@ -753,21 +753,21 @@ function PlayerProfilePanel({
               <div className="rounded-2xl border border-[#edece7] bg-white p-5">
                 <div className="mb-4 flex items-center justify-between">
                   <p className="text-[13px] font-bold text-[#302f2b]">Actividad — últimas 12 semanas</p>
-                  <div className="flex items-center gap-3 text-[11px] text-[#8f8e8b]">
-                    <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[#2a6b4a]" />Entrenó</span>
+                  <div className="flex items-center gap-3 text-[11px] text-[#726f6b]">
+                    <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[var(--color-mint)]" />Entrenó</span>
                     <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[#eeecea]" />Sin registro</span>
                   </div>
                 </div>
                 {!client ? (
                   <div className="flex flex-col items-center justify-center py-10 text-center">
-                    <TrendingUp className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
-                    <p className="mt-2 text-[13px] text-[#8f8e8b]">Sin perfil de atleta vinculado todavía</p>
+                    <TrendingUp className="size-8 text-[#8a8985]" strokeWidth={1.5} />
+                    <p className="mt-2 text-[13px] text-[#726f6b]">Sin perfil de atleta vinculado todavía</p>
                   </div>
                 ) : (
                   <>
                     <div className="flex gap-1.5">
                       {DOW_LABELS.map((label) => (
-                        <div key={label} className="w-[18px] text-center text-[10px] font-semibold text-[#c1c0bb]">{label}</div>
+                        <div key={label} className="w-[18px] text-center text-[10px] font-semibold text-[#8a8985]">{label}</div>
                       ))}
                     </div>
                     <div className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
@@ -793,13 +793,13 @@ function PlayerProfilePanel({
                 <p className="mb-4 text-[13px] font-bold text-[#302f2b]">
                   Historial de sesiones
                   {sessions.length > 0 && (
-                    <span className="ml-2 text-[12px] font-normal text-[#8f8e8b]">({sessions.length} cargadas)</span>
+                    <span className="ml-2 text-[12px] font-normal text-[#726f6b]">({sessions.length} cargadas)</span>
                   )}
                 </p>
                 {sessions.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <Clock className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
-                    <p className="mt-2 text-[13px] text-[#8f8e8b]">Sin sesiones registradas todavía</p>
+                    <Clock className="size-8 text-[#8a8985]" strokeWidth={1.5} />
+                    <p className="mt-2 text-[13px] text-[#726f6b]">Sin sesiones registradas todavía</p>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
@@ -815,9 +815,9 @@ function PlayerProfilePanel({
                                 Calendario
                               </span>
                             )}
-                            <p className="text-[11px] text-[#8f8e8b]">{fmtDate(s.logged_at)}</p>
+                            <p className="text-[11px] text-[#726f6b]">{fmtDate(s.logged_at)}</p>
                             {s.duration_minutes != null && s.duration_minutes > 0 && (
-                              <span className="flex items-center gap-1 text-[11px] text-[#8f8e8b]">
+                              <span className="flex items-center gap-1 text-[11px] text-[#726f6b]">
                                 <Clock className="size-3" strokeWidth={1.75} />{formatDuration(s.duration_minutes)}
                               </span>
                             )}
@@ -864,7 +864,7 @@ function PlayerProfilePanel({
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-6 text-center">
-                    <Dumbbell className="mx-auto size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+                    <Dumbbell className="mx-auto size-8 text-[#8a8985]" strokeWidth={1.5} />
                     <p className="mt-3 text-[14px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
                   </div>
                 )}
@@ -902,7 +902,7 @@ function PlayerProfilePanel({
                     { label: 'Objetivo',    value: playerGoal || '—' },
                   ].map(({ label, value }) => (
                     <div key={label} className="flex items-baseline justify-between gap-2 border-b border-[#f5f5f3] py-1.5 last:border-0">
-                      <span className="shrink-0 text-[12px] text-[#8f8e8b]">{label}</span>
+                      <span className="shrink-0 text-[12px] text-[#726f6b]">{label}</span>
                       <span className="truncate text-right text-[13px] font-semibold text-[#302f2b]">{value}</span>
                     </div>
                   ))}
@@ -914,7 +914,7 @@ function PlayerProfilePanel({
                 <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Ficha</p>
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[12px] text-[#8f8e8b]">Estado</span>
+                    <span className="text-[12px] text-[#726f6b]">Estado</span>
                     {(() => {
                       const cfg = FED_STATUS_CONFIG[displayFederationStatus ?? 'sin_ficha'] ?? FED_STATUS_CONFIG.sin_ficha
                       return (
@@ -926,13 +926,13 @@ function PlayerProfilePanel({
                   </div>
                   {federationId && (
                     <div className="flex items-center justify-between">
-                      <span className="text-[12px] text-[#8f8e8b]">N° de ficha</span>
+                      <span className="text-[12px] text-[#726f6b]">N° de ficha</span>
                       <span className="text-[13px] font-semibold text-[#302f2b]">{federationId}</span>
                     </div>
                   )}
                   {federationExpiry && (
                     <div className="flex items-center justify-between">
-                      <span className="text-[12px] text-[#8f8e8b]">Vencimiento</span>
+                      <span className="text-[12px] text-[#726f6b]">Vencimiento</span>
                       <span className="text-[13px] font-semibold text-[#302f2b]">
                         {new Date(federationExpiry).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                       </span>
@@ -962,7 +962,7 @@ function PlayerProfilePanel({
                       type="button"
                       onClick={saveNotes}
                       disabled={savingNotes}
-                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--color-mint)] px-3 text-[12px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
                     >
                       {savingNotes ? <Loader2 className="size-3.5 animate-spin" /> : null}
                       Guardar
@@ -981,7 +981,7 @@ function PlayerProfilePanel({
               {/* Zona de peligro */}
               <div className="rounded-2xl border border-[#fee2e2] bg-[#fff8f8] p-5">
                 <p className="mb-1 text-[13px] font-bold text-[#dc2626]">Zona de peligro</p>
-                <p className="mb-4 text-[12px] text-[#8f8e8b]">
+                <p className="mb-4 text-[12px] text-[#726f6b]">
                   Al eliminar al jugador lo quitás del plantel. Sus sesiones y notas quedan guardadas.
                 </p>
                 <button
@@ -1021,7 +1021,7 @@ function PlayerProfilePanel({
                 <h3 id="edit-player-title" className="text-[18px] font-black text-[#302f2b]">
                   Editar datos del jugador
                 </h3>
-                <p className="mt-1 text-[13px] text-[#8f8e8b]">
+                <p className="mt-1 text-[13px] text-[#726f6b]">
                   Estos datos se sincronizan con el perfil de atleta.
                 </p>
               </div>
@@ -1029,7 +1029,7 @@ function PlayerProfilePanel({
                 type="button"
                 onClick={() => setShowEditPersonal(false)}
                 disabled={savingPersonal}
-                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#f0efea] disabled:opacity-50"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#f0efea] disabled:opacity-50"
                 aria-label="Cerrar"
               >
                 <X className="size-4" />
@@ -1186,7 +1186,7 @@ function PlayerProfilePanel({
 
                 {/* ── Ficha / Fichaje federativo ── */}
                 <div className="mt-1 border-t border-[#f0efeb] pt-3 sm:col-span-2">
-                  <p className="text-[11px] font-black uppercase tracking-wider text-[#8f8e8b]">Ficha / Fichaje</p>
+                  <p className="text-[11px] font-black uppercase tracking-wider text-[#726f6b]">Ficha / Fichaje</p>
                 </div>
 
                 <label>
@@ -1259,7 +1259,7 @@ function PlayerProfilePanel({
                 type="button"
                 onClick={() => void savePersonalData()}
                 disabled={savingPersonal || !personalForm.full_name.trim()}
-                className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50"
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[var(--color-mint)] px-5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
               >
                 {savingPersonal ? <Loader2 className="size-4 animate-spin" /> : null}
                 Guardar cambios
@@ -1287,7 +1287,7 @@ function PlayerProfilePanel({
               <AlertTriangle className="size-6 text-[#dc2626]" />
             </div>
             <h3 className="text-[17px] font-bold text-[#302f2b]">¿Dar de baja a {displayName}?</h3>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
+            <p className="mt-2 text-[13px] leading-relaxed text-[#726f6b]">
               Se eliminará del plantel. Sus sesiones y notas quedan guardadas en el sistema.
             </p>
             <div className="mt-5 flex gap-3">
@@ -1334,7 +1334,7 @@ function ProfileStat({
     <div className="rounded-2xl border border-[#edece7] bg-white p-5">
       <div className="mb-2 flex items-center gap-2">
         {icon}
-        <p className="text-[12px] font-bold uppercase tracking-wider text-[#8f8e8b]">{label}</p>
+        <p className="text-[12px] font-bold uppercase tracking-wider text-[#726f6b]">{label}</p>
       </div>
       <p className="text-[28px] font-black leading-tight" style={{ color: valueColor }}>{value}</p>
       <p className="mt-1 text-[12px] text-[#b0b0a8]">{hint}</p>
@@ -1755,7 +1755,7 @@ function ImportPlayerRosterModal({
               >
                 <Upload className="size-7 text-[#2a6b4a]" />
                 <span className="text-[15px] font-bold text-[#302f2b]">Arrastra la planilla o hace click para subir</span>
-                <span className="text-[13px] text-[#8f8e8b]">Acepta .xlsx, .xls y .csv</span>
+                <span className="text-[13px] text-[#726f6b]">Acepta .xlsx, .xls y .csv</span>
               </button>
               <input
                 ref={inputRef}
@@ -1769,7 +1769,7 @@ function ImportPlayerRosterModal({
                 <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
                   <div>
                     <p className="text-[13px] font-bold uppercase tracking-wider text-[#374151]">Columnas esperadas</p>
-                    <p className="mt-1 text-[13px] leading-relaxed text-[#8f8e8b]">
+                    <p className="mt-1 text-[13px] leading-relaxed text-[#726f6b]">
                       Mínimo: nombre completo, teléfono y documento. Email es opcional; si lo dejás vacío no se envía invitación.
                     </p>
                   </div>
@@ -1802,7 +1802,7 @@ function ImportPlayerRosterModal({
                 >
                   {squads.map((squad) => <option key={squad.id} value={squad.id}>{squad.name}</option>)}
                 </select>
-                <p className="mt-2 text-[12px] text-[#8f8e8b]">Se usa cuando la fila no trae division o no coincide con una existente.</p>
+                <p className="mt-2 text-[12px] text-[#726f6b]">Se usa cuando la fila no trae division o no coincide con una existente.</p>
               </div>
 
               <div className="space-y-3 rounded-2xl border border-[#edece7] bg-white p-4">
@@ -1836,7 +1836,7 @@ function ImportPlayerRosterModal({
 
               <div className="overflow-x-auto rounded-2xl border border-[#edece7]">
                 <table className="w-full min-w-[720px] text-left text-[13px]">
-                  <thead className="bg-[#fafaf8] text-[11px] uppercase tracking-wider text-[#8f8e8b]">
+                  <thead className="bg-[#fafaf8] text-[11px] uppercase tracking-wider text-[#726f6b]">
                     <tr>
                       <th className="px-3 py-2">Fila</th>
                       <th className="px-3 py-2">Jugador</th>
@@ -1850,7 +1850,7 @@ function ImportPlayerRosterModal({
                   <tbody>
                     {preview.slice(0, 80).map((player) => (
                       <tr key={player.rowNumber} className="border-t border-[#f0efeb]">
-                        <td className="px-3 py-2 text-[#8f8e8b]">{player.rowNumber}</td>
+                        <td className="px-3 py-2 text-[#726f6b]">{player.rowNumber}</td>
                         <td className="px-3 py-2 font-semibold text-[#302f2b]">{player.full_name || '—'}</td>
                         <td className="px-3 py-2 text-[#6b7280]">{player.email || '—'}</td>
                         <td className="px-3 py-2 text-[#6b7280]">{player.phone || '—'}</td>
@@ -1872,7 +1872,7 @@ function ImportPlayerRosterModal({
                   </tbody>
                 </table>
               </div>
-              {preview.length > 80 && <p className="text-[12px] text-[#8f8e8b]">Mostrando las primeras 80 filas.</p>}
+              {preview.length > 80 && <p className="text-[12px] text-[#726f6b]">Mostrando las primeras 80 filas.</p>}
             </div>
           )}
 
@@ -1920,7 +1920,7 @@ function ImportPlayerRosterModal({
               type="button"
               onClick={() => setStep('preview')}
               disabled={!colMap.full_name || !colMap.phone || (!colMap.document_number && !colMap.identification_number) || rows.length === 0}
-              className="w-full rounded-lg bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-[var(--color-mint)] px-6 py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50 sm:w-auto"
             >
               Revisar filas
             </button>
@@ -1930,7 +1930,7 @@ function ImportPlayerRosterModal({
               type="button"
               onClick={() => void submitImport()}
               disabled={importing || invalidCount > 0 || readyCount === 0}
-              className="w-full rounded-lg bg-[#2a6b4a] px-6 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-[var(--color-mint)] px-6 py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50 sm:w-auto"
             >
               Importar {readyCount}
             </button>
@@ -2123,7 +2123,7 @@ function AddPlayerDrawer({
                     onClick={() => upd('training_days', d)}
                     className={`h-10 w-10 rounded-lg text-[15px] font-semibold transition-colors ${
                       form.training_days === d
-                        ? 'bg-[#2a6b4a] text-white shadow-sm'
+                        ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)] shadow-sm'
                         : 'border border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                     }`}
                   >
@@ -2147,7 +2147,7 @@ function AddPlayerDrawer({
                     onClick={() => upd('goal', form.goal === obj ? '' : obj)}
                     className={`rounded-lg border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                       form.goal === obj
-                        ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
+                        ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                         : 'border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                     }`}
                   >
@@ -2321,7 +2321,7 @@ function AddPlayerDrawer({
             <button
               type="submit"
               disabled={loading || !form.full_name.trim() || !form.current_squad_id}
-              className="w-full rounded-lg bg-[#2a6b4a] px-7 py-2.5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e] disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-[var(--color-mint)] px-7 py-2.5 text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50 sm:w-auto"
             >
               {loading ? 'Agregando…' : 'Agregar jugador'}
             </button>
@@ -2486,8 +2486,8 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
           <Users className="size-7 text-[#2a6b4a]" strokeWidth={1.75} />
         </div>
         <p className="text-[17px] font-bold text-[#302f2b]">No tenés acceso a este club</p>
-        <p className="text-[14px] text-[#8f8e8b]">Quizá la invitación fue revocada o el club no existe.</p>
-        <a href="/club" className="rounded-lg bg-[#2a6b4a] px-5 py-2.5 text-[14px] font-semibold text-white">Volver</a>
+        <p className="text-[14px] text-[#726f6b]">Quizá la invitación fue revocada o el club no existe.</p>
+        <a href="/club" className="rounded-lg bg-[var(--color-mint)] px-5 py-2.5 text-[14px] font-semibold text-[var(--color-on-mint)]">Volver</a>
       </div>
     )
   }
@@ -2508,7 +2508,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
             </button>
             <button
               onClick={() => setShowAdd(true)}
-              className="flex items-center gap-2 rounded-lg bg-[#2a6b4a] px-4 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e] sm:px-5"
+              className="flex items-center gap-2 rounded-lg bg-[var(--color-mint)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] sm:px-5"
             >
               <Plus className="size-4" /> Nuevo jugador
             </button>
@@ -2588,17 +2588,17 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         {/* ── Controles ─────────────────────────────────────────────────────── */}
         <div className="mb-5 flex gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#c1c0bb]" strokeWidth={2} />
+            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#8a8985]" strokeWidth={2} />
             <input
               type="text"
               placeholder="Buscar por nombre, posición o división"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-10 w-full rounded-xl border border-[#edece7] bg-white pl-10 pr-4 text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+              className="h-10 w-full rounded-xl border border-[#edece7] bg-white pl-10 pr-4 text-[14px] text-[#302f2b] placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:outline-none"
             />
             {search && (
               <button onClick={() => setSearch('')}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#c1c0bb] hover:text-[#8f8e8b]">
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8a8985] hover:text-[#726f6b]">
                 <X className="size-4" />
               </button>
             )}
@@ -2620,7 +2620,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
               <option value="bajas">Bajas</option>
               <option value="sin_ficha">Sin ficha</option>
             </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#c1c0bb]" />
+            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#8a8985]" />
           </div>
         </div>
 
@@ -2629,9 +2629,9 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
           <EmptyPlantel canEdit={canEdit} onAdd={() => setShowAdd(true)} onImport={() => setShowImport(true)} />
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-14 text-center">
-            <Search className="mx-auto mb-3 size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+            <Search className="mx-auto mb-3 size-8 text-[#8a8985]" strokeWidth={1.5} />
             <p className="text-[15px] font-bold text-[#302f2b]">Sin resultados</p>
-            <p className="mt-1 text-[13px] text-[#8f8e8b]">Probá con otro nombre o cambiá el filtro.</p>
+            <p className="mt-1 text-[13px] text-[#726f6b]">Probá con otro nombre o cambiá el filtro.</p>
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
@@ -2826,7 +2826,7 @@ function EmptyPlantel({ canEdit, onAdd, onImport }: { canEdit: boolean; onAdd: (
         <Users className="size-8 text-[#2a6b4a]" strokeWidth={1.5} />
       </div>
       <p className="text-[18px] font-black text-[#302f2b]">El plantel todavía está vacío</p>
-      <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-[#8f8e8b]">
+      <p className="mt-2 max-w-xs text-[14px] leading-relaxed text-[#726f6b]">
         Agregá jugadores uno por uno o importá el plantel completo desde un Excel.
       </p>
       {canEdit && (
@@ -2839,7 +2839,7 @@ function EmptyPlantel({ canEdit, onAdd, onImport }: { canEdit: boolean; onAdd: (
           </button>
           <button
             onClick={onAdd}
-            className="flex items-center gap-2 rounded-lg bg-[#2a6b4a] px-6 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+            className="flex items-center gap-2 rounded-lg bg-[var(--color-mint)] px-6 py-3 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
           >
             <Plus className="size-4" /> Agregar primer jugador
           </button>
@@ -2889,7 +2889,7 @@ function DeletePlayerDialog({
           </span>
           <div className="min-w-0 flex-1">
             <p id="delete-player-title" className="text-[17px] font-black text-[#302f2b]">Dar de baja jugador</p>
-            <p className="mt-1 text-[13px] leading-5 text-[#8f8e8b]">
+            <p className="mt-1 text-[13px] leading-5 text-[#726f6b]">
               Vas a quitar a <span className="font-bold text-[#302f2b]">{player.full_name}</span> del plantel. Sus sesiones y notas quedan guardadas en el sistema.
             </p>
           </div>
@@ -2898,7 +2898,7 @@ function DeletePlayerDialog({
             onClick={onCancel}
             disabled={loading}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#fafaf8] disabled:opacity-50"
           >
             <X className="size-4" />
           </button>

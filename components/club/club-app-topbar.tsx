@@ -141,7 +141,7 @@ export function ClubMobileTopbar({
             >
               <div className="px-3 py-2">
                 <p className="truncate text-[14px] font-bold text-[#302f2b]">{user.displayName}</p>
-                <p className="truncate text-[12px] text-[#8f8e8b]">{user.email}</p>
+                <p className="truncate text-[12px] text-[#726f6b]">{user.email}</p>
               </div>
               <div className="my-1 h-px bg-[#edece7]" />
               {coachHref && (

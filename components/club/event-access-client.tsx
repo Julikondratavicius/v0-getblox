@@ -83,7 +83,7 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
       <Screen>
         <div className="flex flex-col items-center gap-3 py-16">
           <Loader2 className="size-6 animate-spin text-[#2a6b4a]" />
-          <p className="text-[13px] font-semibold text-[#8f8e8b]">Abriendo el partido…</p>
+          <p className="text-[13px] font-semibold text-[#726f6b]">Abriendo el partido…</p>
         </div>
       </Screen>
     )
@@ -151,7 +151,7 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
       ) : (
         <form onSubmit={submitEmail} className="mt-5">
           <p className="text-[14px] font-bold text-[#302f2b]">¿Sos del plantel? Poné tu email para responder</p>
-          <p className="mt-1 text-[12px] text-[#8f8e8b]">Te mandamos tu acceso personal al correo que cargó tu coach.</p>
+          <p className="mt-1 text-[12px] text-[#726f6b]">Te mandamos tu acceso personal al correo que cargó tu coach.</p>
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#edece7] bg-white px-3">
             <Mail className="size-4 shrink-0 text-[#b8b7b2]" />
             <input
@@ -167,7 +167,7 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
           <button
             type="submit"
             disabled={phase === 'submitting'}
-            className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[15px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] disabled:opacity-60"
+            className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[15px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98] disabled:opacity-60"
           >
             {phase === 'submitting'
               ? <Loader2 className="size-4 animate-spin" />
@@ -206,7 +206,7 @@ function Centered({
       <span className="flex size-14 items-center justify-center rounded-2xl" style={{ background: bg }}>{icon}</span>
       <div>
         <p className="text-[17px] font-black text-[#302f2b]">{title}</p>
-        <p className="mt-1.5 text-[13px] leading-5 text-[#8f8e8b]">{subtitle}</p>
+        <p className="mt-1.5 text-[13px] leading-5 text-[#726f6b]">{subtitle}</p>
       </div>
     </div>
   )

@@ -110,7 +110,7 @@ function AceptarInner() {
             <span className="text-3xl">⏰</span>
           </div>
           <p className="text-[20px] font-bold text-[#302f2b]">Este link venció</p>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#8f8e8b]">
+          <p className="mt-2 text-[14px] leading-relaxed text-[#726f6b]">
             Pedile a quien te invitó que te reenvíe la invitación al equipo.
           </p>
         </div>
@@ -130,7 +130,7 @@ function AceptarInner() {
   const who = info?.coach_name?.trim() || 'Tu entrenador'
   const isCommenter = info?.role === 'commenter'
   const inputCls =
-    'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+    'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#726f6b] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 pb-10 pt-12" style={EQUIPO_BG}>
@@ -143,7 +143,7 @@ function AceptarInner() {
         <div className="mb-4 overflow-hidden rounded-3xl bg-white shadow-xl shadow-black/10">
           <div className="h-1.5 w-full" style={{ background: info?.group_color ?? '#2a6b4a' }} />
           <div className="px-6 pt-6 text-center">
-            <p className="text-[13px] font-semibold text-[#8f8e8b]">
+            <p className="text-[13px] font-semibold text-[#726f6b]">
               <span className="font-bold text-[#302f2b]">{who}</span> te invitó a colaborar en
             </p>
             <p className="mt-1 text-[24px] font-black leading-tight text-[#302f2b]">
@@ -153,7 +153,7 @@ function AceptarInner() {
               {isCommenter ? <MessageSquare className="size-3.5" /> : <EyeIcon className="size-3.5" />}
               {isCommenter ? 'Podés ver y comentar' : 'Acceso de solo lectura'}
             </div>
-            <p className="mx-auto mt-3 max-w-[15rem] text-[13px] leading-relaxed text-[#8f8e8b]">
+            <p className="mx-auto mt-3 max-w-[15rem] text-[13px] leading-relaxed text-[#726f6b]">
               {isCommenter
                 ? 'Vas a poder ver el progreso de los atletas del grupo y dejar comentarios.'
                 : 'Vas a poder ver el progreso y las rutinas de los atletas del grupo.'}
@@ -175,7 +175,7 @@ function AceptarInner() {
                   autoComplete="new-password"
                   className={`${inputCls} pr-11`}
                 />
-                <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]">
+                <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#726f6b]">
                   {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
@@ -194,7 +194,7 @@ function AceptarInner() {
             <button
               type="submit"
               disabled={saving}
-              className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
+              className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] text-[15px] font-bold text-[var(--color-on-mint)] transition-opacity hover:opacity-95 disabled:opacity-60"
             >
               {saving ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : (
                 <><Check className="size-4" /> Entrar al equipo</>
@@ -204,7 +204,7 @@ function AceptarInner() {
               <button
                 type="button"
                 onClick={skip}
-                className="mt-2.5 w-full text-center text-[12px] text-[#8f8e8b] hover:text-[#302f2b]"
+                className="mt-2.5 w-full text-center text-[12px] text-[#726f6b] hover:text-[#302f2b]"
               >
                 Prefiero entrar con Google o un link la próxima vez
               </button>

@@ -51,7 +51,7 @@ export default function ClubEntryPage() {
         </div>
         <div>
           <p className="text-[17px] font-bold text-[#302f2b]">Todavía no tenés acceso a ningún club</p>
-          <p className="mt-1 text-[14px] text-[#8f8e8b]">Cuando te inviten como parte del cuerpo técnico, el club va a aparecer acá.</p>
+          <p className="mt-1 text-[14px] text-[#726f6b]">Cuando te inviten como parte del cuerpo técnico, el club va a aparecer acá.</p>
         </div>
       </div>
     )
@@ -76,7 +76,7 @@ export default function ClubEntryPage() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[16px] font-black text-[#302f2b]">{c.club_name}</p>
-              <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+              <p className="mt-0.5 text-[12px] text-[#726f6b]">
                 {c.sport.join(' · ')} · {c.wm_role}
               </p>
             </div>

@@ -12,8 +12,8 @@ body:has(.blox-admin) {
   --primary-light: #f4f9f4;
   --text-title: #302f2b;
   --text-body: #5e5d5c;
-  --text-muted: #8f8e8b;
-  --text-off: #c1c0bb;
+  --text-muted: #726f6b;
+  --text-off: #8a8985;
   --font: 'Satoshi', system-ui, sans-serif;
 
   font-family: var(--font);

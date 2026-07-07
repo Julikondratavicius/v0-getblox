@@ -99,7 +99,7 @@ export function AthleteComments({
             <button
               onClick={handleSend}
               disabled={sending || !body.trim()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2a6b4a] px-4 text-[13px] font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-4 text-[13px] font-bold text-[var(--color-on-mint)] transition-opacity hover:opacity-95 disabled:opacity-50"
             >
               {sending ? <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <><Send className="size-3.5" /> Comentar</>}
             </button>
@@ -114,8 +114,8 @@ export function AthleteComments({
         </div>
       ) : comments.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-8 text-center">
-          <MessageSquare className="size-7 text-[#c1c0bb]" strokeWidth={1.5} />
-          <p className="mt-2 text-[13px] text-[#8f8e8b]">
+          <MessageSquare className="size-7 text-[#8a8985]" strokeWidth={1.5} />
+          <p className="mt-2 text-[13px] text-[#726f6b]">
             {canComment ? 'Sé el primero en comentar.' : 'Todavía no hay comentarios.'}
           </p>
         </div>
@@ -131,12 +131,12 @@ export function AthleteComments({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="text-[13px] font-bold text-[#302f2b]">{mine ? 'Vos' : (c.author_name ?? 'Colaborador')}</p>
-                    <span className="text-[11px] text-[#c1c0bb]">{formatRelative(c.created_at)}</span>
+                    <span className="text-[11px] text-[#8a8985]">{formatRelative(c.created_at)}</span>
                     {mine && (
                       <button
                         onClick={() => handleDelete(c.id)}
                         disabled={deleting === c.id}
-                        className="ml-auto text-[#c1c0bb] transition-colors hover:text-[#dc2626] disabled:opacity-50"
+                        className="ml-auto text-[#8a8985] transition-colors hover:text-[#dc2626] disabled:opacity-50"
                         aria-label="Borrar comentario"
                       >
                         <Trash2 className="size-3.5" />

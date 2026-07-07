@@ -17,10 +17,10 @@ export function BloxAppRoutineClient() {
     <div className="px-4 pb-6 pt-6">
       <header className="mb-5">
         <h1 className="text-xl font-bold text-[#302f2b]">{DEMO_ROUTINE_META.name}</h1>
-        <p className="mt-1 text-sm text-[#8f8e8b]">
+        <p className="mt-1 text-sm text-[#726f6b]">
           Asignada por {DEMO_ROUTINE_META.trainerName}
         </p>
-        <p className="mt-0.5 text-sm text-[#8f8e8b]">
+        <p className="mt-0.5 text-sm text-[#726f6b]">
           Semana {DEMO_ROUTINE_META.weekCurrent} de {DEMO_ROUTINE_META.weekTotal}
         </p>
       </header>
@@ -36,7 +36,7 @@ export function BloxAppRoutineClient() {
                 'shrink-0 border-b-2 pb-3 text-sm font-semibold transition-colors',
                 i === activeIndex
                   ? 'border-[#2a6b4a] text-[#2a6b4a]'
-                  : 'border-transparent text-[#8f8e8b]',
+                  : 'border-transparent text-[#726f6b]',
               )}
             >
               {d.tabLabel}
@@ -60,7 +60,7 @@ export function BloxAppRoutineClient() {
                   style={{ borderRadius: 12 }}
                 >
                   <p className="font-semibold text-[#302f2b]">{ex.name}</p>
-                  <p className="mt-1 text-[13px] text-[#8f8e8b]">{exerciseMetaLine(ex)}</p>
+                  <p className="mt-1 text-[13px] text-[#726f6b]">{exerciseMetaLine(ex)}</p>
                   {ex.notes ? (
                     <p className="mt-2 text-[13px] leading-snug text-[#5e5d5c]">{ex.notes}</p>
                   ) : null}

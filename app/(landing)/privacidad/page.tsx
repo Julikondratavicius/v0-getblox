@@ -24,7 +24,7 @@ export default function PrivacidadPage() {
           <Link href="/" className="text-[18px] font-black tracking-tight text-[#302f2b]">
             Blox
           </Link>
-          <span className="text-[13px] text-[#8f8e8b]">Política de Privacidad</span>
+          <span className="text-[13px] text-[#726f6b]">Política de Privacidad</span>
         </div>
       </header>
 
@@ -35,7 +35,7 @@ export default function PrivacidadPage() {
           <h1 className="mb-3 text-[32px] font-bold leading-tight text-[#302f2b]">
             Política de Privacidad
           </h1>
-          <p className="text-[14px] text-[#8f8e8b]">
+          <p className="text-[14px] text-[#726f6b]">
             Última actualización: <strong>{LAST_UPDATE}</strong>
           </p>
         </div>
@@ -126,7 +126,7 @@ export default function PrivacidadPage() {
             </ul>
 
             <h3 className="mb-2 mt-5 text-[16px] font-semibold">2.2. Clientes de Coaches (alumnos)</h3>
-            <p className="mb-2 text-[14px] text-[#8f8e8b]">
+            <p className="mb-2 text-[14px] text-[#726f6b]">
               Estos datos los carga el Coach. El Coach es el responsable ante sus alumnos;
               Blox actúa como encargado del tratamiento.
             </p>
@@ -350,7 +350,7 @@ export default function PrivacidadPage() {
                   </div>
                   <div>
                     <p className="font-semibold text-[14px]">{nombre}</p>
-                    <p className="text-[13px] text-[#8f8e8b]">{desc}</p>
+                    <p className="text-[13px] text-[#726f6b]">{desc}</p>
                   </div>
                 </div>
               ))}
@@ -364,7 +364,7 @@ export default function PrivacidadPage() {
                 y una copia de tu documento de identidad. Respondemos dentro de los{' '}
                 <strong>15 días hábiles</strong>.
               </p>
-              <p className="mt-2 text-[#8f8e8b]">
+              <p className="mt-2 text-[#726f6b]">
                 Si considerás que no atendemos tu solicitud correctamente, podés presentar
                 una queja ante la autoridad competente de tu país: AAIP (Argentina),
                 INAI (México), SIC (Colombia) o Consejo para la Transparencia (Chile).
@@ -400,7 +400,7 @@ export default function PrivacidadPage() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-4 text-[14px] text-[#8f8e8b]">
+            <p className="mt-4 text-[14px] text-[#726f6b]">
               Podés configurar tu navegador para bloquear o eliminar cookies. Ten en cuenta que
               bloquear las cookies de sesión impedirá que uses las funcionalidades autenticadas
               de Blox.
@@ -482,7 +482,7 @@ export default function PrivacidadPage() {
         </div>
 
         {/* Footer nav */}
-        <div className="mt-14 flex flex-wrap items-center gap-6 border-t border-[#edece7] pt-8 text-[13px] text-[#8f8e8b]">
+        <div className="mt-14 flex flex-wrap items-center gap-6 border-t border-[#edece7] pt-8 text-[13px] text-[#726f6b]">
           <Link href="/" className="hover:text-[#302f2b]">← Volver al inicio</Link>
           <Link href="/terminos" className="hover:text-[#302f2b]">Términos y Condiciones</Link>
           <span>© {new Date().getFullYear()} Blox Technologies S.R.L.</span>

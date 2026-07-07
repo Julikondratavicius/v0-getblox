@@ -144,11 +144,11 @@ export function ClubsManager() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-[22px] font-black text-[#302f2b]">Clubs deportivos</h1>
-          <p className="mt-0.5 text-[13px] text-[#8f8e8b]">{clubs.length} {clubs.length === 1 ? 'club' : 'clubs'} registrados</p>
+          <p className="mt-0.5 text-[13px] text-[#726f6b]">{clubs.length} {clubs.length === 1 ? 'club' : 'clubs'} registrados</p>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 py-2.5 text-[13px] font-bold text-white hover:bg-[#1a3829] transition-colors"
+          className="flex items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] hover:bg-[#1a3829] transition-colors"
         >
           <Plus className="size-4" />
           Nuevo club
@@ -229,13 +229,13 @@ function ClubRow({
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-black text-[#302f2b]">{club.name}</p>
-          <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+          <p className="mt-0.5 text-[12px] text-[#726f6b]">
             /{club.slug} · {club.sport?.join(', ') ?? '—'} · creado {fmtDate(club.created_at)}
           </p>
         </div>
         {isExpanded
-          ? <ChevronUp className="size-4 shrink-0 text-[#c1c0bb]" />
-          : <ChevronDown className="size-4 shrink-0 text-[#c1c0bb]" />}
+          ? <ChevronUp className="size-4 shrink-0 text-[#8a8985]" />
+          : <ChevronDown className="size-4 shrink-0 text-[#8a8985]" />}
       </button>
 
       {/* Expanded */}
@@ -248,7 +248,7 @@ function ClubRow({
           {/* Invitaciones existentes */}
           <div className="mt-4">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[12px] font-bold uppercase tracking-wider text-[#c1c0bb]">Staff invitado</p>
+              <p className="text-[12px] font-bold uppercase tracking-wider text-[#8a8985]">Staff invitado</p>
               <button
                 onClick={() => setShowInvite(!showInvite)}
                 className="flex items-center gap-1.5 rounded-lg bg-[#f0f9f4] px-3 py-1.5 text-[12px] font-bold text-[#2a6b4a] hover:bg-[#e8f5ee] transition-colors"
@@ -263,11 +263,11 @@ function ClubRow({
                 {invErr}
               </div>
             ) : invitations === null ? (
-              <div className="py-4 text-center"><Loader2 className="mx-auto size-4 animate-spin text-[#c1c0bb]" /></div>
+              <div className="py-4 text-center"><Loader2 className="mx-auto size-4 animate-spin text-[#8a8985]" /></div>
             ) : invitations.length === 0 && !showInvite ? (
               <div className="rounded-xl border border-dashed border-[#e5e7eb] bg-[#fafaf8] py-6 text-center">
-                <Users className="mx-auto mb-2 size-6 text-[#c1c0bb]" strokeWidth={1.5} />
-                <p className="text-[12px] text-[#c1c0bb]">Todavía no se invitó a nadie.</p>
+                <Users className="mx-auto mb-2 size-6 text-[#8a8985]" strokeWidth={1.5} />
+                <p className="text-[12px] text-[#8a8985]">Todavía no se invitó a nadie.</p>
               </div>
             ) : (
               <div className="flex flex-col gap-1.5">
@@ -340,7 +340,7 @@ function InvitationRow({ inv, onEdit }: { inv: Invitation; onEdit: () => void })
     <div className="flex items-center gap-3 rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-2.5">
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-bold text-[#302f2b]">{inv.email}</p>
-        <p className="text-[11px] text-[#8f8e8b]">
+        <p className="text-[11px] text-[#726f6b]">
           {ROLE_LABELS[inv.role as StaffRole] ?? inv.role} · {fmtDate(inv.created_at)}
           {inv.accepted_at ? ` · aceptada ${fmtDate(inv.accepted_at)}` : ''}
         </p>
@@ -354,7 +354,7 @@ function InvitationRow({ inv, onEdit }: { inv: Invitation; onEdit: () => void })
       <button
         onClick={onEdit}
         title="Editar o eliminar"
-        className="shrink-0 rounded-lg p-1.5 text-[#c1c0bb] transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a]"
+        className="shrink-0 rounded-lg p-1.5 text-[#8a8985] transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a]"
       >
         <Pencil className="size-3.5" />
       </button>
@@ -444,16 +444,16 @@ function EditStaffModal({
         <div className="flex items-center justify-between border-b border-[#f5f4f0] px-5 py-4">
           <div>
             <p className="text-[15px] font-black text-[#302f2b]">Editar miembro del staff</p>
-            <p className="text-[12px] text-[#8f8e8b]">{inv.email}</p>
+            <p className="text-[12px] text-[#726f6b]">{inv.email}</p>
           </div>
-          <button onClick={onClose} className="text-[#c1c0bb] hover:text-[#8f8e8b]">
+          <button onClick={onClose} className="text-[#8a8985] hover:text-[#726f6b]">
             <X className="size-5" />
           </button>
         </div>
 
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">
           {/* Rol */}
-          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Rol</label>
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8a8985]">Rol</label>
           <select
             value={role}
             onChange={(e) => handleRoleChange(e.target.value as StaffRole)}
@@ -465,7 +465,7 @@ function EditStaffModal({
           </select>
 
           {/* Permisos */}
-          <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Permisos</label>
+          <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-[#8a8985]">Permisos</label>
           <div className="mb-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {(Object.keys(PERM_LABELS) as (keyof Perms)[]).map((key) => (
               <label
@@ -506,7 +506,7 @@ function EditStaffModal({
                     </button>
                     <button
                       onClick={() => setConfirmRevoke(false)}
-                      className="rounded-lg border border-[#edece7] px-3 py-1.5 text-[12px] font-semibold text-[#8f8e8b] hover:bg-[#fafaf8]"
+                      className="rounded-lg border border-[#edece7] px-3 py-1.5 text-[12px] font-semibold text-[#726f6b] hover:bg-[#fafaf8]"
                     >
                       Cancelar
                     </button>
@@ -530,14 +530,14 @@ function EditStaffModal({
           <div className="flex-1" />
           <button
             onClick={onClose}
-            className="rounded-xl border border-[#edece7] px-4 py-2.5 text-[13px] font-semibold text-[#8f8e8b] hover:bg-[#fafaf8]"
+            className="rounded-xl border border-[#edece7] px-4 py-2.5 text-[13px] font-semibold text-[#726f6b] hover:bg-[#fafaf8]"
           >
             Cancelar
           </button>
           <button
             onClick={handleSave}
             disabled={status === 'saving'}
-            className="flex items-center gap-2 rounded-xl bg-[#2a6b4a] px-4 py-2.5 text-[13px] font-bold text-white hover:bg-[#1a3829] disabled:opacity-60"
+            className="flex items-center gap-2 rounded-xl bg-[var(--color-mint)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] hover:bg-[#1a3829] disabled:opacity-60"
           >
             {status === 'saving' ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
             Guardar cambios
@@ -614,23 +614,23 @@ function InviteStaffForm({
       <div className="mb-3 flex items-center justify-between">
         <div>
           <p className="text-[13px] font-black text-[#302f2b]">Invitar al cuerpo técnico</p>
-          <p className="text-[11px] text-[#8f8e8b]">{clubName}</p>
+          <p className="text-[11px] text-[#726f6b]">{clubName}</p>
         </div>
-        <button onClick={onClose} className="text-[#c1c0bb] hover:text-[#8f8e8b]"><X className="size-4" /></button>
+        <button onClick={onClose} className="text-[#8a8985] hover:text-[#726f6b]"><X className="size-4" /></button>
       </div>
 
       {/* Email */}
-      <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Email</label>
+      <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8a8985]">Email</label>
       <input
         type="email"
         placeholder="staff@clubejemplo.com"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="mb-3 w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+        className="mb-3 w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[13px] text-[#302f2b] placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:outline-none"
       />
 
       {/* Rol */}
-      <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Rol</label>
+      <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8a8985]">Rol</label>
       <select
         value={role}
         onChange={(e) => handleRoleChange(e.target.value as StaffRole)}
@@ -642,7 +642,7 @@ function InviteStaffForm({
       </select>
 
       {/* Permisos */}
-      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-[#c1c0bb]">Permisos</label>
+      <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-[#8a8985]">Permisos</label>
       <div className="mb-4 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {(Object.keys(PERM_LABELS) as (keyof Perms)[]).map((key) => (
           <label
@@ -665,7 +665,7 @@ function InviteStaffForm({
       <button
         onClick={handleSend}
         disabled={status === 'sending'}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] py-2.5 text-[13px] font-bold text-white hover:bg-[#1a3829] transition-colors disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] hover:bg-[#1a3829] transition-colors disabled:opacity-60"
       >
         {status === 'sending' ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
         {status === 'sending' ? 'Enviando…' : 'Enviar invitación'}
@@ -729,24 +729,24 @@ function CreateClubForm({
           <ShieldCheck className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
           <p className="text-[14px] font-black text-[#302f2b]">Nuevo club deportivo</p>
         </div>
-        <button onClick={onClose} className="text-[#c1c0bb] hover:text-[#8f8e8b]"><X className="size-4" /></button>
+        <button onClick={onClose} className="text-[#8a8985] hover:text-[#726f6b]"><X className="size-4" /></button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Nombre del club</label>
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Nombre del club</label>
           <input
             type="text"
             placeholder="Los Caranchos"
             value={name}
             onChange={(e) => handleNameChange(e.target.value)}
-            className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none"
+            className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-2.5 text-[13px] text-[#302f2b] placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Slug (URL)</label>
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Slug (URL)</label>
           <div className="flex items-center overflow-hidden rounded-xl border border-[#edece7] bg-white focus-within:border-[#2a6b4a]">
-            <span className="border-r border-[#edece7] bg-[#f5f4f0] px-3 py-2.5 text-[12px] text-[#c1c0bb]">/club/</span>
+            <span className="border-r border-[#edece7] bg-[#f5f4f0] px-3 py-2.5 text-[12px] text-[#8a8985]">/club/</span>
             <input
               type="text"
               placeholder="loscaranchos"
@@ -757,7 +757,7 @@ function CreateClubForm({
           </div>
         </div>
         <div className="sm:col-span-2">
-          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8f8e8b]">Deporte principal</label>
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#726f6b]">Deporte principal</label>
           <select
             value={sport}
             onChange={(e) => setSport(e.target.value)}
@@ -774,14 +774,14 @@ function CreateClubForm({
         <button
           onClick={handleCreate}
           disabled={saving}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2a6b4a] py-2.5 text-[13px] font-bold text-white hover:bg-[#1a3829] transition-colors disabled:opacity-60"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] hover:bg-[#1a3829] transition-colors disabled:opacity-60"
         >
           {saving ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
           {saving ? 'Creando…' : 'Crear club'}
         </button>
         <button
           onClick={onClose}
-          className="rounded-xl border border-[#edece7] px-4 py-2.5 text-[13px] font-semibold text-[#8f8e8b] hover:bg-[#f5f4f0] transition-colors"
+          className="rounded-xl border border-[#edece7] px-4 py-2.5 text-[13px] font-semibold text-[#726f6b] hover:bg-[#f5f4f0] transition-colors"
         >
           Cancelar
         </button>

@@ -104,7 +104,7 @@ export function BloxAppSessionClient() {
     return (
       <div className="flex min-h-screen flex-col px-5 pb-10 pt-6">
         <h2 className="text-xl font-bold text-[#302f2b]">¿Cómo te sentiste?</h2>
-        <p className="mt-1 text-sm text-[#8f8e8b]">
+        <p className="mt-1 text-sm text-[#726f6b]">
           Tiempo: {formatMmSs(elapsed)} · {completedCount}/{exercises.length} ejercicios
         </p>
 
@@ -127,7 +127,7 @@ export function BloxAppSessionClient() {
               </button>
             ))}
           </div>
-          <div className="mt-1 flex justify-between text-xs text-[#8f8e8b]">
+          <div className="mt-1 flex justify-between text-xs text-[#726f6b]">
             <span>Muy fácil</span>
             <span>Máximo esfuerzo</span>
           </div>
@@ -157,7 +157,7 @@ export function BloxAppSessionClient() {
         <button
           type="button"
           onClick={() => setPhase('workout')}
-          className="mt-3 text-sm text-[#8f8e8b]"
+          className="mt-3 text-sm text-[#726f6b]"
         >
           ← Volver a los ejercicios
         </button>
@@ -172,8 +172,8 @@ export function BloxAppSessionClient() {
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           <p className="text-4xl">🎉</p>
           <p className="mt-3 text-2xl font-bold text-[#302f2b]">¡Sesión registrada!</p>
-          <p className="mt-2 text-sm text-[#8f8e8b]">Tiempo total: {formatMmSs(elapsed)}</p>
-          <p className="mt-1 text-sm text-[#8f8e8b]">
+          <p className="mt-2 text-sm text-[#726f6b]">Tiempo total: {formatMmSs(elapsed)}</p>
+          <p className="mt-1 text-sm text-[#726f6b]">
             {completedCount} de {exercises.length} ejercicios completados
             {rpe ? ` · RPE ${rpe}/10` : ''}
           </p>
@@ -199,7 +199,7 @@ export function BloxAppSessionClient() {
           <h1 className="text-lg font-bold text-[#302f2b]">
             {day.tabLabel} — {day.title}
           </h1>
-          <p className="flex items-center gap-1 mt-0.5 text-sm text-[#8f8e8b]">
+          <p className="flex items-center gap-1 mt-0.5 text-sm text-[#726f6b]">
             <Clock className="size-3.5" />
             {formatMmSs(elapsed)}
           </p>
@@ -275,10 +275,10 @@ function SessionExerciseCard({
           }
         </span>
         <div className="min-w-0 flex-1">
-          <p className={cn('font-semibold', done ? 'text-[#8f8e8b] line-through' : 'text-[#302f2b]')}>{ex.name}</p>
-          <p className="mt-0.5 text-[13px] text-[#8f8e8b]">{exerciseMetaLine(ex)}</p>
+          <p className={cn('font-semibold', done ? 'text-[#726f6b] line-through' : 'text-[#302f2b]')}>{ex.name}</p>
+          <p className="mt-0.5 text-[13px] text-[#726f6b]">{exerciseMetaLine(ex)}</p>
         </div>
-        {expanded ? <ChevronUp className="size-5 shrink-0 text-[#8f8e8b]" aria-hidden /> : <ChevronDown className="size-5 shrink-0 text-[#8f8e8b]" aria-hidden />}
+        {expanded ? <ChevronUp className="size-5 shrink-0 text-[#726f6b]" aria-hidden /> : <ChevronDown className="size-5 shrink-0 text-[#726f6b]" aria-hidden />}
       </button>
 
       {expanded && (
@@ -287,7 +287,7 @@ function SessionExerciseCard({
             {checks.map((c, i) => (
               <label key={i} className="flex cursor-pointer items-center gap-2 rounded-[10px] border border-[#edece7] bg-[#fafaf8] px-3 py-2 text-sm">
                 <input type="checkbox" checked={c} onChange={() => onToggleSet(i)} className="size-4 rounded border-[#edece7] accent-[#2a6b4a]" />
-                <span className={cn('text-[#302f2b]', c && 'text-[#8f8e8b] line-through')}>Serie {i + 1}</span>
+                <span className={cn('text-[#302f2b]', c && 'text-[#726f6b] line-through')}>Serie {i + 1}</span>
               </label>
             ))}
           </div>

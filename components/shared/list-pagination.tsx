@@ -48,7 +48,7 @@ export function ListPagination({
 
   return (
     <div className="mt-3 flex items-center justify-between gap-3">
-      <p className="text-[13px] text-[#8f8e8b]">
+      <p className="text-[13px] text-[#726f6b]">
         Mostrando <span className="font-semibold text-[#302f2b]">{start}–{end}</span> de {total} {noun}
       </p>
       {pageCount > 1 && (

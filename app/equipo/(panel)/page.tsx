@@ -95,7 +95,7 @@ export default function EquipoDashboard() {
                     {g.role === 'commenter' ? 'Comentarios' : 'Vista'}
                   </span>
                 </div>
-                <ChevronRight className="size-5 shrink-0 text-[#c1c0bb] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
+                <ChevronRight className="size-5 shrink-0 text-[#8a8985] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
               </Link>
             ))}
           </div>
@@ -112,14 +112,14 @@ export default function EquipoDashboard() {
                 <Link key={c.id} href={`/equipo/${c.group_id}/atleta/${c.client_id}`} className={`flex gap-3 px-4 py-3.5 transition-colors hover:bg-[#fafaf8] ${i < ov.recent_comments.length - 1 ? 'border-b border-[#f3f4f6]' : ''}`}>
                   <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
                     {initials(c.author_name ?? '?')}
-                    {c.is_unread && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-white bg-[#2a6b4a]" />}
+                    {c.is_unread && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-white bg-[var(--color-mint)]" />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 text-[12px]">
                       <span className="font-bold text-[#302f2b]">{mine ? 'Vos' : (c.author_name ?? 'Colaborador')}</span>
                       <span className="text-[#9ca3af]">en</span>
                       <span className="truncate font-semibold text-[#2a6b4a]">{c.client_name}</span>
-                      <span className="ml-auto shrink-0 text-[#c1c0bb]">{formatRelative(c.created_at)}</span>
+                      <span className="ml-auto shrink-0 text-[#8a8985]">{formatRelative(c.created_at)}</span>
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-[#5e5d5c]">{c.body}</p>
                   </div>
@@ -182,7 +182,7 @@ function EmptyCard({ icon, title, sub }: { icon: React.ReactNode; title: string;
     <div className="rounded-2xl border border-[#edece7] bg-white px-5 py-10 text-center">
       <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4]">{icon}</div>
       <p className="text-[15px] font-bold text-[#302f2b]">{title}</p>
-      <p className="mt-1 text-[13px] text-[#8f8e8b]">{sub}</p>
+      <p className="mt-1 text-[13px] text-[#726f6b]">{sub}</p>
     </div>
   )
 }

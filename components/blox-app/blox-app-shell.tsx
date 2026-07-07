@@ -35,7 +35,7 @@ export function BloxAppShell({ children }: { children: React.ReactNode }) {
                     href={href}
                     className={cn(
                       'flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold',
-                      active ? 'text-[#2a6b4a]' : 'text-[#8f8e8b]',
+                      active ? 'text-[#2a6b4a]' : 'text-[#726f6b]',
                     )}
                   >
                     <Icon className="size-6 shrink-0" strokeWidth={active ? 2.25 : 2} aria-hidden />

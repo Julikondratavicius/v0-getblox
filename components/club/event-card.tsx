@@ -134,7 +134,7 @@ export function EventCard({
         className="overflow-hidden rounded-2xl"
         style={{ background: PARTIDO_GRADIENT }}
       >
-        <div className="h-[3px] w-full bg-[#2a6b4a]" />
+        <div className="h-[3px] w-full bg-[var(--color-mint)]" />
         <div className="flex flex-col gap-4 p-4 sm:p-5">
           {/* Fila superior: badges + acciones */}
           <div className="flex items-center justify-between gap-3">
@@ -293,7 +293,7 @@ export function EventCard({
         </span>
         <div className="min-w-0">
           <p className="truncate text-[14px] font-bold text-[#302f2b]">{event.title}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#8f8e8b]">
+          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#726f6b]">
             <span>{EVENT_TYPE_LABEL[event.type]}</span>
             {event.location && (
               <>
@@ -430,7 +430,7 @@ function EventActions({
 }) {
   const buttonClass = dark
     ? 'text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-white/20'
-    : 'text-[#8f8e8b] hover:bg-[#f0efea] hover:text-[#302f2b] focus-visible:ring-[#2a6b4a]/20'
+    : 'text-[#726f6b] hover:bg-[#f0efea] hover:text-[#302f2b] focus-visible:ring-[#2a6b4a]/20'
 
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -508,7 +508,7 @@ function EventDetails({
                           {item.activity}
                         </p>
                         {(item.group || item.notes) && (
-                          <p className={dark ? 'mt-0.5 text-white/55' : 'mt-0.5 text-[#8f8e8b]'}>
+                          <p className={dark ? 'mt-0.5 text-white/55' : 'mt-0.5 text-[#726f6b]'}>
                             {[item.group, item.notes].filter(Boolean).join(' - ')}
                           </p>
                         )}

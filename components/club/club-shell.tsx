@@ -139,7 +139,7 @@ function ClubShellInner({
             </div>
 
             <div className="px-4 pt-2">
-              <p className="text-xs font-medium text-[#c1c0bb]">Biblioteca</p>
+              <p className="text-xs font-medium text-[#8a8985]">Biblioteca</p>
             </div>
             <div className="flex flex-col gap-0">
               {LIBRARY_SECTIONS.map((s) => (
@@ -158,7 +158,7 @@ function ClubShellInner({
           {/* Cambio de espacio: vuelta al negocio propio de coach */}
           {hasBusiness && (
             <div className="mt-auto flex flex-col gap-2 pt-4" style={{ borderTop: '1px solid #f0efea' }}>
-              <p className="px-2 text-xs font-medium text-[#c1c0bb]">Espacios</p>
+              <p className="px-2 text-xs font-medium text-[#8a8985]">Espacios</p>
               <WorkspaceSwitchCard
                 href={coachPanelHref()}
                 emblem={<Briefcase className="size-5" strokeWidth={2} aria-hidden />}
@@ -197,7 +197,7 @@ function ClubShellInner({
                 href={sectionHref(s.key)}
                 className={cn(
                   'flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors',
-                  active ? 'text-[#2a6b4a]' : 'text-[#c1c0bb]',
+                  active ? 'text-[#2a6b4a]' : 'text-[#8a8985]',
                 )}
               >
                 <Icon className="size-6 shrink-0" strokeWidth={2} />
@@ -236,11 +236,11 @@ function SidebarItem({
       className={cn(
         'flex h-12 w-full items-center gap-3 rounded-full px-4 py-3 text-base font-medium transition-all duration-150',
         active
-          ? 'bg-[#2a6b4a] text-[#faf9f6]'
-          : 'text-[#c1c0bb] hover:bg-[#fafaf8] hover:text-[#8f8e8b]',
+          ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+          : 'text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
       )}
     >
-      <Icon className={cn('size-6 shrink-0', active ? 'text-[#faf9f6]' : 'text-[#c1c0bb]')} strokeWidth={2} />
+      <Icon className={cn('size-6 shrink-0', active ? 'text-[var(--color-on-mint)]' : 'text-[#8a8985]')} strokeWidth={2} />
       <span className="flex-1">{label}</span>
     </Link>
   )
@@ -263,7 +263,7 @@ export function ClubPageHeader({
       {back && (
         <Link
           href={back.href}
-          className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#2a6b4a]"
+          className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#726f6b] transition-colors hover:text-[#2a6b4a]"
         >
           ← {back.label}
         </Link>
@@ -271,7 +271,7 @@ export function ClubPageHeader({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-[22px] font-black text-[#302f2b]">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-[13px] text-[#8f8e8b]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-[13px] text-[#726f6b]">{subtitle}</p>}
         </div>
         {action}
       </div>

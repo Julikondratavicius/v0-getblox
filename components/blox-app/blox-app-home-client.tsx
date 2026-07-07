@@ -20,7 +20,7 @@ function CoachlessHome({ firstName }: { firstName: string }) {
         <h1 className="text-[22px] font-bold leading-tight text-[#302f2b]">
           Hola, {firstName} 👋
         </h1>
-        <p className="mt-1 text-sm text-[#8f8e8b]">Bienvenido a Blox</p>
+        <p className="mt-1 text-sm text-[#726f6b]">Bienvenido a Blox</p>
       </header>
 
       <section
@@ -28,7 +28,7 @@ function CoachlessHome({ firstName }: { firstName: string }) {
         style={{ borderRadius: 12 }}
       >
         <p className="text-[15px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#8f8e8b]">
+        <p className="mt-2 text-[13px] leading-relaxed text-[#726f6b]">
           Todavía no tenés ninguna rutina activa. Cuando tu entrenador te asigne una, aparecerá acá.
         </p>
       </section>
@@ -38,7 +38,7 @@ function CoachlessHome({ firstName }: { firstName: string }) {
         style={{ borderRadius: 12, borderColor: '#2a6b4a' }}
       >
         <p className="text-[14px] font-semibold text-[#302f2b]">¿Todavía no tenés entrenador?</p>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">
+        <p className="mt-1 text-[13px] text-[#726f6b]">
           Próximamente vas a poder explorar el marketplace de coaches verificados de Blox.
         </p>
       </section>
@@ -61,7 +61,7 @@ export function BloxAppHomeClient() {
         <h1 className="text-[22px] font-bold leading-tight text-[#302f2b]">
           Hola, {firstName} 👋
         </h1>
-        <p className="mt-1 text-sm text-[#8f8e8b]">Tu rutina de hoy</p>
+        <p className="mt-1 text-sm text-[#726f6b]">Tu rutina de hoy</p>
       </header>
 
       <section
@@ -71,7 +71,7 @@ export function BloxAppHomeClient() {
         <h2 className="text-base font-bold text-[#302f2b]">
           {today.tabLabel} — {today.title}
         </h2>
-        <p className="mt-1 text-[13px] text-[#8f8e8b]">
+        <p className="mt-1 text-[13px] text-[#726f6b]">
           {exerciseCount} ejercicios · ~{estMin} min
         </p>
         <Link
@@ -92,7 +92,7 @@ export function BloxAppHomeClient() {
                   'flex size-9 items-center justify-center rounded-full text-xs font-semibold',
                   state === 'done' && 'bg-[#2a6b4a] text-white',
                   state === 'today' && 'border-2 border-[#2a6b4a] bg-transparent text-[#2a6b4a]',
-                  state === 'upcoming' && 'border border-[#edece7] bg-[#fafaf8] text-[#8f8e8b]',
+                  state === 'upcoming' && 'border border-[#edece7] bg-[#fafaf8] text-[#726f6b]',
                 ].filter(Boolean).join(' ')}
               >
                 {state === 'done' ? <Check className="size-4" strokeWidth={3} aria-hidden /> : short}
@@ -100,11 +100,11 @@ export function BloxAppHomeClient() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-center text-[13px] text-[#8f8e8b]">{DEMO_WEEK_SUMMARY}</p>
+        <p className="mt-3 text-center text-[13px] text-[#726f6b]">{DEMO_WEEK_SUMMARY}</p>
       </section>
 
       <p className="text-sm font-semibold text-[#302f2b]">🔥 Racha: {DEMO_STREAK_DAYS} días seguidos</p>
-      <p className="mt-4 text-[13px] text-[#8f8e8b]">
+      <p className="mt-4 text-[13px] text-[#726f6b]">
         Rutina: {DEMO_ROUTINE_META.name} · {DEMO_ROUTINE_META.trainerName}
       </p>
     </div>

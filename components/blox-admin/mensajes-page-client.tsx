@@ -413,17 +413,17 @@ export function MensajesPageClient() {
         {/* Search */}
         <div className="px-4 py-3">
           <div className="flex items-center gap-2 rounded-xl border border-[#edece7] bg-white px-3 py-2 focus-within:border-[#2a6b4a]">
-            <Search className="size-4 shrink-0 text-[#c1c0bb]" />
+            <Search className="size-4 shrink-0 text-[#8a8985]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar cliente…"
-              className="flex-1 bg-transparent text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] outline-none"
+              className="flex-1 bg-transparent text-[13px] text-[#302f2b] placeholder:text-[#8a8985] outline-none"
             />
             {search && (
               <button type="button" onClick={() => setSearch('')}>
-                <X className="size-3.5 text-[#c1c0bb] hover:text-[#302f2b]" />
+                <X className="size-3.5 text-[#8a8985] hover:text-[#302f2b]" />
               </button>
             )}
           </div>
@@ -445,8 +445,8 @@ export function MensajesPageClient() {
             </div>
           ) : filteredClients.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <MessageCircle className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
-              <p className="mt-2 text-[13px] text-[#8f8e8b]">
+              <MessageCircle className="size-8 text-[#8a8985]" strokeWidth={1.5} />
+              <p className="mt-2 text-[13px] text-[#726f6b]">
                 {search ? 'Sin resultados' : 'Sin clientes aún'}
               </p>
             </div>
@@ -463,14 +463,14 @@ export function MensajesPageClient() {
                     className={[
                       'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors',
                       isSelected
-                        ? 'bg-[#2a6b4a] text-white'
+                        ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                         : 'hover:bg-white',
                     ].join(' ')}
                   >
                     {/* Avatar */}
                     <div
                       className="flex size-10 shrink-0 items-center justify-center rounded-full text-[13px] font-bold"
-                      style={isSelected ? { background: 'rgba(255,255,255,0.2)', color: '#fff' } : { background: color.bg, color: color.text }}
+                      style={isSelected ? { background: 'rgba(11,32,22,0.15)', color: '#0b2016' } : { background: color.bg, color: color.text }}
                     >
                       {initials(client.name)}
                     </div>
@@ -478,24 +478,24 @@ export function MensajesPageClient() {
                     {/* Info */}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-1">
-                        <p className={['truncate text-[14px] font-semibold', isSelected ? 'text-white' : 'text-[#302f2b]'].join(' ')}>
+                        <p className={['truncate text-[14px] font-semibold', isSelected ? 'text-[var(--color-on-mint)]' : 'text-[#302f2b]'].join(' ')}>
                           {client.name}
                         </p>
                         <div className="flex shrink-0 items-center gap-1">
                           {/* Badge de no leídos */}
                           {!isSelected && (client.unreadCount ?? 0) > 0 && (
-                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#2a6b4a] px-1.5 text-[10px] font-black text-white">
+                            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-mint)] px-1.5 text-[10px] font-black text-[var(--color-on-mint)]">
                               {client.unreadCount}
                             </span>
                           )}
                           {client.lastMsg && (
-                            <span className={['text-[11px]', isSelected ? 'text-white/70' : 'text-[#c1c0bb]'].join(' ')}>
+                            <span className={['text-[11px]', isSelected ? 'text-[#0b2016]/70' : 'text-[#8a8985]'].join(' ')}>
                               {formatTime(client.lastMsg.sent_at)}
                             </span>
                           )}
                         </div>
                       </div>
-                      <p className={['mt-0.5 truncate text-[12px]', isSelected ? 'text-white/70' : 'text-[#8f8e8b]'].join(' ')}>
+                      <p className={['mt-0.5 truncate text-[12px]', isSelected ? 'text-[#0b2016]/70' : 'text-[#726f6b]'].join(' ')}>
                         {client.lastMsg
                           ? (client.lastMsg.direction === 'outbound' ? '↗ ' : '↙ ') + client.lastMsg.body
                           : client.whatsapp ? client.whatsapp : 'Sin mensajes'}
@@ -522,7 +522,7 @@ export function MensajesPageClient() {
               {/* Mobile back */}
               <button
                 type="button"
-                className="flex size-8 items-center justify-center rounded-lg text-[#8f8e8b] hover:bg-[#f5f5f3] sm:hidden"
+                className="flex size-8 items-center justify-center rounded-lg text-[#726f6b] hover:bg-[#f5f5f3] sm:hidden"
                 onClick={() => setMobileView('list')}
               >
                 <ChevronLeft className="size-5" />
@@ -543,7 +543,7 @@ export function MensajesPageClient() {
 
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-bold text-[#302f2b]">{selectedClient.name}</p>
-                <p className="text-[12px] text-[#8f8e8b]">
+                <p className="text-[12px] text-[#726f6b]">
                   {selectedClient.whatsapp || selectedClient.email || '—'}
                 </p>
               </div>
@@ -584,11 +584,11 @@ export function MensajesPageClient() {
               ) : messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
                   <div className="flex size-16 items-center justify-center rounded-2xl bg-white shadow-sm">
-                    <MessageCircle className="size-8 text-[#c1c0bb]" strokeWidth={1.5} />
+                    <MessageCircle className="size-8 text-[#8a8985]" strokeWidth={1.5} />
                   </div>
                   <div>
                     <p className="text-[15px] font-bold text-[#302f2b]">Empezá la conversación</p>
-                    <p className="mt-1 text-[13px] text-[#8f8e8b]">
+                    <p className="mt-1 text-[13px] text-[#726f6b]">
                       Escribí un mensaje o usá una plantilla rápida
                     </p>
                   </div>
@@ -606,7 +606,7 @@ export function MensajesPageClient() {
                       {/* Date separator */}
                       <div className="flex items-center gap-3 py-3">
                         <div className="h-px flex-1 bg-[#edece7]" />
-                        <span className="text-[11px] font-semibold text-[#c1c0bb]">
+                        <span className="text-[11px] font-semibold text-[#8a8985]">
                           {formatMsgDate(group.items[0]!.sent_at)}
                         </span>
                         <div className="h-px flex-1 bg-[#edece7]" />
@@ -643,7 +643,7 @@ export function MensajesPageClient() {
                             <div className={['max-w-[75%] sm:max-w-[65%]', showTime ? 'mt-2' : 'mt-0.5'].join(' ')}>
                               {/* Inbound label */}
                               {!isOut && showTime && (
-                                <p className="mb-0.5 ml-1 flex items-center gap-1 text-[11px] font-semibold text-[#8f8e8b]">
+                                <p className="mb-0.5 ml-1 flex items-center gap-1 text-[11px] font-semibold text-[#726f6b]">
                                   {selectedClient.name.split(' ')[0]}
                                   {msg.channel === 'app' && (
                                     <span className="rounded-full bg-blue-100 px-1.5 py-0 text-[10px] font-bold text-blue-500">app</span>
@@ -655,7 +655,7 @@ export function MensajesPageClient() {
                                 className={[
                                   'relative rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed',
                                   isOut
-                                    ? 'rounded-br-md bg-[#2a6b4a] text-white'
+                                    ? 'rounded-br-md bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                                     : msg.channel === 'app'
                                     ? 'rounded-bl-md bg-[#eff6ff] text-[#1e40af] shadow-sm'
                                     : 'rounded-bl-md bg-white text-[#302f2b] shadow-sm',
@@ -665,13 +665,13 @@ export function MensajesPageClient() {
                                 <p className={['mt-1 text-right text-[10px]',
                                   isOut ? 'text-white/60'
                                   : msg.channel === 'app' ? 'text-blue-400'
-                                  : 'text-[#c1c0bb]'].join(' ')}>
+                                  : 'text-[#8a8985]'].join(' ')}>
                                   {formatMsgTime(msg.sent_at)}
                                   {!isOut && msg.channel === 'app' && (
                                     <span className="ml-1 text-[10px]">· desde la app</span>
                                   )}
                                   {!isOut && msg.channel === 'whatsapp' && (
-                                    <span className="ml-1 text-[10px] text-[#c1c0bb]">(registrado)</span>
+                                    <span className="ml-1 text-[10px] text-[#8a8985]">(registrado)</span>
                                   )}
                                 </p>
                               </div>
@@ -697,8 +697,8 @@ export function MensajesPageClient() {
                   className={[
                     'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
                     !isInbound && !isNote
-                      ? 'bg-[#2a6b4a] text-white'
-                      : 'text-[#8f8e8b] hover:bg-[#f5f5f3] hover:text-[#302f2b]',
+                      ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                      : 'text-[#726f6b] hover:bg-[#f5f5f3] hover:text-[#302f2b]',
                   ].join(' ')}
                 >
                   <Send className="size-3.5" />
@@ -711,7 +711,7 @@ export function MensajesPageClient() {
                     'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
                     isNote
                       ? 'bg-amber-500 text-white'
-                      : 'text-[#8f8e8b] hover:bg-[#f5f5f3] hover:text-[#302f2b]',
+                      : 'text-[#726f6b] hover:bg-[#f5f5f3] hover:text-[#302f2b]',
                   ].join(' ')}
                 >
                   <StickyNote className="size-3.5" />
@@ -725,7 +725,7 @@ export function MensajesPageClient() {
                   <div className="mb-2 flex items-center justify-between">
                     <p className="text-[12px] font-bold text-[#302f2b]">Plantillas rápidas</p>
                     <button type="button" onClick={() => setShowTemplates(false)}>
-                      <X className="size-4 text-[#c1c0bb] hover:text-[#302f2b]" />
+                      <X className="size-4 text-[#8a8985] hover:text-[#302f2b]" />
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
@@ -737,7 +737,7 @@ export function MensajesPageClient() {
                         className="flex flex-col items-start gap-0.5 rounded-xl border border-[#edece7] bg-[#fafaf8] px-3 py-2.5 text-left transition-colors hover:border-[#2a6b4a]/40 hover:bg-[#f0f9f4]"
                       >
                         <p className="text-[12px] font-semibold text-[#302f2b]">{t.label}</p>
-                        <p className="line-clamp-2 text-[11px] text-[#8f8e8b]">{t.body.replace('{nombre}', '…').replace('{link}', '…')}</p>
+                        <p className="line-clamp-2 text-[11px] text-[#726f6b]">{t.body.replace('{nombre}', '…').replace('{link}', '…')}</p>
                       </button>
                     ))}
                   </div>
@@ -754,7 +754,7 @@ export function MensajesPageClient() {
                     'flex size-9 shrink-0 items-center justify-center rounded-xl border transition-colors',
                     showTemplates
                       ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
-                      : 'border-[#edece7] bg-white text-[#8f8e8b] hover:border-[#2a6b4a]/40 hover:text-[#2a6b4a]',
+                      : 'border-[#edece7] bg-white text-[#726f6b] hover:border-[#2a6b4a]/40 hover:text-[#2a6b4a]',
                   ].join(' ')}
                   title="Plantillas"
                 >
@@ -777,7 +777,7 @@ export function MensajesPageClient() {
                         : 'Escribí un mensaje… (⌘↵ para enviar)'
                     }
                     rows={1}
-                    className="flex-1 resize-none bg-transparent text-[14px] text-[#302f2b] placeholder:text-[#c1c0bb] outline-none"
+                    className="flex-1 resize-none bg-transparent text-[14px] text-[#302f2b] placeholder:text-[#8a8985] outline-none"
                     style={{ minHeight: '24px', maxHeight: '140px' }}
                   />
                 </div>
@@ -791,7 +791,7 @@ export function MensajesPageClient() {
                     'flex size-9 shrink-0 items-center justify-center rounded-xl transition-all disabled:opacity-40',
                     isNote
                       ? 'bg-amber-500 hover:bg-amber-600 text-white'
-                      : 'bg-[#2a6b4a] hover:bg-[#235a3e] text-white',
+                      : 'bg-[var(--color-mint)] hover:bg-[var(--color-mint-hover)] text-[var(--color-on-mint)]',
                   ].join(' ')}
                   title={isNote ? 'Guardar nota' : 'Enviar mensaje'}
                 >
@@ -807,7 +807,7 @@ export function MensajesPageClient() {
 
               {/* Footer hint */}
               <div className="px-4 pb-3">
-                <p className="text-[11px] text-[#c1c0bb]">
+                <p className="text-[11px] text-[#8a8985]">
                   {isNote
                     ? 'Esta nota es solo visible para vos. No se envía al cliente.'
                     : 'El mensaje llega directo a la app del cliente. ⌘↵ para enviar.'}
@@ -827,7 +827,7 @@ export function MensajesPageClient() {
             </div>
             <div>
               <p className="text-[20px] font-black text-[#302f2b]">Mensajes</p>
-              <p className="mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#8f8e8b]">
+              <p className="mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#726f6b]">
                 Seleccioná un cliente para ver el historial y enviar mensajes directo a su WhatsApp.
               </p>
             </div>
@@ -842,7 +842,7 @@ export function MensajesPageClient() {
                   <div className="mt-0.5 text-[#2a6b4a]">{icon}</div>
                   <div>
                     <p className="text-[12px] font-bold text-[#302f2b]">{label}</p>
-                    <p className="text-[11px] text-[#8f8e8b]">{desc}</p>
+                    <p className="text-[11px] text-[#726f6b]">{desc}</p>
                   </div>
                 </div>
               ))}

@@ -70,7 +70,7 @@ export function PanelTopbar({
           disabled={!canGoBack}
           className={cn(
             'flex size-9 items-center justify-center rounded-lg transition-colors',
-            canGoBack ? 'text-[#302f2b] hover:bg-[#f5f5f3]' : 'cursor-not-allowed text-[#c1c0bb]',
+            canGoBack ? 'text-[#302f2b] hover:bg-[#f5f5f3]' : 'cursor-not-allowed text-[#8a8985]',
           )}
           aria-label="Atrás"
           onClick={goBack}
@@ -82,7 +82,7 @@ export function PanelTopbar({
           disabled={!canGoForward}
           className={cn(
             'flex size-9 items-center justify-center rounded-lg transition-colors',
-            canGoForward ? 'text-[#302f2b] hover:bg-[#f5f5f3]' : 'cursor-not-allowed text-[#c1c0bb]',
+            canGoForward ? 'text-[#302f2b] hover:bg-[#f5f5f3]' : 'cursor-not-allowed text-[#8a8985]',
           )}
           aria-label="Adelante"
           onClick={goForward}
@@ -97,19 +97,19 @@ export function PanelTopbar({
           <div className="mx-1 h-4 w-px shrink-0 bg-[#edece7]" aria-hidden />
           {breadcrumbItems.map((item, i) => (
             <React.Fragment key={i}>
-              {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-[#c1c0bb]" aria-hidden />}
+              {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-[#8a8985]" aria-hidden />}
               {item.onClick ? (
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="truncate text-[13px] font-medium text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+                  className="truncate text-[13px] font-medium text-[#726f6b] transition-colors hover:text-[#302f2b]"
                 >
                   {item.label}
                 </button>
               ) : item.href ? (
                 <Link
                   href={item.href}
-                  className="truncate text-[13px] font-medium text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+                  className="truncate text-[13px] font-medium text-[#726f6b] transition-colors hover:text-[#302f2b]"
                 >
                   {item.label}
                 </Link>
@@ -125,7 +125,7 @@ export function PanelTopbar({
         {notificationsSlot ?? (
           <button
             type="button"
-            className="flex size-9 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#f5f5f3] hover:text-[#5e5d5c]"
+            className="flex size-9 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#f5f5f3] hover:text-[#5e5d5c]"
             aria-label="Notificaciones"
           >
             <Bell className="size-5" strokeWidth={2} />
@@ -157,7 +157,7 @@ export function PanelTopbar({
                   </span>
                   <span className="block truncate text-sm leading-5 text-[#5e5d5c]">{email}</span>
                 </span>
-                <ChevronDown className="size-5 shrink-0 text-[#8f8e8b]" aria-hidden />
+                <ChevronDown className="size-5 shrink-0 text-[#726f6b]" aria-hidden />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent

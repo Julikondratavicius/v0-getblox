@@ -49,7 +49,7 @@ export function NotificationsDropdown({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="relative flex size-9 items-center justify-center rounded-lg text-[#8f8e8b] transition-colors hover:bg-[#f5f5f3] hover:text-[#5e5d5c]"
+          className="relative flex size-9 items-center justify-center rounded-lg text-[#726f6b] transition-colors hover:bg-[#f5f5f3] hover:text-[#5e5d5c]"
           aria-label="Notificaciones"
         >
           <Bell className="size-5" strokeWidth={2} />
@@ -130,7 +130,7 @@ export function NotificationsDropdown({
                       {isKickoff ? n.message : n.client_name}
                     </p>
                     {!isKickoff && (
-                      <p className="mt-0.5 truncate text-[12px] text-[#8f8e8b]">
+                      <p className="mt-0.5 truncate text-[12px] text-[#726f6b]">
                         {n.routine_name}
                         {days !== null && (
                           <span className={cn(
@@ -142,7 +142,7 @@ export function NotificationsDropdown({
                         )}
                       </p>
                     )}
-                    <p className="mt-0.5 text-[11px] text-[#c1c0bb]">
+                    <p className="mt-0.5 text-[11px] text-[#8a8985]">
                       {formatRelativeDate(n.created_at)}
                     </p>
                   </div>

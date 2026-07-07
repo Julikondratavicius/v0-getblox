@@ -147,8 +147,8 @@ export default function ClubUsersPage({ params }: { params: Promise<{ slug: stri
   if (!clubInfo.ok) {
     return (
       <div className="flex h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center">
-        <AlertCircle className="size-8 text-[#c1c0bb]" />
-        <p className="text-[14px] text-[#8f8e8b]">No tenés acceso a los usuarios de este club.</p>
+        <AlertCircle className="size-8 text-[#8a8985]" />
+        <p className="text-[14px] text-[#726f6b]">No tenés acceso a los usuarios de este club.</p>
       </div>
     )
   }
@@ -173,7 +173,7 @@ export default function ClubUsersPage({ params }: { params: Promise<{ slug: stri
               <UserRound className="size-7 text-[#2a6b4a]" strokeWidth={1.75} />
             </div>
             <p className="mt-4 text-[16px] font-black text-[#302f2b]">Todavía no hay usuarios invitados</p>
-            <p className="mt-1 max-w-[320px] text-[13px] leading-5 text-[#8f8e8b]">
+            <p className="mt-1 max-w-[320px] text-[13px] leading-5 text-[#726f6b]">
               Cuando invites integrantes al admin del club, van a aparecer acá con su rol, estado y permisos.
             </p>
           </div>
@@ -205,14 +205,14 @@ export default function ClubUsersPage({ params }: { params: Promise<{ slug: stri
                     </div>
                     <p className="hidden text-[13px] font-semibold text-[#5f5e59] md:block">{ROLE_LABELS[user.role] ?? user.role}</p>
                     <StatusBadge status={user.status} />
-                    <p className="text-[12px] font-semibold text-[#8f8e8b]">{fmtDate(user.accepted_at ?? user.created_at)}</p>
+                    <p className="text-[12px] font-semibold text-[#726f6b]">{fmtDate(user.accepted_at ?? user.created_at)}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {permissions.length > 0 ? permissions.slice(0, 4).map((permission) => (
                         <span key={permission} className="rounded-full bg-[#f5f5f3] px-2 py-1 text-[11px] font-semibold text-[#5f5e59]">
                           {permission}
                         </span>
                       )) : (
-                        <span className="text-[12px] text-[#c1c0bb]">Sin permisos activos</span>
+                        <span className="text-[12px] text-[#8a8985]">Sin permisos activos</span>
                       )}
                       {permissions.length > 4 && (
                         <span className="rounded-full bg-[#f0f9f4] px-2 py-1 text-[11px] font-bold text-[#2a6b4a]">

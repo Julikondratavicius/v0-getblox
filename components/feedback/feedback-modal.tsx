@@ -139,7 +139,7 @@ export function FeedbackModal({
               <CheckCircle2 className="size-8 text-[#2a6b4a]" strokeWidth={1.75} />
             </div>
             <p className="text-[19px] font-black text-[#302f2b]">¡Gracias!</p>
-            <p className="mx-auto mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#8f8e8b]">
+            <p className="mx-auto mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#726f6b]">
               Tu opinión nos ayuda a hacer BLOX mejor.
             </p>
             <button
@@ -158,14 +158,14 @@ export function FeedbackModal({
               </div>
               <div className="flex-1">
                 <h2 className="text-[18px] font-black leading-none text-[#302f2b]">Feedback</h2>
-                <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8f8e8b]">
+                <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#726f6b]">
                   Línea directa con el equipo
                 </p>
               </div>
               <button
                 onClick={onClose}
                 aria-label="Cerrar"
-                className="flex size-8 items-center justify-center rounded-full text-[#c1c0bb] transition-colors hover:bg-[#f5f5f3]"
+                className="flex size-8 items-center justify-center rounded-full text-[#8a8985] transition-colors hover:bg-[#f5f5f3]"
               >
                 <X className="size-4" />
               </button>
@@ -173,7 +173,7 @@ export function FeedbackModal({
 
             <div className="px-5 py-5">
               {/* Categoría */}
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#8f8e8b]">Categoría</p>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#726f6b]">Categoría</p>
               <div className="flex gap-2">
                 {CATEGORIES.map((c) => (
                   <button
@@ -192,7 +192,7 @@ export function FeedbackModal({
               </div>
 
               {/* Mensaje */}
-              <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#8f8e8b]">Tu mensaje</p>
+              <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#726f6b]">Tu mensaje</p>
               <textarea
                 value={message}
                 onChange={(e) => { setMessage(e.target.value); setError(null) }}
@@ -202,7 +202,7 @@ export function FeedbackModal({
               />
 
               {/* Screenshot opcional */}
-              <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#8f8e8b]">Screenshot opcional</p>
+              <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#726f6b]">Screenshot opcional</p>
               {previewUrl ? (
                 <div className="relative overflow-hidden rounded-2xl border border-[#edece7]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

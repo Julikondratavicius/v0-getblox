@@ -206,7 +206,7 @@ export function CreateEventModal({
               <h2 className="truncate text-[17px] font-black text-[#302f2b]">
                 {editing ? 'Editar evento' : 'Nuevo evento'}
               </h2>
-              <p className="text-[12px] text-[#8f8e8b]">
+              <p className="text-[12px] text-[#726f6b]">
                 {editing ? 'Ajustá la planificación y los datos visibles.' : 'Creá una planificación clara para el plantel.'}
               </p>
             </div>
@@ -215,7 +215,7 @@ export function CreateEventModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8f8e8b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#726f6b] transition-[background-color,transform] hover:bg-[#f0efea] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
           >
             <X className="size-4" />
           </button>
@@ -223,7 +223,7 @@ export function CreateEventModal({
 
         <form id="create-event-form" onSubmit={(e) => { void submit(e) }} className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
           <div className="mb-5">
-            <p className="mb-2 text-[12px] font-bold uppercase tracking-widest text-[#8f8e8b]">Tipo</p>
+            <p className="mb-2 text-[12px] font-bold uppercase tracking-widest text-[#726f6b]">Tipo</p>
             <div className="flex flex-wrap gap-2">
               {availableTypes.map((t) => (
                 <button
@@ -250,7 +250,7 @@ export function CreateEventModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder={isPartido ? 'vs. San Ignacio' : 'Ej: Entrenamiento táctico'}
               required
-              className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+              className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
             />
           </div>
 
@@ -261,7 +261,7 @@ export function CreateEventModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Objetivo, consigna general o contexto para el plantel."
               rows={3}
-              className="w-full resize-none rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+              className="w-full resize-none rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
             />
           </div>
 
@@ -295,7 +295,7 @@ export function CreateEventModal({
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Ej: Cancha 1, sala de fuerza..."
-              className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+              className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
             />
           </div>
 
@@ -321,7 +321,7 @@ export function CreateEventModal({
                   <option value={extraSelectedSquad.id}>{extraSelectedSquad.name}</option>
                 )}
               </select>
-              <p className="mt-1.5 text-[12px] leading-5 text-[#8f8e8b]">
+              <p className="mt-1.5 text-[12px] leading-5 text-[#726f6b]">
                 Usá todo el club para anuncios generales o una división para entrenamientos y partidos específicos.
               </p>
             </div>
@@ -332,14 +332,14 @@ export function CreateEventModal({
               <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[12px] font-black uppercase tracking-widest text-[#2a6b4a]">Planificación</p>
-                  <p className="mt-1 text-[12px] leading-5 text-[#8f8e8b]">
+                  <p className="mt-1 text-[12px] leading-5 text-[#726f6b]">
                     Bloques tipo planilla: tiempo, actividad, grupo, video y notas.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPlanItems((prev) => [...prev, newPlanItem()])}
-                  className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25"
+                  className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-mint)] px-3 text-[12px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25"
                 >
                   <Plus className="size-3.5" /> Bloque
                 </button>
@@ -349,7 +349,7 @@ export function CreateEventModal({
                 <button
                   type="button"
                   onClick={() => setPlanItems([newPlanItem()])}
-                  className="w-full rounded-lg border border-dashed border-[#d8d7d2] bg-white px-4 py-5 text-center text-[13px] font-semibold text-[#8f8e8b] transition-[border-color,color,transform] hover:border-[#2a6b4a] hover:text-[#2a6b4a] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
+                  className="w-full rounded-lg border border-dashed border-[#d8d7d2] bg-white px-4 py-5 text-center text-[13px] font-semibold text-[#726f6b] transition-[border-color,color,transform] hover:border-[#2a6b4a] hover:text-[#2a6b4a] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/20"
                 >
                   Agregar el primer bloque del entrenamiento
                 </button>
@@ -378,7 +378,7 @@ export function CreateEventModal({
                     value={opponent}
                     onChange={(e) => setOpponent(e.target.value)}
                     placeholder="Nombre del club rival"
-                    className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
                   />
                 </div>
                 <div>
@@ -387,7 +387,7 @@ export function CreateEventModal({
                     value={competition}
                     onChange={(e) => setCompetition(e.target.value)}
                     placeholder="URR Top 12, amistoso..."
-                    className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+                    className="w-full rounded-xl border border-[#edece7] bg-white px-4 py-3 text-[16px] text-[#302f2b] outline-none placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
                   />
                 </div>
               </div>
@@ -443,7 +443,7 @@ export function CreateEventModal({
             type="submit"
             form="create-event-form"
             disabled={saving || !title.trim() || !startsAt}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[#2a6b4a] py-2.5 text-[14px] font-bold text-white transition-[background-color,transform] hover:bg-[#235a3e] active:scale-[0.98] disabled:opacity-50"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--color-mint)] py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98] disabled:opacity-50"
           >
             {saving
               ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -481,19 +481,19 @@ function PlanItemEditor({
           value={item.duration ?? ''}
           onChange={(e) => onChange({ duration: e.target.value })}
           placeholder="10 min"
-          className="min-h-[44px] rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+          className="min-h-[44px] rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
         />
         <input
           value={item.activity}
           onChange={(e) => onChange({ activity: e.target.value })}
           placeholder="Actividad o ejercicio"
-          className="min-h-[44px] rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+          className="min-h-[44px] rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
         />
         <input
           value={item.group ?? ''}
           onChange={(e) => onChange({ group: e.target.value })}
           placeholder="Grupo"
-          className="min-h-[44px] rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+          className="min-h-[44px] rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
         />
       </div>
       <textarea
@@ -501,7 +501,7 @@ function PlanItemEditor({
         onChange={(e) => onChange({ notes: e.target.value })}
         placeholder="Notas o consignas puntuales"
         rows={2}
-        className="mt-2 w-full resize-none rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
+        className="mt-2 w-full resize-none rounded-xl border border-[#edece7] px-3 py-2.5 text-[16px] outline-none placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
       />
       <div className="mt-2 flex min-h-[44px] items-center gap-2 rounded-xl border border-[#edece7] px-3 py-2.5 focus-within:border-[#2a6b4a] focus-within:ring-1 focus-within:ring-[#2a6b4a]">
         <PlayCircle className="size-4 shrink-0 text-[#2a6b4a]" />
@@ -513,7 +513,7 @@ function PlanItemEditor({
           value={item.video_url ?? ''}
           onChange={(e) => onChange({ video_url: e.target.value })}
           placeholder="https:// video o jugada"
-          className="min-w-0 flex-1 border-0 p-0 text-[16px] outline-none placeholder:text-[#c1c0bb] sm:text-[14px]"
+          className="min-w-0 flex-1 border-0 p-0 text-[16px] outline-none placeholder:text-[#8a8985] sm:text-[14px]"
         />
       </div>
     </div>

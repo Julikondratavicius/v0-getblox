@@ -178,7 +178,7 @@ export default function WodDetailPage({ params }: WodDetailPageProps) {
           variant={isPublished ? 'outline' : 'default'}
           className={cn(
             'shrink-0 gap-2',
-            !isPublished && 'bg-[#2a6b4a] text-white hover:bg-[#235c3f]',
+            !isPublished && 'bg-[var(--color-mint)] text-[var(--color-on-mint)] hover:bg-[#235c3f]',
           )}
         >
           {isPublished ? (

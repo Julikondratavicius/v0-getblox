@@ -95,7 +95,7 @@ export function PeriodizationChart({ summary }: { summary: PeriodizationSummary 
         <BarChart data={data} barSize={22} margin={{ top: 22, right: 8, left: 8, bottom: 0 }}>
           <XAxis
             dataKey="xLabel"
-            tick={{ fontSize: 10, fontWeight: 600, fill: '#8f8e8b' }}
+            tick={{ fontSize: 10, fontWeight: 600, fill: '#726f6b' }}
             axisLine={false}
             tickLine={false}
           />
@@ -133,7 +133,7 @@ export function PeriodizationChart({ summary }: { summary: PeriodizationSummary 
       </ResponsiveContainer>
 
       {/* Leyenda */}
-      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] text-[#8f8e8b]">
+      <div className="mt-1 flex items-center justify-center gap-4 text-[11px] text-[#726f6b]">
         <span className="flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm" style={{ background: GREEN }} />
           {primaryMetric === 'tonnage' ? 'Tonelaje (kg×reps)' : 'Series totales'}

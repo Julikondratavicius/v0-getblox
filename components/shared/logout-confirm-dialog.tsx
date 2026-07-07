@@ -73,7 +73,7 @@ export function LogoutConfirmDialog({
             <h2 id="logout-title" className="text-[21px] font-black leading-tight tracking-[-0.3px] text-[#1a1917]">
               ¿Cerrar sesión?
             </h2>
-            <p id="logout-desc" className="text-[14px] leading-[1.45] text-[#8f8e8b]">
+            <p id="logout-desc" className="text-[14px] leading-[1.45] text-[#726f6b]">
               {description}
             </p>
           </div>
@@ -96,7 +96,7 @@ export function LogoutConfirmDialog({
             type="button"
             disabled={loading}
             onClick={() => void handleConfirm()}
-            className="flex h-12 flex-1 items-center justify-center rounded-xl bg-[#2a6b4a] text-[15px] font-bold text-white transition-colors hover:bg-[#22573d] disabled:opacity-60"
+            className="flex h-12 flex-1 items-center justify-center rounded-xl bg-[var(--color-mint)] text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-60"
           >
             {loading
               ? <Loader2 className="size-4 animate-spin" aria-hidden />

@@ -51,7 +51,7 @@ function ConfirmInner() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#fafaf8]">
       <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#edece7] border-t-[#2a6b4a]" />
-      <p className="text-[14px] text-[#8f8e8b]">Confirmando tu cuenta…</p>
+      <p className="text-[14px] text-[#726f6b]">Confirmando tu cuenta…</p>
     </div>
   )
 }

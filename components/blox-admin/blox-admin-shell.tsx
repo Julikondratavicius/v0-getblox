@@ -88,7 +88,7 @@ function MobileTopbar({ onMenuOpen }: { onMenuOpen: () => void }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={avatarUrl} alt={name || 'Perfil'} className="size-9 rounded-full object-cover" />
           ) : (
-            <UserRound className="size-5 text-[#8f8e8b]" strokeWidth={1.75} />
+            <UserRound className="size-5 text-[#726f6b]" strokeWidth={1.75} />
           )}
         </Link>
       </div>
@@ -146,7 +146,7 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="flex size-9 items-center justify-center rounded-xl text-[#8f8e8b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
+                className="flex size-9 items-center justify-center rounded-xl text-[#726f6b] transition-colors hover:bg-[#fafaf8] active:bg-[#f0efea]"
                 aria-label="Cerrar menú"
               >
                 <X className="size-5" />

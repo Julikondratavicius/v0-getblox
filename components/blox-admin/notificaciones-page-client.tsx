@@ -128,7 +128,7 @@ export function NotificacionesPageClient() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre de cliente..."
-            className="h-9 w-full rounded-lg border border-[#e5e7eb] bg-white pl-9 pr-3 text-[13px] text-[#302f2b] placeholder:text-[#c1c0bb] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25 sm:w-[280px]"
+            className="h-9 w-full rounded-lg border border-[#e5e7eb] bg-white pl-9 pr-3 text-[13px] text-[#302f2b] placeholder:text-[#8a8985] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25 sm:w-[280px]"
           />
         </div>
         <div className="flex items-center gap-1.5">
@@ -140,7 +140,7 @@ export function NotificacionesPageClient() {
               className={cn(
                 'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition-colors',
                 activeTab === tab.key
-                  ? 'bg-[#2a6b4a] text-white'
+                  ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                   : 'bg-[#f3f4f6] text-[#6b7280] hover:bg-[#e5e7eb]',
               )}
             >
@@ -240,14 +240,14 @@ function NotificationCard({
                 )}>
                   {n.client_name}
                 </p>
-                <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+                <p className="mt-0.5 text-[13px] text-[#726f6b]">
                   {n.routine_name}
                 </p>
               </>
             )}
           </div>
           {n.status === 'unread' && (
-            <span className="mt-1 size-2.5 shrink-0 rounded-full bg-[#2a6b4a]" />
+            <span className="mt-1 size-2.5 shrink-0 rounded-full bg-[var(--color-mint)]" />
           )}
         </div>
 
@@ -270,11 +270,11 @@ function NotificationCard({
               </span>
             )}
             {n.end_date && (
-              <span className="text-[12px] text-[#c1c0bb]">
+              <span className="text-[12px] text-[#8a8985]">
                 Fin: {formatDate(n.end_date)}
               </span>
             )}
-            <span className="text-[12px] text-[#c1c0bb]">
+            <span className="text-[12px] text-[#8a8985]">
               {formatRelativeDate(n.created_at)}
             </span>
           </div>
@@ -282,7 +282,7 @@ function NotificationCard({
 
         {/* Timestamp para sesiones */}
         {isSession && (
-          <p className="mt-1 text-[12px] text-[#c1c0bb]">
+          <p className="mt-1 text-[12px] text-[#8a8985]">
             {formatRelativeDate(n.created_at)}
           </p>
         )}

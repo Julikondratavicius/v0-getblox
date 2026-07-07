@@ -30,9 +30,9 @@ type AuthState =
 
 const FONT = { fontFamily: "'Satoshi', system-ui, sans-serif" } as const
 const INPUT_CLS =
-  'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+  'h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#726f6b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
 const BTN_CLS =
-  'mt-1 h-11 w-full rounded-xl bg-[#2a6b4a] text-[15px] font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50'
+  'mt-1 h-11 w-full rounded-xl bg-[var(--color-mint)] text-[15px] font-semibold text-[var(--color-on-mint)] transition-opacity hover:opacity-95 disabled:opacity-50'
 
 async function fetchProviders(email: string): Promise<string[]> {
   try {
@@ -505,7 +505,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         <div className="w-full max-w-[400px] rounded-2xl border border-[#edece7] bg-white p-8 text-center">
           <p className="text-4xl">📬</p>
           <p className="mt-4 text-[17px] font-bold text-[#302f2b]">Revisá tu email</p>
-          <p className="mt-2 text-sm text-[#8f8e8b]">
+          <p className="mt-2 text-sm text-[#726f6b]">
             Te mandamos un link para confirmar tu cuenta. Hacé clic ahí y vas a quedar logueado
             automáticamente.
           </p>
@@ -536,7 +536,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
               setMode('login')
               clearMessages()
             }}
-            className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+            className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#726f6b] transition-colors hover:text-[#302f2b]"
           >
             <ArrowLeft className="size-4" />
             Volver al inicio de sesión
@@ -546,7 +546,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             <Mail className="size-5 text-[#2a6b4a]" />
           </div>
           <h2 className="mt-3 text-[18px] font-bold text-[#302f2b]">Recuperar contraseña</h2>
-          <p className="mt-1 text-[13px] text-[#8f8e8b]">
+          <p className="mt-1 text-[13px] text-[#726f6b]">
             Ingresá tu email y te enviamos un código de verificación.
           </p>
 
@@ -571,7 +571,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
                   type="button"
                   onClick={handleSendCodeAnyway}
                   disabled={submitting}
-                  className="mt-1 text-[12px] font-medium text-[#8f8e8b] underline-offset-2 hover:underline"
+                  className="mt-1 text-[12px] font-medium text-[#726f6b] underline-offset-2 hover:underline"
                 >
                   {submitting ? 'Enviando…' : 'Quiero agregar una contraseña de todas formas'}
                 </button>
@@ -626,7 +626,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
               setOtp('')
               inRecoveryRef.current = false
             }}
-            className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+            className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#726f6b] transition-colors hover:text-[#302f2b]"
           >
             <ArrowLeft className="size-4" />
             Volver
@@ -636,7 +636,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             <ShieldCheck className="size-5 text-[#2a6b4a]" />
           </div>
           <h2 className="mt-3 text-[18px] font-bold text-[#302f2b]">Verificar código</h2>
-          <p className="mt-1 text-[13px] text-[#8f8e8b]">
+          <p className="mt-1 text-[13px] text-[#726f6b]">
             Enviamos un código de verificación a{' '}
             <span className="font-semibold text-[#302f2b]">{resetEmail}</span>
           </p>
@@ -681,7 +681,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             </button>
           </form>
 
-          <p className="mt-4 text-center text-[11px] text-[#c1c0bb]">
+          <p className="mt-4 text-center text-[11px] text-[#8a8985]">
             Revisá tu bandeja de entrada y la carpeta de spam.
           </p>
         </div>
@@ -699,7 +699,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
             <KeyRound className="size-5 text-[#2a6b4a]" />
           </div>
           <h2 className="mt-3 text-[18px] font-bold text-[#302f2b]">Nueva contraseña</h2>
-          <p className="mt-1 text-[13px] text-[#8f8e8b]">
+          <p className="mt-1 text-[13px] text-[#726f6b]">
             Elegí tu nueva contraseña para acceder al panel.
           </p>
 
@@ -725,7 +725,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
                 <button
                   type="button"
                   onClick={() => setShowNewPass((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b] hover:text-[#302f2b]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#726f6b] hover:text-[#302f2b]"
                   tabIndex={-1}
                 >
                   {showNewPass ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
@@ -803,7 +803,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
         {/* Divider */}
         <div className="mb-5 flex items-center gap-3">
           <div className="h-px flex-1 bg-[#edece7]" />
-          <span className="text-[12px] text-[#8f8e8b]">o con email</span>
+          <span className="text-[12px] text-[#726f6b]">o con email</span>
           <div className="h-px flex-1 bg-[#edece7]" />
         </div>
 
@@ -820,7 +820,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
               className="flex-1 rounded-lg py-2 text-[13px] font-semibold transition-all"
               style={{
                 backgroundColor: mode === m ? '#ffffff' : 'transparent',
-                color: mode === m ? '#302f2b' : '#8f8e8b',
+                color: mode === m ? '#302f2b' : '#726f6b',
                 boxShadow: mode === m ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
               }}
             >
@@ -869,7 +869,7 @@ export function BloxAdminAccessGate({ children }: { children: React.ReactNode })
               <button
                 type="button"
                 onClick={() => setShowPass((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b] hover:text-[#302f2b]"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#726f6b] hover:text-[#302f2b]"
                 aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 tabIndex={-1}
               >

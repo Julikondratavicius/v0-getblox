@@ -193,7 +193,7 @@ export default function CaranchosPage() {
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#f5f4f0] px-6 text-center">
         <p className="text-5xl">🎉</p>
         <p className="mt-4 text-[22px] font-bold text-[#1a1917]">¡Entrenamiento completado!</p>
-        <p className="mt-2 text-[14px] text-[#8f8e8b]">
+        <p className="mt-2 text-[14px] text-[#726f6b]">
           {doneCount} ejercicios · Club Los Caranchos
         </p>
         <button
@@ -224,13 +224,13 @@ export default function CaranchosPage() {
         </div>
 
         <div className="mt-4">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-[#8f8e8b]">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-[#726f6b]">
             Club Los Caranchos · {WORKOUT.day} {WORKOUT.date}
           </p>
           <h1 className="mt-1 text-[20px] font-extrabold leading-tight text-[#1a1917]">
             Rutina de hoy
           </h1>
-          <p className="mt-0.5 text-[13px] text-[#8f8e8b]">
+          <p className="mt-0.5 text-[13px] text-[#726f6b]">
             {allExercises.length} ejercicios · {totalSeries} series
             {doneCount > 0 && (
               <span className="ml-2 font-semibold text-[#2a6b4a]">
@@ -254,10 +254,10 @@ export default function CaranchosPage() {
                 {section.emoji} {section.name}
               </span>
               {section.series && (
-                <span className="text-[11px] text-[#8f8e8b]">{section.series} series</span>
+                <span className="text-[11px] text-[#726f6b]">{section.series} series</span>
               )}
               {section.rest && (
-                <span className="text-[11px] text-[#8f8e8b]">· pausa {section.rest}</span>
+                <span className="text-[11px] text-[#726f6b]">· pausa {section.rest}</span>
               )}
             </div>
             {section.note && (
@@ -290,7 +290,7 @@ export default function CaranchosPage() {
                     <div
                       className={cn(
                         'flex size-9 shrink-0 items-center justify-center rounded-[10px] text-[14px] font-bold',
-                        isDone ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efe9] text-[#8f8e8b]',
+                        isDone ? 'bg-[#2a6b4a] text-white' : 'bg-[#f0efe9] text-[#726f6b]',
                       )}
                     >
                       {isDone ? <Check className="size-4" /> : idx + 1}
@@ -300,12 +300,12 @@ export default function CaranchosPage() {
                     <div className="min-w-0 flex-1">
                       <p className={cn(
                         'text-[15px] font-bold leading-snug',
-                        isDone ? 'text-[#8f8e8b] line-through' : 'text-[#1a1917]',
+                        isDone ? 'text-[#726f6b] line-through' : 'text-[#1a1917]',
                       )}>
                         {ex.name}
                       </p>
                       {subtitle && (
-                        <p className="mt-0.5 text-[12px] leading-snug text-[#8f8e8b]">
+                        <p className="mt-0.5 text-[12px] leading-snug text-[#726f6b]">
                           {subtitle}
                         </p>
                       )}
@@ -326,7 +326,7 @@ export default function CaranchosPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="flex size-7 items-center justify-center rounded-lg border border-[#e8e7e2] bg-[#fafaf8] text-[#8f8e8b]"
+                          className="flex size-7 items-center justify-center rounded-lg border border-[#e8e7e2] bg-[#fafaf8] text-[#726f6b]"
                         >
                           <Play className="size-3.5" fill="currentColor" />
                         </a>

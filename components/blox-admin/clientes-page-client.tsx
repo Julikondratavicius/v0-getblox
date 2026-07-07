@@ -254,7 +254,7 @@ function ClientCard({
           <button
             type="button"
             onClick={() => onAssign(client)}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2a6b4a] py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--color-mint)] py-2 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
           >
             <BookOpen className="size-3.5" strokeWidth={2} />
             Asignar rutina
@@ -711,7 +711,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
         </p>
         <a
           href="mailto:getbloxapp@gmail.com"
-          className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
         >
           Contactar con soporte
         </a>
@@ -728,7 +728,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
           >
             <Plus className="size-5" strokeWidth={2.5} aria-hidden />
             Nuevo cliente
@@ -746,7 +746,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[#2a6b4a] px-6 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+            className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-6 text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
           >
             <Plus className="size-5" strokeWidth={2.5} aria-hidden />
             Nuevo cliente
@@ -785,7 +785,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
         <button
           type="button"
           onClick={() => requestAddClient(clients.length)}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2a6b4a] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#235a3e]"
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
         >
           <Plus className="size-5" strokeWidth={2.5} aria-hidden />
           Nuevo cliente
@@ -825,7 +825,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
               onClick={() => setActiveFilter(f.id)}
               className={`h-9 rounded-xl px-3.5 text-[13px] font-medium transition-colors ${
                 activeFilter === f.id
-                  ? 'bg-[#2a6b4a] text-white'
+                  ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
                   : 'border border-[#e5e7eb] bg-white text-[#6b7280] hover:bg-[#f9fafb]'
               }`}
             >
@@ -1017,7 +1017,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                                 event.stopPropagation()
                                 openAssignModal(client)
                               }}
-                              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2a6b4a] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#235a3e]"
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--color-mint)] px-3 text-[12px] font-semibold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
                             >
                               <BookOpen className="size-3.5" strokeWidth={2} />
                               Asignar rutina

@@ -194,13 +194,13 @@ function SetPasswordInner() {
             <span className="text-3xl">⏰</span>
           </div>
           <p className="text-[20px] font-bold text-[#302f2b]">Este link venció</p>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#8f8e8b]">
+          <p className="mt-2 text-[14px] leading-relaxed text-[#726f6b]">
             Los links de invitación son válidos por 24 horas.
             Pedile a tu entrenador que te reenvíe la invitación.
           </p>
           <div className="mt-6 rounded-xl bg-[#fafaf8] px-4 py-3 text-left">
             <p className="text-[12px] font-semibold text-[#302f2b]">¿Ya tenés contraseña?</p>
-            <p className="mt-0.5 text-[12px] text-[#8f8e8b]">
+            <p className="mt-0.5 text-[12px] text-[#726f6b]">
               Si ya creaste tu cuenta antes, podés ingresar desde el link de tu app directamente.
             </p>
           </div>
@@ -276,13 +276,13 @@ function SetPasswordInner() {
                   onChange={(e) => { setPassword(e.target.value); setError(null) }}
                   placeholder="Mínimo 6 caracteres"
                   autoComplete="new-password"
-                  className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 pr-11 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                  className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 pr-11 text-[14px] text-[#302f2b] placeholder:text-[#726f6b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
                 />
                 <button
                   type="button"
                   tabIndex={-1}
                   onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8f8e8b]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#726f6b]"
                   aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 >
                   {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -300,7 +300,7 @@ function SetPasswordInner() {
                 onChange={(e) => { setConfirm(e.target.value); setError(null) }}
                 placeholder="Repetí la contraseña"
                 autoComplete="new-password"
-                className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#8f8e8b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+                className="h-11 w-full rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 text-[14px] text-[#302f2b] placeholder:text-[#726f6b] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
               />
             </div>
 

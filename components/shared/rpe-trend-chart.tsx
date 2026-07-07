@@ -120,7 +120,7 @@ function SegmentControl<T extends string>({
                   : 'bg-white text-[#302f2b] shadow-sm'
                 : dark
                   ? 'text-white/60 hover:text-white/80'
-                  : 'text-[#8f8e8b] hover:text-[#302f2b]',
+                  : 'text-[#726f6b] hover:text-[#302f2b]',
             )}
           >
             {opt.label}
@@ -258,7 +258,7 @@ export function RpeTrendChart({
   const bgCard     = dark ? 'transparent' : '#ffffff'
   const borderCard = dark ? 'rgba(255,255,255,0.10)' : '#edece7'
   const titleColor = dark ? '#ffffff' : '#302f2b'
-  const subColor   = dark ? 'rgba(255,255,255,0.5)' : '#8f8e8b'
+  const subColor   = dark ? 'rgba(255,255,255,0.5)' : '#726f6b'
 
   const header = (
     <div className="mb-4 flex items-start justify-between gap-3">

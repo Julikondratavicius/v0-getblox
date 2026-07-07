@@ -195,7 +195,7 @@ export function BloxOnboardingWizard() {
             <h2 className="text-[20px] font-black text-[#302f2b]">
               ¡Listo para arrancar!
             </h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-[#8f8e8b]">
+            <p className="mt-2 text-[14px] leading-relaxed text-[#726f6b]">
               Ya conocés lo principal de BLOX. Ahora sumá tu primer alumno y creá tu primera rutina.
             </p>
             <div className="mt-6 flex flex-col gap-3">
@@ -211,7 +211,7 @@ export function BloxOnboardingWizard() {
               <button
                 type="button"
                 onClick={handleDone}
-                className="py-2 text-[13px] font-semibold text-[#8f8e8b] transition-colors hover:text-[#302f2b]"
+                className="py-2 text-[13px] font-semibold text-[#726f6b] transition-colors hover:text-[#302f2b]"
               >
                 Explorar por mi cuenta
               </button>
@@ -248,7 +248,7 @@ export function BloxOnboardingWizard() {
               <button
                 type="button"
                 onClick={handleSkip}
-                className="flex size-8 items-center justify-center rounded-xl text-[#c1c0bb] transition-colors hover:bg-[#f5f5f3] hover:text-[#8f8e8b]"
+                className="flex size-8 items-center justify-center rounded-xl text-[#8a8985] transition-colors hover:bg-[#f5f5f3] hover:text-[#726f6b]"
                 aria-label="Cerrar tour"
               >
                 <X className="size-4" />
@@ -275,7 +275,7 @@ export function BloxOnboardingWizard() {
                       <h3 className="text-[18px] font-black text-[#302f2b]">
                         {currentTourStep.title}
                       </h3>
-                      <p className="mt-2 text-[14px] leading-relaxed text-[#8f8e8b]">
+                      <p className="mt-2 text-[14px] leading-relaxed text-[#726f6b]">
                         {currentTourStep.body}
                       </p>
                     </>
@@ -291,7 +291,7 @@ export function BloxOnboardingWizard() {
                 <button
                   type="button"
                   onClick={handleSkip}
-                  className="text-[13px] font-semibold text-[#c1c0bb] transition-colors hover:text-[#8f8e8b]"
+                  className="text-[13px] font-semibold text-[#8a8985] transition-colors hover:text-[#726f6b]"
                 >
                   Omitir
                 </button>
