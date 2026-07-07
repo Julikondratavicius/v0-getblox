@@ -12,7 +12,7 @@
   --color-border: #edece7;
   --color-primary: #2a6b4a;            /* verde legible — texto/íconos/bordes del admin */
   --color-mint: #5AE493;               /* menta — fondos de CTA/estado activo (rebrand) */
-  --color-on-mint: #0b2016;            /* tinta oscura sobre menta (contraste 10.5:1) */
+  --color-on-mint: #0F1610;            /* tinta oscura sobre menta */
   --color-mint-hover: #96F5BD;         /* hover del CTA menta */
   --color-text-primary: #302F2B;
   --color-text-secondary: #726f6b;
@@ -64,7 +64,7 @@
      CTA/estado activo, SIEMPRE con tinta oscura encima (--app-on-accent).
      --app-accent-fg queda en verde legible para texto/íconos/charts sobre claro. */
   --app-accent:             #5AE493;
-  --app-on-accent:          #0b2016;
+  --app-on-accent:          #0F1610;
   --app-accent-hover:       #96F5BD;
   --app-accent-fg:          #2a6b4a;
   --app-accent-soft:        #eafaf1;
@@ -124,7 +124,7 @@
   --app-text-soft:          #b7bdb5;
   --app-text-faint:         #6b736a;
   --app-accent:             #5AE493;
-  --app-on-accent:          #06140d;
+  --app-on-accent:          #0F1610;
   --app-accent-hover:       #96F5BD;
   --app-accent-fg:          #72e0a0;
   --app-accent-soft:        rgba(90, 228, 147, 0.15);

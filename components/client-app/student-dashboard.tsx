@@ -682,10 +682,10 @@ export function StudentDashboard({ token }: { token: string }) {
             <div className="flex flex-col gap-2 px-5 py-4">
               <Link
                 href={`/c/${token}/sesion?dia=${nextDayResult.index}`}
-                className="group flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-lg px-6 text-[15px] font-black text-white transition-all active:scale-[0.98]"
-                style={{ background: '#1a3829' }}
+                className="group flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-lg px-6 text-[15px] font-black text-(color:--app-on-accent) transition-all active:scale-[0.98]"
+                style={{ background: 'var(--app-accent)' }}
               >
-                <Play className="size-4 fill-white" strokeWidth={0} />
+                <Play className="size-4 fill-current" strokeWidth={0} />
                 Comenzar entrenamiento
               </Link>
               <Link

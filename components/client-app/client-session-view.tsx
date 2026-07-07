@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, Clock, X, Play, Info, TrendingUp } from 'lucide-react'
+import { ChevronLeft, Clock, X, Play, Info, TrendingUp, Check, RotateCcw, Home } from 'lucide-react'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib/supabase/routinesRepo'
@@ -592,10 +592,10 @@ export function ClientSessionView({
             type="button"
             onClick={saveSession}
             disabled={phase === 'saving'}
-            className="h-[52px] w-full rounded-2xl text-[16px] font-black text-white transition-all disabled:opacity-60 active:scale-[0.98]"
-            style={{ background: '#1a3829' }}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[16px] font-black text-(color:--app-on-accent) transition-all disabled:opacity-60 active:scale-[0.98]"
+            style={{ background: 'var(--app-accent)' }}
           >
-            {phase === 'saving' ? 'Guardando…' : 'Guardar sesión →'}
+            {phase === 'saving' ? 'Guardando…' : (<><Check className="size-5" strokeWidth={2.5} /> Guardar sesión</>)}
           </button>
           <button
             type="button"
@@ -624,9 +624,10 @@ export function ClientSessionView({
         <button
           type="button"
           onClick={() => { setSaveError(null); saveSession() }}
-          className="mt-8 flex h-[52px] w-full max-w-xs items-center justify-center rounded-2xl text-[15px] font-black text-white"
-          style={{ background: '#1a3829' }}
+          className="mt-8 flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-on-accent)"
+          style={{ background: 'var(--app-accent)' }}
         >
+          <RotateCcw className="size-4" strokeWidth={2.25} />
           Reintentar
         </button>
         <Link
@@ -662,9 +663,10 @@ export function ClientSessionView({
         </p>
         <Link
           href={`/c/${clientToken}`}
-          className="mt-8 flex h-[52px] w-full max-w-xs items-center justify-center rounded-2xl text-[15px] font-black text-white"
-          style={{ background: '#1a3829' }}
+          className="mt-8 flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-on-accent)"
+          style={{ background: 'var(--app-accent)' }}
         >
+          <Home className="size-4" strokeWidth={2.25} />
           Volver al inicio
         </Link>
         <Link

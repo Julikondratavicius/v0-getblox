@@ -187,10 +187,10 @@ function DayCard({ day, index, token }: { day: Day; index: number; token: string
           ))}
           <Link
             href={`/c/${token}/sesion?dia=${index}`}
-            className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[14px] font-black text-white transition-all active:scale-[0.98]"
-            style={{ background: '#1a3829' }}
+            className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[14px] font-black text-(color:--app-on-accent) transition-all active:scale-[0.98]"
+            style={{ background: 'var(--app-accent)' }}
           >
-            <Play className="size-3.5 fill-white" strokeWidth={0} />
+            <Play className="size-3.5 fill-current" strokeWidth={0} />
             Iniciar este entrenamiento
           </Link>
         </div>

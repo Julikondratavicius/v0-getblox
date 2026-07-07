@@ -384,11 +384,11 @@ export function StudentChat({ token }: { token: string }) {
             type="button"
             onClick={handleSend}
             disabled={!draft.trim() || sending}
-            className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-white transition-all disabled:opacity-40"
-            style={{ background: '#1a3829' }}
+            className="flex size-10 shrink-0 items-center justify-center rounded-2xl text-(color:--app-on-accent) transition-all disabled:opacity-40"
+            style={{ background: 'var(--app-accent)' }}
           >
             {sending ? (
-              <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <div className="size-4 animate-spin rounded-full border-2 border-(color:--app-on-accent) border-t-transparent" />
             ) : (
               <Send className="size-4" />
             )}

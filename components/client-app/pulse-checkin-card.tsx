@@ -182,7 +182,7 @@ export function PulseCheckinCard({
         <button
           onClick={() => void submit('responded')}
           disabled={!canSubmit || saving}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-white transition-opacity disabled:opacity-40"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-(color:--app-on-accent) transition-opacity disabled:opacity-40"
           style={{ backgroundColor: canSubmit ? 'var(--app-accent)' : '#9bb3a6' }}
         >
           {saving ? 'Guardando…' : (<>Registrar <Send className="size-4" strokeWidth={2} /></>)}
