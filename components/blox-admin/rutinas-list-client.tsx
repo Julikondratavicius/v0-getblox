@@ -1021,6 +1021,10 @@ export function RutinasListClient({
   }, [supabase, trainerId, clubId, isClubMode, clubIdError, loadAssignments])
 
   const loadTemplates = React.useCallback(async () => {
+    if (!features.plantillas) {
+      setTemplates({ kind: 'empty' })
+      return
+    }
     if (isClubMode && !clubId) {
       if (clubIdError) setTemplates({ kind: 'error', msg: clubIdError })
       return
@@ -1028,12 +1032,12 @@ export function RutinasListClient({
     try {
       const rows = clubId
         ? await listTemplatesByClub(supabase, clubId)
-        : await listTemplatesByTrainer(supabase, trainerId)
+        : await listTemplatesByTrainer(supabase, trainerId, { includeGlobal: features.plantillas })
       setTemplates(rows.length === 0 ? { kind: 'empty' } : { kind: 'ready', rows })
     } catch (err) {
       setTemplates({ kind: 'error', msg: err instanceof Error ? err.message : 'Error desconocido' })
     }
-  }, [supabase, trainerId, clubId, isClubMode, clubIdError])
+  }, [supabase, trainerId, clubId, isClubMode, clubIdError, features.plantillas])
 
   async function loadArchived() {
     if (archived !== null) return
@@ -1079,7 +1083,7 @@ export function RutinasListClient({
   React.useEffect(() => { void loadTemplates() }, [loadTemplates])
 
   const ownTemplates = templates.kind === 'ready' ? templates.rows.filter((r) => !r.is_global) : []
-  const bloxTemplates = templates.kind === 'ready' ? templates.rows.filter((r) => r.is_global) : []
+  const bloxTemplates = templates.kind === 'ready' && features.plantillas ? templates.rows.filter((r) => r.is_global) : []
   const templateCount = ownTemplates.length
 
   return (

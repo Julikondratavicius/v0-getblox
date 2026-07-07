@@ -637,15 +637,21 @@ export async function listRoutinesByClub(
 export async function listTemplatesByTrainer(
   supabase: SupabaseClient,
   trainerId: string,
+  opts?: { includeGlobal?: boolean },
 ): Promise<RoutineRow[]> {
-  const { data, error } = await supabase
+  let query = supabase
     .from('routines')
     .select('*')
     .eq('is_template', true)
     .neq('status', 'archived')
-    .or(`trainer_id.eq.${trainerId},is_global.eq.true`)
     .order('is_global', { ascending: true })
     .order('updated_at', { ascending: false })
+
+  query = opts?.includeGlobal === false
+    ? query.eq('trainer_id', trainerId)
+    : query.or(`trainer_id.eq.${trainerId},is_global.eq.true`)
+
+  const { data, error } = await query
 
   if (error) throw supabaseErr('listTemplatesByTrainer', error)
   return (data ?? []) as RoutineRow[]
