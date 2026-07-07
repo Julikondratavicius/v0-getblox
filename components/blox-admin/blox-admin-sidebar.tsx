@@ -96,10 +96,10 @@ export function BloxAdminSidebar({
         href={targetHref}
         onClick={onLinkClick}
         className={cn(
-          'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
+          'flex h-12 w-full items-center gap-3 px-6 py-3 text-base font-medium transition-all duration-150',
           active
-            ? 'rounded-full bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
-            : 'rounded-full text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
+            ? 'rounded-xl bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
+            : 'rounded-xl text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
         )}
       >
         <Icon
@@ -154,10 +154,10 @@ export function BloxAdminSidebar({
               href="/blox/admin/organizaciones"
               onClick={onLinkClick}
               className={cn(
-                'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
+                'flex h-12 w-full items-center gap-3 px-6 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/organizaciones')
-                  ? 'rounded-full bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
-                  : 'rounded-full text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
+                  ? 'rounded-xl bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
+                  : 'rounded-xl text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
               )}
             >
               <Building2
@@ -171,10 +171,10 @@ export function BloxAdminSidebar({
               href="/blox/admin/clubs"
               onClick={onLinkClick}
               className={cn(
-                'flex h-12 w-full items-center gap-3 px-4 py-3 text-base font-medium transition-all duration-150',
+                'flex h-12 w-full items-center gap-3 px-6 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/clubs')
-                  ? 'rounded-full bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
-                  : 'rounded-full text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
+                  ? 'rounded-xl bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
+                  : 'rounded-xl text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
               )}
             >
               <Building2

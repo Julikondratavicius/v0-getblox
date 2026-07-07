@@ -117,10 +117,10 @@ function ClubShellInner({
   }
 
   return (
-    <div style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
+    <div className="club-admin" style={{ fontFamily: "'Satoshi', system-ui, sans-serif" }}>
       {/* ── DESKTOP ───────────────────────────────────────────────────── */}
       <div className="hidden h-screen gap-3 overflow-hidden bg-[#fafaf8] p-3 lg:flex">
-        <aside className="flex w-[276px] shrink-0 flex-col rounded-2xl bg-white px-6 pb-4 pt-6">
+        <aside className="flex w-[276px] shrink-0 flex-col rounded-lg bg-white px-6 pb-4 pt-6">
           <div className="mb-6 flex h-[74px] items-center gap-2.5 px-4">
             <BloxLogoLink href="/club" widthPx={72} priority={false} />
             <ClubTag />
@@ -170,7 +170,7 @@ function ClubShellInner({
           )}
         </aside>
 
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-white">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-white">
           <ClubAppTopbar session={session} onLogout={logout} />
           <div className="min-h-0 flex-1 overflow-auto bg-white">{children}</div>
         </main>
@@ -235,13 +235,13 @@ function SidebarItem({
         }
       }}
       className={cn(
-        'flex h-12 w-full items-center gap-3 rounded-full px-4 py-3 text-base font-medium transition-all duration-150',
+        'flex h-12 w-full items-center gap-3 rounded-xl px-6 py-3 text-base font-medium transition-all duration-150',
         active
-          ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+          ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
           : 'text-[#8a8985] hover:bg-[#fafaf8] hover:text-[#726f6b]',
       )}
     >
-      <Icon className={cn('size-6 shrink-0', active ? 'text-[var(--color-on-mint)]' : 'text-[#8a8985]')} strokeWidth={2} />
+      <Icon className={cn('size-6 shrink-0', active ? 'text-[var(--admin-btn-fg)]' : 'text-[#8a8985]')} strokeWidth={2} />
       <span className="flex-1">{label}</span>
     </Link>
   )

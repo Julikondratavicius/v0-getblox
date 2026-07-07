@@ -495,7 +495,7 @@ export function ClubPerfilClient() {
             disabled={!dirty || saving}
             className={cn(
               'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-6 text-[14px] font-bold text-white transition-all disabled:cursor-not-allowed disabled:opacity-40',
-              saved ? 'bg-[#16a34a]' : 'bg-[var(--color-mint)] hover:bg-[var(--color-mint-hover)]',
+              saved ? 'bg-[#16a34a]' : 'bg-[var(--admin-btn)] hover:bg-[var(--admin-btn-hover)]',
             )}
           >
             {saved ? (

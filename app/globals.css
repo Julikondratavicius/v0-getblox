@@ -114,6 +114,20 @@
   --teams-container: 1180px;
 }
 
+:where(.blox-admin, .club-admin) :where(a, button):where([class*="bg-[var(--admin-btn)]"]) {
+  min-height: 48px;
+  border-radius: 12px;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+:where(.blox-admin, .club-admin) :where(a, button):where([class*="border"]):not([class*="size-"]):not([aria-label]) {
+  min-height: 48px;
+  border-radius: 12px;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
 /* ─── Modo noche de la app del jugador (/c/[token]) ───
    Scope PROPIO (.app-dark), independiente del dark global de next-themes.
    La app del jugador NO sigue al sistema: arranca en light y solo se oscurece

@@ -134,7 +134,7 @@ export function EventCard({
         className="overflow-hidden rounded-2xl"
         style={{ background: PARTIDO_GRADIENT }}
       >
-        <div className="h-[3px] w-full bg-[var(--color-mint)]" />
+        <div className="h-[3px] w-full bg-[var(--admin-btn)]" />
         <div className="flex flex-col gap-4 p-4 sm:p-5">
           {/* Fila superior: badges + acciones */}
           <div className="flex items-center justify-between gap-3">

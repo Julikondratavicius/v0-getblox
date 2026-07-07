@@ -439,7 +439,7 @@ export function ConvocatoriaBuilder({
                     type="button"
                     onClick={() => setFilter('todos')}
                     className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
-                      filter === 'todos' ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]' : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
+                      filter === 'todos' ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
                     }`}
                   >
                     Todos
@@ -449,7 +449,7 @@ export function ConvocatoriaBuilder({
                       type="button"
                       onClick={() => setFilter(filter === 'bajas' ? 'todos' : 'bajas')}
                       className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors ${
-                        filter === 'bajas' ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)]' : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
+                        filter === 'bajas' ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'bg-[#f0efea] text-[#5f5e59] hover:bg-[#e8e7e2]'
                       }`}
                     >
                       Bajas {counts.bajas}
@@ -509,7 +509,7 @@ export function ConvocatoriaBuilder({
                           src={p.avatar_url}
                           alt={p.full_name}
                           className={`size-9 rounded-full text-[12px] font-black tracking-tight ${
-                            !readOnly && on ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)] ring-2 ring-[#2a6b4a]' : 'bg-[#f0efea] text-[#726f6b]'
+                            !readOnly && on ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] ring-2 ring-[#2a6b4a]' : 'bg-[#f0efea] text-[#726f6b]'
                           }`}
                         >
                           {avatarInitials(p.full_name)}
@@ -536,7 +536,7 @@ export function ConvocatoriaBuilder({
                         {!readOnly && (
                           <span
                             className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${
-                              on ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]' : 'border-[#d6d5d0] bg-white'
+                              on ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'border-[#d6d5d0] bg-white'
                             }`}
                           >
                             {on && <Check className="size-3.5" strokeWidth={3} />}
@@ -630,7 +630,7 @@ export function ConvocatoriaBuilder({
                   type="button"
                   onClick={() => void save()}
                   disabled={saving}
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[15px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98] disabled:opacity-60"
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:opacity-60"
                 >
                   {saving
                     ? <Loader2 className="size-4 animate-spin" />

@@ -36,9 +36,9 @@ body:has(.blox-admin) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 38px;
-  padding: 0 16px;
-  border-radius: 8px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
   background: var(--admin-btn);
   color: var(--admin-btn-fg);
   font-size: 14px;
@@ -63,9 +63,9 @@ body:has(.blox-admin) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 8px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
   background: var(--bg);
   color: var(--text-title);
   font-size: 14px;
@@ -85,9 +85,9 @@ body:has(.blox-admin) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 8px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
   background: transparent;
   color: var(--text-body);
   font-size: 14px;

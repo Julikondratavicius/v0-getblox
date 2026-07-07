@@ -595,7 +595,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         <p className="text-[15px] font-semibold text-[#302f2b]">{error ?? 'Algo salió mal'}</p>
         <button
           onClick={() => setRefreshKey((k) => k + 1)}
-          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
         >
           <RefreshCw className="size-4" />
           Reintentar
@@ -843,7 +843,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
               <p className="text-[12px] text-[#726f6b]">Creá un evento desde el calendario para empezar.</p>
               <Link
                 href={`/club/${slug}/calendario`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--color-mint)] px-4 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
               >
                 Ir al calendario
               </Link>
@@ -939,7 +939,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             <div className="flex flex-wrap justify-center gap-3">
               <Link
                 href={`/club/${slug}/plantel`}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
               >
                 <Users className="size-4" />
                 Ver plantel
@@ -1226,7 +1226,7 @@ function AvailabilityDetailModal({
         <div className="border-t border-[#f0efea] px-5 py-4">
           <Link
             href={`/club/${slug}/calendario`}
-            className="flex w-full items-center justify-center rounded-xl bg-[var(--color-mint)] py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+            className="flex w-full items-center justify-center rounded-xl bg-[var(--admin-btn)] py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             Ver evento en calendario
           </Link>

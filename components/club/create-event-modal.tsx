@@ -339,7 +339,7 @@ export function CreateEventModal({
                 <button
                   type="button"
                   onClick={() => setPlanItems((prev) => [...prev, newPlanItem()])}
-                  className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-mint)] px-3 text-[12px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25"
+                  className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[12px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25"
                 >
                   <Plus className="size-3.5" /> Bloque
                 </button>
@@ -443,7 +443,7 @@ export function CreateEventModal({
             type="submit"
             form="create-event-form"
             disabled={saving || !title.trim() || !startsAt}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--color-mint)] py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98] disabled:opacity-50"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] py-2.5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:opacity-50"
           >
             {saving
               ? <div className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />

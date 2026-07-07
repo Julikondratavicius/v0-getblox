@@ -682,7 +682,7 @@ function PlayerProfilePanel({
 
           {/* ── Hero ─────────────────────────────────────────────────── */}
           <div className="overflow-hidden rounded-2xl border border-[#edece7] bg-white">
-            <div className="h-1.5 bg-[var(--color-mint)]" />
+            <div className="h-1.5 bg-[var(--admin-btn)]" />
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div className="flex min-w-0 items-center gap-4">
                 <Avatar
@@ -754,7 +754,7 @@ function PlayerProfilePanel({
                 <div className="mb-4 flex items-center justify-between">
                   <p className="text-[13px] font-bold text-[#302f2b]">Actividad — últimas 12 semanas</p>
                   <div className="flex items-center gap-3 text-[11px] text-[#726f6b]">
-                    <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[var(--color-mint)]" />Entrenó</span>
+                    <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[var(--admin-btn)]" />Entrenó</span>
                     <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[#eeecea]" />Sin registro</span>
                   </div>
                 </div>
@@ -962,7 +962,7 @@ function PlayerProfilePanel({
                       type="button"
                       onClick={saveNotes}
                       disabled={savingNotes}
-                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--color-mint)] px-3 text-[12px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
+                      className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[12px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50"
                     >
                       {savingNotes ? <Loader2 className="size-3.5 animate-spin" /> : null}
                       Guardar
@@ -1259,7 +1259,7 @@ function PlayerProfilePanel({
                 type="button"
                 onClick={() => void savePersonalData()}
                 disabled={savingPersonal || !personalForm.full_name.trim()}
-                className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[var(--color-mint)] px-5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50"
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50"
               >
                 {savingPersonal ? <Loader2 className="size-4 animate-spin" /> : null}
                 Guardar cambios
@@ -1920,7 +1920,7 @@ function ImportPlayerRosterModal({
               type="button"
               onClick={() => setStep('preview')}
               disabled={!colMap.full_name || !colMap.phone || (!colMap.document_number && !colMap.identification_number) || rows.length === 0}
-              className="w-full rounded-lg bg-[var(--color-mint)] px-6 py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-[var(--admin-btn)] px-6 py-2.5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50 sm:w-auto"
             >
               Revisar filas
             </button>
@@ -1930,7 +1930,7 @@ function ImportPlayerRosterModal({
               type="button"
               onClick={() => void submitImport()}
               disabled={importing || invalidCount > 0 || readyCount === 0}
-              className="w-full rounded-lg bg-[var(--color-mint)] px-6 py-2.5 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-[var(--admin-btn)] px-6 py-2.5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50 sm:w-auto"
             >
               Importar {readyCount}
             </button>
@@ -2123,7 +2123,7 @@ function AddPlayerDrawer({
                     onClick={() => upd('training_days', d)}
                     className={`h-10 w-10 rounded-lg text-[15px] font-semibold transition-colors ${
                       form.training_days === d
-                        ? 'bg-[var(--color-mint)] text-[var(--color-on-mint)] shadow-sm'
+                        ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] shadow-sm'
                         : 'border border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                     }`}
                   >
@@ -2147,7 +2147,7 @@ function AddPlayerDrawer({
                     onClick={() => upd('goal', form.goal === obj ? '' : obj)}
                     className={`rounded-lg border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                       form.goal === obj
-                        ? 'border-[#2a6b4a] bg-[var(--color-mint)] text-[var(--color-on-mint)]'
+                        ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                         : 'border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                     }`}
                   >
@@ -2321,7 +2321,7 @@ function AddPlayerDrawer({
             <button
               type="submit"
               disabled={loading || !form.full_name.trim() || !form.current_squad_id}
-              className="w-full rounded-lg bg-[var(--color-mint)] px-7 py-2.5 text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-50 sm:w-auto"
+              className="w-full rounded-lg bg-[var(--admin-btn)] px-7 py-2.5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50 sm:w-auto"
             >
               {loading ? 'Agregando…' : 'Agregar jugador'}
             </button>
@@ -2487,7 +2487,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         </div>
         <p className="text-[17px] font-bold text-[#302f2b]">No tenés acceso a este club</p>
         <p className="text-[14px] text-[#726f6b]">Quizá la invitación fue revocada o el club no existe.</p>
-        <a href="/club" className="rounded-lg bg-[var(--color-mint)] px-5 py-2.5 text-[14px] font-semibold text-[var(--color-on-mint)]">Volver</a>
+        <a href="/club" className="inline-flex h-12 items-center justify-center rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-semibold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]">Volver</a>
       </div>
     )
   }
@@ -2502,13 +2502,13 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               onClick={() => setShowImport(true)}
-              className="flex items-center gap-2 rounded-lg border border-[#d1d5db] bg-white px-4 py-2.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+              className="flex h-12 items-center gap-2 rounded-xl border border-[#d1d5db] bg-white px-6 text-[14px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
             >
               <FileSpreadsheet className="size-4" /> Importar
             </button>
             <button
               onClick={() => setShowAdd(true)}
-              className="flex items-center gap-2 rounded-lg bg-[var(--color-mint)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] sm:px-5"
+              className="flex h-12 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
             >
               <Plus className="size-4" /> Nuevo jugador
             </button>
@@ -2564,7 +2564,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
                 type="button"
                 onClick={() => setStatusFilter((prev) => (prev === card.filter ? 'todos' : card.filter))}
                 aria-pressed={isActive}
-                className={`min-h-[44px] rounded-xl border bg-white p-4 text-left transition-[transform,border-color,background-color] active:scale-[0.98] ${
+                className={`min-h-[48px] rounded-xl border bg-white p-4 text-left transition-[transform,border-color,background-color] active:scale-[0.98] ${
                   isActive
                     ? 'border-[#2a6b4a] ring-1 ring-[#2a6b4a]'
                     : card.highlight
@@ -2719,7 +2719,7 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
                               event.stopPropagation()
                               openPlayer(p)
                             }}
-                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#2a6b4a] px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                            className="inline-flex h-12 items-center gap-2 rounded-xl border border-[#2a6b4a] px-6 text-[14px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                           >
                             <Users className="size-3.5" strokeWidth={2} />
                             Ver perfil
@@ -2839,7 +2839,7 @@ function EmptyPlantel({ canEdit, onAdd, onImport }: { canEdit: boolean; onAdd: (
           </button>
           <button
             onClick={onAdd}
-            className="flex items-center gap-2 rounded-lg bg-[var(--color-mint)] px-6 py-3 text-[14px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)]"
+            className="flex items-center gap-2 rounded-lg bg-[var(--admin-btn)] px-6 py-3 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             <Plus className="size-4" /> Agregar primer jugador
           </button>

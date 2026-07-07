@@ -323,7 +323,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   const createBtn = canCreateAny ? (
     <button
       onClick={() => setShowCreate(true)}
-      className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--color-mint)] px-4 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:px-5"
+      className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--admin-btn)] px-4 py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:px-5"
     >
       <Plus className="size-4" /> <span className="hidden sm:inline">Nuevo evento</span><span className="sm:hidden">Evento</span>
     </button>
@@ -527,7 +527,7 @@ function EmptyState({ canCreate, onCreate }: { canCreate: boolean; onCreate: () 
       {canCreate && (
         <button
           onClick={onCreate}
-          className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--color-mint)] px-5 py-2.5 text-[13px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98]"
+          className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--admin-btn)] px-5 py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
         >
           <Plus className="size-4" /> Nuevo evento
         </button>

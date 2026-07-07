@@ -167,7 +167,7 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
           <button
             type="submit"
             disabled={phase === 'submitting'}
-            className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-mint)] px-5 text-[15px] font-bold text-[var(--color-on-mint)] transition-[background-color,transform] hover:bg-[var(--color-mint-hover)] active:scale-[0.98] disabled:opacity-60"
+            className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:opacity-60"
           >
             {phase === 'submitting'
               ? <Loader2 className="size-4 animate-spin" />
