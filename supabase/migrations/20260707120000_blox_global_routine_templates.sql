@@ -5,7 +5,7 @@
 --   for coach assessment.
 -- - No fixed kg loads: prescriptions use RPE, RIR, rep ranges and progression.
 -- - IDs are fixed so this seed can be safely re-run by replacing only these
---   BLOX-owned templates.
+--   global templates.
 
 alter table public.routines
   add column if not exists template_meta jsonb;
@@ -13,15 +13,9 @@ alter table public.routines
 comment on column public.routines.template_meta is
   'Structured metadata for template preview: goal, level, equipment, progression, warnings and coach checks.';
 
-insert into public.trainers (id, name, email, role, plan)
-values ('b10cb10c-b10c-410c-810c-b10cb10cb10c', 'BLOX', 'templates@blox.local', 'coach_solo', 'pro')
-on conflict (id) do update
-set name = excluded.name,
-    email = excluded.email;
-
 do $$
 declare
-  blox_trainer uuid := 'b10cb10c-b10c-410c-810c-b10cb10cb10c';
+  blox_trainer uuid;
 
   hipertrofia uuid := 'b10c0000-0000-4000-8000-000000000101';
   fuerza      uuid := 'b10c0000-0000-4000-8000-000000000102';
@@ -32,6 +26,16 @@ declare
   d uuid;
   s uuid;
 begin
+  select id
+  into blox_trainer
+  from public.trainers
+  order by created_at asc
+  limit 1;
+
+  if blox_trainer is null then
+    raise exception 'BLOX templates seed requires at least one row in public.trainers';
+  end if;
+
   delete from public.routines
   where id in (hipertrofia, fuerza, fullbody, reacond, gluteos);
 
@@ -454,7 +458,8 @@ begin
     (s, 'Kickback o pull-through', 1, 2, '12-15', null, 60, '2x12-15', '60s', 'Sin arquear lumbar.'),
     (s, 'Dead bug', 2, 2, '8 c/lado', null, 45, '2x8 c/lado', '45s', 'Control.'),
     (s, 'Caminata inclinada', 3, 1, null, 480, 30, '8 min', '30s', 'Cerrar suave.');
-end $$;
+end;
+$$;
 
 drop policy if exists "routines_global_templates_select" on public.routines;
 create policy "routines_global_templates_select" on public.routines
