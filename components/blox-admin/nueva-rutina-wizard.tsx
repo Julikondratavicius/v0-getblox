@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
-import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconCopy as Copy, IconBarbell as Dumbbell, IconLink as Link2, IconLock as Lock, IconPlus as Plus, IconSearch as Search, IconSettings as Settings2, IconStopwatch as Timer, IconTrendingUp as TrendingUp, IconTrash as Trash2, IconX as X } from '@tabler/icons-react'
+import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconCopy as Copy, IconBarbell as Dumbbell, IconLink as Link2, IconLoader2 as Loader2, IconLock as Lock, IconPlus as Plus, IconSearch as Search, IconSettings as Settings2, IconStopwatch as Timer, IconTrendingUp as TrendingUp, IconTrash as Trash2, IconX as X } from '@tabler/icons-react'
 import { IconFlame, IconHeartbeat, IconTarget, IconStretching } from '@tabler/icons-react'
 import { computePeriodization } from '@/lib/blox-admin/periodization'
 import { PeriodizationChart } from '@/components/blox-admin/periodization-chart'
@@ -1726,6 +1726,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
           <button
             type="button"
             onClick={() => {
+              if (saving) return
               if (!name.trim()) { toast.error('Escribí un nombre para el programa'); return }
               // Desacople guardar/asignar: en edición guardamos y vamos a la vista
               // dedicada de asignación; al crear, guardamos a la biblioteca.
@@ -1735,8 +1736,11 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
                 void saveRoutine(false)
               }
             }}
-            className="shrink-0 rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
+            disabled={saving}
+            aria-busy={saving}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-all hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
           >
+            {saving && <Loader2 className="size-4 animate-spin" />}
             {isEditMode ? 'Continuar y asignar →' : 'Guardar →'}
           </button>
         </div>

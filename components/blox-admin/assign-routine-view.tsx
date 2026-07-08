@@ -225,7 +225,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
   ]
 
   return (
-    <div className="blox-admin mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col" style={{ fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}>
+    <div className="blox-admin flex min-h-[100dvh] w-full flex-col" style={{ fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}>
       <header className="sticky top-0 z-10 border-b border-[#E7EAE6] bg-white px-5 py-4">
         <Link href={basePath} className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#2a6b4a]">
           <ArrowLeft className="size-4" /> Rutinas
@@ -351,10 +351,10 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
           {/* Footer sticky */}
           <div className="sticky bottom-0 flex items-center gap-3 border-t border-[#E7EAE6] bg-white px-5 py-3">
             <Link href={basePath} className="text-[14px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]">Volver</Link>
-            <button type="button" onClick={() => void assign()} disabled={assigning}
-              className="ml-auto flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-95 disabled:opacity-50">
-              <BookOpen className="size-4" />
-              {assigning ? 'Asignando…' : selected.size === 0 ? 'Guardar sin atletas' : `Asignar a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`}
+            <button type="button" onClick={() => void assign()} disabled={assigning} aria-busy={assigning}
+              className="ml-auto flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-all hover:opacity-95 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70">
+              {assigning ? <Loader2 className="size-4 animate-spin" /> : <BookOpen className="size-4" />}
+              {assigning ? 'Asignando…' : selected.size === 0 ? 'Guardar sin asignar' : `Asignar a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`}
             </button>
           </div>
         </>
