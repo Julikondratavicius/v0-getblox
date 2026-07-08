@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { IconArrowLeft as ArrowLeft, IconCheck as Check, IconDeviceFloppy as Save, IconUser as User, IconMail as Mail, IconPhone as Phone, IconMessage as MessageSquare } from '@tabler/icons-react'
+import { IconArrowLeft as ArrowLeft, IconCheck as Check, IconDeviceFloppy as Save, IconUser as User, IconMail as Mail, IconPhone as Phone, IconMessage as MessageSquare, IconId as IdCard, IconLock as Lock } from '@tabler/icons-react'
 import { useStudentProfile } from '@/lib/hooks/use-student-profile'
 
 type FormValues = {
@@ -31,6 +31,24 @@ export default function InformacionPersonalPage() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Documento (vive en el jugador de club). El número, una vez cargado, es solo lectura.
+  const [askDocument, setAskDocument] = useState(false)
+  const [docType, setDocType] = useState('DNI')
+  const [docNumber, setDocNumber] = useState('')
+  const [docLocked, setDocLocked] = useState(false)
+
+  useEffect(() => {
+    void fetch(`/api/client/complete-onboarding?token=${encodeURIComponent(params.token)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { ask_document?: boolean; document_type?: string | null; document_number?: string | null } | null) => {
+        if (!d) return
+        setAskDocument(!!d.ask_document)
+        if (d.document_type) setDocType(d.document_type)
+        if (d.document_number) { setDocNumber(d.document_number); setDocLocked(true) }
+      })
+      .catch(() => { /* si no hay documento no bloquea el perfil */ })
+  }, [params.token])
 
   useEffect(() => {
     if (state.status !== 'ready') return
@@ -61,6 +79,7 @@ export default function InformacionPersonalPage() {
   }
 
   const dirty = hasChanges(form, initialRef.current)
+  const docDirty = askDocument && !docLocked && docNumber.trim().length > 0
 
   function update(field: keyof FormValues, value: string) {
     setSaved(false)
@@ -70,51 +89,70 @@ export default function InformacionPersonalPage() {
 
   async function handleSave() {
     if (state.status !== 'ready') return
-    if (!dirty || saving) return
+    if ((!dirty && !docDirty) || saving) return
     setSaving(true)
     setError(null)
 
     try {
-      // Guardar por RPC (resuelve el cliente por token). Fallback al update
-      // directo si el RPC aún no está desplegado → no rompe el guardado.
-      const { data: rpcRes, error: rpcErr } = await supabase.rpc('update_client_info', {
-        p_token:    state.profile.client_token,
-        p_name:     form.name.trim(),
-        p_email:    form.email.trim(),
-        p_whatsapp: form.whatsapp.trim(),
-        p_notes:    form.notes.trim(),
-      })
+      if (dirty) {
+        // Guardar por RPC (resuelve el cliente por token). Fallback al update
+        // directo si el RPC aún no está desplegado → no rompe el guardado.
+        const { data: rpcRes, error: rpcErr } = await supabase.rpc('update_client_info', {
+          p_token:    state.profile.client_token,
+          p_name:     form.name.trim(),
+          p_email:    form.email.trim(),
+          p_whatsapp: form.whatsapp.trim(),
+          p_notes:    form.notes.trim(),
+        })
 
-      const rpcMissing = !!rpcErr && /update_client_info|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message ?? '')
+        const rpcMissing = !!rpcErr && /update_client_info|PGRST202|does not exist|Could not find the function/i.test(rpcErr.message ?? '')
 
-      if (rpcMissing) {
-        const { error: dbErr } = await supabase
-          .from('clients')
-          .update({
-            name: form.name.trim(),
-            email: form.email.trim() || null,
-            whatsapp: form.whatsapp.trim() || null,
-            notes: form.notes.trim() || null,
-          })
-          .eq('id', state.profile.id)
-        if (dbErr) throw dbErr
-      } else if (rpcErr) {
-        throw rpcErr
-      } else if (!(rpcRes as { ok?: boolean } | null)?.ok) {
-        throw new Error('No se pudo guardar')
+        if (rpcMissing) {
+          const { error: dbErr } = await supabase
+            .from('clients')
+            .update({
+              name: form.name.trim(),
+              email: form.email.trim() || null,
+              whatsapp: form.whatsapp.trim() || null,
+              notes: form.notes.trim() || null,
+            })
+            .eq('id', state.profile.id)
+          if (dbErr) throw dbErr
+        } else if (rpcErr) {
+          throw rpcErr
+        } else if (!(rpcRes as { ok?: boolean } | null)?.ok) {
+          throw new Error('No se pudo guardar')
+        }
+
+        // Sincronizar email en Supabase Auth si cambió
+        if (form.email.trim() && form.email.trim() !== state.user.email) {
+          await supabase.auth.updateUser({ email: form.email.trim() })
+        }
       }
 
-      // Sincronizar email en Supabase Auth si cambió
-      if (form.email.trim() && form.email.trim() !== state.user.email) {
-        await supabase.auth.updateUser({ email: form.email.trim() })
+      // Guardar documento por primera vez (número → solo lectura de ahí en más).
+      if (docDirty) {
+        const res = await fetch('/api/client/complete-onboarding', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            client_token: params.token,
+            whatsapp: form.whatsapp.trim(),
+            document_type: docType,
+            document_number: docNumber.trim(),
+          }),
+        })
+        const d = await res.json().catch(() => ({})) as { ok?: boolean; error?: string }
+        if (!res.ok || !d.ok) throw new Error(d.error ?? 'No se pudo guardar el documento.')
+        setDocLocked(true)
       }
 
       await reload()
       initialRef.current = { ...form }
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
-    } catch {
-      setError('No se pudieron guardar los cambios. Intentá de nuevo.')
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'No se pudieron guardar los cambios. Intentá de nuevo.')
     } finally {
       setSaving(false)
     }
@@ -218,6 +256,56 @@ export default function InformacionPersonalPage() {
         ))}
       </div>
 
+      {/* Documento — solo para jugadores de club. El número no se puede editar una vez cargado. */}
+      {askDocument && (
+        <div className="mx-4 mt-4 overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface)">
+          <div className="px-4 py-4">
+            <div className="mb-2 flex items-center gap-1.5">
+              <IdCard className="size-3.5 text-(color:--app-text-muted)" strokeWidth={2} />
+              <label className="text-[11px] font-bold uppercase tracking-wider text-(color:--app-text-muted)">
+                Documento
+              </label>
+            </div>
+
+            {docLocked ? (
+              <div className="flex h-11 items-center justify-between rounded-xl border border-(color:--app-border) bg-(--app-bg) px-3">
+                <span className="text-[14px] font-semibold text-(color:--app-text)">{docType} {docNumber}</span>
+                <span className="flex items-center gap-1 text-[11px] text-(color:--app-text-muted)">
+                  <Lock className="size-3" /> No editable
+                </span>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-[96px_1fr] gap-2">
+                  <select
+                    value={docType}
+                    onChange={(e) => { setDocType(e.target.value); setSaved(false); setError(null) }}
+                    className="h-11 rounded-xl border border-(color:--app-border) bg-(--app-bg) px-2 text-[14px] text-(color:--app-text) focus:border-(color:--app-accent) focus:bg-(--app-surface) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
+                  >
+                    <option value="DNI">DNI</option>
+                    <option value="Pasaporte">Pasaporte</option>
+                    <option value="CI">CI</option>
+                    <option value="Otro">Otro</option>
+                  </select>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={docNumber}
+                    onChange={(e) => { setDocNumber(e.target.value); setSaved(false); setError(null) }}
+                    placeholder="Ej: 40123456"
+                    maxLength={40}
+                    className="h-11 w-full rounded-xl border border-(color:--app-border) bg-(--app-bg) px-3 text-[14px] text-(color:--app-text) placeholder:text-(color:--app-text-faint) focus:border-(color:--app-accent) focus:bg-(--app-surface) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
+                  />
+                </div>
+                <p className="mt-1.5 text-[11px] text-(color:--app-text-muted)">
+                  Una vez guardado, el número de documento no se puede editar.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {error && (
         <p className="mx-4 mt-4 rounded-xl bg-red-50 px-4 py-3 text-[13px] text-red-600">{error}</p>
       )}
@@ -227,7 +315,7 @@ export default function InformacionPersonalPage() {
         <div className="mx-auto max-w-[430px]">
           <button
             onClick={handleSave}
-            disabled={!dirty || saving}
+            disabled={(!dirty && !docDirty) || saving}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-(color:--app-btn-fg) transition-all disabled:cursor-not-allowed disabled:opacity-40"
             style={{
               backgroundColor: saved ? '#16a34a' : 'var(--app-btn)',

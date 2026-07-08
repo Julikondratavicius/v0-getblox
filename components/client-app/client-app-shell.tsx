@@ -7,6 +7,7 @@ import { IconCalendarMonth as CalendarDays, IconClipboardList as ClipboardList, 
 import { cn } from '@/lib/utils'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { useFeatures } from '@/hooks/useFeatures'
+import { PersonalDataGate } from './personal-data-gate'
 
 const FONT: React.CSSProperties = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }
 
@@ -174,6 +175,9 @@ export function ClientAppShell({
       className="relative min-h-screen"
       style={{ background: 'var(--app-bg)', ...FONT }}
     >
+      {/* Modal de datos personales (teléfono/documento) para quien le falten. */}
+      <PersonalDataGate token={token} />
+
       {/* Contenido con padding inferior para el nav flotante */}
       <div className={cn(
         'mx-auto min-h-screen w-full max-w-[430px]',

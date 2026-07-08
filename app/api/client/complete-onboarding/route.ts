@@ -13,6 +13,53 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { findDuplicateByDocument } from '@/lib/club/player-dedup'
 
+function getAdmin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return null
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
+}
+
+/** Datos personales actuales del atleta (teléfono + documento) para el modal y el perfil. */
+export async function GET(request: NextRequest) {
+  const supabase = getAdmin()
+  if (!supabase) return NextResponse.json({ error: 'Config error' }, { status: 500 })
+
+  const token = new URL(request.url).searchParams.get('token')?.trim()
+  if (!token) return NextResponse.json({ error: 'Link inválido' }, { status: 400 })
+
+  const { data: client } = await supabase
+    .from('clients')
+    .select('id, whatsapp')
+    .eq('client_token', token)
+    .maybeSingle()
+
+  if (!client) return NextResponse.json({ error: 'Link inválido' }, { status: 404 })
+
+  // El documento vive en el jugador de club (si está vinculado).
+  const { data: player } = await supabase
+    .from('players')
+    .select('document_type, document_number')
+    .eq('client_id', client.id)
+    .limit(1)
+    .maybeSingle()
+
+  const askDocument   = !!player
+  const whatsapp      = client.whatsapp?.trim() || null
+  const documentType  = player?.document_type?.trim() || null
+  const documentNumber = player?.document_number?.trim() || null
+  const missingPhone  = !whatsapp
+  const missingDoc    = askDocument && !documentNumber
+
+  return NextResponse.json({
+    whatsapp,
+    ask_document: askDocument,
+    document_type: documentType,
+    document_number: documentNumber,
+    needs_onboarding: missingPhone || missingDoc,
+  })
+}
+
 export async function POST(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY

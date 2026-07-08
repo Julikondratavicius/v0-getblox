@@ -5,21 +5,8 @@ import { IconArrowLeft as ArrowLeft, IconArrowRight as ArrowRight, IconEye as Ey
 import { IconMailbox } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
-import { validatePhone, composePhone } from '@/lib/identity/phone'
 
-type Screen = 'checking' | 'setup' | 'onboarding' | 'welcome' | 'login' | 'register' | 'otp' | 'forgot' | 'forgot-sent'
-
-const ONBOARDING_COUNTRY_CODES = [
-  { code: '+54', flag: '🇦🇷', label: 'AR +54' },
-  { code: '+52', flag: '🇲🇽', label: 'MX +52' },
-  { code: '+57', flag: '🇨🇴', label: 'CO +57' },
-  { code: '+56', flag: '🇨🇱', label: 'CL +56' },
-  { code: '+598', flag: '🇺🇾', label: 'UY +598' },
-  { code: '+51', flag: '🇵🇪', label: 'PE +51' },
-  { code: '+55', flag: '🇧🇷', label: 'BR +55' },
-  { code: '+1', flag: '🇺🇸', label: 'US +1' },
-  { code: '+34', flag: '🇪🇸', label: 'ES +34' },
-]
+type Screen = 'checking' | 'setup' | 'welcome' | 'login' | 'register' | 'otp' | 'forgot' | 'forgot-sent'
 
 type Props = {
   token?: string
@@ -55,13 +42,6 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   const [otp, setOtp]           = useState(['', '', '', '', '', ''])
   const [resendCd, setResendCd] = useState(0)
   const otpRefs = useRef<Array<HTMLInputElement | null>>([null, null, null, null, null, null])
-  // Onboarding (completar datos tras crear la contraseña)
-  const [needsOnboarding, setNeedsOnboarding] = useState(false)
-  const [askDocument, setAskDocument]         = useState(false)
-  const [docType, setDocType]                 = useState('DNI')
-  const [docNumber, setDocNumber]             = useState('')
-  const [countryCode, setCountryCode]         = useState('+54')
-  const [phone, setPhone]                     = useState('')
   const supabase = createBrowserSupabase()
 
   // Cuando hay token: detectar si el cliente ya tiene cuenta o es primera vez
@@ -71,13 +51,8 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
       try {
         const res = await fetch(`/api/client/check?token=${encodeURIComponent(token)}`)
         if (!res.ok) { setScreen('welcome'); return }
-        const data = await res.json() as {
-          has_account: boolean; email: string | null
-          ask_document?: boolean; needs_onboarding?: boolean
-        }
+        const data = await res.json() as { has_account: boolean; email: string | null }
         if (data.email) setEmail(data.email)
-        setAskDocument(!!data.ask_document)
-        setNeedsOnboarding(!!data.needs_onboarding)
         setScreen(data.has_account ? 'login' : 'setup')
       } catch {
         setScreen('welcome')
@@ -136,36 +111,6 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
     }
 
     if (token) await supabase.rpc('claim_client_by_token', { p_token: token })
-    // Primer acceso: si faltan datos que el admin no cargó, pedirlos antes de entrar.
-    if (needsOnboarding) { setLoading(false); go('onboarding'); return }
-    onSuccess()
-  }
-
-  // ── Onboarding (completar datos personales) ──────────────────────────────────
-
-  async function handleOnboarding(e: React.FormEvent) {
-    e.preventDefault()
-    const phoneCheck = validatePhone(countryCode, phone)
-    if (!phoneCheck.ok) { setError(phoneCheck.message ?? 'Revisá tu número.'); return }
-    if (askDocument && !docNumber.trim()) { setError('Ingresá tu número de documento.'); return }
-    setLoading(true); setError(null)
-
-    const res = await fetch('/api/client/complete-onboarding', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        client_token: token,
-        document_type: askDocument ? docType : null,
-        document_number: askDocument ? docNumber.trim() : null,
-        whatsapp: composePhone(countryCode, phone),
-      }),
-    })
-    const data = await res.json().catch(() => ({})) as { ok?: boolean; error?: string }
-    if (!res.ok || !data.ok) {
-      setError(data.error ?? 'No se pudieron guardar tus datos. Intentá de nuevo.')
-      setLoading(false)
-      return
-    }
     onSuccess()
   }
 
@@ -472,110 +417,6 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
               className="font-bold text-[#72e0a0]">
               Iniciá sesión
             </button>
-          </p>
-        </div>
-      </div>
-    )
-  }
-
-  // ── Screen: onboarding (completar datos personales) ──────────────────────────
-
-  if (screen === 'onboarding') {
-    const phoneValid = validatePhone(countryCode, phone).ok
-    const canContinue = phoneValid && (!askDocument || !!docNumber.trim())
-    return (
-      <div
-        className="flex min-h-screen flex-col items-center justify-center px-4 pb-10 pt-12"
-        style={{ background: BG, ...FONT }}
-      >
-        <div className="w-full max-w-sm">
-          <div className="mb-6 flex flex-col items-center text-center">
-            <div className="mb-4 flex h-[72px] w-[72px] items-center justify-center rounded-[22px]"
-              style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
-              <span className="text-[34px] font-black leading-none tracking-tighter text-white">B</span>
-            </div>
-            <p className="text-[26px] font-bold text-white">Un último paso</p>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-white/50">
-              Completá tus datos para terminar de activar tu cuenta.
-            </p>
-          </div>
-
-          <div className="rounded-lg bg-(--app-surface) p-6 shadow-sm">
-            <form onSubmit={handleOnboarding} className="flex flex-col gap-4">
-              {askDocument && (
-                <div>
-                  <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">
-                    Documento
-                  </label>
-                  <div className="grid grid-cols-[92px_1fr] gap-2">
-                    <select
-                      value={docType}
-                      onChange={e => { setDocType(e.target.value); setError(null) }}
-                      className="h-11 rounded-xl border border-(color:--app-border) bg-(--app-bg) px-2 text-[14px] text-(color:--app-text) focus:border-(color:--app-accent) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
-                    >
-                      <option value="DNI">DNI</option>
-                      <option value="Pasaporte">Pasaporte</option>
-                      <option value="CI">CI</option>
-                      <option value="Otro">Otro</option>
-                    </select>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={docNumber}
-                      onChange={e => { setDocNumber(e.target.value); setError(null) }}
-                      placeholder="Ej: 40123456"
-                      maxLength={40}
-                      className={inputCls}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">
-                  Teléfono
-                </label>
-                <div className="grid grid-cols-[104px_1fr] gap-2">
-                  <select
-                    value={countryCode}
-                    onChange={e => { setCountryCode(e.target.value); setError(null) }}
-                    className="h-11 rounded-xl border border-(color:--app-border) bg-(--app-bg) px-2 text-[14px] text-(color:--app-text) focus:border-(color:--app-accent) focus:outline-none focus:ring-1 focus:ring-(--app-accent)"
-                  >
-                    {ONBOARDING_COUNTRY_CODES.map(c => (
-                      <option key={c.code} value={c.code}>{c.flag} {c.label}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    value={phone}
-                    onChange={e => { setPhone(e.target.value); setError(null) }}
-                    placeholder="Tu número sin el 0 ni el 15"
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-
-              {renderError()}
-
-              <button
-                type="submit"
-                disabled={loading || !canContinue}
-                className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-bold text-(color:--app-btn-fg) transition-opacity disabled:opacity-60"
-                style={{ background: 'var(--app-btn)' }}
-              >
-                {loading ? renderSpinner() : (
-                  <>
-                    Entrar a mi entrenamiento
-                    <ArrowRight className="size-4" strokeWidth={2.25} />
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-
-          <p className="mt-5 text-center text-[12px] leading-relaxed text-white/30">
-            Usamos estos datos solo para tu ficha y para que tu club te identifique.
           </p>
         </div>
       </div>

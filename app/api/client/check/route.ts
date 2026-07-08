@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
   const { data: client } = await supabase
     .from('clients')
-    .select('id, email, user_id, whatsapp')
+    .select('email, user_id')
     .eq('client_token', token)
     .maybeSingle()
 
@@ -29,23 +29,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Token inválido' }, { status: 404 })
   }
 
-  // ¿El cliente está vinculado a un jugador de club? Solo en ese caso pedimos
-  // documento en el onboarding (es donde se guarda). Además detectamos si falta.
-  const { data: player } = await supabase
-    .from('players')
-    .select('document_number')
-    .eq('client_id', client.id)
-    .limit(1)
-    .maybeSingle()
-
-  const askDocument = !!player
-  const missingWhatsapp = !client.whatsapp || !client.whatsapp.trim()
-  const missingDocument = askDocument && (!player?.document_number || !player.document_number.trim())
-
   return NextResponse.json({
     has_account: client.user_id !== null,
     email: client.email ?? null,
-    ask_document: askDocument,
-    needs_onboarding: missingWhatsapp || missingDocument,
   })
 }
