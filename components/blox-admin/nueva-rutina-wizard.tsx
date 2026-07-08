@@ -10,6 +10,7 @@ import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as C
 import { IconFlame, IconHeartbeat, IconTarget, IconStretching } from '@tabler/icons-react'
 import { computePeriodization } from '@/lib/blox-admin/periodization'
 import { PeriodizationChart } from '@/components/blox-admin/periodization-chart'
+import { ExercisePickerModal } from '@/components/blox-admin/exercise-picker-modal'
 import {
   blankManualProgression,
   formatNum,
@@ -132,21 +133,6 @@ function initialsFromName(name: string) {
   return ((p[0]?.[0] ?? '') + (p.length > 1 ? (p[p.length - 1]?.[0] ?? '') : '')).toUpperCase() || '?'
 }
 
-/* ─── Thumbnail de ejercicio ─── */
-const THUMB_COLORS: Record<string, string> = {
-  Pecho: '#f59e0b', Espalda: '#3b82f6', Hombros: '#8b5cf6',
-  'Bíceps': '#10b981', 'Tríceps': '#ef4444', 'Cuádriceps': '#f97316',
-  Isquiotibiales: '#a16207', 'Glúteos': '#ec4899', Core: '#d97706',
-  Cardio: '#dc2626', 'Full body': '#2a6b4a', Otro: '#667069',
-}
-function ExerciseThumb({ muscleGroup }: { muscleGroup?: string }) {
-  const bg = (muscleGroup && THUMB_COLORS[muscleGroup]) ?? '#667069'
-  return (
-    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[12px] font-bold text-white" style={{ background: bg }}>
-      {muscleGroup?.[0]?.toUpperCase() ?? '?'}
-    </div>
-  )
-}
 
 /* ─── Editor de progresión por ejercicio ─── */
 /* La carga deja de ser un valor fijo y pasa a ser una curva por semana.
@@ -646,219 +632,6 @@ function ExerciseRow({
   )
 }
 
-/* ─── Búsqueda de ejercicios ─── */
-/* Mobile: overlay full-screen (portal) · Desktop: inline compacto */
-function InlineSearch({
-  exercises,
-  onPick,
-  onClose,
-}: {
-  exercises: LibraryExercise[]
-  onPick: (lib: LibraryExercise) => void
-  onClose: () => void
-}) {
-  const [query, setQuery] = React.useState('')
-  const inputRef = React.useRef<HTMLInputElement>(null)
-  const [isMobile, setIsMobile] = React.useState(false)
-  const [mounted, setMounted] = React.useState(false)
-
-  React.useEffect(() => {
-    setMounted(true)
-    const mobile = window.innerWidth < 640
-    setIsMobile(mobile)
-    // Focus: pequeño delay en mobile para que el portal se renderice primero
-    const t = setTimeout(() => inputRef.current?.focus(), mobile ? 80 : 0)
-    return () => clearTimeout(t)
-  }, [])
-
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return exercises.slice(0, 12)
-    return exercises.filter((e) =>
-      e.name.toLowerCase().includes(q) ||
-      (e.muscleGroup?.toLowerCase().includes(q) ?? false),
-    ).slice(0, 12)
-  }, [exercises, query])
-
-  function handleKey(e: React.KeyboardEvent) {
-    if (e.key === 'Escape') onClose()
-    if (e.key === 'Enter' && query.trim()) {
-      onPick({ id: `custom-${Date.now()}`, name: query.trim() })
-    }
-  }
-
-  /* ── Lista de resultados (shared) ── */
-  const ResultsList = (
-    <div role="listbox" aria-label="Resultados de búsqueda">
-      {filtered.map((ex) => (
-        <button
-          key={ex.id}
-          type="button"
-          role="option"
-          aria-selected="false"
-          className="flex w-full items-center gap-3 border-b border-[#f3f4f6] px-4 py-3.5 text-left last:border-0 transition-colors active:bg-[#f0faf4] hover:bg-[#FAFBF8]"
-          onClick={() => onPick(ex)}
-        >
-          <ExerciseThumb muscleGroup={ex.muscleGroup} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold text-[#0C0E0C]">{ex.name}</p>
-            <p className="flex items-center gap-1.5 text-[12px] text-[#667069]">
-              {ex.muscleGroup ?? 'Sin grupo'}
-              {ex.measurementType === 'time' && (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-[#e0f2fe] px-1.5 py-0.5 text-[10px] font-semibold text-[#0891b2]">
-                  <Timer className="size-2.5" aria-hidden="true" />
-                  Tiempo
-                </span>
-              )}
-            </p>
-          </div>
-          <Plus className="size-5 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
-        </button>
-      ))}
-
-      {/* Agregar nombre custom */}
-      {query.trim() && (
-        <button
-          type="button"
-          className="flex w-full items-center gap-3 border-t border-dashed border-[#E7EAE6] px-4 py-3.5 text-left transition-colors active:bg-[#f0faf4] hover:bg-[#FAFBF8]"
-          onClick={() => onPick({ id: `custom-${Date.now()}`, name: query.trim() })}
-        >
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f0faf4]">
-            <Plus className="size-4 text-[#2a6b4a]" aria-hidden="true" />
-          </div>
-          <p className="text-[13px] text-[#667069]">
-            Agregar <span className="font-semibold text-[#0C0E0C]">"{query.trim()}"</span> como ejercicio nuevo
-          </p>
-        </button>
-      )}
-
-      {!query.trim() && filtered.length === 0 && (
-        <p className="px-4 py-10 text-center text-[14px] text-[#9ca3af]">
-          Sin ejercicios en la biblioteca
-        </p>
-      )}
-    </div>
-  )
-
-  /* ── Mobile: overlay full-screen montado via portal ── */
-  if (isMobile && mounted) {
-    return createPortal(
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Buscar ejercicio"
-        className="fixed inset-0 z-50 flex flex-col bg-white"
-        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
-      >
-        {/* Header fijo */}
-        <div className="flex items-center gap-3 border-b border-[#E7EAE6] px-4 py-3.5">
-          <div className="flex flex-1 items-center gap-2.5 rounded-lg border-2 border-[#2a6b4a] bg-[#f0faf4] px-4 py-2.5">
-            <Search className="size-4 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
-            <input
-              ref={inputRef}
-              className="flex-1 bg-transparent text-[15px] text-[#0C0E0C] outline-none placeholder:text-[#667069]"
-              placeholder="Buscar ejercicio…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={handleKey}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-label="Buscar ejercicio"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Borrar búsqueda"
-                className="shrink-0 rounded-full p-1.5 text-[#667069] active:text-[#0C0E0C]"
-              >
-                <X className="size-4" />
-              </button>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="shrink-0 min-w-[60px] text-center text-[14px] font-semibold text-[#2a6b4a] active:opacity-70"
-          >
-            Cancelar
-          </button>
-        </div>
-
-        {/* Etiqueta de sección */}
-        {filtered.length > 0 && (
-          <p className="px-4 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-[#667069]">
-            {query ? `${filtered.length} resultado${filtered.length > 1 ? 's' : ''}` : 'Sugeridos'}
-          </p>
-        )}
-
-        {/* Lista scrolleable */}
-        <div className="flex-1 overflow-y-auto">
-          {ResultsList}
-        </div>
-      </div>,
-      document.body,
-    )
-  }
-
-  /* ── Desktop: inline compacto (comportamiento original) ── */
-  return (
-    <div className="border-t border-[#f0efe9] p-2">
-      <div className="flex items-center gap-2 rounded-lg border border-[#2a6b4a] bg-white px-3 py-1.5 shadow-sm">
-        <Search className="size-3.5 shrink-0 text-[#667069]" aria-hidden="true" />
-        <input
-          ref={inputRef}
-          className="flex-1 bg-transparent text-[13px] outline-none placeholder:text-[#8A928C]"
-          placeholder="Buscar o escribir nombre de ejercicio…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={handleKey}
-          aria-label="Buscar ejercicio"
-        />
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Cerrar búsqueda"
-          className="shrink-0 text-[#667069] hover:text-[#0C0E0C]"
-        >
-          <X className="size-3.5" />
-        </button>
-      </div>
-
-      {filtered.length > 0 && (
-        <div className="mt-1.5 max-h-52 overflow-y-auto rounded-lg border border-[#E7EAE6] bg-white shadow-sm">
-          {filtered.map((ex) => (
-            <button
-              key={ex.id}
-              type="button"
-              className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-[#FAFBF8]"
-              onClick={() => onPick(ex)}
-            >
-              <ExerciseThumb muscleGroup={ex.muscleGroup} />
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-[#0C0E0C]">{ex.name}</p>
-                {ex.muscleGroup && <p className="text-[11px] text-[#667069]">{ex.muscleGroup}</p>}
-              </div>
-              <Plus className="ml-auto size-4 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {query.trim() && (
-        <button
-          type="button"
-          className="mt-1.5 flex w-full items-center gap-2 rounded-lg border border-dashed border-[#E7EAE6] px-3 py-2 text-left text-[12px] text-[#667069] transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBF8]"
-          onClick={() => onPick({ id: `custom-${Date.now()}`, name: query.trim() })}
-        >
-          <Plus className="size-3.5 text-[#2a6b4a]" aria-hidden="true" />
-          Agregar "{query.trim()}" como ejercicio nuevo
-        </button>
-      )}
-    </div>
-  )
-}
 
 /* ─── Tarjeta de sección ─── */
 function SectionCard({
@@ -899,8 +672,8 @@ function SectionCard({
 
   React.useEffect(() => { setMounted(true) }, [])
 
-  function handlePick(lib: LibraryExercise) {
-    onAddExercise(exFromLibrary(lib))
+  function handleAddMany(libs: LibraryExercise[]) {
+    libs.forEach((lib) => onAddExercise(exFromLibrary(lib)))
     setSearching(false)
   }
 
@@ -1003,30 +776,31 @@ function SectionCard({
                   </div>
                 )}
 
-                {/* Búsqueda inline o botón agregar */}
-                {searching ? (
-                  <InlineSearch
-                    exercises={exercises}
-                    onPick={handlePick}
-                    onClose={() => setSearching(false)}
-                  />
-                ) : (
-                  <div className="border-t border-[#f0efe9] px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => setSearching(true)}
-                      className="flex items-center gap-1.5 text-[12px] font-semibold text-[#667069] transition-colors hover:text-[#2a6b4a]"
-                    >
-                      <Plus className="size-3.5" />
-                      Ejercicio
-                    </button>
-                  </div>
-                )}
+                {/* Botón agregar — abre el modal de selección múltiple */}
+                <div className="border-t border-[#f0efe9] px-3 py-2">
+                  <button
+                    type="button"
+                    onClick={() => setSearching(true)}
+                    className="flex items-center gap-1.5 text-[12px] font-semibold text-[#667069] transition-colors hover:text-[#2a6b4a]"
+                  >
+                    <Plus className="size-3.5" />
+                    Ejercicio
+                  </button>
+                </div>
               </>
             )}
           </>
         )}
       </div>
+
+      {/* ── Modal: selección múltiple de ejercicios ── */}
+      <ExercisePickerModal
+        open={searching}
+        exercises={exercises}
+        sectionName={section.name}
+        onClose={() => setSearching(false)}
+        onAdd={handleAddMany}
+      />
 
       {/* ── Modal: confirmar eliminación ── */}
       {mounted && confirmDelete && createPortal(
