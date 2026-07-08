@@ -1638,7 +1638,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     return durUnit === 'weeks' ? durAmt : durAmt * 4
   }
 
-  async function saveRoutine(assign: boolean) {
+  async function saveRoutine(assign: boolean, redirectTo?: string) {
     if (saving) return
     const n = name.trim()
     if (!n) { toast.error('Escribí un nombre para el programa'); setAssignOpen(false); return }
@@ -1681,7 +1681,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
         toast.success(isEditMode ? `Rutina "${n}" actualizada` : `"${n}" guardada en tu biblioteca`)
       }
       if (!isEditMode) localStorage.removeItem(DRAFT_KEY)
-      router.push(basePath)
+      router.push(redirectTo ?? basePath)
       router.refresh()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error desconocido'
@@ -1727,11 +1727,17 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             type="button"
             onClick={() => {
               if (!name.trim()) { toast.error('Escribí un nombre para el programa'); return }
-              setAssignOpen(true)
+              // Desacople guardar/asignar: en edición guardamos y vamos a la vista
+              // dedicada de asignación; al crear, guardamos a la biblioteca.
+              if (isEditMode && routineId) {
+                void saveRoutine(true, `${basePath}/${routineId}/asignar`)
+              } else {
+                void saveRoutine(false)
+              }
             }}
             className="shrink-0 rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
-            {isEditMode ? 'Actualizar →' : 'Guardar →'}
+            {isEditMode ? 'Continuar y asignar →' : 'Guardar →'}
           </button>
         </div>
 
