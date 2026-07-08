@@ -7,6 +7,7 @@ import { ClubShell } from '@/components/club/club-shell'
 import { CLUB_BG } from '@/components/club/brand'
 import { CoachProvider } from '@/components/blox-admin/coach-context'
 import { Toaster } from '@/components/ui/sonner'
+import '@/app/blox/admin/blox-admin.css'
 
 export default function ClubPanelLayout({ children }: { children: React.ReactNode }) {
   const { supabase, session, ready } = useClubSession()
