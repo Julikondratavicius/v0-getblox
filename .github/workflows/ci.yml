@@ -1,0 +1,58 @@
+name: CI
+
+# Corre en cada PR y en pushes a main/staging.
+# NO deploya nada — solo verifica que el código compile y buildee.
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+        env:
+          # Placeholders: el build no debe depender de secrets reales.
+          # Las claves reales viven en Vercel (Production / Preview).
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+
+  # Informativo: hoy hay errores de TS pre-existentes y next.config tiene
+  # ignoreBuildErrors:true. Este job NO bloquea el merge (continue-on-error),
+  # sirve para ir viendo la deuda de tipos hasta poder apagar ignoreBuildErrors.
+  typecheck:
+    name: Typecheck (informativo)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit
