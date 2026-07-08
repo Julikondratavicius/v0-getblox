@@ -174,6 +174,7 @@ export const ALL_FEATURES: FeatureFlags = Object.fromEntries(
 //
 // Para habilitar una feature: removerla de este array. Eso es todo.
 export const GLOBAL_DISABLED_FEATURES: ReadonlyArray<keyof FeatureFlags> = [
+  'editarCliente',
   'mensajes',
   'wods',
   'referidos',
