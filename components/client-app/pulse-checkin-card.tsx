@@ -95,18 +95,18 @@ export function PulseCheckinCard({
     <div className="overflow-hidden rounded-lg border border-(color:--app-border) bg-(--app-surface) shadow-sm">
       {/* Header con pulse */}
       <div className="relative bg-(--app-accent) px-5 py-4">
-        {/* punto pulsante */}
+        {/* punto pulsante — tinta oscura para verse sobre la menta */}
         <span className="absolute right-4 top-4 flex size-2.5">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#72e0a0] opacity-75" />
-          <span className="relative inline-flex size-2.5 rounded-full bg-[#72e0a0]" />
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-(--app-on-accent) opacity-60" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-(--app-on-accent)" />
         </span>
-        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#a8d8bc]">
+        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-(color:--app-on-accent) opacity-70">
           <Sparkles className="size-3" /> Check-in
         </p>
-        <p className="mt-1 flex items-center gap-1.5 text-[17px] font-bold leading-snug text-white">
+        <p className="mt-1 flex items-center gap-1.5 text-[17px] font-bold leading-snug text-(color:--app-on-accent)">
           ¿Cómo te sentiste?
         </p>
-        <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#a8d8bc]">
+        <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-(color:--app-on-accent) opacity-70">
           <span className="opacity-90">{EVENT_TYPE_ICON[block.type]}</span>
           {EVENT_TYPE_LABEL[block.type]} · {block.title}
         </p>
@@ -153,7 +153,7 @@ export function PulseCheckinCard({
                 style={{
                   borderColor:     isSel ? rpeColor(n) : 'var(--app-border)',
                   backgroundColor: isSel ? rpeColor(n) : 'var(--app-bg)',
-                  color:           isSel ? 'var(--app-surface)' : 'var(--app-text)',
+                  color:           isSel ? 'var(--app-on-accent)' : 'var(--app-text)',
                 }}
               >
                 {n}
