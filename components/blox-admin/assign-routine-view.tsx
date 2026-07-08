@@ -1,0 +1,364 @@
+'use client'
+
+/**
+ * AssignRoutineView — vista dedicada de asignación de una rutina a atletas.
+ *
+ * Reemplaza el drawer angosto (max-w-md) por una pantalla completa con espacio
+ * para trabajar a escala. Desacoplada del guardado: asigna vía
+ * syncRoutineAssignments (solo toca routine_assignments, nunca la estructura).
+ *
+ * Core: sin gating, igual para todos los admines y planes.
+ * F1: búsqueda + lista + settings + asignar.
+ * F2: filtros (sin rutina / con esta / grupo), seleccionar-todos, aviso de conflicto.
+ * F3: orden, última actividad, fecha programada pulida, undo por toast.
+ */
+
+import * as React from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import {
+  IconArrowLeft as ArrowLeft,
+  IconSearch as Search,
+  IconX as X,
+  IconBook as BookOpen,
+  IconLoader2 as Loader2,
+  IconUsers as Users,
+  IconAlertTriangle as AlertTriangle,
+} from '@tabler/icons-react'
+import { toast } from 'sonner'
+import { useCoach } from '@/components/blox-admin/coach-context'
+import { listClientsByTrainer, listClientsByClub } from '@/lib/supabase/clientsRepo'
+import { syncRoutineAssignments } from '@/lib/supabase/routinesRepo'
+import { listLastSessionPerClient } from '@/lib/supabase/sessionLogsRepo'
+
+type PosGroup = 'Forwards' | 'Tres cuartos'
+type Athlete = { id: string; name: string; currentRoutineName: string | null; group: PosGroup | null }
+type Filter = 'all' | 'no-routine' | 'this-routine' | PosGroup
+type Sort = 'name' | 'activity' | 'no-routine-first'
+
+function initials(name: string): string {
+  return name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+}
+
+function todayKey(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function relDays(iso?: string): string | null {
+  if (!iso) return null
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
+  if (days <= 0) return 'hoy'
+  if (days === 1) return 'ayer'
+  if (days < 7) return `hace ${days}d`
+  if (days < 30) return `hace ${Math.floor(days / 7)} sem`
+  return `hace ${Math.floor(days / 30)} mes`
+}
+
+function posGroupFrom(pos: string | null | undefined): PosGroup | null {
+  if (!pos) return null
+  if (pos === 'Forwards') return 'Forwards'
+  if (pos === 'Tres cuartos') return 'Tres cuartos'
+  const n = parseInt(pos)
+  if (!isNaN(n) && n >= 1 && n <= 8) return 'Forwards'
+  if (!isNaN(n) && n >= 9 && n <= 15) return 'Tres cuartos'
+  return null
+}
+
+export function AssignRoutineView({ routineId, basePath }: { routineId: string; basePath: string }) {
+  const router = useRouter()
+  const { trainerId, supabase } = useCoach()
+
+  const [loading, setLoading] = React.useState(true)
+  const [routineName, setRoutineName] = React.useState('')
+  const [athletes, setAthletes] = React.useState<Athlete[]>([])
+  const [lastActivity, setLastActivity] = React.useState<Map<string, string>>(new Map())
+  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  const [durationWeeks, setDurationWeeks] = React.useState(4)
+  const [startDate, setStartDate] = React.useState(todayKey())
+  const [query, setQuery] = React.useState('')
+  const [filter, setFilter] = React.useState<Filter>('all')
+  const [sort, setSort] = React.useState<Sort>('name')
+  const [assigning, setAssigning] = React.useState(false)
+  // Snapshot de la asignación al abrir — para el "Deshacer".
+  const initialAssigned = React.useRef<string[]>([])
+
+  React.useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const [routineRes, assignRes] = await Promise.all([
+          supabase.from('routines').select('name, duration_weeks, start_date, club_id').eq('id', routineId).maybeSingle(),
+          supabase.from('routine_assignments').select('client_id').eq('routine_id', routineId).is('unassigned_at', null),
+        ])
+        if (cancelled) return
+        const routine = routineRes.data as { name?: string; duration_weeks?: number; start_date?: string; club_id?: string | null } | null
+        if (!routine) { toast.error('No se encontró la rutina'); router.push(basePath); return }
+
+        setRoutineName(routine.name ?? 'Rutina')
+        if (routine.duration_weeks && routine.duration_weeks > 0) setDurationWeeks(routine.duration_weeks)
+        if (routine.start_date) setStartDate(routine.start_date.slice(0, 10))
+        const assignedIds = ((assignRes.data ?? []) as { client_id: string }[]).map((a) => a.client_id)
+        initialAssigned.current = assignedIds
+        setSelected(new Set(assignedIds))
+
+        let posMap = new Map<string, PosGroup | null>()
+        if (routine.club_id) {
+          const { data: pos } = await supabase
+            .from('players').select('client_id, playing_position').eq('club_id', routine.club_id).not('client_id', 'is', null)
+          if (pos) posMap = new Map((pos as { client_id: string; playing_position: string | null }[]).map((p) => [p.client_id, posGroupFrom(p.playing_position)] as const))
+        }
+
+        const rows = routine.club_id ? await listClientsByClub(supabase, routine.club_id) : await listClientsByTrainer(supabase, trainerId)
+        if (cancelled) return
+        const list: Athlete[] = rows.map((r) => ({
+          id: r.id, name: r.name, currentRoutineName: r.current_routine_name ?? null, group: posMap.get(r.id) ?? null,
+        }))
+        setAthletes(list)
+
+        // Última actividad (best-effort — si falla, seguimos sin ella).
+        try {
+          const sessions = await listLastSessionPerClient(supabase, list.map((a) => a.id))
+          if (!cancelled) setLastActivity(new Map(sessions.map((s) => [s.client_id, s.last_logged_at])))
+        } catch { /* sin actividad */ }
+      } catch {
+        if (!cancelled) toast.error('No se pudieron cargar los atletas')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [routineId, trainerId, supabase, basePath, router])
+
+  const hasGroups = React.useMemo(() => athletes.some((a) => a.group !== null), [athletes])
+
+  const counts = React.useMemo(() => ({
+    all: athletes.length,
+    'no-routine': athletes.filter((a) => !a.currentRoutineName).length,
+    'this-routine': athletes.filter((a) => a.currentRoutineName === routineName).length,
+    Forwards: athletes.filter((a) => a.group === 'Forwards').length,
+    'Tres cuartos': athletes.filter((a) => a.group === 'Tres cuartos').length,
+  }), [athletes, routineName])
+
+  const filtered = React.useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return athletes.filter((a) => {
+      if (q && !a.name.toLowerCase().includes(q)) return false
+      if (filter === 'no-routine') return !a.currentRoutineName
+      if (filter === 'this-routine') return a.currentRoutineName === routineName
+      if (filter === 'Forwards' || filter === 'Tres cuartos') return a.group === filter
+      return true
+    })
+  }, [athletes, query, filter, routineName])
+
+  const sorted = React.useMemo(() => {
+    const arr = [...filtered]
+    if (sort === 'name') arr.sort((a, b) => a.name.localeCompare(b.name, 'es'))
+    else if (sort === 'no-routine-first') arr.sort((a, b) => Number(!!a.currentRoutineName) - Number(!!b.currentRoutineName) || a.name.localeCompare(b.name, 'es'))
+    else if (sort === 'activity') arr.sort((a, b) => {
+      const ta = lastActivity.get(a.id), tb = lastActivity.get(b.id)
+      return (tb ? new Date(tb).getTime() : 0) - (ta ? new Date(ta).getTime() : 0)
+    })
+    return arr
+  }, [filtered, sort, lastActivity])
+
+  const filteredIds = filtered.map((a) => a.id)
+  const allFilteredSelected = filteredIds.length > 0 && filteredIds.every((id) => selected.has(id))
+
+  const conflicts = React.useMemo(
+    () => athletes.filter((a) => selected.has(a.id) && a.currentRoutineName && a.currentRoutineName !== routineName).length,
+    [athletes, selected, routineName],
+  )
+
+  const startLabel = React.useMemo(() => {
+    if (startDate <= todayKey()) return 'Empieza hoy, al asignar'
+    const d = new Date(startDate + 'T12:00:00')
+    return `Programada para el ${d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}`
+  }, [startDate])
+
+  function toggle(id: string) {
+    setSelected((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
+  }
+  function toggleAllFiltered() {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (allFilteredSelected) filteredIds.forEach((id) => next.delete(id)); else filteredIds.forEach((id) => next.add(id))
+      return next
+    })
+  }
+
+  async function assign() {
+    if (assigning) return
+    setAssigning(true)
+    const opts = { durationWeeks, startDateIso: new Date(startDate + 'T12:00:00').toISOString() }
+    const prev = initialAssigned.current
+    try {
+      await syncRoutineAssignments(supabase, routineId, [...selected], opts)
+      toast.success(
+        selected.size === 0 ? `"${routineName}" sin atletas asignados` : `"${routineName}" asignada a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`,
+        {
+          action: {
+            label: 'Deshacer',
+            onClick: () => {
+              void syncRoutineAssignments(supabase, routineId, prev, opts)
+                .then(() => { toast('Asignación revertida'); router.refresh() })
+                .catch(() => toast.error('No se pudo deshacer'))
+            },
+          },
+        },
+      )
+      router.push(basePath)
+      router.refresh()
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error desconocido'
+      toast.error(`No se pudo asignar: ${msg}`)
+      setAssigning(false)
+    }
+  }
+
+  const CHIPS: { key: Filter; label: string; count: number; show: boolean }[] = [
+    { key: 'all', label: 'Todos', count: counts.all, show: true },
+    { key: 'no-routine', label: 'Sin rutina', count: counts['no-routine'], show: true },
+    { key: 'this-routine', label: 'Con esta rutina', count: counts['this-routine'], show: counts['this-routine'] > 0 },
+    { key: 'Forwards', label: 'Forwards', count: counts.Forwards, show: hasGroups && counts.Forwards > 0 },
+    { key: 'Tres cuartos', label: 'Tres cuartos', count: counts['Tres cuartos'], show: hasGroups && counts['Tres cuartos'] > 0 },
+  ]
+
+  return (
+    <div className="blox-admin mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col" style={{ fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}>
+      <header className="sticky top-0 z-10 border-b border-[#E7EAE6] bg-white px-5 py-4">
+        <Link href={basePath} className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#2a6b4a]">
+          <ArrowLeft className="size-4" /> Rutinas
+        </Link>
+        <h1 className="text-[22px] font-black text-[#0C0E0C]">Asignar rutina</h1>
+        <p className="mt-0.5 text-[14px] text-[#667069]">
+          <span className="font-semibold text-[#2a6b4a]">{routineName || '…'}</span> · elegí a qué atletas asignársela
+        </p>
+      </header>
+
+      {loading ? (
+        <div className="flex flex-1 items-center justify-center py-20"><Loader2 className="size-6 animate-spin text-[#2a6b4a]" /></div>
+      ) : (
+        <>
+          <div className="flex-1 px-5 py-5">
+            {/* Programa */}
+            <div className="mb-5 grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#667069]">Duración (semanas)</label>
+                <input type="number" min={1} max={52} className="blox-input" style={{ borderRadius: 10 }}
+                  value={durationWeeks} onChange={(e) => setDurationWeeks(Math.max(1, Math.min(52, Number(e.target.value) || 1)))} />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#667069]">Fecha de inicio</label>
+                <input type="date" className="blox-input" style={{ borderRadius: 10 }}
+                  value={startDate} min={todayKey()} onChange={(e) => setStartDate(e.target.value || todayKey())} />
+              </div>
+              <p className="col-span-2 -mt-1 text-[11px] font-medium text-[#2a6b4a]">{startLabel}</p>
+            </div>
+
+            {/* Filtros */}
+            <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
+              {CHIPS.filter((c) => c.show).map((c) => {
+                const active = filter === c.key
+                return (
+                  <button key={c.key} type="button" onClick={() => setFilter(c.key)}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${active ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#2a6b4a]'}`}>
+                    {c.label}
+                    <span className={`rounded-full px-1.5 text-[10px] font-bold ${active ? 'bg-white/25' : 'bg-[#f0f9f4] text-[#2a6b4a]'}`}>{c.count}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Búsqueda + orden */}
+            <div className="mb-3 flex items-center gap-2">
+              <div className="flex flex-1 items-center gap-2.5 rounded-xl border border-[#E7EAE6] bg-white px-4 py-2.5 focus-within:border-[#2a6b4a]">
+                <Search className="size-4 shrink-0 text-[#667069]" />
+                <input className="flex-1 bg-transparent text-[15px] text-[#0C0E0C] outline-none placeholder:text-[#8A928C]"
+                  placeholder="Buscar atleta…" value={query} onChange={(e) => setQuery(e.target.value)} />
+                {query && (
+                  <button type="button" onClick={() => setQuery('')} aria-label="Borrar búsqueda" className="shrink-0 text-[#667069] hover:text-[#0C0E0C]"><X className="size-4" /></button>
+                )}
+              </div>
+              <select aria-label="Ordenar" className="blox-select shrink-0 text-[12px]" style={{ borderRadius: 10, height: 44, maxWidth: 150 }}
+                value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+                <option value="name">Nombre (A–Z)</option>
+                <option value="no-routine-first">Sin rutina primero</option>
+                <option value="activity">Última actividad</option>
+              </select>
+            </div>
+
+            {/* Seleccionar todos + conteo */}
+            {athletes.length > 0 && (
+              <div className="mb-2 flex items-center justify-between">
+                <button type="button" onClick={toggleAllFiltered} disabled={filteredIds.length === 0}
+                  className="text-[12px] font-bold text-[#2a6b4a] transition-opacity hover:opacity-80 disabled:opacity-40">
+                  {allFilteredSelected ? 'Deseleccionar' : `Seleccionar todos (${filteredIds.length})`}
+                </button>
+                {selected.size > 0 && <span className="text-[11px] font-bold text-[#667069]">{selected.size} seleccionado{selected.size === 1 ? '' : 's'}</span>}
+              </div>
+            )}
+
+            {/* Aviso de conflicto */}
+            {conflicts > 0 && (
+              <div className="mb-3 flex items-start gap-2 rounded-xl border border-[#F7D69A] bg-[#FFF4DE] px-3.5 py-2.5">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#B76A00]" stroke={2} />
+                <p className="text-[12px] text-[#7a5200]">
+                  <span className="font-bold">{conflicts}</span> atleta{conflicts === 1 ? '' : 's'} ya {conflicts === 1 ? 'tiene' : 'tienen'} otra rutina activa — al asignar {conflicts === 1 ? 'se la reemplazás' : 'se las reemplazás'}.
+                </p>
+              </div>
+            )}
+
+            {athletes.length === 0 ? (
+              <div className="rounded-xl bg-[#FAFBF8] px-5 py-10 text-center">
+                <Users className="mx-auto size-8 text-[#8A928C]" stroke={1.5} />
+                <p className="mt-3 text-[15px] font-semibold text-[#0C0E0C]">Todavía no tenés atletas</p>
+                <p className="mt-1 text-[13px] text-[#667069]">Creá clientes en la sección Clientes para poder asignarles rutinas.</p>
+              </div>
+            ) : (
+              <ul className="space-y-1.5">
+                {sorted.map((a) => {
+                  const isSel = selected.has(a.id)
+                  const hasThis = a.currentRoutineName === routineName
+                  const willReplace = isSel && a.currentRoutineName && !hasThis
+                  const activity = relDays(lastActivity.get(a.id))
+                  return (
+                    <li key={a.id}>
+                      <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors ${isSel ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#E7EAE6] bg-white hover:border-[#2a6b4a]/40'}`}>
+                        <input type="checkbox" checked={isSel} onChange={() => toggle(a.id)} className="size-4 shrink-0 rounded accent-[#2a6b4a]" />
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f4f9f4] text-[12px] font-bold text-[#2a6b4a]">{initials(a.name)}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="flex items-center gap-1.5 truncate text-[14px] font-semibold text-[#0C0E0C]">
+                            {a.name}
+                            {a.group && <span className="shrink-0 rounded-full bg-[#f0f4f9] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#5b6b7a]">{a.group === 'Forwards' ? 'FWD' : '3/4'}</span>}
+                          </p>
+                          <p className="truncate text-[12px] text-[#667069]">
+                            {hasThis ? <span className="font-semibold text-[#2a6b4a]">Ya tiene esta rutina</span>
+                              : a.currentRoutineName ? `Rutina actual: ${a.currentRoutineName}` : 'Sin rutina'}
+                            {activity && <span className="text-[#8A928C]"> · entrenó {activity}</span>}
+                          </p>
+                        </div>
+                        {willReplace && <span className="shrink-0 rounded-full bg-[#FFF4DE] px-2 py-0.5 text-[10px] font-bold text-[#B76A00]">reemplaza</span>}
+                      </label>
+                    </li>
+                  )
+                })}
+                {sorted.length === 0 && <li className="py-6 text-center text-[13px] text-[#667069]">Sin atletas para este filtro</li>}
+              </ul>
+            )}
+          </div>
+
+          {/* Footer sticky */}
+          <div className="sticky bottom-0 flex items-center gap-3 border-t border-[#E7EAE6] bg-white px-5 py-3">
+            <Link href={basePath} className="text-[14px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]">Volver</Link>
+            <button type="button" onClick={() => void assign()} disabled={assigning}
+              className="ml-auto flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-95 disabled:opacity-50">
+              <BookOpen className="size-4" />
+              {assigning ? 'Asignando…' : selected.size === 0 ? 'Guardar sin atletas' : `Asignar a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

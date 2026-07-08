@@ -387,6 +387,41 @@ export async function updateRoutine(
 }
 
 // ──────────────────────────────────────────────────────────────
+// ASSIGN: sincroniza SOLO las asignaciones (desacoplado del guardado)
+// ──────────────────────────────────────────────────────────────
+
+/**
+ * Sincroniza las asignaciones de una rutina sin tocar su estructura
+ * (días/secciones/ejercicios). Desacopla "asignar" de "guardar la rutina":
+ * la vista de asignación llama a esto y nunca reescribe el programa.
+ * Misma lógica que el paso 6 de updateRoutine, aislada y reutilizable.
+ */
+export async function syncRoutineAssignments(
+  supabase: SupabaseClient,
+  routineId: string,
+  clientIds: string[],
+  opts: { durationWeeks: number; startDateIso: string | null },
+): Promise<void> {
+  const { error: eDel } = await supabase
+    .from('routine_assignments')
+    .delete()
+    .eq('routine_id', routineId)
+  if (eDel) throw supabaseErr('sync assignments: delete', eDel)
+
+  if (clientIds.length > 0) {
+    const endDate = computeAssignmentEndDate(opts.startDateIso, opts.durationWeeks)
+    const payload = clientIds.map((clientId) => ({
+      routine_id: routineId,
+      client_id: clientId,
+      duration_weeks: opts.durationWeeks,
+      end_date: endDate,
+    }))
+    const { error: eIns } = await supabase.from('routine_assignments').insert(payload)
+    if (eIns) throw supabaseErr('sync assignments: insert', eIns)
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
 // DUPLICATE: copia completa de una rutina (sin asignaciones)
 // ──────────────────────────────────────────────────────────────
 
