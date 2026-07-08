@@ -23,6 +23,7 @@ import {
 import { localDateKey } from '@/lib/timezone'
 import { Avatar } from '@/components/shared/avatar'
 import { ListPagination, usePaginated } from '@/components/shared/list-pagination'
+import { documentKey } from '@/lib/identity/document'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -1379,6 +1380,7 @@ type ImportPlayer = {
   goal: string | null
   notes: string | null
   errors: string[]
+  duplicate: { reason: 'existing' | 'sheet'; name: string } | null
 }
 
 const IMPORT_FIELDS: { key: keyof ImportColMap; label: string; required?: boolean }[] = [
@@ -1504,8 +1506,10 @@ function buildImportPlayers(
   colMap: ImportColMap,
   squads: Squad[],
   defaultSquadId: string,
+  existingDocs: Map<string, string>,
 ): ImportPlayer[] {
   const defaultSquad = squads.find((squad) => squad.id === defaultSquadId) ?? squads[0] ?? null
+  const seenInSheet = new Map<string, number>() // docKey → rowNumber de la primera aparición
 
   return rows.map((row, index) => {
     const squadName = cellText(row, colMap.squad)
@@ -1526,6 +1530,20 @@ function buildImportPlayers(
     if (!document.number) errors.push('Falta N° de documento')
     if (!squad) errors.push(squadName ? `División no encontrada: ${squadName}` : 'Falta división default')
 
+    // Deduplicación por documento: contra el plantel ya cargado y contra la propia planilla.
+    const key = documentKey(document.type, document.number)
+    let duplicate: ImportPlayer['duplicate'] = null
+    if (key) {
+      const existingName = existingDocs.get(key)
+      if (existingName) {
+        duplicate = { reason: 'existing', name: existingName }
+      } else if (seenInSheet.has(key)) {
+        duplicate = { reason: 'sheet', name: `fila ${seenInSheet.get(key)}` }
+      } else {
+        seenInSheet.set(key, index + 2)
+      }
+    }
+
     return {
       rowNumber: index + 2,
       full_name: fullName,
@@ -1542,6 +1560,7 @@ function buildImportPlayers(
       goal: cellText(row, colMap.goal) || null,
       notes: cellText(row, colMap.notes) || null,
       errors,
+      duplicate,
     }
   }).filter((player) =>
     player.full_name || player.email || player.phone || player.document_number || player.identification_number,
@@ -1611,11 +1630,23 @@ function ImportPlayerRosterModal({
   const [created, setCreated] = useState(0)
   const [failedRows, setFailedRows] = useState<{ rowNumber: number; error: string }[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [existingDocs, setExistingDocs] = useState<Map<string, string>>(new Map())
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (open && squads.length > 0 && !defaultSquadId) setDefaultSquadId(squads[0].id)
   }, [open, squads, defaultSquadId])
+
+  // Documentos ya cargados en el plantel, para marcar duplicados en la planilla.
+  useEffect(() => {
+    if (!open) return
+    void fetch(`/api/club/players?club_id=${clubId}&documents=1`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((j: { documents?: { key: string; full_name: string }[] }) => {
+        setExistingDocs(new Map((j.documents ?? []).map((d) => [d.key, d.full_name] as const)))
+      })
+      .catch(() => setExistingDocs(new Map()))
+  }, [open, clubId, token])
 
   function reset() {
     setStep('upload')
@@ -1655,14 +1686,17 @@ function ImportPlayerRosterModal({
   }
 
   const preview = useMemo(
-    () => buildImportPlayers(rows, colMap, squads, defaultSquadId),
-    [rows, colMap, squads, defaultSquadId],
+    () => buildImportPlayers(rows, colMap, squads, defaultSquadId, existingDocs),
+    [rows, colMap, squads, defaultSquadId, existingDocs],
   )
   const invalidCount = preview.filter((player) => player.errors.length > 0).length
-  const readyCount = preview.length - invalidCount
+  const duplicateCount = preview.filter((player) => player.errors.length === 0 && player.duplicate).length
+  const readyCount = preview.length - invalidCount - duplicateCount
 
   async function submitImport() {
-    if (invalidCount > 0 || readyCount === 0) return
+    // Solo se importan filas completas y no duplicadas. Los duplicados se saltean.
+    const toImport = preview.filter((player) => player.errors.length === 0 && !player.duplicate)
+    if (invalidCount > 0 || toImport.length === 0) return
     setImporting(true)
     setCreated(0)
     setFailedRows([])
@@ -1670,7 +1704,7 @@ function ImportPlayerRosterModal({
     const failures: { rowNumber: number; error: string }[] = []
     let ok = 0
 
-    for (const player of preview) {
+    for (const player of toImport) {
       const res = await fetch('/api/club/players', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -1829,9 +1863,15 @@ function ImportPlayerRosterModal({
             <div className="space-y-4">
               <div className={`rounded-2xl border px-4 py-3 ${invalidCount > 0 ? 'border-[#fecaca] bg-[#fff5f5]' : 'border-[#bbf7d0] bg-[#f0fdf4]'}`}>
                 <p className="text-[14px] font-bold text-[#302f2b]">
-                  {readyCount} listos · {invalidCount} con errores
+                  {readyCount} listos · {duplicateCount} duplicados · {invalidCount} con errores
                 </p>
-                <p className="mt-1 text-[12px] text-[#6b7280]">Solo se puede importar cuando todas las filas están completas.</p>
+                <p className="mt-1 text-[12px] text-[#6b7280]">
+                  {invalidCount > 0
+                    ? 'Corregí las filas con errores para poder importar.'
+                    : duplicateCount > 0
+                      ? 'Los duplicados (mismo documento) se saltean automáticamente.'
+                      : 'Todo listo para importar.'}
+                </p>
               </div>
 
               <div className="overflow-x-auto rounded-2xl border border-[#edece7]">
@@ -1859,12 +1899,22 @@ function ImportPlayerRosterModal({
                         </td>
                         <td className="px-3 py-2 text-[#6b7280]">{player.current_squad_name || '—'}</td>
                         <td className="px-3 py-2">
-                          {player.errors.length === 0 ? (
+                          {player.errors.length > 0 ? (
+                            <span className="text-[12px] font-semibold text-[#dc2626]">{player.errors.join(', ')}</span>
+                          ) : player.duplicate ? (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-bold text-[#92400e]"
+                              title={player.duplicate.reason === 'existing'
+                                ? `Ya cargado en el plantel: ${player.duplicate.name}`
+                                : `Documento repetido en la planilla (${player.duplicate.name})`}
+                            >
+                              <AlertTriangle className="size-3" />
+                              {player.duplicate.reason === 'existing' ? 'Ya en el plantel' : 'Repetido'}
+                            </span>
+                          ) : (
                             <span className="inline-flex items-center gap-1 rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-bold text-[#166534]">
                               <Check className="size-3" /> OK
                             </span>
-                          ) : (
-                            <span className="text-[12px] font-semibold text-[#dc2626]">{player.errors.join(', ')}</span>
                           )}
                         </td>
                       </tr>
@@ -1951,6 +2001,7 @@ function AddPlayerDrawer({
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState<string | null>(null)
   const [visible, setVisible] = useState(false)
+  const [dupWarning, setDupWarning] = useState<{ player_id: string; full_name: string } | null>(null)
 
   useEffect(() => {
     if (open) {
@@ -1964,7 +2015,26 @@ function AddPlayerDrawer({
     }
   }, [open, squads]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  function reset() { setForm(DEFAULT_FORM); setError(null); setLoading(false) }
+  // Chequeo de duplicado por documento, en vivo (debounced). Avisa antes de guardar
+  // si el documento ya está cargado en el plantel.
+  useEffect(() => {
+    const number = form.document_number.trim()
+    if (!open || !number) { setDupWarning(null); return }
+    const t = setTimeout(() => {
+      const qs = new URLSearchParams({
+        club_id: clubId,
+        document_type: form.document_type,
+        document_number: number,
+      })
+      void fetch(`/api/club/players?${qs.toString()}`, { headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => r.json())
+        .then((j: { duplicate?: { player_id: string; full_name: string } | null }) => setDupWarning(j.duplicate ?? null))
+        .catch(() => { /* el guard del submit también corre en el server */ })
+    }, 400)
+    return () => clearTimeout(t)
+  }, [open, clubId, token, form.document_type, form.document_number])
+
+  function reset() { setForm(DEFAULT_FORM); setError(null); setLoading(false); setDupWarning(null) }
   function handleClose() { reset(); onClose() }
 
   function upd<K extends keyof AddForm>(field: K, value: AddForm[K]) {
@@ -1975,6 +2045,11 @@ function AddPlayerDrawer({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.full_name.trim() || !form.current_squad_id) return
+    if (!form.document_number.trim()) { setError('El documento es obligatorio.'); return }
+    if (dupWarning) {
+      setError(`${dupWarning.full_name} ya está cargado en el plantel con este documento.`)
+      return
+    }
     setLoading(true)
     setError(null)
 
@@ -2176,8 +2251,7 @@ function AddPlayerDrawer({
             {/* Documento */}
             <div className="flex flex-col gap-1.5">
               <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
-                Documento{' '}
-                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">— opcional</span>
+                Documento <span className="text-[#e04a6b]">*</span>
               </label>
               <div className="grid grid-cols-[104px_1fr] gap-2 sm:grid-cols-[110px_1fr]">
                 <select
@@ -2192,13 +2266,26 @@ function AddPlayerDrawer({
                 </select>
                 <input
                   type="text"
+                  required
                   value={form.document_number}
                   onChange={(e) => upd('document_number', e.target.value)}
                   placeholder="Ej: 30123456"
                   maxLength={40}
-                  className="h-11 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                  className={`h-11 rounded-xl border bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:outline-none focus:ring-2 ${
+                    dupWarning
+                      ? 'border-[#f0b100] focus:border-[#f0b100] focus:ring-[#f0b100]/20'
+                      : 'border-[#d1d5db] focus:border-[#2a6b4a] focus:ring-[#2a6b4a]/15'
+                  }`}
                 />
               </div>
+              {dupWarning && (
+                <div className="flex items-start gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3.5 py-2.5">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#b45309]" />
+                  <p className="text-[13px] leading-snug text-[#92400e]">
+                    <span className="font-bold">{dupWarning.full_name}</span> ya está cargado en el plantel con este documento. No se puede cargar dos veces.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Datos del plantel */}
@@ -2301,6 +2388,27 @@ function AddPlayerDrawer({
               </div>
             </div>
 
+            {/* Ficha — solo el estado; el número y el vencimiento se cargan en el perfil */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
+                Ficha
+              </label>
+              <div className="relative">
+                <select
+                  value={form.federation_status}
+                  onChange={(e) => upd('federation_status', e.target.value)}
+                  className="h-11 w-full appearance-none rounded-xl border border-[#d1d5db] bg-white pl-4 pr-9 text-[15px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                >
+                  <option value="sin_ficha">Sin ficha</option>
+                  <option value="tramite">En trámite</option>
+                  <option value="vigente">Vigente</option>
+                  <option value="vencida">Vencida</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#9ca3af]" />
+              </div>
+              <p className="text-[12px] text-[#9ca3af]">El número de ficha y el vencimiento se cargan después, desde el perfil.</p>
+            </div>
+
             {error && (
               <p className="rounded-xl border border-[#fecaca] bg-[#fff5f5] px-4 py-3 text-[13px] text-[#dc2626]">
                 {error}
@@ -2320,7 +2428,7 @@ function AddPlayerDrawer({
             </button>
             <button
               type="submit"
-              disabled={loading || !form.full_name.trim() || !form.current_squad_id}
+              disabled={loading || !form.full_name.trim() || !form.current_squad_id || !form.document_number.trim() || !!dupWarning}
               className="w-full rounded-lg bg-[var(--admin-btn)] px-7 py-2.5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50 sm:w-auto"
             >
               {loading ? 'Agregando…' : 'Agregar jugador'}

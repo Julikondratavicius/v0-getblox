@@ -12,6 +12,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { ensurePlayerClientLink } from '@/lib/club/player-client-link'
+import { findDuplicateByDocument } from '@/lib/club/player-dedup'
+import { documentKey } from '@/lib/identity/document'
 
 function getAdmin() {
   return createClient(
@@ -19,6 +21,39 @@ function getAdmin() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } },
   )
+}
+
+const ROLES_WITH_EDIT_ROSTER = ['head_coach', 'club_admin']
+
+/** ¿El usuario puede editar el plantel de este club? (superadmin, rol del club o staff de squad). */
+async function canEditRoster(
+  supabase: ReturnType<typeof getAdmin>,
+  userId: string,
+  clubId: string,
+): Promise<boolean> {
+  const { data: trainer } = await supabase
+    .from('trainers').select('is_superadmin').eq('id', userId).maybeSingle()
+  if (trainer?.is_superadmin) return true
+
+  const { data: membership } = await supabase
+    .from('workspace_memberships')
+    .select('role')
+    .eq('user_id', userId)
+    .eq('workspace_id', clubId)
+    .eq('workspace_type', 'club')
+    .maybeSingle()
+  if (ROLES_WITH_EDIT_ROSTER.includes(membership?.role ?? '')) return true
+
+  const { data: staff } = await supabase
+    .from('squad_staff')
+    .select('can_edit_roster, squads!inner(club_id)')
+    .eq('user_id', userId)
+    .eq('can_edit_roster', true)
+    .eq('squads.club_id', clubId)
+    .limit(1)
+    .maybeSingle()
+
+  return !!staff
 }
 
 function esc(s: string) {
@@ -95,6 +130,50 @@ async function ensureTrainerProfile(
   return error
 }
 
+export async function GET(req: NextRequest) {
+  try {
+    const supabase = getAdmin()
+    const token = req.headers.get('Authorization')?.replace('Bearer ', '')
+    if (!token) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token)
+    if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+
+    const clubId = req.nextUrl.searchParams.get('club_id')
+    if (!clubId) return NextResponse.json({ error: 'club_id requerido' }, { status: 400 })
+
+    if (!(await canEditRoster(supabase, user.id, clubId))) {
+      return NextResponse.json({ error: 'Sin permiso para ver el plantel.' }, { status: 403 })
+    }
+
+    // Modo lista: claves de documento ya cargadas (para deduplicar en la carga masiva).
+    if (req.nextUrl.searchParams.get('documents') === '1') {
+      const { data } = await supabase
+        .from('players')
+        .select('id, full_name, document_type, document_number')
+        .eq('club_id', clubId)
+
+      const documents = (data ?? [])
+        .map((row) => ({ key: documentKey(row.document_type, row.document_number), full_name: row.full_name }))
+        .filter((d): d is { key: string; full_name: string } => d.key !== null)
+
+      return NextResponse.json({ documents })
+    }
+
+    // Modo chequeo individual: ¿ya existe este documento en el plantel?
+    const duplicate = await findDuplicateByDocument(
+      supabase,
+      clubId,
+      req.nextUrl.searchParams.get('document_type'),
+      req.nextUrl.searchParams.get('document_number'),
+    )
+    return NextResponse.json({ duplicate })
+  } catch (err) {
+    console.error('[club/players GET]', err)
+    return NextResponse.json({ error: 'Error interno.' }, { status: 500 })
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const supabase = getAdmin()
@@ -128,6 +207,9 @@ export async function POST(req: NextRequest) {
     if (!club_id || !full_name?.trim() || !current_squad_id) {
       return NextResponse.json({ error: 'Faltan campos obligatorios.' }, { status: 400 })
     }
+    if (!body.document_number?.trim()) {
+      return NextResponse.json({ error: 'El documento es obligatorio.' }, { status: 400 })
+    }
 
     const { data: squad } = await supabase
       .from('squads')
@@ -140,37 +222,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'La división no pertenece a este club.' }, { status: 400 })
     }
 
-    // Verificar permiso: superadmin, o rol con can_edit_roster en este club
-    const ROLES_WITH_EDIT = ['head_coach', 'club_admin']
+    // Verificar permiso: superadmin, rol del club o staff de squad con can_edit_roster.
+    if (!(await canEditRoster(supabase, user.id, club_id))) {
+      return NextResponse.json({ error: 'Sin permiso para editar el plantel.' }, { status: 403 })
+    }
 
-    const { data: trainer } = await supabase
-      .from('trainers').select('is_superadmin').eq('id', user.id).maybeSingle()
-
-    if (!trainer?.is_superadmin) {
-      const { data: membership } = await supabase
-        .from('workspace_memberships')
-        .select('role')
-        .eq('user_id', user.id)
-        .eq('workspace_id', club_id)
-        .eq('workspace_type', 'club')
-        .maybeSingle()
-
-      const roleOk = ROLES_WITH_EDIT.includes(membership?.role ?? '')
-
-      if (!roleOk) {
-        const { data: staff } = await supabase
-          .from('squad_staff')
-          .select('can_edit_roster, squads!inner(club_id)')
-          .eq('user_id', user.id)
-          .eq('can_edit_roster', true)
-          .eq('squads.club_id', club_id)
-          .limit(1)
-          .maybeSingle()
-
-        if (!staff) {
-          return NextResponse.json({ error: 'Sin permiso para editar el plantel.' }, { status: 403 })
-        }
-      }
+    // Bloqueo de duplicados: un mismo documento no puede repetirse en el plantel.
+    const duplicate = await findDuplicateByDocument(supabase, club_id, body.document_type, body.document_number)
+    if (duplicate) {
+      return NextResponse.json(
+        { error: `${duplicate.full_name} ya está cargado en el plantel con este documento.`, duplicate },
+        { status: 409 },
+      )
     }
 
     const email = body.email?.trim().toLowerCase() || null
