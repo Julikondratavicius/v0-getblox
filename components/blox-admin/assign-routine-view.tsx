@@ -14,10 +14,8 @@
  */
 
 import * as React from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  IconArrowLeft as ArrowLeft,
   IconSearch as Search,
   IconX as X,
   IconBook as BookOpen,
@@ -27,6 +25,7 @@ import {
 } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { listClientsByTrainer, listClientsByClub } from '@/lib/supabase/clientsRepo'
 import { syncRoutineAssignments } from '@/lib/supabase/routinesRepo'
 import { listLastSessionPerClient } from '@/lib/supabase/sessionLogsRepo'
@@ -68,6 +67,7 @@ function posGroupFrom(pos: string | null | undefined): PosGroup | null {
 export function AssignRoutineView({ routineId, basePath }: { routineId: string; basePath: string }) {
   const router = useRouter()
   const { trainerId, supabase } = useCoach()
+  const { setItems } = useBreadcrumb()
 
   const [loading, setLoading] = React.useState(true)
   const [routineName, setRoutineName] = React.useState('')
@@ -82,6 +82,14 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
   const [assigning, setAssigning] = React.useState(false)
   // Snapshot de la asignación al abrir — para el "Deshacer".
   const initialAssigned = React.useRef<string[]>([])
+
+  React.useEffect(() => {
+    setItems([
+      { label: 'Rutinas', href: basePath },
+      { label: 'Asignar rutina' },
+    ])
+    return () => setItems([])
+  }, [basePath, setItems])
 
   React.useEffect(() => {
     let cancelled = false
@@ -195,7 +203,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     try {
       await syncRoutineAssignments(supabase, routineId, [...selected], opts)
       toast.success(
-        selected.size === 0 ? `"${routineName}" sin atletas asignados` : `"${routineName}" asignada a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`,
+        selected.size === 0 ? `"${routineName}" guardada sin asignar` : `"${routineName}" asignada a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`,
         {
           action: {
             label: 'Deshacer',
@@ -224,16 +232,28 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     { key: 'Tres cuartos', label: 'Tres cuartos', count: counts['Tres cuartos'], show: hasGroups && counts['Tres cuartos'] > 0 },
   ]
 
+  const assignButtonLabel = selected.size === 0
+    ? 'Guardar sin asignar'
+    : `Asignar a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`
+
   return (
     <div className="blox-admin flex min-h-[100dvh] w-full flex-col" style={{ fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}>
       <header className="sticky top-0 z-10 border-b border-[#E7EAE6] bg-white px-5 py-4">
-        <Link href={basePath} className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#2a6b4a]">
-          <ArrowLeft className="size-4" /> Rutinas
-        </Link>
-        <h1 className="text-[22px] font-black text-[#0C0E0C]">Asignar rutina</h1>
-        <p className="mt-0.5 text-[14px] text-[#667069]">
-          <span className="font-semibold text-[#2a6b4a]">{routineName || '…'}</span> · elegí a qué atletas asignársela
-        </p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-[22px] font-black text-[#0C0E0C]">Asignar rutina</h1>
+            <p className="mt-0.5 text-[14px] text-[#667069]">
+              <span className="font-semibold text-[#2a6b4a]">{routineName || '...'}</span> · elegí a qué atletas asignársela
+            </p>
+          </div>
+          {!loading && (
+            <button type="button" onClick={() => void assign()} disabled={assigning} aria-busy={assigning}
+              className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-all hover:opacity-95 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:ml-auto">
+              {assigning ? <Loader2 className="size-4 animate-spin" /> : <BookOpen className="size-4" />}
+              {assigning ? 'Asignando...' : assignButtonLabel}
+            </button>
+          )}
+        </div>
       </header>
 
       {loading ? (
@@ -346,16 +366,6 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                 {sorted.length === 0 && <li className="py-6 text-center text-[13px] text-[#667069]">Sin atletas para este filtro</li>}
               </ul>
             )}
-          </div>
-
-          {/* Footer sticky */}
-          <div className="sticky bottom-0 flex items-center gap-3 border-t border-[#E7EAE6] bg-white px-5 py-3">
-            <Link href={basePath} className="text-[14px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]">Volver</Link>
-            <button type="button" onClick={() => void assign()} disabled={assigning} aria-busy={assigning}
-              className="ml-auto flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-all hover:opacity-95 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70">
-              {assigning ? <Loader2 className="size-4 animate-spin" /> : <BookOpen className="size-4" />}
-              {assigning ? 'Asignando…' : selected.size === 0 ? 'Guardar sin asignar' : `Asignar a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`}
-            </button>
           </div>
         </>
       )}

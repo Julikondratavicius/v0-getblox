@@ -1672,13 +1672,15 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
         await saveRoutineToSupabase(supabase, routineInput)
       }
 
-      if (ids.length) {
-        const next = loadClients().map((c) => ids.includes(c.id) ? { ...c, currentRoutineName: n } : c)
-        saveClients(next)
-        const names = ids.map((id) => clients.find((c) => c.id === id)?.name).filter(Boolean).join(', ')
-        toast.success(isEditMode ? `Rutina actualizada y asignada a ${names}` : `"${n}" creada y asignada a ${names}`)
-      } else {
-        toast.success(isEditMode ? `Rutina "${n}" actualizada` : `"${n}" guardada en tu biblioteca`)
+      if (!redirectTo) {
+        if (ids.length) {
+          const next = loadClients().map((c) => ids.includes(c.id) ? { ...c, currentRoutineName: n } : c)
+          saveClients(next)
+          const names = ids.map((id) => clients.find((c) => c.id === id)?.name).filter(Boolean).join(', ')
+          toast.success(isEditMode ? `Rutina actualizada y asignada a ${names}` : `"${n}" creada y asignada a ${names}`)
+        } else {
+          toast.success(isEditMode ? `Rutina "${n}" actualizada` : `"${n}" guardada en tu biblioteca`)
+        }
       }
       if (!isEditMode) localStorage.removeItem(DRAFT_KEY)
       router.push(redirectTo ?? basePath)
@@ -1731,7 +1733,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
               // Desacople guardar/asignar: en edición guardamos y vamos a la vista
               // dedicada de asignación; al crear, guardamos a la biblioteca.
               if (isEditMode && routineId) {
-                void saveRoutine(true, `${basePath}/${routineId}/asignar`)
+                void saveRoutine(false, `${basePath}/${routineId}/asignar`)
               } else {
                 void saveRoutine(false)
               }
