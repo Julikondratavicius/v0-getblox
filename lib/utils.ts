@@ -17,3 +17,21 @@ export function foldText(s: string): string {
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
 }
+
+/**
+ * Devuelve la URL del video solo si es una URL http(s) real. Los coaches a veces
+ * escriben notas ("40 % DEL PESO MUERTO…") en el campo de video; renderizarlas
+ * como <a href> hacía que la app navegara a una ruta rota (ERR_FAILED). En ese
+ * caso devolvemos null → no se muestra el botón de video.
+ */
+export function validVideoUrl(url: string | null | undefined): string | null {
+  if (!url) return null
+  const trimmed = url.trim()
+  if (!/^https?:\/\//i.test(trimmed)) return null
+  try {
+    new URL(trimmed)
+    return trimmed
+  } catch {
+    return null
+  }
+}

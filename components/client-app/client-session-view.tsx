@@ -7,6 +7,7 @@ import { IconAlertTriangle } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib/supabase/routinesRepo'
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
+import { validVideoUrl } from '@/lib/utils'
 
 type DayWithSections = RoutineDayRow & {
   sections: Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>
@@ -107,21 +108,22 @@ function cleanNote(ex: RoutineExerciseRow): string {
 function getSectionAccent(name: string): { color: string; bg: string; Icon: AppIcon } {
   const Icon = sectionIcon(name)
   const l = name.toLowerCase()
+  // Colores con bg translúcido → legibles en claro y oscuro (mismo criterio que routine-day-list).
   if (l.includes('calor') || l.includes('warm') || l.includes('movilidad'))
-    return { color: '#d97706', bg: '#fef3c7', Icon }
+    return { color: '#fbbf24', bg: 'rgba(251,191,36,0.12)', Icon }
   if (l.includes('estir') || l.includes('cool') || l.includes('flex') || l.includes('recuper'))
-    return { color: '#64748b', bg: '#f1f5f9', Icon }
+    return { color: '#94a3b8', bg: 'rgba(148,163,184,0.12)', Icon }
   if (l.includes('cardio') || l.includes('aerob'))
-    return { color: '#dc2626', bg: '#fef2f2', Icon }
+    return { color: '#f87171', bg: 'rgba(248,113,113,0.12)', Icon }
   if (l.includes('core') || l.includes('abdom') || l.includes('zona'))
-    return { color: '#ea580c', bg: '#fff7ed', Icon }
+    return { color: '#fb923c', bg: 'rgba(251,146,60,0.12)', Icon }
   if (l.includes('conector') || l.includes('activ'))
-    return { color: '#7c3aed', bg: '#f5f3ff', Icon }
+    return { color: '#c084fc', bg: 'rgba(192,132,252,0.12)', Icon }
   if (l.includes('balist') || l.includes('potencia') || l.includes('pliom'))
-    return { color: '#ea580c', bg: '#fff7ed', Icon }
+    return { color: '#f97316', bg: 'rgba(249,115,22,0.12)', Icon }
   if (l.includes('equilib') || l.includes('complement'))
-    return { color: '#0891b2', bg: '#ecfeff', Icon }
-  return { color: '#16a34a', bg: '#f0fdf4', Icon }
+    return { color: '#22d3ee', bg: 'rgba(34,211,238,0.12)', Icon }
+  return { color: '#34d399', bg: 'rgba(52,211,153,0.12)', Icon }
 }
 
 function getYouTubeEmbed(url: string): string | null {
@@ -175,7 +177,7 @@ function ExerciseSheet({
   const setsReps = formatSetsReps(ex)
   const weight = extractWeight(ex)
   const note = cleanNote(ex)
-  const videoUrl = ex.video_url ?? catalog?.video_url ?? null
+  const videoUrl = validVideoUrl(ex.video_url ?? catalog?.video_url)
   const description = catalog?.description ?? null
   const muscleGroup = catalog?.muscle_group ?? null
 
@@ -308,13 +310,13 @@ function ExerciseCard({
       className="flex w-full items-center gap-3 rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-4 py-4 text-left transition-colors active:bg-(--app-surface-2)"
     >
       {/* Badge numérico */}
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[#f0efe9] text-[14px] font-bold text-(color:--app-text-muted)">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-(--app-surface-3) text-[14px] font-bold text-(color:--app-text-muted)">
         {index}
       </div>
 
       {/* Nombre + subtítulo */}
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-bold leading-snug text-[#0C0E0C]">{ex.name}</p>
+        <p className="text-[15px] font-bold leading-snug text-(color:--app-text)">{ex.name}</p>
         {subtitle && (
           <p className="mt-0.5 text-[12px] leading-snug text-(color:--app-text-muted)">{subtitle}</p>
         )}
@@ -503,7 +505,7 @@ export function ClientSessionView({
             )}
           </span>
         )}
-        <h2 className="text-[22px] font-black text-[#0C0E0C]">¿Qué día entrenás hoy?</h2>
+        <h2 className="text-[22px] font-black text-(color:--app-text)">¿Qué día entrenás hoy?</h2>
         <p className="mt-1 text-[13px] text-(color:--app-text-muted)">Seleccioná el bloque de tu rutina</p>
         <ul className="mt-6 space-y-2">
           {resolvedDays.map((d, i) => {
@@ -516,12 +518,12 @@ export function ClientSessionView({
                   className="flex w-full items-center justify-between rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-5 py-4 text-left transition-all hover:border-(color:--app-accent) active:scale-[0.98]"
                 >
                   <div>
-                    <p className="font-bold text-[#0C0E0C]">{d.name || `Día ${i + 1}`}</p>
+                    <p className="font-bold text-(color:--app-text)">{d.name || `Día ${i + 1}`}</p>
                     <p className="text-[13px] text-(color:--app-text-muted)">{exCount} ejercicios</p>
                   </div>
                   <span
-                    className="flex size-8 items-center justify-center rounded-xl text-white"
-                    style={{ background: '#1a3829' }}
+                    className="flex size-8 items-center justify-center rounded-xl text-(color:--app-btn-fg)"
+                    style={{ background: 'var(--app-btn)' }}
                   >
                     →
                   </span>
@@ -544,7 +546,7 @@ export function ClientSessionView({
         className="flex min-h-screen flex-col px-5 pb-10 pt-12"
         style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
-        <h2 className="text-[22px] font-black text-[#0C0E0C]">¿Cómo te sentiste?</h2>
+        <h2 className="text-[22px] font-black text-(color:--app-text)">¿Cómo te sentiste?</h2>
         <p className="mt-1 text-[13px] text-(color:--app-text-muted)">
           {formatMmSs(elapsed)} · {allExercises.length} ejercicios
         </p>
@@ -561,8 +563,8 @@ export function ClientSessionView({
                 onClick={() => setRpe(n)}
                 className="flex h-12 w-full items-center justify-center rounded-xl border-2 text-[17px] font-black transition-all active:scale-95"
                 style={rpe === n
-                  ? { borderColor: 'var(--app-accent)', background: '#1a3829', color: '#fff' }
-                  : { borderColor: 'var(--app-border-3)', background: '#fff', color: '#0C0E0C' }}
+                  ? { borderColor: 'var(--app-btn)', background: 'var(--app-btn)', color: 'var(--app-btn-fg)' }
+                  : { borderColor: 'var(--app-border-3)', background: 'var(--app-surface)', color: 'var(--app-text)' }}
               >
                 {n}
               </button>
@@ -579,7 +581,7 @@ export function ClientSessionView({
             Comentario para tu entrenador
           </label>
           <textarea
-            className="mt-2 w-full rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-4 py-3 text-[15px] text-[#0C0E0C] outline-none focus:border-(color:--app-accent)"
+            className="mt-2 w-full rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-4 py-3 text-[15px] text-(color:--app-text) outline-none focus:border-(color:--app-accent)"
             rows={3}
             placeholder="Ej: Me cansé más de lo habitual en las sentadillas…"
             value={comments}
@@ -617,7 +619,7 @@ export function ClientSessionView({
         style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         <div className="mb-4 flex size-20 items-center justify-center rounded-3xl bg-(--status-injured-bg)"><IconAlertTriangle className="size-9 text-(--status-injured-text)" stroke={1.75} /></div>
-        <p className="text-[22px] font-black text-[#0C0E0C]">No se pudo guardar</p>
+        <p className="text-[22px] font-black text-(color:--app-text)">No se pudo guardar</p>
         <p className="mt-2 max-w-xs text-[14px] text-(color:--app-text-muted)">
           {saveError ?? 'Error desconocido. Avisale a tu entrenador.'}
         </p>
@@ -653,7 +655,7 @@ export function ClientSessionView({
         >
           <Check className="size-9 text-(--app-accent-fg)" stroke={2.5} />
         </div>
-        <p className="text-[24px] font-black text-[#0C0E0C]">¡Sesión registrada!</p>
+        <p className="text-[24px] font-black text-(color:--app-text)">¡Sesión registrada!</p>
         <p className="mt-2 text-[14px] text-(color:--app-text-muted)">
           {formatMmSs(elapsed)} · {allExercises.length} ejercicios
           {rpe ? ` · RPE ${rpe}/10` : ''}
@@ -720,7 +722,7 @@ export function ClientSessionView({
 
         {/* Subtítulo del día */}
         <div className="mt-4">
-          <h1 className="text-[20px] font-black leading-tight text-[#0C0E0C]">
+          <h1 className="text-[20px] font-black leading-tight text-(color:--app-text)">
             {day?.name || 'Entrenamiento'}
           </h1>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-(color:--app-text-muted)">

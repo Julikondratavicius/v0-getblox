@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconPlayerPlay as Play, IconVideo as Video } from '@tabler/icons-react'
 import type { ClientAppRoutine } from '@/lib/supabase/clientAppRepo'
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
+import { validVideoUrl } from '@/lib/utils'
 
 type Day = ClientAppRoutine['days'][number]
 type Section = Day['sections'][number]
@@ -51,7 +52,7 @@ function getSectionAccent(name: string): { color: string; bg: string; Icon: AppI
 function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last: boolean }) {
   const rest = formatRest(ex)
   const setsReps = formatSetsReps(ex)
-  const videoUrl = ex.video_url
+  const videoUrl = validVideoUrl(ex.video_url)
 
   return (
     <div
@@ -191,7 +192,7 @@ function DayCard({ day, index, token }: { day: Day; index: number; token: string
             style={{ background: 'var(--app-btn)' }}
           >
             <Play className="size-3.5 fill-current" strokeWidth={0} />
-            Iniciar este entrenamiento
+            Comenzar entrenamiento
           </Link>
         </div>
       )}
@@ -219,11 +220,11 @@ export function RoutineDayList({ days, token }: { days: Day[]; token: string }) 
         ))}
         <Link
           href={`/c/${token}/sesion?dia=0`}
-          className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[14px] font-black text-white transition-all active:scale-[0.98]"
-          style={{ background: '#1a3829' }}
+          className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[14px] font-black text-(color:--app-btn-fg) transition-all active:scale-[0.98]"
+          style={{ background: 'var(--app-btn)' }}
         >
-          <Play className="size-3.5 fill-white" strokeWidth={0} />
-          Iniciar entrenamiento
+          <Play className="size-3.5 fill-current" strokeWidth={0} />
+          Comenzar entrenamiento
         </Link>
       </div>
     )

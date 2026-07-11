@@ -22,13 +22,14 @@ const EXERCISES = [
   { key: 'power_snatch',  label: 'Power Snatch',      category: 'Olímpico' },
 ]
 
-// Paleta de color por categoría
-const CATEGORY_STYLES: Record<string, { bg: string; dot: string }> = {
-  Sentadilla: { bg: 'bg-amber-50',  dot: 'bg-amber-400' },
-  Empuje:     { bg: 'bg-blue-50',   dot: 'bg-blue-400' },
-  Bisagra:    { bg: 'bg-orange-50', dot: 'bg-orange-400' },
-  Tirón:      { bg: 'bg-teal-50',   dot: 'bg-teal-500' },
-  Olímpico:   { bg: 'bg-yellow-50', dot: 'bg-yellow-500' },
+// Paleta de color por categoría — fondo translúcido + ícono de color para que
+// se lea igual en claro y oscuro (los pasteles fijos quedaban invisibles en dark).
+const CATEGORY_STYLES: Record<string, { bg: string; icon: string; dot: string }> = {
+  Sentadilla: { bg: 'rgba(251,191,36,0.14)', icon: '#f59e0b', dot: 'bg-amber-400' },
+  Empuje:     { bg: 'rgba(96,165,250,0.14)', icon: '#60a5fa', dot: 'bg-blue-400' },
+  Bisagra:    { bg: 'rgba(251,146,60,0.14)', icon: '#fb923c', dot: 'bg-orange-400' },
+  Tirón:      { bg: 'rgba(45,212,191,0.14)', icon: '#2dd4bf', dot: 'bg-teal-500' },
+  Olímpico:   { bg: 'rgba(250,204,21,0.14)', icon: '#eab308', dot: 'bg-yellow-500' },
 }
 
 // Agrupar ejercicios por categoría manteniendo el orden de aparición
@@ -160,7 +161,7 @@ export default function FuerzaBasePage() {
       <div className="space-y-5 px-4">
         {CATEGORIES.map((cat) => {
           const catExercises = EXERCISES.filter((e) => e.category === cat)
-          const style = CATEGORY_STYLES[cat] ?? { bg: 'bg-gray-100', dot: 'bg-gray-400' }
+          const style = CATEGORY_STYLES[cat] ?? { bg: 'rgba(148,163,184,0.14)', icon: '#94a3b8', dot: 'bg-gray-400' }
 
           return (
             <div key={cat}>
@@ -182,8 +183,8 @@ export default function FuerzaBasePage() {
                     className={`flex items-center gap-4 px-4 py-4 ${i > 0 ? 'border-t border-(color:--app-border-2)' : ''}`}
                   >
                     {/* Ícono */}
-                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${style.bg}`}>
-                      <RowIcon className="size-5 text-(color:--app-text)" stroke={1.75} />
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg" style={{ background: style.bg }}>
+                      <RowIcon className="size-5" stroke={1.75} style={{ color: style.icon }} />
                     </div>
 
                     {/* Nombre */}

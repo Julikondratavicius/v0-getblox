@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconMapPin as MapPin, IconCalendarMonth as CalendarDays, IconTrophy as Trophy, IconX as X, IconClock as Clock3, IconListCheck as ListChecks, IconExternalLink as ExternalLink } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { validVideoUrl } from '@/lib/utils'
 import { PushActivation } from '@/components/client-app/push-activation'
 import {
   type PlayerEvent,
@@ -343,7 +344,7 @@ function AgendaEventCard({
   const isPartido = event.type === 'partido'
   const colors    = EVENT_TYPE_COLOR[event.type]
   const past = isPastEvent(event)
-  const hasDetails = !!event.description || event.plan_items.length > 0 || event.plan_items.some((item) => !!item.video_url)
+  const hasDetails = !!event.description || event.plan_items.length > 0 || event.plan_items.some((item) => !!validVideoUrl(item.video_url))
 
   if (isPartido) {
     return (
@@ -568,9 +569,9 @@ function EventDetailSheet({
                           {[item.group, item.notes].filter(Boolean).join(' · ')}
                         </p>
                       )}
-                      {item.video_url && (
+                      {validVideoUrl(item.video_url) && (
                         <a
-                          href={item.video_url}
+                          href={validVideoUrl(item.video_url)!}
                           target="_blank"
                           rel="noreferrer"
                           className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-(--app-accent-soft) px-3 text-[12px] font-black text-(color:--app-accent-fg) transition-transform active:scale-[0.97]"
