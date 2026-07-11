@@ -19,15 +19,12 @@ import {
   resizeWeeks,
 } from '@/lib/blox-admin/progression'
 import type { ExerciseProgression, WeekOverride } from '@/lib/blox-admin/types'
-import { loadClients, saveClients } from '@/lib/blox-admin/storage'
-import { listClientsByClub, listClientsByTrainer } from '@/lib/supabase/clientsRepo'
+import { todayLocalDateKey } from '@/lib/timezone'
 import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as archiveRoutineRepo } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
-import { todayLocalDateKey } from '@/lib/timezone'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { useFeatures } from '@/hooks/useFeatures'
 import type {
-  BloxClient,
   LibraryExercise,
   RoutineDay,
   RoutineExercise,
@@ -139,12 +136,6 @@ function countSets(days: RoutineDay[]) {
     return k + (isNaN(s2) ? 0 : s2)
   }, 0), 0), 0)
 }
-
-function initialsFromName(name: string) {
-  const p = name.trim().split(/\s+/).filter(Boolean)
-  return ((p[0]?.[0] ?? '') + (p.length > 1 ? (p[p.length - 1]?.[0] ?? '') : '')).toUpperCase() || '?'
-}
-
 
 /* ─── Editor de progresión por ejercicio ─── */
 /* La carga deja de ser un valor fijo y pasa a ser una curva por semana.
@@ -1352,272 +1343,6 @@ function DayEditor({
   )
 }
 
-/* ─── Drawer de asignación ─── */
-
-function posGroupFrom(pos: string | null | undefined): 'Forwards' | 'Tres cuartos' | null {
-  if (!pos) return null
-  if (pos === 'Forwards') return 'Forwards'
-  if (pos === 'Tres cuartos') return 'Tres cuartos'
-  const n = parseInt(pos)
-  if (!isNaN(n) && n >= 1 && n <= 8) return 'Forwards'
-  if (!isNaN(n) && n >= 9 && n <= 15) return 'Tres cuartos'
-  return null
-}
-
-function AssignDrawer({
-  open,
-  onClose,
-  clients,
-  selClients,
-  onToggleClient,
-  onBulkToggle,
-  positionGroups,
-  name,
-  saving,
-  onSave,
-  durAmt,
-  durUnit,
-  setDurAmt,
-  setDurUnit,
-  shareLink,
-  setShareLink,
-  shareUrl,
-  startDate,
-  onStartDateChange,
-  hasPlantillas,
-}: {
-  open: boolean
-  onClose: () => void
-  clients: BloxClient[]
-  selClients: Set<string>
-  onToggleClient: (id: string) => void
-  onBulkToggle?: (ids: string[]) => void
-  positionGroups?: Map<string, string>
-  name: string
-  saving: boolean
-  onSave: (assign: boolean) => void
-  durAmt: number
-  durUnit: 'weeks' | 'months'
-  setDurAmt: (n: number) => void
-  setDurUnit: (u: 'weeks' | 'months') => void
-  shareLink: boolean
-  setShareLink: (v: boolean) => void
-  shareUrl: string
-  startDate: string
-  onStartDateChange: (d: string) => void
-  hasPlantillas: boolean
-}) {
-  const [clientQuery, setClientQuery] = React.useState('')
-  const todayStr = todayLocalDateKey()
-  const isFuture = startDate > todayStr
-
-  const filtered = React.useMemo(() => {
-    const q = clientQuery.trim().toLowerCase()
-    if (!q) return clients
-    return clients.filter((c) => c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q))
-  }, [clients, clientQuery])
-
-  const groupData = React.useMemo(() => {
-    if (!positionGroups || positionGroups.size === 0) return null
-    const buckets: Record<'Forwards' | 'Tres cuartos', string[]> = { Forwards: [], 'Tres cuartos': [] }
-    for (const c of clients) {
-      const grp = posGroupFrom(positionGroups.get(c.id))
-      if (grp) buckets[grp].push(c.id)
-    }
-    if (buckets.Forwards.length === 0 && buckets['Tres cuartos'].length === 0) return null
-    return buckets
-  }, [clients, positionGroups])
-
-  return (
-    <>
-      {/* Backdrop */}
-      <div
-        className={`fixed inset-0 z-40 bg-black/30 transition-opacity duration-200 ${open ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-        onClick={onClose}
-      />
-
-      {/* Drawer */}
-      <div
-        className={`fixed bottom-0 right-0 top-0 z-50 flex w-full max-w-md flex-col bg-white shadow-2xl transition-transform duration-300 ${open ? 'translate-x-0' : 'translate-x-full'}`}
-        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
-          <div>
-            <h2 className="text-[15px] font-bold text-[#0C0E0C]">Guardar rutina</h2>
-            <p className="text-[12px] text-[#667069]">"{name || 'Sin nombre'}"</p>
-          </div>
-          <button type="button" onClick={onClose} className="text-[#667069] hover:text-[#0C0E0C]">
-            <X className="size-5" />
-          </button>
-        </div>
-
-        {/* Contenido */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6 pb-32">
-          {/* Duración */}
-          <div>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Duración del programa</p>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                min={1}
-                className="blox-input w-20 text-center"
-                style={{ borderRadius: 10, height: 36 }}
-                value={durAmt}
-                onChange={(e) => setDurAmt(Math.max(1, parseInt(e.target.value, 10) || 1))}
-              />
-              <div className="relative">
-                <select
-                  className="blox-select appearance-none pr-7 text-[13px]"
-                  style={{ borderRadius: 10, height: 36 }}
-                  value={durUnit}
-                  onChange={(e) => setDurUnit(e.target.value as 'weeks' | 'months')}
-                >
-                  <option value="weeks">Semanas</option>
-                  <option value="months">Meses</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-[#667069]" />
-              </div>
-            </div>
-          </div>
-
-          {/* Fecha de inicio */}
-          {hasPlantillas ? (
-            <div>
-              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Fecha de inicio</p>
-              <input
-                type="date"
-                className="blox-input"
-                style={{ borderRadius: 10 }}
-                value={startDate}
-                min={todayStr}
-                onChange={(e) => onStartDateChange(e.target.value || todayStr)}
-              />
-              <p className={`mt-1.5 text-[11px] font-medium ${isFuture ? 'text-[#2a6b4a]' : 'text-[#667069]'}`}>
-                {isFuture
-                  ? `Programada — el alumno recibe la rutina el ${new Date(startDate + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}`
-                  : 'Se activa al momento de asignar'}
-              </p>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="flex w-full items-center gap-2 rounded-xl border border-dashed border-[#E7EAE6] bg-[#FAFBF8] px-4 py-3 text-left transition-colors hover:border-[#2a6b4a]/30"
-              onClick={() => toast('Desbloqueá programación con el plan Coach', { description: 'Asigná rutinas con fecha de inicio futura.' })}
-            >
-              <Lock className="size-4 shrink-0 text-[#667069]" />
-              <div>
-                <p className="text-[12px] font-semibold text-[#667069]">Programar fecha de inicio</p>
-                <p className="text-[11px] text-[#667069]">Disponible en el plan Coach</p>
-              </div>
-            </button>
-          )}
-
-          {/* Grupos de posición (solo modo club con jugadores cargados) */}
-          {groupData && onBulkToggle && (
-            <div>
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Asignar por grupo</p>
-              <div className="flex flex-wrap gap-2">
-                {(['Forwards', 'Tres cuartos'] as const).map((grp) => {
-                  const ids = groupData[grp]
-                  if (ids.length === 0) return null
-                  const selectedCount = ids.filter((id) => selClients.has(id)).length
-                  const allSelected = selectedCount === ids.length
-                  const someSelected = selectedCount > 0 && !allSelected
-                  return (
-                    <button
-                      key={grp}
-                      type="button"
-                      onClick={() => onBulkToggle(ids)}
-                      className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[13px] font-semibold transition-all ${
-                        allSelected
-                          ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
-                          : someSelected
-                          ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
-                          : 'border-[#E7EAE6] bg-[#FAFBF8] text-[#667069] hover:border-[#2a6b4a]'
-                      }`}
-                    >
-                      {grp}
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                          allSelected ? 'bg-white/25 text-[var(--admin-btn-fg)]' : 'bg-[#f0f9f4] text-[#2a6b4a]'
-                        }`}
-                      >
-                        {selectedCount}/{ids.length}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Clientes */}
-          <div>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Asignar a atletas</p>
-            <input
-              className="blox-input mb-2"
-              style={{ borderRadius: 10 }}
-              placeholder="Buscar atleta…"
-              value={clientQuery}
-              onChange={(e) => setClientQuery(e.target.value)}
-            />
-            <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-0.5">
-              {filtered.map((c) => (
-                <li key={c.id}>
-                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-3 py-2 transition-colors hover:border-[#2a6b4a]">
-                    <input
-                      type="checkbox"
-                      checked={selClients.has(c.id)}
-                      onChange={() => onToggleClient(c.id)}
-                      className="size-4 rounded accent-[#2a6b4a]"
-                    />
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f4f9f4] text-[11px] font-bold text-[#2a6b4a]">
-                      {initialsFromName(c.name)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-semibold text-[#0C0E0C]">{c.name}</p>
-                      <p className="truncate text-[11px] text-[#667069]">
-                        {c.currentRoutineName ? `Rutina actual: ${c.currentRoutineName}` : 'Sin rutina'}
-                      </p>
-                    </div>
-                  </label>
-                </li>
-              ))}
-              {filtered.length === 0 && (
-                <li className="py-4 text-center text-[13px] text-[#667069]">
-                  Sin atletas. Crealos primero en la sección Mis atletas.
-                </li>
-              )}
-            </ul>
-          </div>
-
-        </div>
-
-        {/* Footer fijo */}
-        <div className="absolute bottom-0 left-0 right-0 flex gap-2 border-t border-[#E7EAE6] bg-white p-4">
-          <button
-            type="button"
-            className="flex-1 rounded-xl border border-[#E7EAE6] py-2.5 text-[13px] font-semibold text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a] disabled:opacity-40"
-            onClick={() => onSave(false)}
-            disabled={saving}
-          >
-            {saving ? 'Guardando…' : 'Guardar sin asignar'}
-          </button>
-          <button
-            type="button"
-            className="flex-1 rounded-xl bg-[var(--admin-btn)] py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-40"
-            onClick={() => onSave(true)}
-            disabled={saving || selClients.size === 0}
-          >
-            {saving ? 'Guardando…' : `Asignar (${selClients.size})`}
-          </button>
-        </div>
-      </div>
-    </>
-  )
-}
-
 /* ─── Draft persistence ─── */
 const DRAFT_KEY = 'blox_draft_routine'
 type DraftData = { name: string; days: RoutineDay[]; durAmt: number; durUnit: 'weeks' | 'months' }
@@ -1757,68 +1482,6 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  /* ─── Clientes ─── */
-  const [clients, setClients] = React.useState<BloxClient[]>([])
-  React.useEffect(() => {
-    if (isClubMode && !clubId) return
-    let cancelled = false
-    ;(async () => {
-      try {
-        const rows = clubId
-          ? await listClientsByClub(supabase, clubId)
-          : await listClientsByTrainer(supabase, trainerId)
-        if (cancelled) return
-        setClients(rows.map((r) => ({
-          id: r.id,
-          name: r.name,
-          email: r.email ?? '',
-          trainingDaysPerWeek: r.training_days_per_week ?? null,
-          whatsapp: r.whatsapp ?? '',
-          notes: r.notes ?? '',
-          avatarUrl: r.avatar_url ?? undefined,
-          currentRoutineName: r.current_routine_name,
-        })))
-      } catch {
-        if (!cancelled) setClients(loadClients())
-      }
-    })()
-    return () => { cancelled = true }
-  }, [trainerId, supabase, clubId, isClubMode])
-
-  /* ─── Posiciones de jugadores (solo modo club) ─── */
-  const [playerPositions, setPlayerPositions] = React.useState<Map<string, string>>(new Map())
-  React.useEffect(() => {
-    if (!clubId) { setPlayerPositions(new Map()); return }
-    let cancelled = false
-    ;(async () => {
-      const { data } = await supabase
-        .from('players')
-        .select('client_id, playing_position')
-        .eq('club_id', clubId)
-        .not('client_id', 'is', null)
-        .not('playing_position', 'is', null)
-      if (cancelled || !data) return
-      const map = new Map<string, string>()
-      for (const p of data as { client_id: string; playing_position: string }[]) {
-        if (p.client_id && p.playing_position) map.set(p.client_id, p.playing_position)
-      }
-      setPlayerPositions(map)
-    })()
-    return () => { cancelled = true }
-  }, [clubId, supabase])
-
-  /* ─── Drawer de asignación ─── */
-  const [assignOpen, setAssignOpen] = React.useState(false)
-  const [assignStartDate, setAssignStartDate] = React.useState(todayLocalDateKey)
-  const [selClients, setSelClients] = React.useState<Set<string>>(
-    () => new Set(initialData?.assignedClientIds ?? []),
-  )
-  const [shareLink, setShareLink] = React.useState(() => !!initialData?.shareToken)
-  const [shareUrl, setShareUrl] = React.useState(() => {
-    if (!initialData?.shareToken) return ''
-    const base = typeof window !== 'undefined' ? window.location.origin : 'https://getblox.io'
-    return `${base}/blox/r/${initialData.shareToken}`
-  })
   const [saving, setSaving] = React.useState(false)
   const [showArchiveConfirm, setShowArchiveConfirm] = React.useState(false)
   const [archiving, setArchiving] = React.useState(false)
@@ -1849,15 +1512,6 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
       setArchiving(false)
     }
   }
-
-  React.useEffect(() => {
-    if (shareLink && !shareUrl) {
-      const token = crypto.randomUUID().replace(/-/g, '').slice(0, 10)
-      const base = typeof window !== 'undefined' ? window.location.origin : 'https://getblox.io'
-      setShareUrl(`${base}/blox/r/${token}`)
-    }
-    if (!shareLink) setShareUrl('')
-  }, [shareLink, shareUrl])
 
   /* ─── Operaciones sobre días ─── */
   function addDay() {
@@ -1977,10 +1631,10 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     return durUnit === 'weeks' ? durAmt : durAmt * 4
   }
 
-  async function saveRoutine(assign: boolean, redirectTo?: string) {
+  async function saveRoutine(redirectTo?: string) {
     if (saving) return
     const n = name.trim()
-    if (!n) { toast.error('Escribí un nombre para el programa'); setAssignOpen(false); return }
+    if (!n) { toast.error('Escribí un nombre para el programa'); return }
     if (days.length === 0) { toast.error('Agregá al menos un día'); return }
     if (isClubMode && !clubId) {
       toast.error(clubIdError ?? 'Todavía no se pudo cargar el club')
@@ -1988,8 +1642,9 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     }
 
     setSaving(true)
-    const ids = assign ? [...selClients] : []
-    const shareToken = shareLink && shareUrl ? (shareUrl.split('/').pop() ?? null) : null
+    const startDate = initialData?.startDateIso
+      ? initialData.startDateIso
+      : new Date(todayLocalDateKey() + 'T12:00:00').toISOString()
 
     const routineInput = {
       trainerId,
@@ -1997,32 +1652,28 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
       name: n,
       description: null,
       durationWeeks: durWeeksApprox(),
-      startDateIso: new Date(assignStartDate + 'T12:00:00').toISOString(),
+      startDateIso: startDate,
       days: structuredClone(days),
-      assignedClientIds: ids,
+      assignedClientIds: initialData?.assignedClientIds ?? [],
       status: 'active' as const,
-      shareToken,
+      shareToken: initialData?.shareToken ?? null,
     }
 
     try {
+      let nextRoutineId = routineId
       if (isEditMode && routineId) {
         await updateRoutine(supabase, routineId, routineInput)
       } else {
-        await saveRoutineToSupabase(supabase, routineInput)
+        const created = await saveRoutineToSupabase(supabase, routineInput)
+        nextRoutineId = created.id
       }
 
       if (!redirectTo) {
-        if (ids.length) {
-          const next = loadClients().map((c) => ids.includes(c.id) ? { ...c, currentRoutineName: n } : c)
-          saveClients(next)
-          const names = ids.map((id) => clients.find((c) => c.id === id)?.name).filter(Boolean).join(', ')
-          toast.success(isEditMode ? `Rutina actualizada y asignada a ${names}` : `"${n}" creada y asignada a ${names}`)
-        } else {
-          toast.success(isEditMode ? `Rutina "${n}" actualizada` : `"${n}" guardada en tu biblioteca`)
-        }
+        toast.success(isEditMode ? `Rutina "${n}" actualizada` : `"${n}" creada. Elegí atletas para asignarla`)
       }
       if (!isEditMode) localStorage.removeItem(DRAFT_KEY)
-      router.push(redirectTo ?? basePath)
+      const nextUrl = redirectTo ?? (nextRoutineId ? `${basePath}/${nextRoutineId}/asignar` : basePath)
+      router.push(nextUrl)
       router.refresh()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error desconocido'
@@ -2069,13 +1720,10 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             onClick={() => {
               if (saving) return
               if (!name.trim()) { toast.error('Escribí un nombre para el programa'); return }
-              // En edición vamos a la vista dedicada de asignación; al crear abrimos
-              // el drawer para poder asignar en el momento (o guardar sin asignar).
               if (isEditMode && routineId) {
-                void saveRoutine(false, `${basePath}/${routineId}/asignar`)
+                void saveRoutine(`${basePath}/${routineId}/asignar`)
               } else {
-                if (days.length === 0) { toast.error('Agregá al menos un día'); return }
-                setAssignOpen(true)
+                void saveRoutine()
               }
             }}
             disabled={saving}
@@ -2083,7 +1731,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-all hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
           >
             {saving && <Loader2 className="size-4 animate-spin" />}
-            {isEditMode ? 'Continuar y asignar →' : 'Guardar →'}
+            {saving ? 'Continuando…' : 'Continuar y asignar →'}
           </button>
         </div>
 
@@ -2202,36 +1850,6 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
           </div>
         )}
       </div>
-
-      {/* ── Drawer de asignación ── */}
-      <AssignDrawer
-        open={assignOpen}
-        onClose={() => setAssignOpen(false)}
-        clients={clients}
-        selClients={selClients}
-        onToggleClient={(id) => setSelClients((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })}
-        onBulkToggle={isClubMode ? (ids) => setSelClients((s) => {
-          const n = new Set(s)
-          const allSel = ids.every((id) => n.has(id))
-          if (allSel) ids.forEach((id) => n.delete(id))
-          else ids.forEach((id) => n.add(id))
-          return n
-        }) : undefined}
-        positionGroups={isClubMode ? playerPositions : undefined}
-        name={name}
-        saving={saving}
-        onSave={saveRoutine}
-        durAmt={durAmt}
-        durUnit={durUnit}
-        setDurAmt={setDurAmt}
-        setDurUnit={setDurUnit}
-        shareLink={shareLink}
-        setShareLink={setShareLink}
-        shareUrl={shareUrl}
-        startDate={assignStartDate}
-        onStartDateChange={setAssignStartDate}
-        hasPlantillas={hasPlantillas}
-      />
 
       {/* Modal: periodización del programa */}
       {showPeriodization && (
