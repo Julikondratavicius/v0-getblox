@@ -1353,7 +1353,9 @@ export function RutinasListClient({
   React.useEffect(() => { void loadTemplates() }, [loadTemplates])
 
   const ownTemplates = templates.kind === 'ready' ? templates.rows.filter((r) => !r.is_global) : []
-  const bloxTemplates = templates.kind === 'ready' && features.plantillas ? templates.rows.filter((r) => r.is_global) : []
+  // Las plantillas BLOX (globales, ej. Hyrox) son solo para coach/box. En el
+  // panel de club no se muestran; el club sigue viendo/usando sus propias plantillas.
+  const bloxTemplates = templates.kind === 'ready' && features.plantillas && !isClubMode ? templates.rows.filter((r) => r.is_global) : []
   const templateCount = ownTemplates.length
 
   return (
