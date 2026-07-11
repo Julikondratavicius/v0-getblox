@@ -142,6 +142,71 @@ export function hyroxStation(order: number | null | undefined): HyroxStation | n
   return HYROX_STATIONS.find((s) => s.order === order) ?? null
 }
 
+export type HyroxStandard = {
+  load_kg: number | null
+  load_per_hand: boolean
+  target_height_cm: number | null
+  distance_m: number | null
+  reps: number | null
+  season: string
+}
+
+type StandardInput = Omit<HyroxStandard, 'season'> & { season?: string }
+
+function std(input: StandardInput): HyroxStandard {
+  return {
+    load_kg: input.load_kg,
+    load_per_hand: input.load_per_hand,
+    target_height_cm: input.target_height_cm,
+    distance_m: input.distance_m,
+    reps: input.reps,
+    season: input.season ?? 'HYROX 24/25',
+  }
+}
+
+const HYROX_STANDARD_FALLBACKS: Record<string, HyroxStandard> = {
+  '1:open_male': std({ distance_m: 1000, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '1:open_female': std({ distance_m: 1000, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '1:pro_male': std({ distance_m: 1000, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '1:pro_female': std({ distance_m: 1000, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '2:open_male': std({ distance_m: 50, reps: null, load_kg: 152, load_per_hand: false, target_height_cm: null }),
+  '2:open_female': std({ distance_m: 50, reps: null, load_kg: 102, load_per_hand: false, target_height_cm: null }),
+  '2:pro_male': std({ distance_m: 50, reps: null, load_kg: 202, load_per_hand: false, target_height_cm: null }),
+  '2:pro_female': std({ distance_m: 50, reps: null, load_kg: 152, load_per_hand: false, target_height_cm: null }),
+  '3:open_male': std({ distance_m: 50, reps: null, load_kg: 103, load_per_hand: false, target_height_cm: null }),
+  '3:open_female': std({ distance_m: 50, reps: null, load_kg: 78, load_per_hand: false, target_height_cm: null }),
+  '3:pro_male': std({ distance_m: 50, reps: null, load_kg: 153, load_per_hand: false, target_height_cm: null }),
+  '3:pro_female': std({ distance_m: 50, reps: null, load_kg: 103, load_per_hand: false, target_height_cm: null }),
+  '4:open_male': std({ distance_m: 80, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '4:open_female': std({ distance_m: 80, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '4:pro_male': std({ distance_m: 80, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '4:pro_female': std({ distance_m: 80, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '5:open_male': std({ distance_m: 1000, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '5:open_female': std({ distance_m: 1000, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '5:pro_male': std({ distance_m: 1000, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '5:pro_female': std({ distance_m: 1000, reps: null, load_kg: null, load_per_hand: false, target_height_cm: null }),
+  '6:open_male': std({ distance_m: 200, reps: null, load_kg: 24, load_per_hand: true, target_height_cm: null }),
+  '6:open_female': std({ distance_m: 200, reps: null, load_kg: 16, load_per_hand: true, target_height_cm: null }),
+  '6:pro_male': std({ distance_m: 200, reps: null, load_kg: 32, load_per_hand: true, target_height_cm: null }),
+  '6:pro_female': std({ distance_m: 200, reps: null, load_kg: 24, load_per_hand: true, target_height_cm: null }),
+  '7:open_male': std({ distance_m: 100, reps: null, load_kg: 20, load_per_hand: false, target_height_cm: null }),
+  '7:open_female': std({ distance_m: 100, reps: null, load_kg: 10, load_per_hand: false, target_height_cm: null }),
+  '7:pro_male': std({ distance_m: 100, reps: null, load_kg: 30, load_per_hand: false, target_height_cm: null }),
+  '7:pro_female': std({ distance_m: 100, reps: null, load_kg: 20, load_per_hand: false, target_height_cm: null }),
+  '8:open_male': std({ distance_m: null, reps: 100, load_kg: 6, load_per_hand: false, target_height_cm: 300 }),
+  '8:open_female': std({ distance_m: null, reps: 100, load_kg: 4, load_per_hand: false, target_height_cm: 270 }),
+  '8:pro_male': std({ distance_m: null, reps: 100, load_kg: 9, load_per_hand: false, target_height_cm: 300 }),
+  '8:pro_female': std({ distance_m: null, reps: 100, load_kg: 6, load_per_hand: false, target_height_cm: 270 }),
+}
+
+export function hyroxStandardFallback(
+  station: number | null | undefined,
+  division: string | null | undefined,
+): HyroxStandard | null {
+  if (!station || !division) return null
+  return HYROX_STANDARD_FALLBACKS[`${station}:${division}`] ?? null
+}
+
 // ── Divisiones HYROX ────────────────────────────────────────────────────────
 export const HYROX_DIVISIONS: { value: HyroxDivision; label: string }[] = [
   { value: 'open_male',    label: 'Open · M' },

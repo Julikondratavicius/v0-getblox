@@ -40,8 +40,10 @@ import {
   blockTypeMeta,
   metconFormatMeta,
   blockConfigSummary,
+  hyroxStandardFallback,
   type BlockType,
   type BlockConfig,
+  type HyroxStandard,
 } from '@/lib/blox-admin/block-types'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 
@@ -111,8 +113,30 @@ function exFromLibrary(lib: LibraryExercise): RoutineExercise {
     videoUrl: lib.videoUrl ?? '',
   }
 }
-function newSection(name = 'Bloque principal'): RoutineSection {
-  return { id: crypto.randomUUID(), name, collapsed: false, exercises: [] }
+function newExerciseFrom(input: Partial<RoutineExercise> & { name: string }): RoutineExercise {
+  return {
+    id: crypto.randomUUID(),
+    name: input.name,
+    sets: input.sets ?? '1',
+    reps: input.reps ?? '',
+    weight: input.weight ?? '',
+    weightType: input.weightType ?? 'bw',
+    rest: input.rest ?? '',
+    notes: input.notes ?? '',
+    videoUrl: input.videoUrl ?? '',
+    durationSeconds: input.durationSeconds,
+    measurementType: input.measurementType,
+    progression: input.progression,
+    supersetGroup: input.supersetGroup,
+  }
+}
+function newSection(
+  name = 'Bloque principal',
+  type?: BlockType,
+  config?: BlockConfig,
+  exercises: RoutineExercise[] = [],
+): RoutineSection {
+  return { id: crypto.randomUUID(), name, collapsed: false, exercises, type, config }
 }
 function newDay(): RoutineDay {
   return {
@@ -122,6 +146,130 @@ function newDay(): RoutineDay {
     sections: [
       newSection('Entrada en calor'),
       newSection('Bloque principal'),
+    ],
+  }
+}
+
+type SessionPreset = {
+  id: 'hyrox_station' | 'hyrox_compromised' | 'crossfit_strength_metcon' | 'engine'
+  label: string
+  eyebrow: string
+  hint: string
+  color: string
+  Icon: typeof Dumbbell
+}
+
+const SESSION_PRESETS: SessionPreset[] = [
+  {
+    id: 'hyrox_station',
+    label: 'HYROX estación',
+    eyebrow: 'Técnica + pacing',
+    hint: 'Warm-up, estación oficial y carrera corta',
+    color: '#7c3aed',
+    Icon: Dumbbell,
+  },
+  {
+    id: 'hyrox_compromised',
+    label: 'HYROX sim parcial',
+    eyebrow: 'Compromised run',
+    hint: 'Run + estación, rondas y descanso',
+    color: '#7c3aed',
+    Icon: IconHeartbeat,
+  },
+  {
+    id: 'crossfit_strength_metcon',
+    label: 'Fuerza + WOD',
+    eyebrow: 'CrossFit',
+    hint: 'Fuerza principal y metcon con score',
+    color: '#ea580c',
+    Icon: Dumbbell,
+  },
+  {
+    id: 'engine',
+    label: 'Engine',
+    eyebrow: 'Carrera / erg',
+    hint: 'Intervalos simples para capacidad aeróbica',
+    color: '#dc2626',
+    Icon: IconHeartbeat,
+  },
+]
+
+function buildSessionPreset(id: SessionPreset['id']): { dayName: string; sections: RoutineSection[] } {
+  if (id === 'hyrox_station') {
+    return {
+      dayName: 'HYROX · SkiErg',
+      sections: [
+        newSection('Entrada en calor', 'warmup', undefined, [
+          newExerciseFrom({ name: 'Easy run / bike', durationSeconds: '480', notes: 'RPE 4 · respiración nasal' }),
+          newExerciseFrom({ name: 'Movilidad cadera + tobillo', durationSeconds: '300' }),
+          newExerciseFrom({ name: '3 progresivos de 100 m', rest: '45' }),
+        ]),
+        newSection('HYROX · SkiErg', 'hyrox_station', { station: 1, division: 'open_male' }, [
+          newExerciseFrom({ name: 'SkiErg', sets: '1', notes: '1000 m · foco en ritmo sostenible' }),
+        ]),
+        newSection('Compromised run', 'running', { rounds: 4, intervalRestSec: 90 }, [
+          newExerciseFrom({ name: 'Run', sets: '4', notes: '400 m a ritmo controlado' }),
+          newExerciseFrom({ name: 'SkiErg', sets: '4', notes: '250 m después de correr' }),
+        ]),
+        newSection('Vuelta a la calma', 'cooldown', undefined, [
+          newExerciseFrom({ name: 'Caminata suave', durationSeconds: '300' }),
+          newExerciseFrom({ name: 'Respiración + movilidad', durationSeconds: '300' }),
+        ]),
+      ],
+    }
+  }
+
+  if (id === 'hyrox_compromised') {
+    return {
+      dayName: 'HYROX · Sim parcial',
+      sections: [
+        newSection('Entrada en calor', 'warmup', undefined, [
+          newExerciseFrom({ name: 'Run suave', durationSeconds: '600' }),
+          newExerciseFrom({ name: 'Drills + movilidad dinámica', durationSeconds: '420' }),
+        ]),
+        newSection('Sim parcial', 'hyrox_sim', { rounds: 5, intervalRestSec: 120 }, [
+          newExerciseFrom({ name: 'Run', sets: '5', notes: '500 m' }),
+          newExerciseFrom({ name: 'Wall Balls', sets: '5', reps: '20', weight: '6', weightType: 'kg' }),
+        ]),
+        newSection('Core anti-fatiga', 'accessory', undefined, [
+          newExerciseFrom({ name: 'Dead bug', sets: '3', reps: '10/10' }),
+          newExerciseFrom({ name: 'Side plank', sets: '3', durationSeconds: '30' }),
+        ]),
+      ],
+    }
+  }
+
+  if (id === 'crossfit_strength_metcon') {
+    return {
+      dayName: 'Fuerza + WOD',
+      sections: [
+        newSection('Entrada en calor', 'warmup', undefined, [
+          newExerciseFrom({ name: 'Movilidad + activación', durationSeconds: '600' }),
+        ]),
+        newSection('Fuerza', 'strength', undefined, [
+          newExerciseFrom({ name: 'Back Squat', sets: '5', reps: '5', weightType: 'pct_rm', weight: '75', rest: '150' }),
+        ]),
+        newSection('AMRAP 12', 'metcon', { format: 'amrap', scoreType: 'rounds_reps', timeCapSec: 720 }, [
+          newExerciseFrom({ name: 'Wall Balls', reps: '10' }),
+          newExerciseFrom({ name: 'Burpees', reps: '8' }),
+          newExerciseFrom({ name: 'Run', notes: '200 m' }),
+        ]),
+      ],
+    }
+  }
+
+  return {
+    dayName: 'Engine',
+    sections: [
+      newSection('Entrada en calor', 'warmup', undefined, [
+        newExerciseFrom({ name: 'Zona 2 suave', durationSeconds: '600' }),
+      ]),
+      newSection('Intervalos', 'running', { rounds: 6, intervalRestSec: 90 }, [
+        newExerciseFrom({ name: 'Run / Bike / Row', sets: '6', notes: '2:00 fuerte · RPE 8' }),
+      ]),
+      newSection('Vuelta a la calma', 'cooldown', undefined, [
+        newExerciseFrom({ name: 'Zona 1', durationSeconds: '420' }),
+      ]),
     ],
   }
 }
@@ -826,20 +974,11 @@ function BlockConfigEditor({
 
   if (meta.value === 'hyrox_station') {
     return (
-      <HyroxStationConfig section={section} cfg={cfg} onPatch={patchCfg} onAddExercise={onAddExercise} />
+      <HyroxStationConfig section={section} cfg={cfg} onPatch={patchCfg} onUpdate={onUpdate} onAddExercise={onAddExercise} />
     )
   }
 
   return null
-}
-
-type HyroxStandard = {
-  load_kg: number | null
-  load_per_hand: boolean
-  target_height_cm: number | null
-  distance_m: number | null
-  reps: number | null
-  season: string
 }
 
 // Estación HYROX: elegís estación + división → autocompleta el estándar oficial.
@@ -847,11 +986,13 @@ function HyroxStationConfig({
   section,
   cfg,
   onPatch,
+  onUpdate,
   onAddExercise,
 }: {
   section: RoutineSection
   cfg: BlockConfig
   onPatch: (p: Partial<BlockConfig>) => void
+  onUpdate: (patch: Partial<RoutineSection>) => void
   onAddExercise: (ex: RoutineExercise) => void
 }) {
   const [std, setStd] = React.useState<HyroxStandard | null>(null)
@@ -863,17 +1004,27 @@ function HyroxStationConfig({
     let cancelled = false
     setLoading(true)
     const supabase = createBrowserSupabase()
-    void supabase
-      .from('hyrox_station_standards')
-      .select('load_kg, load_per_hand, target_height_cm, distance_m, reps, season')
-      .eq('station_order', cfg.station)
-      .eq('division', cfg.division)
-      .order('season', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!cancelled) { setStd((data as HyroxStandard | null) ?? null); setLoading(false) }
-      })
+    void (async () => {
+      try {
+        const { data } = await supabase
+          .from('hyrox_station_standards')
+          .select('load_kg, load_per_hand, target_height_cm, distance_m, reps, season')
+          .eq('station_order', cfg.station)
+          .eq('division', cfg.division)
+          .order('season', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        if (!cancelled) {
+          setStd((data as HyroxStandard | null) ?? hyroxStandardFallback(cfg.station, cfg.division))
+          setLoading(false)
+        }
+      } catch {
+        if (!cancelled) {
+          setStd(hyroxStandardFallback(cfg.station, cfg.division))
+          setLoading(false)
+        }
+      }
+    })()
     return () => { cancelled = true }
   }, [cfg.station, cfg.division])
 
@@ -910,7 +1061,14 @@ function HyroxStationConfig({
           <select
             className="h-9 rounded-lg border border-[#E7EAE6] bg-white px-2 text-[13px] font-semibold text-[#0C0E0C] outline-none focus:border-[#7c3aed]"
             value={cfg.station ?? 1}
-            onChange={(e) => onPatch({ station: parseInt(e.target.value, 10) })}
+            onChange={(e) => {
+              const stationOrder = parseInt(e.target.value, 10)
+              const nextStation = HYROX_STATIONS.find((s) => s.order === stationOrder)
+              onUpdate({
+                name: `HYROX · ${nextStation?.name.replace(/\s+\d+m$/, '') ?? 'Estación'}`,
+                config: { ...cfg, station: stationOrder },
+              })
+            }}
           >
             {HYROX_STATIONS.map((s) => <option key={s.order} value={s.order}>{s.order}. {s.name}</option>)}
           </select>
@@ -1019,7 +1177,17 @@ function SectionCard({
             {/* Selector de tipo de bloque */}
             <BlockTypeChip
               section={section}
-              onSelect={(type) => onUpdate({ type, config: defaultConfigForType(type, section.config) })}
+              onSelect={(type) => {
+                const config = defaultConfigForType(type, section.config)
+                const nextName = type === 'hyrox_station'
+                  ? `HYROX · ${HYROX_STATIONS.find((s) => s.order === (config?.station ?? 1))?.name.replace(/\s+\d+m$/, '') ?? 'Estación'}`
+                  : type === 'metcon' && section.name.toLowerCase().includes('entrada')
+                    ? 'Metcon'
+                    : type === 'running' && section.name.toLowerCase().includes('entrada')
+                      ? 'Intervalos'
+                      : section.name
+                onUpdate({ type, config, name: nextName })
+              }}
             />
 
             <button
@@ -1243,6 +1411,7 @@ function DayEditor({
   onUpdateDay,
   onRemoveDay,
   onDuplicateDay,
+  onApplyPreset,
   onAddSection,
   onUpdateSection,
   onRemoveSection,
@@ -1259,6 +1428,7 @@ function DayEditor({
   onUpdateDay: (patch: Partial<RoutineDay>) => void
   onRemoveDay: () => void
   onDuplicateDay: () => void
+  onApplyPreset: (presetId: SessionPreset['id']) => void
   onAddSection: (name: string) => void
   onUpdateSection: (secIdx: number, patch: Partial<RoutineSection>) => void
   onRemoveSection: (secIdx: number) => void
@@ -1293,6 +1463,38 @@ function DayEditor({
         >
           <Trash2 className="size-4" />
         </button>
+      </div>
+
+      {/* Constructor de sesión */}
+      <div className="rounded-xl border border-[#E7EAE6] bg-white p-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[12px] font-black text-[#0C0E0C]">Armar sesión</p>
+            <p className="text-[11px] text-[#667069]">HYROX, CrossFit o engine.</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {SESSION_PRESETS.map((preset) => {
+            const Icon = preset.Icon
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => onApplyPreset(preset.id)}
+                className="group flex min-h-[86px] items-start gap-3 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-3 text-left transition-colors hover:border-[#2a6b4a] hover:bg-white active:scale-[0.99]"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ background: `${preset.color}14`, color: preset.color }}>
+                  <Icon className="size-4" stroke={2} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: preset.color }}>{preset.eyebrow}</span>
+                  <span className="mt-0.5 block text-[13px] font-black text-[#0C0E0C]">{preset.label}</span>
+                  <span className="mt-1 block text-[11px] leading-snug text-[#667069]">{preset.hint}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {/* Secciones */}
@@ -1536,6 +1738,32 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
       setActiveDayIdx(idx + 1)
       return next
     })
+  }
+
+  function applySessionPreset(dayIdx: number, presetId: SessionPreset['id']) {
+    const preset = buildSessionPreset(presetId)
+    const day = days[dayIdx]
+    if (!day) return
+    const hasExercises = day.sections.some((s) => s.exercises.length > 0)
+    const isStarterDay =
+      !day.name.trim() &&
+      !hasExercises &&
+      day.sections.length === 2 &&
+      day.sections[0]?.name === 'Entrada en calor' &&
+      day.sections[1]?.name === 'Bloque principal'
+
+    setDays((prev) => prev.map((d, i) => {
+      if (i !== dayIdx) return d
+      if (isStarterDay) {
+        return { ...d, name: preset.dayName, sections: preset.sections }
+      }
+      return {
+        ...d,
+        name: d.name.trim() ? d.name : preset.dayName,
+        sections: [...d.sections, ...preset.sections],
+      }
+    }))
+    toast.success(isStarterDay ? 'Sesión armada' : 'Sesión agregada al día')
   }
 
   function removeDay(idx: number) {
@@ -1831,6 +2059,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             onUpdateDay={(p) => updateDay(activeDayIdx, p)}
             onRemoveDay={() => removeDay(activeDayIdx)}
             onDuplicateDay={() => duplicateDay(activeDayIdx)}
+            onApplyPreset={(presetId) => applySessionPreset(activeDayIdx, presetId)}
             onAddSection={(n) => addSection(activeDayIdx, n)}
             onUpdateSection={(si, p) => updateSection(activeDayIdx, si, p)}
             onRemoveSection={(si) => removeSection(activeDayIdx, si)}
