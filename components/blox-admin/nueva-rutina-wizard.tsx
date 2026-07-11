@@ -1730,12 +1730,13 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             onClick={() => {
               if (saving) return
               if (!name.trim()) { toast.error('Escribí un nombre para el programa'); return }
-              // Desacople guardar/asignar: en edición guardamos y vamos a la vista
-              // dedicada de asignación; al crear, guardamos a la biblioteca.
+              // En edición vamos a la vista dedicada de asignación; al crear abrimos
+              // el drawer para poder asignar en el momento (o guardar sin asignar).
               if (isEditMode && routineId) {
                 void saveRoutine(false, `${basePath}/${routineId}/asignar`)
               } else {
-                void saveRoutine(false)
+                if (days.length === 0) { toast.error('Agregá al menos un día'); return }
+                setAssignOpen(true)
               }
             }}
             disabled={saving}
