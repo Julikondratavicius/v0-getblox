@@ -274,6 +274,21 @@ function buildSessionPreset(id: SessionPreset['id']): { dayName: string; section
   }
 }
 
+function isStarterRoutineDay(day: RoutineDay) {
+  const hasExercises = day.sections.some((s) => s.exercises.length > 0)
+  return (
+    !day.name.trim() &&
+    !hasExercises &&
+    day.sections.length === 2 &&
+    day.sections[0]?.name === 'Entrada en calor' &&
+    day.sections[1]?.name === 'Bloque principal'
+  )
+}
+
+function replaceDayWithPreset(day: RoutineDay, preset: ReturnType<typeof buildSessionPreset>): RoutineDay {
+  return { ...day, name: preset.dayName, sections: preset.sections }
+}
+
 /* ─── Contadores ─── */
 function countExercises(days: RoutineDay[]) {
   return days.reduce((n, d) => n + d.sections.reduce((m, s) => m + s.exercises.length, 0), 0)
@@ -1689,6 +1704,10 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   const [archiving, setArchiving] = React.useState(false)
   const [archiveAffectedCount, setArchiveAffectedCount] = React.useState(0)
   const [showPeriodization, setShowPeriodization] = React.useState(false)
+  const [pendingPresetReplacement, setPendingPresetReplacement] = React.useState<{
+    dayIdx: number
+    presetId: SessionPreset['id']
+  } | null>(null)
 
   async function handleShowArchiveModal() {
     if (!routineId) return
@@ -1741,29 +1760,32 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   }
 
   function applySessionPreset(dayIdx: number, presetId: SessionPreset['id']) {
-    const preset = buildSessionPreset(presetId)
     const day = days[dayIdx]
     if (!day) return
-    const hasExercises = day.sections.some((s) => s.exercises.length > 0)
-    const isStarterDay =
-      !day.name.trim() &&
-      !hasExercises &&
-      day.sections.length === 2 &&
-      day.sections[0]?.name === 'Entrada en calor' &&
-      day.sections[1]?.name === 'Bloque principal'
+    if (!isStarterRoutineDay(day)) {
+      setPendingPresetReplacement({ dayIdx, presetId })
+      return
+    }
 
+    const preset = buildSessionPreset(presetId)
     setDays((prev) => prev.map((d, i) => {
       if (i !== dayIdx) return d
-      if (isStarterDay) {
-        return { ...d, name: preset.dayName, sections: preset.sections }
-      }
-      return {
-        ...d,
-        name: d.name.trim() ? d.name : preset.dayName,
-        sections: [...d.sections, ...preset.sections],
-      }
+      return replaceDayWithPreset(d, preset)
     }))
-    toast.success(isStarterDay ? 'Sesión armada' : 'Sesión agregada al día')
+    toast.success('Sesión armada')
+  }
+
+  function confirmPresetReplacement() {
+    if (!pendingPresetReplacement) return
+    const { dayIdx, presetId } = pendingPresetReplacement
+    const preset = buildSessionPreset(presetId)
+    setDays((prev) => prev.map((d, i) => {
+      if (i !== dayIdx) return d
+      return replaceDayWithPreset(d, preset)
+    }))
+    setActiveDayIdx(dayIdx)
+    setPendingPresetReplacement(null)
+    toast.success('Sesión reemplazada')
   }
 
   function removeDay(idx: number) {
@@ -1919,6 +1941,13 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     [days, durAmt, durUnit],
   )
   const hasAnyExercise = countExercises(days) > 0
+  const pendingPreset = pendingPresetReplacement
+    ? SESSION_PRESETS.find((preset) => preset.id === pendingPresetReplacement.presetId)
+    : null
+  const PendingPresetIcon = pendingPreset?.Icon
+  const pendingReplacementDay = pendingPresetReplacement ? days[pendingPresetReplacement.dayIdx] : undefined
+  const pendingReplacementExercises = pendingReplacementDay ? countExercises([pendingReplacementDay]) : 0
+  const pendingReplacementBlocks = pendingReplacementDay?.sections.length ?? 0
 
   /* ─── RENDER ─── */
   return (
@@ -2079,6 +2108,80 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
           </div>
         )}
       </div>
+
+      {/* Modal: reemplazar preset del día */}
+      {pendingPresetReplacement && pendingPreset && (
+        <div
+          role="presentation"
+          className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
+          style={{ background: 'rgba(12,14,12,0.48)', fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
+          onClick={(e) => { if (e.target === e.currentTarget) setPendingPresetReplacement(null) }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reemplazar sesión"
+            className="w-full max-w-md rounded-t-3xl border border-[#E7EAE6] bg-white p-5 shadow-2xl sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 items-start gap-3">
+                <span
+                  className="flex size-10 shrink-0 items-center justify-center rounded-2xl"
+                  style={{ background: `${pendingPreset.color}14`, color: pendingPreset.color }}
+                >
+                  {PendingPresetIcon && <PendingPresetIcon className="size-5" stroke={2} />}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: pendingPreset.color }}>
+                    {pendingPreset.eyebrow}
+                  </p>
+                  <h3 className="mt-0.5 text-[18px] font-black leading-tight text-[#0C0E0C]">
+                    ¿Reemplazar por {pendingPreset.label}?
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingPresetReplacement(null)}
+                className="rounded-xl p-1.5 text-[#667069] transition-colors hover:bg-[#F3F5F1] hover:text-[#0C0E0C] active:scale-[0.97]"
+                aria-label="Cerrar"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-[#E7EAE6] bg-[#FAFBF8] p-3">
+              <p className="text-[13px] leading-relaxed text-[#47524B]">
+                Este día ya tiene {pendingReplacementBlocks} bloque{pendingReplacementBlocks !== 1 ? 's' : ''}
+                {pendingReplacementExercises > 0
+                  ? ` y ${pendingReplacementExercises} ejercicio${pendingReplacementExercises !== 1 ? 's' : ''}`
+                  : ''}. Si seguís, se cambia toda la estructura por el preset elegido.
+              </p>
+              <p className="mt-2 text-[12px] font-semibold text-[#8A4B00]">
+                No se va a agregar abajo: se reemplaza la sesión actual.
+              </p>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setPendingPresetReplacement(null)}
+                className="rounded-xl border border-[#E7EAE6] px-4 py-3 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] active:scale-[0.98]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmPresetReplacement}
+                className="rounded-xl bg-[var(--admin-btn)] px-4 py-3 text-[14px] font-black text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
+              >
+                Reemplazar sesión
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal: periodización del programa */}
       {showPeriodization && (
