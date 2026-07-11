@@ -1,0 +1,203 @@
+// ════════════════════════════════════════════════════════════════════════════
+// Tipos de bloque — gramática CrossFit / HYROX del motor de rutinas (Fase 1)
+//
+// Un "bloque" (routine_section) sabe QUÉ es. Eso permite que el builder muestre
+// solo los campos que ese tipo necesita (divulgación progresiva) y que la app
+// del atleta lo presente nativo. `type = null` = fuerza clásica (render legacy).
+// ════════════════════════════════════════════════════════════════════════════
+
+import {
+  IconFlame, IconBarbell, IconBolt, IconRun, IconGauge,
+  IconRun as IconHyrox, IconStretching, IconTarget,
+  type IconProps,
+} from '@tabler/icons-react'
+import type { ComponentType } from 'react'
+
+export type BlockType =
+  | 'warmup'
+  | 'strength'
+  | 'metcon'
+  | 'running'
+  | 'erg'
+  | 'hyrox_station'
+  | 'hyrox_sim'
+  | 'accessory'
+  | 'cooldown'
+
+export type MetconFormat =
+  | 'for_time'
+  | 'amrap'
+  | 'emom'
+  | 'rft'
+  | 'chipper'
+  | 'tabata'
+  | 'death_by'
+
+export type BlockScoreType = 'time' | 'reps' | 'rounds_reps' | 'load'
+
+export type HyroxDivision =
+  | 'open_male'
+  | 'open_female'
+  | 'pro_male'
+  | 'pro_female'
+  | 'doubles'
+  | 'relay'
+
+/** Config específica del bloque. Todos los campos opcionales (jsonb en DB). */
+export type BlockConfig = {
+  format?: MetconFormat
+  timeCapSec?: number
+  rounds?: number
+  intervalWorkSec?: number
+  intervalRestSec?: number
+  scoreType?: BlockScoreType
+  station?: number // 1..8 (hyrox_station)
+  division?: HyroxDivision
+}
+
+type TablerIcon = ComponentType<IconProps>
+
+export type BlockTypeMeta = {
+  value: BlockType
+  label: string
+  short: string
+  color: string
+  Icon: TablerIcon
+  /** Muestra el selector de formato de metcon. */
+  hasFormat?: boolean
+  /** Muestra el constructor de intervalos (work/rest/rondas). */
+  hasIntervals?: boolean
+  /** Bloque HYROX (autocompletado por estación/división). */
+  isHyrox?: boolean
+}
+
+// El orden acá es el orden del selector. "Fuerza" primero → el PF simple pasa
+// de largo en un tap y no ve nada de HYROX.
+export const BLOCK_TYPES: BlockTypeMeta[] = [
+  { value: 'strength',      label: 'Fuerza',           short: 'Fuerza',    color: '#16a34a', Icon: IconBarbell },
+  { value: 'metcon',        label: 'Metcon',           short: 'Metcon',    color: '#ea580c', Icon: IconBolt, hasFormat: true },
+  { value: 'running',       label: 'Carrera',          short: 'Carrera',   color: '#dc2626', Icon: IconRun, hasIntervals: true },
+  { value: 'erg',           label: 'Máquina / Erg',    short: 'Erg',       color: '#0891b2', Icon: IconGauge, hasIntervals: true },
+  { value: 'hyrox_station', label: 'Estación HYROX',   short: 'Estación',  color: '#7c3aed', Icon: IconHyrox, isHyrox: true },
+  { value: 'hyrox_sim',     label: 'Simulación HYROX', short: 'Sim HYROX', color: '#7c3aed', Icon: IconHyrox, isHyrox: true, hasIntervals: true },
+  { value: 'warmup',        label: 'Entrada en calor', short: 'Warm-up',   color: '#d97706', Icon: IconFlame },
+  { value: 'accessory',     label: 'Accesorio',        short: 'Accesorio', color: '#0891b2', Icon: IconTarget },
+  { value: 'cooldown',      label: 'Vuelta a la calma', short: 'Cooldown', color: '#64748b', Icon: IconStretching },
+]
+
+const STRENGTH_META = BLOCK_TYPES[0]!
+
+/** Metadata del tipo (cae a Fuerza para type null/desconocido). */
+export function blockTypeMeta(type: string | null | undefined): BlockTypeMeta {
+  if (!type) return STRENGTH_META
+  return BLOCK_TYPES.find((b) => b.value === type) ?? STRENGTH_META
+}
+
+// ── Formatos de metcon ──────────────────────────────────────────────────────
+export type MetconFormatMeta = {
+  value: MetconFormat
+  label: string
+  hint: string
+  scoreType: BlockScoreType
+  usesTimeCap?: boolean
+  usesRounds?: boolean
+  usesIntervals?: boolean
+}
+
+export const METCON_FORMATS: MetconFormatMeta[] = [
+  { value: 'for_time', label: 'For Time',  hint: 'Completar lo prescrito lo más rápido posible', scoreType: 'time',        usesTimeCap: true },
+  { value: 'amrap',    label: 'AMRAP',     hint: 'Máximas rondas/reps en un tiempo fijo',          scoreType: 'rounds_reps', usesTimeCap: true },
+  { value: 'emom',     label: 'EMOM',      hint: 'Cada minuto (o intervalo) arranca un bloque',    scoreType: 'reps',        usesRounds: true, usesIntervals: true },
+  { value: 'rft',      label: 'RFT',       hint: 'Rondas fijas por tiempo',                        scoreType: 'time',        usesRounds: true, usesTimeCap: true },
+  { value: 'chipper',  label: 'Chipper',   hint: 'Lista larga, una sola vuelta',                   scoreType: 'time',        usesTimeCap: true },
+  { value: 'tabata',   label: 'Tabata',    hint: '20s trabajo / 10s descanso × 8',                 scoreType: 'reps',        usesIntervals: true },
+  { value: 'death_by', label: 'Death by',  hint: '+1 rep por minuto hasta fallar',                 scoreType: 'rounds_reps', usesIntervals: true },
+]
+
+export function metconFormatMeta(format: string | null | undefined): MetconFormatMeta | null {
+  if (!format) return null
+  return METCON_FORMATS.find((f) => f.value === format) ?? null
+}
+
+// ── Estaciones HYROX (orden oficial) ────────────────────────────────────────
+export type HyroxStation = {
+  order: number
+  name: string
+  hasHeight?: boolean
+}
+
+export const HYROX_STATIONS: HyroxStation[] = [
+  { order: 1, name: 'SkiErg 1000m' },
+  { order: 2, name: 'Sled Push 50m' },
+  { order: 3, name: 'Sled Pull 50m' },
+  { order: 4, name: 'Burpee Broad Jumps 80m' },
+  { order: 5, name: 'Row 1000m' },
+  { order: 6, name: 'Farmers Carry 200m' },
+  { order: 7, name: 'Sandbag Lunges 100m' },
+  { order: 8, name: 'Wall Balls', hasHeight: true },
+]
+
+export function hyroxStation(order: number | null | undefined): HyroxStation | null {
+  if (!order) return null
+  return HYROX_STATIONS.find((s) => s.order === order) ?? null
+}
+
+// ── Divisiones HYROX ────────────────────────────────────────────────────────
+export const HYROX_DIVISIONS: { value: HyroxDivision; label: string }[] = [
+  { value: 'open_male',    label: 'Open · M' },
+  { value: 'open_female',  label: 'Open · F' },
+  { value: 'pro_male',     label: 'Pro · M' },
+  { value: 'pro_female',   label: 'Pro · F' },
+  { value: 'doubles',      label: 'Doubles' },
+  { value: 'relay',        label: 'Relay' },
+]
+
+export function hyroxDivisionLabel(division: string | null | undefined): string | null {
+  if (!division) return null
+  return HYROX_DIVISIONS.find((d) => d.value === division)?.label ?? null
+}
+
+// ── Helpers de formato ──────────────────────────────────────────────────────
+
+/** "12:00" desde segundos. */
+export function fmtCap(sec: number | null | undefined): string | null {
+  if (!sec || sec <= 0) return null
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return `${m}:${s.toString().padStart(2, '0')}`
+}
+
+/**
+ * Sub-etiqueta del bloque para mostrarle al atleta y al coach.
+ * Ej: "For Time · 12:00 cap" · "AMRAP 20:00" · "Sled Push · Open M".
+ */
+export function blockConfigSummary(type: string | null | undefined, config: BlockConfig | null | undefined): string | null {
+  if (!config) return null
+  const meta = blockTypeMeta(type)
+
+  if (meta.value === 'metcon') {
+    const f = metconFormatMeta(config.format)
+    const cap = fmtCap(config.timeCapSec)
+    const parts: string[] = []
+    if (f) parts.push(f.label)
+    if (config.rounds) parts.push(`${config.rounds} rondas`)
+    if (cap) parts.push(`${cap} cap`)
+    return parts.join(' · ') || null
+  }
+
+  if (meta.isHyrox) {
+    const st = hyroxStation(config.station)
+    const div = hyroxDivisionLabel(config.division)
+    return [st?.name, div].filter(Boolean).join(' · ') || null
+  }
+
+  if (meta.hasIntervals) {
+    const parts: string[] = []
+    if (config.rounds) parts.push(`${config.rounds}×`)
+    if (config.intervalWorkSec) parts.push(`${config.intervalWorkSec}s`)
+    if (config.intervalRestSec) parts.push(`${config.intervalRestSec}s descanso`)
+    return parts.join(' · ') || null
+  }
+
+  return null
+}

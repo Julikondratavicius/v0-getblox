@@ -1,3 +1,5 @@
+import type { BlockType, BlockConfig } from '@/lib/blox-admin/block-types'
+
 export type WeightType = 'kg' | 'pct_rm' | 'rpe' | 'bw'
 
 // ──────────────────────────────────────────────────────────────
@@ -53,6 +55,7 @@ export type RoutineExercise = {
   libraryId?: string
   videoUrl?: string  // URL de video (YouTube, Instagram, etc.)
   progression?: ExerciseProgression  // null/undefined = carga fija todas las semanas
+  supersetGroup?: number  // items con el mismo grupo = superset/complex/couplet
 }
 
 export type RoutineSection = {
@@ -60,6 +63,10 @@ export type RoutineSection = {
   name: string
   collapsed: boolean
   exercises: RoutineExercise[]
+  /** Tipo de bloque. undefined = fuerza clásica (render legacy). */
+  type?: BlockType
+  /** Config específica del tipo (metcon format, intervalos, estación HYROX…). */
+  config?: BlockConfig
 }
 
 export type RoutineDay = {

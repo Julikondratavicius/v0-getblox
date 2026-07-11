@@ -7,7 +7,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconCopy as Copy, IconBarbell as Dumbbell, IconLink as Link2, IconLoader2 as Loader2, IconLock as Lock, IconPlus as Plus, IconSearch as Search, IconSettings as Settings2, IconStopwatch as Timer, IconTrendingUp as TrendingUp, IconTrash as Trash2, IconX as X } from '@tabler/icons-react'
-import { IconFlame, IconHeartbeat, IconTarget, IconStretching } from '@tabler/icons-react'
+import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check } from '@tabler/icons-react'
 import { computePeriodization } from '@/lib/blox-admin/periodization'
 import { PeriodizationChart } from '@/components/blox-admin/periodization-chart'
 import { ExercisePickerModal } from '@/components/blox-admin/exercise-picker-modal'
@@ -35,6 +35,18 @@ import type {
   SavedRoutine,
   WeightType,
 } from '@/lib/blox-admin/types'
+import {
+  BLOCK_TYPES,
+  METCON_FORMATS,
+  HYROX_STATIONS,
+  HYROX_DIVISIONS,
+  blockTypeMeta,
+  metconFormatMeta,
+  blockConfigSummary,
+  type BlockType,
+  type BlockConfig,
+} from '@/lib/blox-admin/block-types'
+import { createBrowserSupabase } from '@/lib/supabase/browser'
 
 /* ─── Colores de sección (mismo sistema que client-session-view) ─── */
 const SECTION_ACCENT: Record<string, { bg: string; text: string; border: string }> = {
@@ -634,6 +646,319 @@ function ExerciseRow({
 
 
 /* ─── Tarjeta de sección ─── */
+/* ─── Tipos de bloque: acento, chip selector y editor de config ─── */
+
+// El acento del bloque prioriza su tipo; si no tiene, cae al color por nombre.
+function sectionAccent(section: RoutineSection) {
+  if (section.type) {
+    const c = blockTypeMeta(section.type).color
+    return { bg: `${c}14`, text: c, border: `${c}55` }
+  }
+  return getSectionAccent(section.name)
+}
+
+// Config por defecto al elegir un tipo (preserva lo que ya haya cargado el coach).
+function defaultConfigForType(type: BlockType, prev?: BlockConfig): BlockConfig | undefined {
+  const meta = blockTypeMeta(type)
+  if (meta.value === 'metcon') {
+    const format = prev?.format ?? 'for_time'
+    return { format, scoreType: metconFormatMeta(format)?.scoreType, timeCapSec: prev?.timeCapSec, rounds: prev?.rounds }
+  }
+  if (meta.isHyrox && meta.value === 'hyrox_station') {
+    return { station: prev?.station ?? 1, division: prev?.division ?? 'open_male' }
+  }
+  if (meta.hasIntervals) {
+    return { rounds: prev?.rounds ?? 4, intervalRestSec: prev?.intervalRestSec ?? 90 }
+  }
+  return undefined // fuerza/warmup/accesorio/cooldown → sin config
+}
+
+// Menú para elegir/convertir el tipo de bloque.
+function BlockTypeChip({
+  section,
+  onSelect,
+}: {
+  section: RoutineSection
+  onSelect: (type: BlockType) => void
+}) {
+  const [open, setOpen] = React.useState(false)
+  const meta = blockTypeMeta(section.type)
+  const ref = React.useRef<HTMLDivElement>(null)
+
+  React.useEffect(() => {
+    if (!open) return
+    function onDoc(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [open])
+
+  const c = meta.color
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide transition-opacity hover:opacity-80"
+        style={{ background: `${c}14`, color: c, border: `1px solid ${c}55` }}
+      >
+        <meta.Icon className="size-3.5" stroke={2} />
+        {meta.short}
+        <ChevronDown className="size-3 opacity-70" />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-[calc(100%+4px)] z-30 w-52 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg">
+          {BLOCK_TYPES.map((b) => {
+            const active = (section.type ?? 'strength') === b.value
+            return (
+              <button
+                key={b.value}
+                type="button"
+                onClick={() => { onSelect(b.value); setOpen(false) }}
+                className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] transition-colors hover:bg-[#f7f7f4] ${active ? 'font-bold' : 'font-medium'}`}
+              >
+                <span className="flex size-6 items-center justify-center rounded-lg" style={{ background: `${b.color}18` }}>
+                  <b.Icon className="size-3.5" style={{ color: b.color }} stroke={2} />
+                </span>
+                <span className="flex-1 text-[#0C0E0C]">{b.label}</span>
+                {active && <Check className="size-3.5 text-[#2a6b4a]" />}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const CFG_INPUT = 'h-9 w-16 rounded-lg border border-[#E7EAE6] bg-white px-2 text-center text-[13px] font-bold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+const CFG_LABEL = 'text-[11px] font-semibold uppercase tracking-wide text-[#8A928C]'
+
+// Editor de config específico del tipo de bloque. Sin config visible para
+// fuerza/warmup/accesorio/cooldown → el caso simple no ve nada extra.
+function BlockConfigEditor({
+  section,
+  onUpdate,
+  onAddExercise,
+}: {
+  section: RoutineSection
+  onUpdate: (patch: Partial<RoutineSection>) => void
+  onAddExercise: (ex: RoutineExercise) => void
+}) {
+  const meta = blockTypeMeta(section.type)
+  const cfg = section.config ?? {}
+
+  function patchCfg(p: Partial<BlockConfig>) {
+    onUpdate({ config: { ...cfg, ...p } })
+  }
+
+  if (meta.value === 'metcon') {
+    const fmt = metconFormatMeta(cfg.format)
+    const capMin = cfg.timeCapSec ? Math.round(cfg.timeCapSec / 60) : ''
+    return (
+      <div className="border-t border-[#f0efe9] bg-[#fcfcfb] px-4 py-3">
+        <p className={CFG_LABEL}>Formato</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {METCON_FORMATS.map((f) => {
+            const active = cfg.format === f.value
+            return (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => patchCfg({ format: f.value, scoreType: f.scoreType })}
+                className={`rounded-lg px-2.5 py-1.5 text-[12px] font-bold transition-colors ${active ? 'bg-[#ea580c] text-white' : 'border border-[#E7EAE6] bg-white text-[#667069] hover:border-[#ea580c]'}`}
+              >
+                {f.label}
+              </button>
+            )
+          })}
+        </div>
+        {fmt && <p className="mt-2 text-[12px] text-[#8A928C]">{fmt.hint}</p>}
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+          {fmt?.usesTimeCap && (
+            <label className="flex items-center gap-2">
+              <span className={CFG_LABEL}>Time cap</span>
+              <input type="number" inputMode="numeric" min={0} className={CFG_INPUT} value={capMin}
+                onChange={(e) => patchCfg({ timeCapSec: e.target.value ? parseInt(e.target.value, 10) * 60 : undefined })} />
+              <span className="text-[12px] text-[#8A928C]">min</span>
+            </label>
+          )}
+          {fmt?.usesRounds && (
+            <label className="flex items-center gap-2">
+              <span className={CFG_LABEL}>Rondas</span>
+              <input type="number" inputMode="numeric" min={0} className={CFG_INPUT} value={cfg.rounds ?? ''}
+                onChange={(e) => patchCfg({ rounds: e.target.value ? parseInt(e.target.value, 10) : undefined })} />
+            </label>
+          )}
+          {fmt?.usesIntervals && (
+            <>
+              <label className="flex items-center gap-2">
+                <span className={CFG_LABEL}>Trabajo</span>
+                <input type="number" inputMode="numeric" min={0} className={CFG_INPUT} value={cfg.intervalWorkSec ?? ''}
+                  onChange={(e) => patchCfg({ intervalWorkSec: e.target.value ? parseInt(e.target.value, 10) : undefined })} />
+                <span className="text-[12px] text-[#8A928C]">s</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <span className={CFG_LABEL}>Descanso</span>
+                <input type="number" inputMode="numeric" min={0} className={CFG_INPUT} value={cfg.intervalRestSec ?? ''}
+                  onChange={(e) => patchCfg({ intervalRestSec: e.target.value ? parseInt(e.target.value, 10) : undefined })} />
+                <span className="text-[12px] text-[#8A928C]">s</span>
+              </label>
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  if (meta.hasIntervals) {
+    return (
+      <div className="border-t border-[#f0efe9] bg-[#fcfcfb] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <label className="flex items-center gap-2">
+            <span className={CFG_LABEL}>Rondas</span>
+            <input type="number" inputMode="numeric" min={0} className={CFG_INPUT} value={cfg.rounds ?? ''}
+              onChange={(e) => patchCfg({ rounds: e.target.value ? parseInt(e.target.value, 10) : undefined })} />
+          </label>
+          <label className="flex items-center gap-2">
+            <span className={CFG_LABEL}>Descanso</span>
+            <input type="number" inputMode="numeric" min={0} className={CFG_INPUT} value={cfg.intervalRestSec ?? ''}
+              onChange={(e) => patchCfg({ intervalRestSec: e.target.value ? parseInt(e.target.value, 10) : undefined })} />
+            <span className="text-[12px] text-[#8A928C]">s entre rondas</span>
+          </label>
+        </div>
+        <p className="mt-2 text-[12px] text-[#8A928C]">La distancia/tiempo de cada esfuerzo va en cada ejercicio.</p>
+      </div>
+    )
+  }
+
+  if (meta.value === 'hyrox_station') {
+    return (
+      <HyroxStationConfig section={section} cfg={cfg} onPatch={patchCfg} onAddExercise={onAddExercise} />
+    )
+  }
+
+  return null
+}
+
+type HyroxStandard = {
+  load_kg: number | null
+  load_per_hand: boolean
+  target_height_cm: number | null
+  distance_m: number | null
+  reps: number | null
+  season: string
+}
+
+// Estación HYROX: elegís estación + división → autocompleta el estándar oficial.
+function HyroxStationConfig({
+  section,
+  cfg,
+  onPatch,
+  onAddExercise,
+}: {
+  section: RoutineSection
+  cfg: BlockConfig
+  onPatch: (p: Partial<BlockConfig>) => void
+  onAddExercise: (ex: RoutineExercise) => void
+}) {
+  const [std, setStd] = React.useState<HyroxStandard | null>(null)
+  const [loading, setLoading] = React.useState(false)
+  const station = HYROX_STATIONS.find((s) => s.order === cfg.station) ?? HYROX_STATIONS[0]!
+
+  React.useEffect(() => {
+    if (!cfg.station || !cfg.division) { setStd(null); return }
+    let cancelled = false
+    setLoading(true)
+    const supabase = createBrowserSupabase()
+    void supabase
+      .from('hyrox_station_standards')
+      .select('load_kg, load_per_hand, target_height_cm, distance_m, reps, season')
+      .eq('station_order', cfg.station)
+      .eq('division', cfg.division)
+      .order('season', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) { setStd((data as HyroxStandard | null) ?? null); setLoading(false) }
+      })
+    return () => { cancelled = true }
+  }, [cfg.station, cfg.division])
+
+  const summaryParts: string[] = []
+  if (std?.distance_m) summaryParts.push(`${std.distance_m} m`)
+  if (std?.reps) summaryParts.push(`${std.reps} reps`)
+  if (std?.load_kg) summaryParts.push(`${std.load_kg} kg${std.load_per_hand ? ' × mano' : ''}`)
+  if (std?.target_height_cm) summaryParts.push(`altura ${(std.target_height_cm / 100).toFixed(2)} m`)
+
+  function addAsExercise() {
+    if (!std) return
+    const notesBits: string[] = []
+    if (std.distance_m) notesBits.push(`${std.distance_m} m`)
+    if (std.target_height_cm) notesBits.push(`altura ${(std.target_height_cm / 100).toFixed(2)} m`)
+    if (std.load_per_hand) notesBits.push('por mano')
+    onAddExercise({
+      id: crypto.randomUUID(),
+      name: station.name.replace(/\s+\d+m$/, ''),
+      sets: '1',
+      reps: std.reps ? String(std.reps) : '',
+      weight: std.load_kg ? String(std.load_kg) : '',
+      weightType: std.load_kg ? 'kg' : 'bw',
+      rest: '',
+      notes: notesBits.join(' · '),
+      videoUrl: '',
+    })
+  }
+
+  return (
+    <div className="border-t border-[#f0efe9] bg-[#faf7ff] px-4 py-3">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <label className="flex flex-col gap-1">
+          <span className={CFG_LABEL}>Estación</span>
+          <select
+            className="h-9 rounded-lg border border-[#E7EAE6] bg-white px-2 text-[13px] font-semibold text-[#0C0E0C] outline-none focus:border-[#7c3aed]"
+            value={cfg.station ?? 1}
+            onChange={(e) => onPatch({ station: parseInt(e.target.value, 10) })}
+          >
+            {HYROX_STATIONS.map((s) => <option key={s.order} value={s.order}>{s.order}. {s.name}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={CFG_LABEL}>División</span>
+          <select
+            className="h-9 rounded-lg border border-[#E7EAE6] bg-white px-2 text-[13px] font-semibold text-[#0C0E0C] outline-none focus:border-[#7c3aed]"
+            value={cfg.division ?? 'open_male'}
+            onChange={(e) => onPatch({ division: e.target.value as BlockConfig['division'] })}
+          >
+            {HYROX_DIVISIONS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {loading ? (
+        <p className="mt-3 text-[12px] text-[#8A928C]">Buscando estándar…</p>
+      ) : std && summaryParts.length > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="rounded-lg bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#7c3aed] ring-1 ring-[#e9d5ff]">
+            {summaryParts.join(' · ')}
+          </span>
+          <button
+            type="button"
+            onClick={addAsExercise}
+            className="flex items-center gap-1 rounded-lg bg-[#7c3aed] px-2.5 py-1.5 text-[12px] font-bold text-white transition-opacity hover:opacity-90"
+          >
+            <Plus className="size-3.5" /> Agregar como ejercicio
+          </button>
+          <span className="text-[11px] text-[#a8a7a3]">estándar {std.season} · editable</span>
+        </div>
+      ) : (
+        <p className="mt-3 text-[12px] text-[#8A928C]">Sin estándar cargado para esta estación/división.</p>
+      )}
+    </div>
+  )
+}
+
 function SectionCard({
   section,
   dayId,
@@ -668,7 +993,8 @@ function SectionCard({
   const [confirmDuplicate, setConfirmDuplicate] = React.useState(false)
   const [neverAskDuplicate, setNeverAskDuplicate] = React.useState(false)
   const [mounted, setMounted] = React.useState(false)
-  const accent = getSectionAccent(section.name)
+  const accent = sectionAccent(section)
+  const cfgSummary = blockConfigSummary(section.type, section.config)
 
   React.useEffect(() => { setMounted(true) }, [])
 
@@ -699,26 +1025,34 @@ function SectionCard({
         {/* Header de sección */}
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
+            {/* Selector de tipo de bloque */}
+            <BlockTypeChip
+              section={section}
+              onSelect={(type) => onUpdate({ type, config: defaultConfigForType(type, section.config) })}
+            />
+
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide transition-opacity hover:opacity-80"
-              style={{ background: accent.bg, color: accent.text, border: `1px solid ${accent.border}` }}
+              className="flex shrink-0 items-center gap-1 rounded-lg p-1.5 text-[#8A928C] transition-colors hover:bg-[#f3f3f0]"
+              aria-label={section.collapsed ? 'Expandir bloque' : 'Contraer bloque'}
             >
-              {section.name}
-              {section.collapsed ? <ChevronDown className="size-3" /> : <ChevronUp className="size-3" />}
+              {section.collapsed ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
               {section.collapsed && section.exercises.length > 0 && (
-                <span className="ml-0.5 opacity-60">({section.exercises.length})</span>
+                <span className="text-[11px] font-semibold">({section.exercises.length})</span>
               )}
             </button>
 
             {/* Editar nombre */}
             <input
-              className="min-w-0 flex-1 bg-transparent text-[12px] text-[#667069] outline-none placeholder:text-[#8A928C] hover:text-[#667069] focus:text-[#0C0E0C]"
+              className="min-w-0 flex-1 bg-transparent text-[12px] font-semibold text-[#0C0E0C] outline-none placeholder:text-[#8A928C] focus:text-[#0C0E0C]"
               value={section.name}
               onChange={(e) => onUpdate({ name: e.target.value })}
               placeholder="Nombre del bloque"
             />
+            {section.collapsed && cfgSummary && (
+              <span className="shrink-0 text-[11px] font-medium" style={{ color: accent.text }}>{cfgSummary}</span>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
@@ -740,6 +1074,11 @@ function SectionCard({
             </button>
           </div>
         </div>
+
+        {/* Config específica del tipo de bloque (metcon / intervalos / HYROX) */}
+        {!section.collapsed && (
+          <BlockConfigEditor section={section} onUpdate={onUpdate} onAddExercise={onAddExercise} />
+        )}
 
         {/* Contenido de la sección */}
         {!section.collapsed && (

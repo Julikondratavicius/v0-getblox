@@ -8,6 +8,7 @@ import { createBrowserSupabase } from '@/lib/supabase/browser'
 import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib/supabase/routinesRepo'
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 import { validVideoUrl } from '@/lib/utils'
+import { blockTypeMeta, blockConfigSummary } from '@/lib/blox-admin/block-types'
 
 type DayWithSections = RoutineDayRow & {
   sections: Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>
@@ -741,11 +742,15 @@ export function ClientSessionView({
       {/* ── Secciones + ejercicios ─────────────────────────────────────────── */}
       <div className="space-y-6 px-4 pt-1 pb-4">
         {day?.sections.map((section) => {
-          const { color, bg, Icon } = getSectionAccent(section.name)
+          const typed = section.type ? blockTypeMeta(section.type) : null
+          const color = typed ? typed.color : getSectionAccent(section.name).color
+          const bg = typed ? `${typed.color}1f` : getSectionAccent(section.name).bg
+          const Icon = typed ? typed.Icon : getSectionAccent(section.name).Icon
+          const cfgSummary = blockConfigSummary(section.type, section.config)
           return (
             <div key={section.id}>
               {/* Header de sección */}
-              <div className="mb-2 flex items-center gap-2">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span
                   className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider"
                   style={{ background: bg, color }}
@@ -753,6 +758,11 @@ export function ClientSessionView({
                   <Icon className="size-3.5 shrink-0" stroke={2} />
                   {section.name}
                 </span>
+                {cfgSummary && (
+                  <span className="text-[11px] font-semibold" style={{ color }}>
+                    {cfgSummary}
+                  </span>
+                )}
               </div>
 
               {/* Cards */}

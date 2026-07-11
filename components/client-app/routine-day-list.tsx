@@ -6,6 +6,7 @@ import { IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconPlayerP
 import type { ClientAppRoutine } from '@/lib/supabase/clientAppRepo'
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 import { validVideoUrl } from '@/lib/utils'
+import { blockTypeMeta, blockConfigSummary } from '@/lib/blox-admin/block-types'
 
 type Day = ClientAppRoutine['days'][number]
 type Section = Day['sections'][number]
@@ -102,8 +103,13 @@ function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last
 // ─── SectionBlock ─────────────────────────────────────────────────────────────
 
 function SectionBlock({ section }: { section: Section }) {
-  const { color, bg, Icon } = getSectionAccent(section.name)
   const totalEx = section.exercises.length
+  // El bloque tipado manda su color/ícono; si no, cae al acento por nombre.
+  const typed = section.type ? blockTypeMeta(section.type) : null
+  const color = typed ? typed.color : getSectionAccent(section.name).color
+  const bg = typed ? `${typed.color}1a` : getSectionAccent(section.name).bg
+  const Icon = typed ? typed.Icon : getSectionAccent(section.name).Icon
+  const cfgSummary = blockConfigSummary(section.type, section.config)
 
   return (
     <div className="overflow-hidden rounded-xl border border-(color:--app-border) bg-(--app-surface)">
@@ -113,10 +119,17 @@ function SectionBlock({ section }: { section: Section }) {
         style={{ background: bg, borderLeft: `3px solid ${color}` }}
       >
         <Icon className="size-[18px] shrink-0" stroke={1.75} style={{ color }} />
-        <span className="flex-1 text-[13px] font-bold uppercase tracking-wide text-(color:--app-text)">
-          {section.name}
-        </span>
-        <span className="text-[12px] text-(color:--app-text-muted)">
+        <div className="flex-1 min-w-0">
+          <span className="block truncate text-[13px] font-bold uppercase tracking-wide text-(color:--app-text)">
+            {section.name}
+          </span>
+          {cfgSummary && (
+            <span className="block truncate text-[11px] font-semibold" style={{ color }}>
+              {cfgSummary}
+            </span>
+          )}
+        </div>
+        <span className="shrink-0 text-[12px] text-(color:--app-text-muted)">
           {totalEx} {totalEx === 1 ? 'ejercicio' : 'ejercicios'}
         </span>
       </div>

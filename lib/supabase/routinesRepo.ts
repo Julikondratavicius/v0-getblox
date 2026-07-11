@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightType, ExerciseProgression } from '@/lib/blox-admin/types'
+import type { BlockConfig } from '@/lib/blox-admin/block-types'
 
 // ──────────────────────────────────────────────────────────────
 // Tipos de fila (espejan las migraciones de Supabase)
@@ -53,6 +54,8 @@ export type RoutineSectionRow = {
   day_id: string
   name: string
   order_index: number
+  type: string | null
+  config: BlockConfig | null
 }
 
 export type RoutineExerciseRow = {
@@ -72,6 +75,7 @@ export type RoutineExerciseRow = {
   notes: string | null
   video_url: string | null
   progression: ExerciseProgression | null
+  superset_group: number | null
 }
 
 export type RoutineAssignmentRow = {
@@ -182,18 +186,15 @@ export async function saveRoutine(
       })
 
       // 3) Insert routine_sections (batch, flatten)
-      const sectionsPayload: Array<{ day_id: string; name: string; order_index: number }> = []
+      const withBlockTypes = daysUseBlockTypes(input.days)
+      const sectionsPayload: Array<SectionInsert> = []
       const sectionRef: Array<{ localId: string }> = []
 
       input.days.forEach((d) => {
         const serverDayId = dayIdMap.get(d.id)
         if (!serverDayId) return
         d.sections.forEach((s, i) => {
-          sectionsPayload.push({
-            day_id: serverDayId,
-            name: s.name,
-            order_index: i,
-          })
+          sectionsPayload.push(serializeSection(s, serverDayId, i, withBlockTypes))
           sectionRef.push({ localId: s.id })
         })
       })
@@ -213,13 +214,14 @@ export async function saveRoutine(
       }
 
       // 4) Insert routine_exercises (batch, flatten)
+      const withSuperset = daysUseSupersets(input.days)
       const exercisesPayload: Array<Record<string, unknown>> = []
       input.days.forEach((d) => {
         d.sections.forEach((s) => {
           const serverSectionId = sectionIdMap.get(s.id)
           if (!serverSectionId) return
           s.exercises.forEach((ex, i) => {
-            exercisesPayload.push(serializeExercise(ex, serverSectionId, i))
+            exercisesPayload.push(serializeExercise(ex, serverSectionId, i, withSuperset))
           })
         })
       })
@@ -317,18 +319,15 @@ export async function updateRoutine(
       if (serverRow) dayIdMap.set(d.id, serverRow.id)
     })
 
-    const sectionsPayload: Array<{ day_id: string; name: string; order_index: number }> = []
+    const withBlockTypes = daysUseBlockTypes(input.days)
+    const sectionsPayload: Array<SectionInsert> = []
     const sectionRef: Array<{ localId: string }> = []
 
     input.days.forEach((d) => {
       const serverDayId = dayIdMap.get(d.id)
       if (!serverDayId) return
       d.sections.forEach((s, i) => {
-        sectionsPayload.push({
-          day_id: serverDayId,
-          name: s.name,
-          order_index: i,
-        })
+        sectionsPayload.push(serializeSection(s, serverDayId, i, withBlockTypes))
         sectionRef.push({ localId: s.id })
       })
     })
@@ -347,13 +346,14 @@ export async function updateRoutine(
       })
     }
 
+    const withSuperset = daysUseSupersets(input.days)
     const exercisesPayload: Array<Record<string, unknown>> = []
     input.days.forEach((d) => {
       d.sections.forEach((s) => {
         const serverSectionId = sectionIdMap.get(s.id)
         if (!serverSectionId) return
         s.exercises.forEach((ex, i) => {
-          exercisesPayload.push(serializeExercise(ex, serverSectionId, i))
+          exercisesPayload.push(serializeExercise(ex, serverSectionId, i, withSuperset))
         })
       })
     })
@@ -453,6 +453,7 @@ export async function duplicateRoutine(
         name: s.name,
         collapsed: false,
         exercises: s.exercises.map(deserializeExercise),
+        ...deserializeSectionMeta(s),
       })),
     })),
   })
@@ -471,10 +472,36 @@ export async function rollbackRoutine(supabase: SupabaseClient, routineId: strin
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Serializa un RoutineExercise a fila de DB */
+type SectionInsert = Record<string, unknown>
+
+/** ¿Alguna sección usa tipo de bloque? Si no, ni tocamos las columnas nuevas
+ *  (así el guardado sigue funcionando aunque la migración no esté aplicada). */
+function daysUseBlockTypes(days: RoutineDay[]): boolean {
+  return days.some((d) => d.sections.some((s) =>
+    (s.type && s.type !== 'strength') ||
+    (s.config && Object.values(s.config).some((v) => v !== undefined && v !== null)),
+  ))
+}
+
+function daysUseSupersets(days: RoutineDay[]): boolean {
+  return days.some((d) => d.sections.some((s) => s.exercises.some((ex) => ex.supersetGroup != null)))
+}
+
+// Un bloque "fuerza" (o sin tipo) se guarda con type/config null → render legacy.
+// `withBlockTypes=false` omite las columnas nuevas por completo (pre-migración).
+function serializeSection(s: RoutineSection, dayId: string, idx: number, withBlockTypes: boolean): SectionInsert {
+  const base: SectionInsert = { day_id: dayId, name: s.name, order_index: idx }
+  if (!withBlockTypes) return base
+  const type = s.type && s.type !== 'strength' ? s.type : null
+  const hasConfig = s.config && Object.values(s.config).some((v) => v !== undefined && v !== null)
+  return { ...base, type, config: hasConfig ? (s.config as BlockConfig) : null }
+}
+
 function serializeExercise(
   ex: RoutineExercise,
   sectionId: string,
   idx: number,
+  withSuperset = false,
 ): Record<string, unknown> {
   const isValidUuid = ex.libraryId && UUID_RE.test(ex.libraryId)
 
@@ -518,6 +545,8 @@ function serializeExercise(
     video_url: ex.videoUrl?.trim() || null,
     // Progresión: solo se persiste si tiene semanas. null = carga fija.
     progression: ex.progression?.weeks?.length ? ex.progression : null,
+    // superset_group solo se incluye si alguna rutina lo usa (pre-migración safe).
+    ...(withSuperset ? { superset_group: ex.supersetGroup ?? null } : {}),
   }
 }
 
@@ -573,6 +602,15 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
     libraryId: ex.exercise_id ?? undefined,
     videoUrl: ex.video_url ?? undefined,
     progression: ex.progression && ex.progression.weeks?.length ? ex.progression : undefined,
+    supersetGroup: ex.superset_group ?? undefined,
+  }
+}
+
+// Mapea el tipo/config del bloque persistido al modelo del wizard.
+function deserializeSectionMeta(row: { type: string | null; config: BlockConfig | null }): Pick<RoutineSection, 'type' | 'config'> {
+  return {
+    type: (row.type as RoutineSection['type']) ?? undefined,
+    config: row.config ?? undefined,
   }
 }
 
@@ -777,6 +815,7 @@ function fullRoutineDaysToLocal(full: FullRoutine): RoutineDay[] {
       name: s.name,
       collapsed: false,
       exercises: s.exercises.map(deserializeExercise),
+      ...deserializeSectionMeta(s),
     })),
   }))
 }
@@ -1014,6 +1053,7 @@ export function fullRoutineToSavedRoutine(full: FullRoutine): SavedRoutine {
         name: s.name,
         collapsed: false,
         exercises,
+        ...deserializeSectionMeta(s),
       }
     })
     return {

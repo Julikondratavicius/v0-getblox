@@ -156,6 +156,19 @@ export function PlayerMarksClient({ token }: { token: string }) {
     if (res.error) return { ok: false, error: friendlyError(res.error.message) }
     const payload = res.data as { ok?: boolean; reason?: string } | null
     if (!payload?.ok) return { ok: false, error: friendlyError(payload?.reason ?? 'unknown') }
+
+    // Aviso push al coach (best-effort, no bloquea la carga de la marca).
+    void fetch('/api/push/notify-mark', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_token: token,
+        exercise_label: markLabel(exerciseKey),
+        value_kg: valueKg,
+        reps,
+      }),
+    }).catch(() => { /* el push es best-effort */ })
+
     return { ok: true }
   }, [supabase, token])
 
@@ -172,11 +185,21 @@ export function PlayerMarksClient({ token }: { token: string }) {
 
   // ── Mutaciones ────────────────────────────────────────────────────────────────
   async function handleValidate(markId: string) {
+    const label = markLabel(toValidate?.find((m) => m.id === markId)?.exercise_key ?? '')
     // Optimista: sacar de la lista al toque.
     setToValidate((prev) => (prev ? prev.filter((m) => m.id !== markId) : prev))
-    await supabase.rpc('validate_player_mark', { p_token: token, p_mark_id: markId })
+    const { error } = await supabase.rpc('validate_player_mark', { p_token: token, p_mark_id: markId })
     // Refrescar ranking por si la marca cruzó el umbral y entró.
     void loadLeaders(exercise)
+
+    // Aviso push al dueño de la marca (best-effort, no bloquea).
+    if (!error) {
+      void fetch('/api/push/notify-validation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_token: token, mark_id: markId, exercise_label: label }),
+      }).catch(() => { /* el push es best-effort */ })
+    }
   }
 
   async function handleDelete(markId: string) {

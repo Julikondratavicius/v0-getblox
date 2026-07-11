@@ -342,6 +342,24 @@ export function MensajesPageClient() {
 
       const saved = data as MessageRow
       setMessages((prev) => [...prev, saved])
+
+      // Aviso push al atleta (best-effort, no bloquea el envío).
+      if (channel === 'app' && direction === 'outbound') {
+        void (async () => {
+          try {
+            const { data: { session } } = await supabase.auth.getSession()
+            await fetch('/api/push/notify-message', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+              },
+              body: JSON.stringify({ message_id: saved.id }),
+            })
+          } catch { /* el push es best-effort */ }
+        })()
+      }
+
       setClients((prev) => {
         const updated = prev.map((c) => c.id === selectedId ? { ...c, lastMsg: saved } : c)
         return [...updated].sort((a, b) => {
@@ -354,7 +372,7 @@ export function MensajesPageClient() {
       if (channel === 'note') {
         toast.success('Nota interna guardada')
       } else if (direction === 'inbound') {
-        toast.success('Respuesta del cliente registrada')
+        toast.success('Respuesta del atleta registrada')
       } else {
         toast.success('Mensaje enviado')
       }
@@ -414,7 +432,7 @@ export function MensajesPageClient() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar cliente…"
+              placeholder="Buscar atleta…"
               className="flex-1 bg-transparent text-[13px] text-[#0C0E0C] placeholder:text-[#8A928C] outline-none"
             />
             {search && (
@@ -443,7 +461,7 @@ export function MensajesPageClient() {
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <MessageCircle className="size-8 text-[#8A928C]" strokeWidth={1.5} />
               <p className="mt-2 text-[13px] text-[#667069]">
-                {search ? 'Sin resultados' : 'Sin clientes aún'}
+                {search ? 'Sin resultados' : 'Sin atletas aún'}
               </p>
             </div>
           ) : (
@@ -805,8 +823,8 @@ export function MensajesPageClient() {
               <div className="px-4 pb-3">
                 <p className="text-[11px] text-[#8A928C]">
                   {isNote
-                    ? 'Esta nota es solo visible para vos. No se envía al cliente.'
-                    : 'El mensaje llega directo a la app del cliente. ⌘↵ para enviar.'}
+                    ? 'Esta nota es solo visible para vos. No se envía al atleta.'
+                    : 'El mensaje llega directo a la app del atleta. ⌘↵ para enviar.'}
                 </p>
               </div>
             </div>
@@ -824,7 +842,7 @@ export function MensajesPageClient() {
             <div>
               <p className="text-[20px] font-black text-[#0C0E0C]">Mensajes</p>
               <p className="mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#667069]">
-                Seleccioná un cliente para ver el historial y enviar mensajes directo a su WhatsApp.
+                Seleccioná un atleta para ver el historial y enviar mensajes directo a su WhatsApp.
               </p>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 text-left">

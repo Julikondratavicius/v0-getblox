@@ -19,7 +19,7 @@ export type PushPayload = {
 }
 
 let configured = false
-function ensureConfigured(): boolean {
+export function configureWebPush(): boolean {
   if (configured) return true
   const publicKey  = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
   const privateKey = process.env.VAPID_PRIVATE_KEY
@@ -33,7 +33,7 @@ function ensureConfigured(): boolean {
   return true
 }
 
-function admin() {
+export function pushAdmin() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -49,9 +49,9 @@ type SubRow = { id: string; user_id: string; endpoint: string; p256dh: string; a
  */
 export async function sendPushToUsers(userIds: string[], payload: PushPayload): Promise<{ sent: number; sentUserIds: string[] }> {
   const unique = Array.from(new Set(userIds.filter(Boolean)))
-  if (unique.length === 0 || !ensureConfigured()) return { sent: 0, sentUserIds: [] }
+  if (unique.length === 0 || !configureWebPush()) return { sent: 0, sentUserIds: [] }
 
-  const supabase = admin()
+  const supabase = pushAdmin()
   const { data: subs } = await supabase
     .from('push_subscriptions')
     .select('id, user_id, endpoint, p256dh, auth')

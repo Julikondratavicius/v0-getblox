@@ -211,6 +211,13 @@ export function StudentChat({ token }: { token: string }) {
     const newMsg = rows[0] as MessageRow | undefined
     if (newMsg) {
       setMessages(prev => prev.some(m => m.id === newMsg.id) ? prev : [...prev, newMsg])
+
+      // Aviso push al coach (best-effort, no bloquea el envío).
+      void fetch('/api/push/notify-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message_id: newMsg.id, client_token: token }),
+      }).catch(() => { /* el push es best-effort */ })
     }
   }
 
