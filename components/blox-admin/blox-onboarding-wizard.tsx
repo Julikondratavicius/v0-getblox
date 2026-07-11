@@ -22,7 +22,7 @@ function getSteps(hasNegocio: boolean): TourStep[] {
     {
       icon: Users,
       title: 'Tus alumnos, en un solo lugar',
-      body: 'Cargá tus clientes con sus datos, historial y rutina asignada. Siempre disponibles, en segundos.',
+      body: 'Cargá tus atletas con sus datos, historial y rutina asignada. Siempre disponibles, en segundos.',
     },
     {
       icon: FileText,

@@ -15,10 +15,10 @@ import { BloxOnboardingWizard } from '@/components/blox-admin/blox-onboarding-wi
 
 // Mapa de rutas → títulos para el topbar mobile
 const PAGE_TITLES: Record<string, string> = {
-  '/blox/admin/clientes':   'Mis clientes',
+  '/blox/admin/clientes':   'Mis atletas',
   '/blox/admin/mensajes':   'Mensajes',
   '/blox/admin/planes':     'Planes de pago',
-  '/blox/admin/dashboard':  'Mi negocio',
+  '/blox/admin/dashboard':  'Dashboard',
   '/blox/admin/referidos':  'Referidos',
   '/blox/admin/rutinas':    'Rutinas',
   '/blox/admin/ejercicios': 'Ejercicios',

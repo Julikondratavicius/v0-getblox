@@ -384,7 +384,7 @@ export function BloxAdminPerfilClient() {
         <div className="grid grid-cols-3 divide-x divide-[#E7EAE6] border-t border-[#E7EAE6]">
           <div className="flex flex-col items-center gap-0.5 px-3 py-4 text-center">
             <p className="text-[22px] font-black text-[#0C0E0C]">{stats.clientCount}</p>
-            <p className="text-[11px] font-medium text-[#667069]">clientes</p>
+            <p className="text-[11px] font-medium text-[#667069]">atletas</p>
           </div>
           <div className="flex flex-col items-center gap-0.5 px-3 py-4 text-center">
             <p className="text-[22px] font-black text-[#0C0E0C]">{stats.routineCount}</p>
@@ -403,7 +403,7 @@ export function BloxAdminPerfilClient() {
         <div className="grid gap-3 sm:grid-cols-3">
           <QuickLink
             href="/blox/admin/clientes"
-            label="Mis clientes"
+            label="Mis atletas"
             sub={`${stats.clientCount} activos`}
             icon={<Users className="size-5" />}
           />

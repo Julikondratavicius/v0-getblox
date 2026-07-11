@@ -94,7 +94,7 @@ export function ReferidosPageClient() {
   }
 
   const shareText = data
-    ? `Estoy usando Blox para gestionar mis clientes de entrenamiento y me está cambiando la vida 💪 Si sos PF, anotate acá: ${referralLink}`
+    ? `Estoy usando Blox para gestionar mis atletas de entrenamiento y me está cambiando la vida 💪 Si sos PF, anotate acá: ${referralLink}`
     : ''
 
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`

@@ -40,7 +40,7 @@ export default function BloxAdminPlanesPage() {
       </h1>
       <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#6b7280]">
         Estamos construyendo el sistema de pagos de BLOX para que puedas cobrarle a tus
-        clientes de forma automática, sin mensajes incómodos y sin salir de la plataforma.
+        atletas de forma automática, sin mensajes incómodos y sin salir de la plataforma.
       </p>
 
       {/* Features coming */}

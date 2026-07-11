@@ -28,7 +28,7 @@ const FEATURE_LABELS: Partial<Record<keyof FeatureFlags, string>> = {
   mensajes:        'Mensajes',
   notificaciones:  'Notificaciones',
   planesDePago:    'Planes de pago',
-  miNegocio:       'Mi negocio',
+  miNegocio:       'Dashboard',
   referidos:       'Referidos',
   wods:            'WODs',
   equipoCoaches:   'Equipo de coaches',

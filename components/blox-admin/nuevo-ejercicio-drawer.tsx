@@ -265,7 +265,7 @@ export function NuevoEjercicioDrawer({ open, onClose, onSaved, editingExercise }
                 )}
               </div>
               <p className="text-[12px] text-[#667069]">
-                El cliente ve este video al revisar su rutina. YouTube, Instagram, etc.
+                El atleta ve este video al revisar su rutina. YouTube, Instagram, etc.
               </p>
             </div>
 

@@ -30,13 +30,13 @@ export function ClientesShell() {
       {/* ── Tabs ──────────────────────────────────────────────────────────────── */}
       <div className="border-b border-[#e5e7eb] px-6 pt-6">
         {/* Encabezado de la sección */}
-        <h1 className="mb-4 text-[24px] font-medium text-[#0C0E0C]">Mis clientes</h1>
+        <h1 className="mb-4 text-[24px] font-medium text-[#0C0E0C]">Mis atletas</h1>
 
         {/* Tab pills */}
         <div className="flex gap-1">
           {(
             [
-              { id: 'clientes', label: 'Lista de clientes' },
+              { id: 'clientes', label: 'Lista de atletas' },
               { id: 'grupos',   label: 'Grupos' },
             ] as const
           ).map((tab) => (

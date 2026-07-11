@@ -4,7 +4,7 @@ import './blox-admin.css'
 
 export const metadata: Metadata = {
   title: 'Panel Blox — Entrenadores',
-  description: 'Administrá clientes, rutinas y tu negocio en Blox.',
+  description: 'Administrá atletas, rutinas y tu negocio en Blox.',
 }
 
 export default function BloxAdminLayout({

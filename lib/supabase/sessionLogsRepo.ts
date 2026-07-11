@@ -119,3 +119,31 @@ export async function listLastSessionPerClient(
   }
   return [...map.values()]
 }
+
+// ─── READ: pulso de esfuerzo agregado (RPE de todos los atletas) ─────────────
+// Alimenta el gráfico "Pulso de tus atletas" del dashboard del coach — el mismo
+// que usa el club para su plantel. Devuelve { rpe, logged_at } de todas las
+// sesiones con RPE de los atletas indicados en la ventana de tiempo pedida.
+
+export type RpeDataPoint = { rpe: number; logged_at: string }
+
+export async function listRpeSessions(
+  supabase: SupabaseClient,
+  clientIds: string[],
+  sinceDays = 365,
+): Promise<RpeDataPoint[]> {
+  if (clientIds.length === 0) return []
+
+  const since = new Date(Date.now() - sinceDays * 24 * 60 * 60 * 1000).toISOString()
+
+  const { data, error } = await supabase
+    .from('session_logs')
+    .select('rpe, logged_at')
+    .in('client_id', clientIds)
+    .not('rpe', 'is', null)
+    .gte('logged_at', since)
+    .order('logged_at', { ascending: true })
+
+  if (error) throw new Error(`[sessionLogsRepo:listRpeSessions] ${error.message}`)
+  return (data ?? []) as RpeDataPoint[]
+}

@@ -40,21 +40,21 @@ const FONT = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as con
 const ALL_FEATURE_KEYS = Object.keys(PLAN_FEATURES.free) as (keyof FeatureFlags)[]
 
 const FEATURE_LABELS: Record<keyof FeatureFlags, string> = {
-  misClientes:     'Mis clientes',
-  editarCliente:   'Editar cliente',
+  misClientes:     'Mis atletas',
+  editarCliente:   'Editar atleta',
   rutinas:         'Rutinas',
   ejercicios:      'Ejercicios',
   sesiones:        'Sesiones (RPE)',
   mensajes:        'Mensajes',
   notificaciones:  'Notificaciones',
   planesDePago:    'Planes de pago',
-  miNegocio:       'Mi negocio',
+  miNegocio:       'Dashboard',
   referidos:       'Referidos',
   wods:            'WODs',
   equipoCoaches:   'Equipo de coaches',
   reportes:        'Reportes',
   rutinasGrupales: 'Rutinas grupales',
-  gruposClientes:  'Grupos de clientes',
+  gruposClientes:  'Grupos de atletas',
   colaboradores:   'Colaboradores',
   plantillas:      'Plantillas (mesociclos)',
 }

@@ -4,8 +4,9 @@ import * as React from 'react'
 import Link from 'next/link'
 import { IconAlertTriangle as AlertTriangle, IconBook as BookOpen, IconPlus as Plus, IconTrendingUp as TrendingUp, IconUsers as Users, IconBolt as Zap, IconClock as Clock, IconRefresh as RefreshCw } from '@tabler/icons-react'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
-import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
+import { listLastSessionPerClient, listRpeSessions, type ClientLastSession, type RpeDataPoint } from '@/lib/supabase/sessionLogsRepo'
 import { listExpiringAssignments, type ExpiringAssignment } from '@/lib/supabase/routinesRepo'
+import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { useCoach } from '@/components/blox-admin/coach-context'
 
 const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
@@ -60,6 +61,7 @@ export function BloxAdminDashboardClient() {
   const [clients, setClients] = React.useState<SupabaseClientRow[]>([])
   const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
   const [expiring, setExpiring] = React.useState<ExpiringAssignment[]>([])
+  const [rpeSessions, setRpeSessions] = React.useState<RpeDataPoint[]>([])
   const [loading, setLoading] = React.useState(true)
 
   React.useEffect(() => {
@@ -74,10 +76,16 @@ export function BloxAdminDashboardClient() {
         setClients(rows)
         setExpiring(expiringRows)
         if (rows.length === 0) { setLoading(false); return }
-        try {
-          const sessions = await listLastSessionPerClient(supabase, rows.map((r) => r.id))
-          if (!cancelled) setSessionMap(new Map(sessions.map((s) => [s.client_id, s])))
-        } catch { /* sin datos de sesiones */ }
+        const ids = rows.map((r) => r.id)
+        // Última sesión por atleta + pulso de esfuerzo agregado (RPE), en paralelo.
+        const [sessions, rpe] = await Promise.all([
+          listLastSessionPerClient(supabase, ids).catch(() => [] as ClientLastSession[]),
+          listRpeSessions(supabase, ids).catch(() => [] as RpeDataPoint[]),
+        ])
+        if (!cancelled) {
+          setSessionMap(new Map(sessions.map((s) => [s.client_id, s])))
+          setRpeSessions(rpe)
+        }
         if (!cancelled) setLoading(false)
       })
       .catch(() => { if (!cancelled) setLoading(false) })
@@ -149,23 +157,23 @@ export function BloxAdminDashboardClient() {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <MetricCard
             icon={<Users className="size-5" strokeWidth={1.75} />}
-            label="Clientes totales"
+            label="Atletas"
             value={totalClients}
-            sub={totalClients === 0 ? 'Agregá tu primer cliente' : `${totalClients} en la plataforma`}
+            sub={totalClients === 0 ? 'Agregá tu primer atleta' : `${totalClients} en seguimiento`}
             accent="#2a6b4a"
           />
           <MetricCard
             icon={<Zap className="size-5" strokeWidth={1.75} />}
-            label="Activos esta semana"
+            label="Entrenando esta semana"
             value={activeThisWeek}
-            sub={totalClients > 0 ? `${Math.round((activeThisWeek / Math.max(totalClients, 1)) * 100)}% del total` : '—'}
+            sub={totalClients > 0 ? `${Math.round((activeThisWeek / Math.max(totalClients, 1)) * 100)}% de tus atletas` : '—'}
             accent="#0d9488"
           />
           <MetricCard
             icon={<TrendingUp className="size-5" strokeWidth={1.75} />}
             label="Sesiones registradas"
             value={totalSessions}
-            sub="desde el inicio"
+            sub="desde la app de atletas"
             accent="#7c3aed"
           />
           <MetricCard
@@ -176,6 +184,35 @@ export function BloxAdminDashboardClient() {
             accent={atRisk > 0 ? '#b45309' : '#2a6b4a'}
             highlight={atRisk > 0}
           />
+        </div>
+      )}
+
+      {/* Pulso de tus atletas (RPE agregado desde la app de atletas) */}
+      {!loading && totalClients > 0 && (
+        <div className="mt-8">
+          <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[#9ca3af]">
+            Pulso de tus atletas
+          </h2>
+          {rpeSessions.length > 0 ? (
+            <RpeTrendChart
+              sessions={rpeSessions}
+              title="Esfuerzo promedio (RPE)"
+              aggregate
+              showYear
+            />
+          ) : (
+            <div className="flex items-center gap-3 rounded-lg border border-[#E7EAE6] bg-white p-5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
+                <TrendingUp className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[14px] font-semibold text-[#0C0E0C]">Todavía sin datos de esfuerzo</p>
+                <p className="mt-0.5 text-[12px] text-[#9ca3af]">
+                  Cuando tus atletas registren el RPE de sus sesiones desde la app, vas a ver acá el promedio y su evolución.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -197,7 +234,7 @@ export function BloxAdminDashboardClient() {
             className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-5 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
           >
             <Users className="size-4" strokeWidth={2} />
-            Ver clientes
+            Ver atletas
           </Link>
           {atRisk > 0 && (
             <Link
@@ -205,7 +242,7 @@ export function BloxAdminDashboardClient() {
               className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-5 text-[14px] font-semibold text-[#92400e] transition-colors hover:bg-[#fef3c7]"
             >
               <AlertTriangle className="size-4" strokeWidth={2} />
-              {atRisk} {atRisk === 1 ? 'cliente' : 'clientes'} en riesgo
+              {atRisk} {atRisk === 1 ? 'atleta' : 'atletas'} en riesgo
             </Link>
           )}
         </div>
@@ -302,7 +339,7 @@ export function BloxAdminDashboardClient() {
               Todo listo para arrancar
             </p>
             <p className="mt-1 max-w-xs text-[14px] text-[#9ca3af]">
-              Agregá tu primer cliente para empezar a asignar rutinas y hacer seguimiento.
+              Agregá tu primer atleta para empezar a asignar rutinas y hacer seguimiento.
             </p>
           </div>
           <Link
@@ -310,7 +347,7 @@ export function BloxAdminDashboardClient() {
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             <Plus className="size-4" strokeWidth={2.5} />
-            Agregar primer cliente
+            Agregar primer atleta
           </Link>
         </div>
       )}

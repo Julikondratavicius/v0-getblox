@@ -121,7 +121,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   React.useEffect(() => {
     if (!clientName) return
     setItems([
-      { label: 'Mis clientes', href: '/blox/admin/clientes' },
+      { label: 'Mis atletas', href: '/blox/admin/clientes' },
       { label: clientName },
     ])
     return () => setItems([])
@@ -375,10 +375,10 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       toast.error(
         needsMigration
           ? 'Aplicá la migración 20260515230000 en Supabase para habilitar esta función.'
-          : 'No se pudo archivar el cliente'
+          : 'No se pudo archivar al atleta'
       )
     } else {
-      toast.success('Cliente archivado')
+      toast.success('Atleta archivado')
       router.push('/blox/admin/clientes')
     }
   }
@@ -396,9 +396,9 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   if (!data) {
     return (
       <div className="flex min-h-[400px] flex-col items-center justify-center gap-3" style={font}>
-        <p className="text-[15px] font-semibold text-[#0C0E0C]">Cliente no encontrado</p>
+        <p className="text-[15px] font-semibold text-[#0C0E0C]">Atleta no encontrado</p>
         <Link href="/blox/admin/clientes" className="text-[13px] text-[#2a6b4a] hover:underline">
-          ← Volver a clientes
+          ← Volver a atletas
         </Link>
       </div>
     )
@@ -755,7 +755,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           {/* Info del cliente */}
           <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[13px] font-bold text-[#0C0E0C]">Datos del cliente</p>
+              <p className="text-[13px] font-bold text-[#0C0E0C]">Datos del atleta</p>
               {!clientEditing ? (
                 features.editarCliente && (
                 <button
@@ -855,7 +855,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                   { label: 'Email', value: client.email || '—' },
                   { label: 'WhatsApp', value: client.whatsapp || '—' },
                   { label: 'Días/semana', value: `${trainingDaysPerWeek} días` },
-                  { label: 'Cliente desde', value: formatFullDate(client.created_at) },
+                  { label: 'Atleta desde', value: formatFullDate(client.created_at) },
                 ].map(({ label, value }) => (
                   <div key={label} className="flex items-baseline justify-between gap-2 py-1.5 border-b border-[#F3F5F2] last:border-0">
                     <span className="shrink-0 text-[12px] text-[#667069]">{label}</span>
@@ -929,7 +929,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       <div className="rounded-lg border border-[#fee2e2] bg-[#fff8f8] p-5">
         <p className="mb-1 text-[13px] font-bold text-[#dc2626]">Zona de peligro</p>
         <p className="mb-4 text-[12px] text-[#667069]">
-          Al eliminar al cliente dejás de verlo en tu panel. Sus datos quedan guardados y pueden reactivarse.
+          Al eliminar al atleta dejás de verlo en tu panel. Sus datos quedan guardados y pueden reactivarse.
         </p>
         <button
           type="button"
@@ -937,7 +937,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           className="inline-flex items-center gap-2 rounded-xl border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
         >
           <Archive className="size-4" />
-          Eliminar cliente
+          Eliminar atleta
         </button>
       </div>
 

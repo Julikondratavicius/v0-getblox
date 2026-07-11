@@ -333,7 +333,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
               <div className="rounded-xl bg-[#FAFBF8] px-5 py-10 text-center">
                 <Users className="mx-auto size-8 text-[#8A928C]" stroke={1.5} />
                 <p className="mt-3 text-[15px] font-semibold text-[#0C0E0C]">Todavía no tenés atletas</p>
-                <p className="mt-1 text-[13px] text-[#667069]">Creá clientes en la sección Clientes para poder asignarles rutinas.</p>
+                <p className="mt-1 text-[13px] text-[#667069]">Creá atletas en la sección Mis atletas para poder asignarles rutinas.</p>
               </div>
             ) : (
               <ul className="space-y-1.5">

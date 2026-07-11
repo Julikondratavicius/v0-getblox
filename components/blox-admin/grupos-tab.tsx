@@ -233,7 +233,7 @@ export function GruposTab() {
         const rows = await listClientsByTrainer(supabase, trainerId)
         setAllClients(rows.map((r) => ({ id: r.id, name: r.name, email: r.email ?? '' })))
       } catch {
-        toast.error('No se pudieron cargar los clientes')
+        toast.error('No se pudieron cargar los atletas')
       } finally {
         setLoadingClients(false)
       }
@@ -250,8 +250,8 @@ export function GruposTab() {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` },
       body: JSON.stringify({ client_id: clientId }),
     })
-    if (res.status === 409) { toast.error('El cliente ya está en este grupo'); return }
-    if (!res.ok) { toast.error('No se pudo agregar el cliente'); return }
+    if (res.status === 409) { toast.error('El atleta ya está en este grupo'); return }
+    if (!res.ok) { toast.error('No se pudo agregar el atleta'); return }
 
     // Refrescar miembros del grupo
     const members = await fetchMembers(group.id, t)
@@ -262,7 +262,7 @@ export function GruposTab() {
     ))
     setAddMemberModal(null)
     const client = allClients.find((c) => c.id === clientId)
-    toast.success(`${client?.name ?? 'Cliente'} agregado al grupo`)
+    toast.success(`${client?.name ?? 'Atleta'} agregado al grupo`)
   }
 
   // ── Quitar miembro ──────────────────────────────────────────────────────────
@@ -274,7 +274,7 @@ export function GruposTab() {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${t}` },
     })
-    if (!res.ok) { toast.error('No se pudo quitar el cliente'); return }
+    if (!res.ok) { toast.error('No se pudo quitar el atleta'); return }
 
     setMembersMap((prev) => ({
       ...prev,
@@ -283,7 +283,7 @@ export function GruposTab() {
     setGroups((prev) => prev.map((g) =>
       g.id === group.id ? { ...g, member_count: Math.max(0, g.member_count - 1) } : g,
     ))
-    toast.success('Cliente quitado del grupo')
+    toast.success('Atleta quitado del grupo')
   }
 
   const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
@@ -329,7 +329,7 @@ export function GruposTab() {
             Todavía no creaste grupos
           </p>
           <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-[#6b7280]">
-            Segmentá tus clientes en grupos para organizar mejor tu trabajo.
+            Segmentá tus atletas en grupos para organizar mejor tu trabajo.
             Ejemplo: "Avanzados", "Online", "Embarazadas", etc.
           </p>
           <button
@@ -427,7 +427,7 @@ export function GruposTab() {
 
                   {!isLoading && members.length === 0 && (
                     <p className="py-3 text-[13px] text-[#9ca3af]">
-                      Este grupo está vacío. Agregá clientes con el botón de abajo.
+                      Este grupo está vacío. Agregá atletas con el botón de abajo.
                     </p>
                   )}
 
@@ -640,7 +640,7 @@ function GroupFormModal({
               type="text"
               value={description}
               onChange={(e) => setDesc(e.target.value)}
-              placeholder="Ej: Clientes que entrenan lunes, miércoles y viernes"
+              placeholder="Ej: Atletas que entrenan lunes, miércoles y viernes"
               maxLength={200}
               className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
             />
@@ -759,18 +759,18 @@ function AddMemberModal({
         {/* Lista */}
         <div className="overflow-y-auto px-5 pb-5" style={{ flexGrow: 1 }}>
           {loading && (
-            <p className="py-8 text-center text-[13px] text-[#9ca3af]">Cargando clientes…</p>
+            <p className="py-8 text-center text-[13px] text-[#9ca3af]">Cargando atletas…</p>
           )}
 
           {!loading && available.length === 0 && (
             <p className="py-8 text-center text-[13px] text-[#9ca3af]">
-              Todos tus clientes ya están en este grupo.
+              Todos tus atletas ya están en este grupo.
             </p>
           )}
 
           {!loading && available.length > 0 && filtered.length === 0 && (
             <p className="py-6 text-center text-[13px] text-[#9ca3af]">
-              Ningún cliente coincide con la búsqueda.
+              Ningún atleta coincide con la búsqueda.
             </p>
           )}
 
@@ -851,7 +851,7 @@ function DeleteConfirmModal({
         </h2>
         <p className="mt-2 text-[13px] leading-relaxed text-[#6b7280]">
           Se eliminará el grupo y todos sus miembros serán desvinculados.
-          Los clientes <strong>no se borran</strong> — solo dejan de pertenecer a este grupo.
+          Los atletas <strong>no se borran</strong> — solo dejan de pertenecer a este grupo.
         </p>
         <div className="mt-5 flex justify-end gap-3">
           <button

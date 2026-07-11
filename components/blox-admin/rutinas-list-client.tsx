@@ -64,8 +64,8 @@ function initialsFromName(name: string) {
 
 function assignmentLabel(meta: AssignmentMeta | undefined): string | null {
   if (!meta || meta.count === 0) return null
-  if (meta.count > 10) return `${meta.count} clientes`
-  if (meta.count === 1) return meta.names[0] ?? '1 cliente'
+  if (meta.count > 10) return `${meta.count} atletas`
+  if (meta.count === 1) return meta.names[0] ?? '1 atleta'
   if (meta.count <= 3) return meta.names.join(', ')
   return `${meta.names.slice(0, 2).join(', ')} y ${meta.count - 2} más`
 }
@@ -503,7 +503,7 @@ function SaveAsTemplateModal({
   }
 
   return (
-    <ModalShell title="Guardar como plantilla" subtitle="Reutilizá este programa con otros clientes" onClose={onClose}>
+    <ModalShell title="Guardar como plantilla" subtitle="Reutilizá este programa con otros atletas" onClose={onClose}>
       <div className="space-y-4 px-5 py-4">
         <div>
           <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#667069]">Nombre</label>
@@ -946,7 +946,7 @@ function UseTemplateModal({
       })
       toast.success(
         assign && sel.size > 0
-          ? `Rutina creada y asignada a ${sel.size} cliente${sel.size > 1 ? 's' : ''}`
+          ? `Rutina creada y asignada a ${sel.size} atleta${sel.size > 1 ? 's' : ''}`
           : 'Rutina creada desde la plantilla',
       )
       onApplied(created.id)
@@ -982,7 +982,7 @@ function UseTemplateModal({
             onChange={(e) => setStartDate(e.target.value)}
           />
           <p className="mt-1 text-[11px] text-[#667069]">
-            Define en qué semana de la progresión arranca cada cliente.
+            Define en qué semana de la progresión arranca cada atleta.
           </p>
         </div>
 
@@ -1004,7 +1004,7 @@ function UseTemplateModal({
 
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#667069]">Asignar a clientes</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#667069]">Asignar a atletas</p>
             {sel.size > 0 && (
               <span className="rounded-full bg-[#eaf5ef] px-2 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
                 {sel.size} seleccionado{sel.size > 1 ? 's' : ''}
@@ -1090,7 +1090,7 @@ function UseTemplateModal({
               })}
               {filtered.length === 0 && (
                 <li className="py-6 text-center text-[13px] text-[#667069]">
-                  {query || clientFilter !== 'all' ? 'Ningún cliente coincide con el filtro.' : 'Todavía no tenés clientes.'}
+                  {query || clientFilter !== 'all' ? 'Ningún atleta coincide con el filtro.' : 'Todavía no tenés atletas.'}
                 </li>
               )}
             </ul>
@@ -1537,7 +1537,7 @@ export function RutinasListClient({
               <p className="text-[15px] font-semibold text-[#0C0E0C]">Sin plantillas todavía</p>
               <p className="max-w-sm text-[13px] text-[#667069]">
                 Guardá cualquier rutina como plantilla (con su progresión incluida) y reutilizala con
-                otros clientes en dos taps. Tocá <BookmarkPlus className="inline size-3.5 -mt-0.5" /> en una rutina.
+                otros atletas en dos taps. Tocá <BookmarkPlus className="inline size-3.5 -mt-0.5" /> en una rutina.
               </p>
             </div>
           )}

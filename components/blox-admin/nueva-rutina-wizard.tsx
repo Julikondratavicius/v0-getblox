@@ -1215,11 +1215,11 @@ function AssignDrawer({
 
           {/* Clientes */}
           <div>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Asignar a clientes</p>
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">Asignar a atletas</p>
             <input
               className="blox-input mb-2"
               style={{ borderRadius: 10 }}
-              placeholder="Buscar cliente…"
+              placeholder="Buscar atleta…"
               value={clientQuery}
               onChange={(e) => setClientQuery(e.target.value)}
             />
@@ -1247,7 +1247,7 @@ function AssignDrawer({
               ))}
               {filtered.length === 0 && (
                 <li className="py-4 text-center text-[13px] text-[#667069]">
-                  Sin clientes. Crealos primero en la sección Clientes.
+                  Sin atletas. Crealos primero en la sección Mis atletas.
                 </li>
               )}
             </ul>

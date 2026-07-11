@@ -127,7 +127,7 @@ export function NotificacionesPageClient() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar por nombre de cliente..."
+            placeholder="Buscar por nombre de atleta..."
             className="h-9 w-full rounded-lg border border-[#e5e7eb] bg-white pl-9 pr-3 text-[13px] text-[#0C0E0C] placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25 sm:w-[280px]"
           />
         </div>
@@ -293,7 +293,7 @@ function NotificationCard({
             href={`/blox/admin/clientes/${n.client_id}`}
             className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#2a6b4a] px-2.5 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
           >
-            Ver cliente
+            Ver atleta
           </Link>
           {n.status === 'unread' && (
             <button
@@ -344,7 +344,7 @@ function EmptyState({ tab, hasSearch }: { tab: FilterTab; hasSearch: boolean }) 
       </p>
       <p className="mt-1 text-[13px] text-[#9ca3af]">
         {hasSearch
-          ? 'Probá con otro nombre de cliente.'
+          ? 'Probá con otro nombre de atleta.'
           : tab === 'sesiones'
             ? 'Cuando un atleta complete un entrenamiento, vas a verlo acá.'
             : 'Cuando una rutina esté por vencer, vas a ver una alerta acá.'}

@@ -234,7 +234,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                 id="agregar-cliente-title"
                 className="text-[20px] font-semibold text-[#1a1a1a]"
               >
-                Nuevo cliente
+                Nuevo atleta
               </h2>
               <p className="mt-0.5 text-[13px] text-[#6b7280]">
                 Completá los datos para empezar a asignarle rutinas y hacer seguimiento.
@@ -356,7 +356,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                 ))}
               </div>
               <p className="text-[12px] text-[#9ca3af]">
-                Se usa para calcular la adherencia real del cliente
+                Se usa para calcular la adherencia real del atleta
               </p>
             </div>
 
@@ -441,7 +441,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                 disabled={saving || !name.trim() || !email.trim()}
                 className="rounded-xl bg-[var(--admin-btn)] px-7 py-2.5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50"
               >
-                {saving ? 'Agregando…' : 'Agregar cliente'}
+                {saving ? 'Agregando…' : 'Agregar atleta'}
               </button>
             </div>
           </div>

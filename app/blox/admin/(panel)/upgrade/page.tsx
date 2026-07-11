@@ -11,17 +11,17 @@ import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 // Pitch por feature — qué es y qué obtenés al desbloquearla.
 const FEATURE_PITCH: Partial<Record<keyof FeatureFlags, { title: string; hook: string; bullets: string[] }>> = {
   miNegocio: {
-    title: 'Mi negocio',
+    title: 'Dashboard',
     hook: 'Dejá de adivinar. Mirá el estado de tu negocio de un vistazo y tomá mejores decisiones.',
     bullets: ['Ingresos y cobros del mes en tiempo real', 'Alumnos activos, nuevos y en riesgo', 'Adherencia y retención por alumno'],
   },
   planesDePago: {
     title: 'Planes de pago',
     hook: 'Cobrá a tiempo todos los meses sin perseguir a nadie por WhatsApp.',
-    bullets: ['Recordatorios automáticos de cobro', 'Seguimiento de pagos por alumno', 'Estado de cuenta de cada cliente'],
+    bullets: ['Recordatorios automáticos de cobro', 'Seguimiento de pagos por alumno', 'Estado de cuenta de cada atleta'],
   },
   editarCliente: {
-    title: 'Edición avanzada de clientes',
+    title: 'Edición avanzada de atletas',
     hook: 'Gestioná el perfil completo de cada alumno, sin perder ningún dato.',
     bullets: ['Notas privadas por alumno', 'Historial detallado', 'Datos administrativos editables'],
   },

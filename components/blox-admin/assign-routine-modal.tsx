@@ -114,7 +114,7 @@ export function AssignRoutineModal({
                 Todavía no creaste ninguna rutina
               </p>
               <p className="mt-1 text-[13px] text-[#6b7280]">
-                Primero tenés que crear una rutina y después podés asignársela a este cliente.
+                Primero tenés que crear una rutina y después podés asignársela a este atleta.
               </p>
               <Link
                 href="/blox/admin/rutinas/nueva"

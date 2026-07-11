@@ -439,7 +439,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
       .catch((err: unknown) => {
         if (cancelled) return
         const msg = err instanceof Error ? err.message : 'Error desconocido'
-        toast.error('No se pudieron cargar los clientes.')
+        toast.error('No se pudieron cargar los atletas.')
         setUiState({ kind: 'error', msg })
       })
 
@@ -697,7 +697,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
   if (uiState.kind === 'loading') {
     return (
       <div className="flex h-full min-h-[400px] items-center justify-center" style={font}>
-        <p className="text-[15px] text-[#9ca3af]">Cargando clientes…</p>
+        <p className="text-[15px] text-[#9ca3af]">Cargando atletas…</p>
       </div>
     )
   }
@@ -725,23 +725,23 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
     return (
       <div className="p-6" style={font}>
         <div className="flex items-center justify-between">
-          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0C0E0C]">Mis clientes</h1>}
+          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0C0E0C]">Mis atletas</h1>}
           <button
             type="button"
             onClick={() => setModalOpen(true)}
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             <Plus className="size-5" strokeWidth={2.5} aria-hidden />
-            Nuevo cliente
+            Nuevo atleta
           </button>
         </div>
 
         <div className="flex flex-col items-center justify-center py-32 text-center">
           <p className="text-[17px] font-semibold text-[#0C0E0C]">
-            Todavía no agregaste clientes
+            Todavía no agregaste atletas
           </p>
           <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-[#6b7280]">
-            Sumá tu primer cliente para poder asignarle rutinas, hacer seguimiento y gestionar
+            Sumá tu primer atleta para poder asignarle rutinas, hacer seguimiento y gestionar
             su progreso desde la plataforma.
           </p>
           <button
@@ -750,7 +750,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
             className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
             <Plus className="size-5" strokeWidth={2.5} aria-hidden />
-            Nuevo cliente
+            Nuevo atleta
           </button>
         </div>
 
@@ -772,9 +772,9 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
       {/* Encabezado */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0C0E0C]">Mis clientes</h1>}
+          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0C0E0C]">Mis atletas</h1>}
           <p className="mt-0.5 text-[13px] text-[#9ca3af]">
-            {clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}
+            {clients.length} {clients.length === 1 ? 'atleta' : 'atletas'}
             {statsAtRisk > 0 && (
               <span className="ml-2 inline-flex items-center gap-1 font-medium text-[#b45309]">
                 <AlertTriangle className="size-3" strokeWidth={2.5} />
@@ -789,7 +789,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
           className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
         >
           <Plus className="size-5" strokeWidth={2.5} aria-hidden />
-          Nuevo cliente
+          Nuevo atleta
         </button>
       </div>
 
@@ -840,7 +840,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
       <div className="mt-5 flex flex-col gap-3 md:hidden">
         {filtered.length === 0 ? (
           <p className="py-10 text-center text-[14px] text-[#9ca3af]">
-            Ningún cliente coincide con la búsqueda.
+            Ningún atleta coincide con la búsqueda.
           </p>
         ) : (
           pagedClients.map((client) => (
@@ -862,7 +862,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
           <table className="w-full min-w-[900px] text-left">
             <thead>
               <tr className="border-b border-[#e5e7eb]">
-                {['Cliente', 'Estado', 'Último entrenamiento', 'Sesiones', 'Asignada el', 'Acciones'].map((h) => (
+                {['Atleta', 'Estado', 'Último entrenamiento', 'Sesiones', 'Asignada el', 'Acciones'].map((h) => (
                   <th
                     key={h}
                     className="px-5 py-3 text-[13px] font-medium text-[#6b7280]"
@@ -876,7 +876,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-[14px] text-[#9ca3af]">
-                    Ningún cliente coincide con la búsqueda.
+                    Ningún atleta coincide con la búsqueda.
                   </td>
                 </tr>
               ) : (
@@ -1092,7 +1092,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
           page={page}
           pageCount={pageCount}
           total={filtered.length}
-          noun="clientes"
+          noun="atletas"
           onPageChange={setPage}
         />
       )}
