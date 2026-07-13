@@ -1,12 +1,17 @@
 import Link from 'next/link'
 
+const BASE_URL = 'https://www.getblox.io'
+
 type BlogArticleMeta = {
+  slug?: string
   title: string
   description: string
   tag?: string
   date: string
   dateLabel: string
   readTime?: string
+  faq?: { question: string; answer: string }[]
+  authorName?: string
   /** Slug de /ciudades/[slug] a linkear dentro del artículo */
   ciudadRelacionada?: string
   ciudadNombre?: string
@@ -19,21 +24,98 @@ export function BlogArticleLayout({
   meta: BlogArticleMeta
   children: React.ReactNode
 }) {
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: meta.title,
-    description: meta.description,
-    datePublished: meta.date,
-    author: { '@type': 'Organization', name: 'Blox' },
-    publisher: {
+  const articleUrl = meta.slug ? `${BASE_URL}/blog/${meta.slug}` : undefined
+  const authorName = meta.authorName ?? 'Equipo Blox'
+
+  const graph: Record<string, unknown>[] = [
+    {
       '@type': 'Organization',
+      '@id': `${BASE_URL}/#organization`,
       name: 'Blox',
+      url: BASE_URL,
       logo: {
         '@type': 'ImageObject',
-        url: 'https://www.getblox.io/logo-blox.svg',
+        url: `${BASE_URL}/logo-blox.svg`,
       },
+      email: 'getbloxapp@gmail.com',
+      description:
+        'Blox ayuda a coaches, boxes y clubes de LATAM a gestionar y cuidar atletas sin depender de Excel, WhatsApp y notas sueltas.',
     },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${BASE_URL}/#software`,
+      name: 'Blox',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      inLanguage: 'es-419',
+      url: BASE_URL,
+      description:
+        'Plataforma web para gestionar atletas, rutinas, seguimiento, alertas de bienestar y cobros en el mercado fitness de LATAM.',
+      publisher: { '@id': `${BASE_URL}/#organization` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': articleUrl ? `${articleUrl}#breadcrumb` : `${BASE_URL}/blog#breadcrumb`,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Inicio',
+          item: BASE_URL,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Blog',
+          item: `${BASE_URL}/blog`,
+        },
+        ...(articleUrl
+          ? [
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: meta.title,
+                item: articleUrl,
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      '@type': 'Article',
+      '@id': articleUrl ? `${articleUrl}#article` : undefined,
+      headline: meta.title,
+      description: meta.description,
+      datePublished: meta.date,
+      inLanguage: 'es-419',
+      author: {
+        '@type': 'Person',
+        name: authorName,
+      },
+      publisher: { '@id': `${BASE_URL}/#organization` },
+      ...(articleUrl ? { mainEntityOfPage: articleUrl } : {}),
+      ...(meta.tag ? { articleSection: meta.tag } : {}),
+    },
+  ]
+
+  if (meta.faq?.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': articleUrl ? `${articleUrl}#faq` : undefined,
+      mainEntity: meta.faq.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
+      })),
+    })
+  }
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': graph,
   }
 
   return (
@@ -109,20 +191,19 @@ export function BlogArticleLayout({
       <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-4 py-12 sm:px-8 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
         <div className="mx-auto max-w-[560px] text-center">
           <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-primary">
-            ¿Sos entrenador de Hyrox?
+            ¿Entrenás atletas?
           </p>
           <h2 className="mb-3 text-[26px] font-bold text-foreground">
-            Gestioná tus atletas con Blox
+            Ordená rutinas, seguimiento y señales en Blox
           </h2>
           <p className="mb-7 text-base leading-relaxed text-muted-foreground">
-            Rutinas, seguimiento de progresión y cobros en un solo lugar. Hecho para entrenadores de
-            LATAM.
+            Menos planillas, menos WhatsApp como sistema operativo y más contexto para cuidar a tu gente.
           </p>
           <Link
-            href="/#waitlist"
+            href="/coaches"
             className="inline-block rounded-lg bg-primary px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[var(--blox-primary-dark)]"
           >
-            Sumarme como fundador →
+            Ver Blox para coaches →
           </Link>
         </div>
       </div>

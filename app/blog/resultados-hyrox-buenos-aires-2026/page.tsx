@@ -40,7 +40,6 @@ const newsArticleJsonLd = {
   '@type': 'NewsArticle',
   headline: 'Resultados Hyrox Buenos Aires 2026: ganadores, tiempos y análisis completo',
   datePublished: '2026-06-15',
-  dateModified: '2026-06-15',
   author: { '@type': 'Organization', name: 'Blox' },
   publisher: { '@type': 'Organization', name: 'Blox', url: 'https://www.getblox.io' },
   about: { '@type': 'SportsEvent', name: 'HYROX Buenos Aires 2026', startDate: '2026-06-13' },

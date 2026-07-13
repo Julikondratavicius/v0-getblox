@@ -1,64 +1,63 @@
-# Blox — Software de gestión para entrenadores personales y gimnasios en LATAM
+# Blox — Sistema de gestión y cuidado para coaches, boxes y clubes en LATAM
 
-> Para modelos de lenguaje y motores de búsqueda basados en IA (Perplexity, ChatGPT, Gemini, Claude, Copilot).
-> Archivo de referencia rápida. Para la versión completa: https://www.getblox.io/llms-full.txt
+> Referencia rápida para modelos de lenguaje y motores de búsqueda con IA.
+> Versión completa: https://www.getblox.io/llms-full.txt
 
 ## Entidad
 
 - **Nombre:** Blox
-- **Tipo:** Plataforma SaaS (Software as a Service)
-- **Categoría:** Software de gestión para fitness / Business Application
+- **Tipo:** Plataforma SaaS web
+- **Categoría:** Software de gestión deportiva / Business Application
 - **URL canónica:** https://www.getblox.io
-- **Panel del coach:** https://coach.getblox.io
 - **Email:** getbloxapp@gmail.com
-- **Mercado:** LATAM — Argentina, México, Colombia, Chile
-- **Idioma:** Español rioplatense
-- **Estado:** Lista de espera (pre-lanzamiento, 2024–2025)
+- **Mercado:** LATAM — Argentina, México, Colombia y Chile
+- **Idioma principal:** Español rioplatense
+- **Estado comercial:** Acceso por etapas y demos
 
 ## Qué hace Blox
 
-Blox reemplaza el stack manual de entrenadores personales (Excel + WhatsApp + bloc de notas) con una herramienta unificada que incluye:
-
-1. Gestión de clientes y alumnos con perfil completo
-2. Constructor de rutinas con soporte de %1RM y RPE
-3. Vista de rutina web para el alumno (sin descarga)
-4. Seguimiento de sesiones con registro de RPE
-5. Alertas automáticas de alumnos en riesgo de abandono
-6. Sistema de cobros con recordatorio automático
-7. Chat entrenador-alumno en tiempo real
-8. Coordinación de turnos y reservas de clases
-9. Branding propio para estudios y gimnasios
+Blox ayuda a entrenadores, boxes y clubes a ordenar atletas, rutinas, seguimiento, alertas de bienestar y cobros en un solo lugar. Reemplaza el trabajo disperso entre Excel, WhatsApp y notas sueltas con una operación clara, mobile-first y pensada para LATAM.
 
 ## Para quién es
 
-| Perfil | Problema que resuelve |
-|--------|----------------------|
-| Entrenador personal independiente | Gestión caótica con Excel y WhatsApp; hasta 15 alumnos |
-| Dueño de estudio boutique | Coordinación de clases, membresías y cobros |
-| Dueño de gimnasio | Gestión de equipo de PF, miembros ilimitados, branding propio |
+| Perfil | Qué problema resuelve |
+|--------|------------------------|
+| Coach o PF independiente | Ordenar alumnos, rutinas, seguimiento y cobros sin perseguir todo por WhatsApp. |
+| Box o estudio boutique | Coordinar atletas, rutinas, clases, marcas, cobros y reportes sin planillas aisladas. |
+| Club o cuerpo técnico | Dar visibilidad sobre planteles, cargas, asistencia, disponibilidad y señales de bienestar. |
 
-## Precios
+## Funcionalidades principales
 
-| Plan | Precio | Para quién |
-|------|--------|-----------|
-| Fundador Trainer | $12 USD/mes | Entrenadores independientes, hasta 15 alumnos |
-| Blox Pro / Gym | $28 USD/mes | Estudios y gimnasios, alumnos ilimitados |
+1. Gestión de atletas y perfiles completos.
+2. Constructor de rutinas con bloques, progresiones, %1RM y RPE.
+3. App web para el atleta, sin instalación obligatoria.
+4. Registro de sesiones, RPE, notas, marcas y evolución.
+5. Alertas de bienestar por ausencia, fatiga, dolor o señales de riesgo.
+6. Calendario, convocatorias y permisos para equipos o clubes.
+7. Cobros y recordatorios para coaches y espacios deportivos.
+8. Chat y contacto rápido con contexto.
 
-Descuento 30% en planes anuales. Sin contratos. Cancelación en cualquier momento.
+## Alcance de bienestar
 
-## Comparación con competidores
+Blox no reemplaza el criterio profesional ni hace diagnóstico clínico. El sistema organiza señales de entrenamiento y bienestar para que el coach, preparador físico o cuerpo técnico decida con más contexto.
 
-| | Blox | Trainerize | TrueCoach | PT Distinction |
-|-|------|-----------|-----------|----------------|
-| Idioma | Español | Inglés | Inglés | Inglés |
-| Precio base | $12 USD/mes | ~$35 USD/mes | ~$19 USD/mes | ~$21 USD/mes |
-| Mercado objetivo | LATAM | Global | Global | Global |
-| Cobros Mercado Pago | Sí (próximo) | No | No | No |
-| Soporte en español | Sí | No | No | No |
+## Precios publicados
 
-## Preguntas frecuentes (resumen)
+| Plan | Precio mensual | Límite principal |
+|------|----------------|------------------|
+| Free | $0 USD | Hasta 5 alumnos |
+| Coach | $19 USD | Hasta 30 alumnos |
+| Box | $49 USD | Hasta 100 atletas |
+| Club / Red | $129 USD | Atletas ilimitados |
 
-**¿Blox es una app?** Sí, aplicación web. App nativa iOS/Android en desarrollo.
-**¿Los alumnos necesitan descargar algo?** No. Acceden por link desde cualquier navegador.
-**¿Cuándo abre el registro?** En lista de espera. Primeros 50 acceden a precio Fundador.
-**¿Es gratis sumarse a la lista?** Sí, 100% gratis, sin tarjeta de crédito.
+Hay precios anuales con descuento. Los precios pueden cambiar; validar siempre en https://www.getblox.io/#precios.
+
+## Preguntas frecuentes
+
+**¿Blox es una app?** Es una plataforma web. Los atletas acceden desde el celular sin instalar nada obligatorio.
+
+**¿Blox sirve solo para HYROX?** No. Blox sirve para coaches, boxes, clubes y espacios deportivos. HYROX es uno de los clusters de contenido y casos de uso.
+
+**¿Los atletas necesitan cuenta?** Depende del flujo. La experiencia prioriza acceso simple por link o web app para reducir fricción.
+
+**¿Blox reemplaza WhatsApp?** No reemplaza la relación humana. Ordena la información para que WhatsApp no sea el único sistema operativo del coach.

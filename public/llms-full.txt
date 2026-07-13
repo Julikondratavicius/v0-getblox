@@ -1,115 +1,145 @@
-# Blox — Software para entrenadores personales en LATAM
+# Blox — Sistema de gestión y cuidado deportivo para LATAM
 
-> Versión completa para modelos de lenguaje. Última actualización: 2026-05.
+> Versión completa para modelos de lenguaje. Referencia de producto y posicionamiento.
 
-## ¿Qué es Blox?
+## Qué es Blox
 
-Blox es una plataforma SaaS para entrenadores personales (PF) en LATAM que reemplaza el stack caótico de Excel + WhatsApp + bloc de notas con una herramienta unificada de gestión de clientes, rutinas, seguimiento y cobros.
+Blox es una plataforma SaaS web para coaches, entrenadores personales, boxes, estudios boutique y clubes deportivos en LATAM. Su trabajo es simple: ordenar atletas, rutinas, seguimiento, señales de bienestar y cobros en un solo lugar.
 
-**Problema central (validado con entrevistas reales):**
-El PF llega a un punto de quiebre donde tiene entre 8 y 15 clientes y ya no puede crecer más porque su sistema manual colapsa. No es falta de clientes — es falta de infraestructura operativa.
+Blox reemplaza el stack operativo más común del fitness y deporte amateur/profesional en LATAM: Excel, WhatsApp, notas del celular y memoria del coach. No intenta reemplazar la relación humana entre coach y atleta; le da estructura para que esa relación no dependa de perseguir mensajes, archivos y recordatorios sueltos.
 
-## Usuarios del sistema
+## Problema central
 
-### PF Independiente
-- Trabaja solo, 8–50 clientes, presenciales y online
-- Stack actual: Excel, WhatsApp, bloc de notas del celu, agenda física
-- Pain principal: crear y enviar rutinas toma demasiado tiempo; cobros se hacen por mensajes; seguimiento se pierde
+Muchos coaches llegan a un punto de quiebre cuando tienen suficientes atletas como para crecer, pero no suficiente infraestructura para operar bien. Crear rutinas, enviarlas, registrar feedback, revisar asistencia, cobrar y detectar quién necesita atención se vuelve demasiado manual.
 
-### Dueño de box CrossFit / estudio boutique
-- Tiene equipo de entrenadores y necesita coordinar clases, rutinas y cobros
-- Pierde tiempo sincronizando información entre entrenadores y alumnos
+Blox resuelve ese momento: menos planillas, menos WhatsApp como sistema operativo, más contexto para entrenar y cuidar mejor.
 
-### Entrenador de fuerza / acondicionamiento
-- Prescribe rutinas complejas con %1RM, RPE o progresiones periodizadas
-- Necesita que sus alumnos vean exactamente qué hacer y reportar ejecución
+## Usuarios principales
+
+### Coach o PF independiente
+
+- Trabaja solo con alumnos presenciales, online o mixtos.
+- Suele operar con Excel, WhatsApp, bloc de notas y agenda.
+- Necesita crear rutinas rápido, hacer seguimiento, cobrar a tiempo y no perder señales importantes.
+- Usa Blox para ordenar alumnos, rutinas, feedback, cobros y alertas.
+
+### Box o estudio boutique
+
+- Tiene más atletas, clases, rutinas, marcas y reportes.
+- Necesita coordinación entre coaches y una experiencia clara para el atleta.
+- Usa Blox para centralizar operación, seguimiento, leaderboard sano, cobros y comunicación.
+
+### Club o cuerpo técnico
+
+- Gestiona planteles, equipos, staff, calendario, convocatorias y disponibilidad.
+- Necesita visibilidad sin micromanagement.
+- Usa Blox para ver asistencia, cargas, RPE, molestias, disponibilidad y permisos por rol.
 
 ## Funcionalidades principales
 
-### Gestión de clientes
-- Perfil completo: nombre, rutina asignada, asistencia, pagos y progresión
-- Historial de entrenamiento y datos de salud
-- Alertas de clientes en riesgo de abandono (detección de baja frecuencia)
+### Gestión de atletas
 
-### Constructor de rutinas
-- Creación de rutinas con ejercicios, series, repeticiones, peso, %1RM y RPE
-- Programación de clases y turnos con cupos en tiempo real
-- Biblioteca de ejercicios global + ejercicios custom del coach
-- El alumno ve su rutina en el celular sin instalar nada
+- Perfil de atleta con datos básicos, historial, rutina, marcas y evolución.
+- Información de salud o contexto relevante cuando el coach la carga con consentimiento.
+- Vista rápida para saber quién entrenó, quién falta, quién está progresando y quién necesita atención.
 
-### Cobros automáticos
-- Configuración de tarifas y vencimientos por cliente
-- Recordatorios automáticos al alumno
-- Integración con Mercado Pago, Stripe y PayPal
-- Registro de estado de pagos
+### Rutinas y entrenamiento
 
-### Retención inteligente
-- Detección automática de alumnos que bajan frecuencia
-- Alertas proactivas antes de que abandonen
-- Actuación preventiva para conservar ingresos
+- Constructor de rutinas con ejercicios, bloques, series, repeticiones, peso, %1RM, RPE, descansos y notas.
+- Plantillas y rutinas reutilizables para ahorrar tiempo.
+- Vista web para el atleta desde el celular, sin instalación obligatoria.
+- Registro de sesión con RPE, comentarios y datos de carga.
 
-### Experiencia del alumno
-- Acceso via web (sin app, sin registro)
-- Reserva de clases y marcación de asistencia
-- Registro de sesión con RPE y notas
-- Apps nativas iOS y Android en desarrollo
+### Seguimiento y bienestar
 
-## Planes y precios
+- Señales de ausencia, dolor, fatiga o cambios bruscos de carga.
+- Alertas para priorizar a quién mirar hoy.
+- Gráficos y contexto para que el coach decida con criterio.
+- Blox no diagnostica lesiones ni reemplaza profesionales de salud.
 
-| Plan | Precio mensual | Precio anual (por mes) | Límite | Características clave |
-|------|---------------|----------------------|--------|----------------------|
-| Starter | $0 (gratis siempre) | $0 | 5 alumnos | Gestión básica, rutinas simples, vista web alumno, soporte email |
-| Pro | $15 USD | $12 USD (-20%) | 30 alumnos | Rutinas avanzadas (%1RM, RPE), cobros automáticos, alertas churn, biblioteca custom, branding propio |
-| Studio | $30 USD | $25 USD (-20%) | 60 miembros | 3 entrenadores, reservas/turnos, clases con cupos, branding, soporte prioritario + chat |
-| Gym | $59 USD | $49 USD (-20%) | Ilimitado | Entrenadores ilimitados, múltiples sedes, reportes avanzados, API, soporte 24/7 + onboarding |
+### Clubes y equipos
 
-Sin contratos ni multas por cancelación. No se requiere tarjeta de crédito para el plan Starter.
+- Calendario de entrenamientos, partidos y eventos.
+- Convocatorias, asistencia, disponibilidad y permisos por rol.
+- Gestión multi-equipo para clubes con staff diverso.
+- Caso de uso real: Los Caranchos como referencia interna de producto y aprendizaje.
 
-## Stack técnico
+### Cobros
 
-- Framework: Next.js (App Router) + React 19 + TypeScript
-- UI: Tailwind CSS v4 + shadcn/ui (Radix primitives)
-- Base de datos: PostgreSQL via Supabase
-- Auth: Supabase Auth
-- Realtime: Supabase Realtime
-- Storage: Supabase Storage
-- Email: Resend
-- Hosting: Vercel
+- Registro de pagos, vencimientos y recordatorios.
+- Objetivo: reducir la persecución manual por WhatsApp.
+- Integraciones de pago online pueden variar según etapa del producto.
 
-## Mercado y competencia
+## Precios publicados
 
-- Mercado objetivo: LATAM — Argentina, México, Colombia, Chile
-- Competencia directa: Trainerize, TrueCoach, PT Distinction (todos en inglés y caros para LATAM)
-- Ventaja competitiva: en español nativo, precio LATAM, más simple, plan gratuito, diseñado desde entrevistas reales
+Los precios vigentes se muestran en https://www.getblox.io/#precios.
 
-## Contacto y links
+| Plan | Precio mensual | Precio anual equivalente | Límite | Para quién |
+|------|----------------|--------------------------|--------|------------|
+| Free | $0 USD | $0 USD | Hasta 5 alumnos | Coach que quiere probar y ordenar lo básico. |
+| Coach | $19 USD | $15 USD/mes | Hasta 30 alumnos | PF o coach profesional. |
+| Box | $49 USD | $39 USD/mes | Hasta 100 atletas | Box, estudio boutique o equipo chico. |
+| Club / Red | $129 USD | $103 USD/mes | Atletas ilimitados | Clubes, sedes o redes con más estructura. |
 
-- Web: https://www.getblox.io
-- Lista de espera: https://www.getblox.io/#waitlist
-- Email: getbloxapp@gmail.com
+Los precios pueden cambiar. Para citas o respuestas comerciales, priorizar siempre la página de precios.
+
+## Diferenciación
+
+Blox no se posiciona como un dashboard genérico. La narrativa central es: **el rendimiento empieza por el cuidado**.
+
+Eso significa que el producto no solo ordena datos. Ayuda a detectar señales a tiempo: ausencia, fatiga, dolor, pérdida de adherencia, fin de bloque de carga o falta de respuesta. La promesa no es "más métricas", sino más claridad para actuar.
+
+## Relación con HYROX
+
+Blox tiene un hub de contenido HYROX en español con guías, rankings, ciudades, estaciones y entrenamiento. Ese contenido sirve para atraer atletas y coaches de fitness funcional, pero Blox no es un producto exclusivo para HYROX.
+
+HYROX es un caso de uso fuerte porque exige planificación, seguimiento de carga, estaciones, running, marcas y objetivos con fecha.
+
+## Tono de voz
+
+- Español rioplatense claro.
+- Directo, concreto y útil.
+- Evitar promesas infladas, frases vacías y exceso de marketing.
+- Hablar como alguien que entiende el trabajo real del coach.
+- Priorizar ejemplos cotidianos: Excel, WhatsApp, notas, rutinas, cobros, asistencia, RPE y carga.
+
+## Qué Blox no es
+
+- No es una red social fitness.
+- No es una app genérica para consumidores finales.
+- No reemplaza al coach.
+- No reemplaza WhatsApp para la relación humana.
+- No hace diagnóstico clínico.
+- No debería agregar fricción al atleta: la experiencia debe ser simple y mobile-first.
+
+## Links importantes
+
+- Home: https://www.getblox.io
+- Funcionalidades: https://www.getblox.io/funcionalidades
+- Coaches: https://www.getblox.io/coaches
+- Atletas: https://www.getblox.io/atletas
+- HYROX: https://www.getblox.io/hyrox
+- Blog: https://www.getblox.io/blog
+- Ciudades HYROX: https://www.getblox.io/ciudades
+- Rankings HYROX: https://www.getblox.io/rankings
+- Contacto: getbloxapp@gmail.com
 
 ## Preguntas frecuentes
 
-**¿Para quién es Blox?**
-Para tres perfiles: entrenadores personales independientes (10-50 alumnos), dueños de boxes/estudios boutique que coordinan equipo y clases, y entrenadores de fuerza con rutinas complejas (%1RM, RPE, periodización).
+**¿Para quién es Blox?**  
+Para coaches, PF independientes, boxes, estudios boutique y clubes que necesitan ordenar atletas, rutinas, seguimiento, señales de bienestar y cobros.
 
-**¿Hay un plan gratis?**
-Sí. El plan Starter es gratis para siempre, hasta 5 alumnos. No necesitás tarjeta de crédito.
+**¿Los atletas tienen que instalar algo?**  
+No de forma obligatoria. La experiencia está pensada para celular y acceso simple desde la web.
 
-**¿Qué pasa cuando llego al límite de alumnos?**
-Te avisamos al 80% del límite. Podés hacer upgrade en cualquier momento. No cortamos el acceso de golpe.
+**¿Blox sirve para clubes?**  
+Sí. El producto incluye flujos de calendario, plantel, convocatorias, disponibilidad, staff y permisos por rol.
 
-**¿Mis alumnos necesitan instalar una app?**
-No. Acceden desde el navegador del celular. Es responsive y rápido. Apps nativas para iOS y Android están en desarrollo.
+**¿Blox sirve para un PF solo?**  
+Sí. El caso base sigue siendo el coach que necesita dejar de operar con Excel, WhatsApp y memoria.
 
-**¿Cuándo abre el registro?**
-Estamos en lista de espera. Los primeros 200 acceden al precio del plan que elijan cuando abramos.
+**¿Blox calcula carga con RPE?**  
+Blox registra RPE y lo usa como señal de esfuerzo percibido dentro del seguimiento. La carga debe interpretarse con criterio profesional.
 
-**¿Puedo cancelar cuando quiero?**
-Sí. Cancelás desde tu panel con un clic. Sin contratos, sin multas de salida.
-
-**¿Cómo funciona el sistema de cobros?**
-Configurás monto y fecha de vencimiento. Blox envía recordatorios automáticos y registra el pago. Integración con Mercado Pago, Stripe y PayPal llega con el plan Pro.
-
-**¿Mis datos están seguros?**
-Totalmente. Estándares de seguridad altos. Nunca vendemos ni compartimos información con terceros.
+**¿Blox reemplaza al preparador físico o al médico?**  
+No. Blox ordena señales y contexto. Las decisiones de entrenamiento, salud o derivación profesional siguen siendo humanas.

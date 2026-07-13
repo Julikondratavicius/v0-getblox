@@ -2,28 +2,9 @@ import type { MetadataRoute } from 'next'
 import { ciudades } from '@/lib/ciudades-data'
 import { stations } from '@/lib/hyrox-stations-data'
 import { CATEGORIAS } from '@/lib/rankings-ba2026'
+import { blogPostSlugs } from '@/lib/blog/posts'
 
 const BASE = 'https://www.getblox.io'
-
-const blogPosts = [
-  'resultados-hyrox-buenos-aires-2026',
-  'que-es-hyrox',
-  'hyrox-buenos-aires-2026',
-  'como-prepararte-para-tu-primer-hyrox',
-  'hyrox-vs-crossfit',
-  'las-8-estaciones-de-hyrox',
-  'que-tiempo-es-bueno-en-hyrox',
-  'hyrox-individual-vs-doubles',
-  'como-mejorar-el-sled-push-en-hyrox',
-  'errores-mas-comunes-en-hyrox',
-  'mejores-gimnasios-hyrox-argentina',
-  'como-bajar-de-1h30-en-hyrox',
-  'como-bajar-de-1h15-en-hyrox',
-  'nutricion-para-hyrox',
-  'recuperacion-para-hyrox',
-  'running-para-hyrox',
-  'fuerza-para-hyrox',
-]
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date()
@@ -35,7 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }))
 
-  const blogURLs = blogPosts.map((slug) => ({
+  const blogURLs = blogPostSlugs.map((slug) => ({
     url: `${BASE}/blog/${slug}`,
     lastModified: now,
     changeFrequency: 'monthly' as const,
