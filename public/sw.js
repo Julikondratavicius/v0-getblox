@@ -1,5 +1,5 @@
-/* BLOX Service Worker — cache-first for static assets, network-first for API */
-const CACHE = 'blox-v4'
+/* BLOX Service Worker — network-only for HTML, network-first for assets/API */
+const CACHE = 'blox-v5'
 const PRECACHE = ['/favicon.svg']
 
 self.addEventListener('install', (e) => {
@@ -63,6 +63,15 @@ self.addEventListener('fetch', (e) => {
 
   // Solo manejar http/https — ignorar chrome-extension://, data:, etc.
   if (!url.startsWith('http://') && !url.startsWith('https://')) return
+
+  // Documentos HTML (navegación): SIEMPRE network, nunca cachear ni servir
+  // HTML viejo. Un HTML cacheado referencia chunks de un build anterior que,
+  // tras un deploy, ya no existen → 404 en _next/static (css/js). Sirviendo el
+  // HTML siempre fresco, las refs de chunks son siempre las del deploy vigente.
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request))
+    return
+  }
 
   // Always network-first for Supabase, API routes and Next.js RSC
   if (
