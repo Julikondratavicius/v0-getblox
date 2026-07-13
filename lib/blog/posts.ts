@@ -10,6 +10,46 @@ export type BlogPostMeta = {
 
 export const blogPosts: BlogPostMeta[] = [
   {
+    slug: 'excel-whatsapp-sistema-gestion-deportiva',
+    title: 'Por qué migrar de Excel y WhatsApp a un sistema real de gestión deportiva',
+    description:
+      'Excel y WhatsApp sirven para arrancar, pero se rompen cuando crecen los atletas, las rutinas, el seguimiento y los cobros.',
+    tag: 'Producto',
+    readTime: '6 min',
+    badge: 'Nuevo',
+    cluster: 'producto',
+  },
+  {
+    slug: 'software-para-coaches-hyrox',
+    title: 'Software para coaches de HYROX: cómo ordenar rutinas, carga y progreso',
+    description:
+      'Preparar HYROX exige running, fuerza, estaciones y seguimiento. Un software ayuda a que el plan no dependa de planillas y mensajes sueltos.',
+    tag: 'HYROX',
+    readTime: '6 min',
+    badge: 'Nuevo',
+    cluster: 'producto',
+  },
+  {
+    slug: 'que-es-blox-para-atletas',
+    title: 'Qué es Blox para atletas y por qué tu coach puede pedirte que lo uses',
+    description:
+      'Blox le da al atleta una forma simple de ver su rutina, registrar sesiones, cargar RPE y seguir su progreso desde el celular.',
+    tag: 'Atletas',
+    readTime: '5 min',
+    badge: 'Nuevo',
+    cluster: 'producto',
+  },
+  {
+    slug: 'blox-para-coaches-excel-whatsapp',
+    title: 'Blox para coaches: de Excel y WhatsApp a tener tu operación bajo control',
+    description:
+      'Blox ayuda al coach a crear rutinas, seguir atletas, leer RPE, detectar señales y ordenar cobros sin vivir buscando mensajes.',
+    tag: 'Coaches',
+    readTime: '6 min',
+    badge: 'Nuevo',
+    cluster: 'producto',
+  },
+  {
     slug: 'que-es-rpe-carga-entrenamiento',
     title: 'Qué es el RPE y cómo usarlo para calcular la carga de entrenamiento',
     description:
@@ -18,6 +58,66 @@ export const blogPosts: BlogPostMeta[] = [
     readTime: '6 min',
     badge: 'Nuevo',
     cluster: 'metodologia',
+  },
+  {
+    slug: 'que-es-care-system-blox',
+    title: 'Qué es el Care System de Blox y cómo ayuda a cuidar atletas',
+    description:
+      'El Care System cruza señales como asistencia, RPE, dolor y carga para que el coach detecte antes quién necesita atención.',
+    tag: 'Metodología',
+    readTime: '6 min',
+    badge: 'Nuevo',
+    cluster: 'metodologia',
+  },
+  {
+    slug: 'alertas-bienestar-staff-preparador-fisico',
+    title: 'Alertas de bienestar para staff y preparadores físicos: qué mirar antes de que sea tarde',
+    description:
+      'Las alertas de bienestar ayudan al staff a priorizar ausencias, fatiga, dolor y carga sin revisar atleta por atleta a mano.',
+    tag: 'Staff',
+    readTime: '5 min',
+    badge: 'Nuevo',
+    cluster: 'metodologia',
+  },
+  {
+    slug: 'gestionar-y-cuidar-atletas',
+    title: 'Gestionar y cuidar atletas: por qué Blox no es un dashboard más',
+    description:
+      'Un dashboard muestra datos. Blox busca convertir señales de entrenamiento y bienestar en acciones concretas para coaches, boxes y clubes.',
+    tag: 'Producto',
+    readTime: '5 min',
+    badge: 'Nuevo',
+    cluster: 'producto',
+  },
+  {
+    slug: 'blox-vs-excel-whatsapp',
+    title: 'Blox vs Excel y WhatsApp: qué cambia al gestionar atletas en un sistema',
+    description:
+      'Comparativa directa entre operar con planillas y mensajes o usar Blox para rutinas, seguimiento, alertas y cobros.',
+    tag: 'Comparativas',
+    readTime: '6 min',
+    badge: 'Nuevo',
+    cluster: 'comparativas',
+  },
+  {
+    slug: 'blox-vs-sugarwod',
+    title: 'Blox vs SugarWOD: cuál conviene para un box de CrossFit o fitness funcional',
+    description:
+      'SugarWOD es fuerte en experiencia de workout y comunidad. Blox apunta a gestión y cuidado para coaches, boxes y clubes en LATAM.',
+    tag: 'Comparativas',
+    readTime: '6 min',
+    badge: 'Nuevo',
+    cluster: 'comparativas',
+  },
+  {
+    slug: 'blox-vs-clubify',
+    title: 'Blox vs Clubify: qué elegir para gestionar un club de rugby o hockey',
+    description:
+      'Comparativa práctica para clubes: administración general versus gestión de entrenamiento, staff, plantel y cuidado del atleta.',
+    tag: 'Comparativas',
+    readTime: '6 min',
+    badge: 'Nuevo',
+    cluster: 'comparativas',
   },
   {
     slug: 'resultados-hyrox-buenos-aires-2026',
