@@ -7,7 +7,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconCopy as Copy, IconBarbell as Dumbbell, IconLink as Link2, IconLoader2 as Loader2, IconLock as Lock, IconPlus as Plus, IconSearch as Search, IconSettings as Settings2, IconStopwatch as Timer, IconTrendingUp as TrendingUp, IconTrash as Trash2, IconX as X } from '@tabler/icons-react'
-import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check, IconRulerMeasure, IconLayoutGrid } from '@tabler/icons-react'
+import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check } from '@tabler/icons-react'
 import { computePeriodization } from '@/lib/blox-admin/periodization'
 import { PeriodizationChart } from '@/components/blox-admin/periodization-chart'
 import { ExercisePickerModal } from '@/components/blox-admin/exercise-picker-modal'
@@ -43,7 +43,6 @@ import {
   type BlockType,
   type BlockConfig,
   type HyroxStandard,
-  type TestBatteryItem,
 } from '@/lib/blox-admin/block-types'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { TestBatteryPicker } from '@/components/blox-admin/test-battery-picker'
@@ -115,23 +114,6 @@ function exFromLibrary(lib: LibraryExercise): RoutineExercise {
     videoUrl: lib.videoUrl ?? '',
   }
 }
-function newExerciseFrom(input: Partial<RoutineExercise> & { name: string }): RoutineExercise {
-  return {
-    id: crypto.randomUUID(),
-    name: input.name,
-    sets: input.sets ?? '1',
-    reps: input.reps ?? '',
-    weight: input.weight ?? '',
-    weightType: input.weightType ?? 'bw',
-    rest: input.rest ?? '',
-    notes: input.notes ?? '',
-    videoUrl: input.videoUrl ?? '',
-    durationSeconds: input.durationSeconds,
-    measurementType: input.measurementType,
-    progression: input.progression,
-    supersetGroup: input.supersetGroup,
-  }
-}
 function newSection(
   name = 'Bloque principal',
   type?: BlockType,
@@ -150,145 +132,6 @@ function newDay(): RoutineDay {
       newSection('Bloque principal'),
     ],
   }
-}
-
-type SessionPreset = {
-  id: 'hyrox_station' | 'hyrox_compromised' | 'crossfit_strength_metcon' | 'engine'
-  label: string
-  eyebrow: string
-  hint: string
-  color: string
-  Icon: typeof Dumbbell
-}
-
-const SESSION_PRESETS: SessionPreset[] = [
-  {
-    id: 'hyrox_station',
-    label: 'HYROX estación',
-    eyebrow: 'Técnica + pacing',
-    hint: 'Warm-up, estación oficial y carrera corta',
-    color: '#7c3aed',
-    Icon: Dumbbell,
-  },
-  {
-    id: 'hyrox_compromised',
-    label: 'HYROX sim parcial',
-    eyebrow: 'Compromised run',
-    hint: 'Run + estación, rondas y descanso',
-    color: '#7c3aed',
-    Icon: IconHeartbeat,
-  },
-  {
-    id: 'crossfit_strength_metcon',
-    label: 'Fuerza + WOD',
-    eyebrow: 'CrossFit',
-    hint: 'Fuerza principal y metcon con score',
-    color: '#ea580c',
-    Icon: Dumbbell,
-  },
-  {
-    id: 'engine',
-    label: 'Engine',
-    eyebrow: 'Carrera / erg',
-    hint: 'Intervalos simples para capacidad aeróbica',
-    color: '#dc2626',
-    Icon: IconHeartbeat,
-  },
-]
-
-function buildSessionPreset(id: SessionPreset['id']): { dayName: string; sections: RoutineSection[] } {
-  if (id === 'hyrox_station') {
-    return {
-      dayName: 'HYROX · SkiErg',
-      sections: [
-        newSection('Entrada en calor', 'warmup', undefined, [
-          newExerciseFrom({ name: 'Easy run / bike', durationSeconds: '480', notes: 'RPE 4 · respiración nasal' }),
-          newExerciseFrom({ name: 'Movilidad cadera + tobillo', durationSeconds: '300' }),
-          newExerciseFrom({ name: '3 progresivos de 100 m', rest: '45' }),
-        ]),
-        newSection('HYROX · SkiErg', 'hyrox_station', { station: 1, division: 'open_male' }, [
-          newExerciseFrom({ name: 'SkiErg', sets: '1', notes: '1000 m · foco en ritmo sostenible' }),
-        ]),
-        newSection('Compromised run', 'running', { rounds: 4, intervalRestSec: 90 }, [
-          newExerciseFrom({ name: 'Run', sets: '4', notes: '400 m a ritmo controlado' }),
-          newExerciseFrom({ name: 'SkiErg', sets: '4', notes: '250 m después de correr' }),
-        ]),
-        newSection('Vuelta a la calma', 'cooldown', undefined, [
-          newExerciseFrom({ name: 'Caminata suave', durationSeconds: '300' }),
-          newExerciseFrom({ name: 'Respiración + movilidad', durationSeconds: '300' }),
-        ]),
-      ],
-    }
-  }
-
-  if (id === 'hyrox_compromised') {
-    return {
-      dayName: 'HYROX · Sim parcial',
-      sections: [
-        newSection('Entrada en calor', 'warmup', undefined, [
-          newExerciseFrom({ name: 'Run suave', durationSeconds: '600' }),
-          newExerciseFrom({ name: 'Drills + movilidad dinámica', durationSeconds: '420' }),
-        ]),
-        newSection('Sim parcial', 'hyrox_sim', { rounds: 5, intervalRestSec: 120 }, [
-          newExerciseFrom({ name: 'Run', sets: '5', notes: '500 m' }),
-          newExerciseFrom({ name: 'Wall Balls', sets: '5', reps: '20', weight: '6', weightType: 'kg' }),
-        ]),
-        newSection('Core anti-fatiga', 'accessory', undefined, [
-          newExerciseFrom({ name: 'Dead bug', sets: '3', reps: '10/10' }),
-          newExerciseFrom({ name: 'Side plank', sets: '3', durationSeconds: '30' }),
-        ]),
-      ],
-    }
-  }
-
-  if (id === 'crossfit_strength_metcon') {
-    return {
-      dayName: 'Fuerza + WOD',
-      sections: [
-        newSection('Entrada en calor', 'warmup', undefined, [
-          newExerciseFrom({ name: 'Movilidad + activación', durationSeconds: '600' }),
-        ]),
-        newSection('Fuerza', 'strength', undefined, [
-          newExerciseFrom({ name: 'Back Squat', sets: '5', reps: '5', weightType: 'pct_rm', weight: '75', rest: '150' }),
-        ]),
-        newSection('AMRAP 12', 'metcon', { format: 'amrap', scoreType: 'rounds_reps', timeCapSec: 720 }, [
-          newExerciseFrom({ name: 'Wall Balls', reps: '10' }),
-          newExerciseFrom({ name: 'Burpees', reps: '8' }),
-          newExerciseFrom({ name: 'Run', notes: '200 m' }),
-        ]),
-      ],
-    }
-  }
-
-  return {
-    dayName: 'Engine',
-    sections: [
-      newSection('Entrada en calor', 'warmup', undefined, [
-        newExerciseFrom({ name: 'Zona 2 suave', durationSeconds: '600' }),
-      ]),
-      newSection('Intervalos', 'running', { rounds: 6, intervalRestSec: 90 }, [
-        newExerciseFrom({ name: 'Run / Bike / Row', sets: '6', notes: '2:00 fuerte · RPE 8' }),
-      ]),
-      newSection('Vuelta a la calma', 'cooldown', undefined, [
-        newExerciseFrom({ name: 'Zona 1', durationSeconds: '420' }),
-      ]),
-    ],
-  }
-}
-
-function isStarterRoutineDay(day: RoutineDay) {
-  const hasExercises = day.sections.some((s) => s.exercises.length > 0)
-  return (
-    !day.name.trim() &&
-    !hasExercises &&
-    day.sections.length === 2 &&
-    day.sections[0]?.name === 'Entrada en calor' &&
-    day.sections[1]?.name === 'Bloque principal'
-  )
-}
-
-function replaceDayWithPreset(day: RoutineDay, preset: ReturnType<typeof buildSessionPreset>): RoutineDay {
-  return { ...day, name: preset.dayName, sections: preset.sections }
 }
 
 /* ─── Contadores ─── */
@@ -1152,7 +995,7 @@ function SectionCard({
   const [mounted, setMounted] = React.useState(false)
   const accent = sectionAccent(section)
   const cfgSummary = blockConfigSummary(section.type, section.config)
-  // Tipo del bloque como badge no editable (viene de una sesión prearmada).
+  // Tipo del bloque como badge no editable (viene de una plantilla o rutina guardada).
   // Los bloques manuales (sin tipo o 'strength') no muestran badge → simples.
   const typeMeta = section.type && section.type !== 'strength' ? blockTypeMeta(section.type) : null
 
@@ -1185,7 +1028,7 @@ function SectionCard({
         {/* Header de sección */}
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
-            {/* Tipo de bloque — badge no editable (viene de la sesión prearmada) */}
+            {/* Tipo de bloque — badge no editable (viene de plantilla o rutina guardada) */}
             {typeMeta && (
               <span
                 className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide"
@@ -1425,131 +1268,6 @@ function SectionCard({
 }
 
 /* ─── Editor de un día ─── */
-// Modal grande: galería de sesiones prearmadas (micro-plantillas) + Testeos.
-// Vive detrás de un "Ver todas" para que no tenga el protagonismo de antes.
-// Elegís una, queda marcada, y con "Aplicar" se arma el día.
-function PrearmedSessionsModal({
-  open,
-  onClose,
-  onApplyPreset,
-  onApplyTest,
-}: {
-  open: boolean
-  onClose: () => void
-  onApplyPreset: (presetId: SessionPreset['id']) => void
-  onApplyTest: (tests: TestBatteryItem[]) => void
-}) {
-  const features = useFeatures()
-  const [mounted, setMounted] = React.useState(false)
-  const [selected, setSelected] = React.useState<SessionPreset['id'] | 'test' | null>(null)
-  const [pickingBattery, setPickingBattery] = React.useState(false)
-
-  React.useEffect(() => { setMounted(true) }, [])
-  React.useEffect(() => { if (!open) { setSelected(null); setPickingBattery(false) } }, [open])
-
-  if (!open || !mounted) return null
-
-  function handleApply() {
-    if (!selected) return
-    if (selected === 'test') { setPickingBattery(true); return }
-    onApplyPreset(selected)
-  }
-
-  const MODAL_BG = 'rgba(0,0,0,0.45)'
-  const FONT: React.CSSProperties = { fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }
-
-  return createPortal(
-    <div
-      role="presentation"
-      className="fixed inset-0 z-[65] flex items-end justify-center sm:items-center sm:p-4"
-      style={{ background: MODAL_BG, ...FONT }}
-      onClick={onClose}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Sesiones prearmadas"
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-t-2xl bg-white sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
-          <div>
-            <h3 className="text-[16px] font-bold text-[#0C0E0C]">Sesiones prearmadas</h3>
-            <p className="text-[12px] text-[#8A928C]">Elegí una plantilla y aplicala al día.</p>
-          </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-[#8A928C] hover:bg-[#f3f3f0]" aria-label="Cerrar">
-            <X className="size-5" />
-          </button>
-        </div>
-
-        <div className="grid flex-1 grid-cols-1 gap-2 overflow-y-auto p-5 sm:grid-cols-2">
-          {SESSION_PRESETS.map((preset) => {
-            const on = selected === preset.id
-            const Icon = preset.Icon
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setSelected(preset.id)}
-                className={`flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${on ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#E7EAE6] hover:bg-[#FAFBF8]'}`}
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ background: `${preset.color}14`, color: preset.color }}>
-                  <Icon className="size-4" stroke={2} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: preset.color }}>{preset.eyebrow}</span>
-                  <span className="mt-0.5 block text-[13px] font-black text-[#0C0E0C]">{preset.label}</span>
-                  <span className="mt-1 block text-[11px] leading-snug text-[#667069]">{preset.hint}</span>
-                </span>
-              </button>
-            )
-          })}
-
-          {features.marcas && (
-            <button
-              type="button"
-              onClick={() => setSelected('test')}
-              className={`flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${selected === 'test' ? 'border-[#caa300] bg-[#fffbeb]' : 'border-[#E7EAE6] hover:bg-[#FAFBF8]'}`}
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ background: '#caa30014', color: '#caa300' }}>
-                <IconRulerMeasure className="size-4" stroke={2} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: '#caa300' }}>Marcas</span>
-                <span className="mt-0.5 block text-[13px] font-black text-[#0C0E0C]">Testeo</span>
-                <span className="mt-1 block text-[11px] leading-snug text-[#667069]">Batería de tests para medir al plantel.</span>
-              </span>
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center justify-end gap-3 border-t border-[#E7EAE6] px-5 py-4">
-          <button type="button" onClick={onClose} className="rounded-xl border border-[#E7EAE6] px-4 py-2.5 text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBF8]">
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={handleApply}
-            disabled={!selected}
-            className="rounded-xl bg-[var(--admin-btn)] px-5 py-2.5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-opacity disabled:opacity-40"
-          >
-            Aplicar
-          </button>
-        </div>
-      </div>
-
-      {/* Testeo: elegir la batería antes de aplicar */}
-      <TestBatteryPicker
-        open={pickingBattery}
-        initialSelected={[]}
-        onClose={() => setPickingBattery(false)}
-        onConfirm={(tests) => { setPickingBattery(false); if (tests.length > 0) onApplyTest(tests) }}
-      />
-    </div>,
-    document.body,
-  )
-}
-
 function DayEditor({
   day,
   dayIdx,
@@ -1558,8 +1276,6 @@ function DayEditor({
   onUpdateDay,
   onRemoveDay,
   onDuplicateDay,
-  onApplyPreset,
-  onAddTestSection,
   onAddSection,
   onUpdateSection,
   onRemoveSection,
@@ -1576,8 +1292,6 @@ function DayEditor({
   onUpdateDay: (patch: Partial<RoutineDay>) => void
   onRemoveDay: () => void
   onDuplicateDay: () => void
-  onApplyPreset: (presetId: SessionPreset['id']) => void
-  onAddTestSection: (tests: TestBatteryItem[]) => void
   onAddSection: (name: string) => void
   onUpdateSection: (secIdx: number, patch: Partial<RoutineSection>) => void
   onRemoveSection: (secIdx: number) => void
@@ -1587,8 +1301,6 @@ function DayEditor({
   onUpdateExercise: (secIdx: number, exIdx: number, patch: Partial<RoutineExercise>) => void
   onRemoveExercise: (secIdx: number, exIdx: number) => void
 }) {
-  const [showPrearmed, setShowPrearmed] = React.useState(false)
-
   return (
     <div className="flex flex-col gap-4">
       {/* Nombre del día */}
@@ -1615,33 +1327,6 @@ function DayEditor({
           <Trash2 className="size-4" />
         </button>
       </div>
-
-      {/* Sesiones prearmadas — secundario, detrás de "Ver todas" */}
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[#E7EAE6] bg-[#FAFBF8] px-3 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#8A928C]">
-            <IconLayoutGrid className="size-4" stroke={2} />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-[#0C0E0C]">Sesiones prearmadas</p>
-            <p className="truncate text-[11px] text-[#667069]">Plantillas listas: HYROX, CrossFit, Engine, Testeos.</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowPrearmed(true)}
-          className="shrink-0 rounded-lg border border-[#E7EAE6] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]"
-        >
-          Ver todas
-        </button>
-      </div>
-
-      <PrearmedSessionsModal
-        open={showPrearmed}
-        onClose={() => setShowPrearmed(false)}
-        onApplyPreset={(id) => { onApplyPreset(id); setShowPrearmed(false) }}
-        onApplyTest={(tests) => { onAddTestSection(tests); setShowPrearmed(false) }}
-      />
 
       {/* Secciones */}
       <div className="flex flex-col gap-3">
@@ -1835,10 +1520,6 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   const [archiving, setArchiving] = React.useState(false)
   const [archiveAffectedCount, setArchiveAffectedCount] = React.useState(0)
   const [showPeriodization, setShowPeriodization] = React.useState(false)
-  const [pendingPresetReplacement, setPendingPresetReplacement] = React.useState<{
-    dayIdx: number
-    presetId: SessionPreset['id']
-  } | null>(null)
 
   async function handleShowArchiveModal() {
     if (!routineId) return
@@ -1890,35 +1571,6 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     })
   }
 
-  function applySessionPreset(dayIdx: number, presetId: SessionPreset['id']) {
-    const day = days[dayIdx]
-    if (!day) return
-    if (!isStarterRoutineDay(day)) {
-      setPendingPresetReplacement({ dayIdx, presetId })
-      return
-    }
-
-    const preset = buildSessionPreset(presetId)
-    setDays((prev) => prev.map((d, i) => {
-      if (i !== dayIdx) return d
-      return replaceDayWithPreset(d, preset)
-    }))
-    toast.success('Sesión armada')
-  }
-
-  function confirmPresetReplacement() {
-    if (!pendingPresetReplacement) return
-    const { dayIdx, presetId } = pendingPresetReplacement
-    const preset = buildSessionPreset(presetId)
-    setDays((prev) => prev.map((d, i) => {
-      if (i !== dayIdx) return d
-      return replaceDayWithPreset(d, preset)
-    }))
-    setActiveDayIdx(dayIdx)
-    setPendingPresetReplacement(null)
-    toast.success('Sesión reemplazada')
-  }
-
   function removeDay(idx: number) {
     if (days.length <= 1) { toast.error('Necesitás al menos un día'); return }
     const d = days[idx]
@@ -1939,16 +1591,6 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   /* ─── Operaciones sobre secciones ─── */
   function addSection(dayIdx: number, name: string) {
     setDays((p) => p.map((d, i) => i !== dayIdx ? d : { ...d, sections: [...d.sections, newSection(name)] }))
-  }
-
-  // Agrega un bloque de testeo (con la batería elegida) al día — desde el modal
-  // de sesiones prearmadas. Los resultados se cargan después (atleta/coach).
-  function addTestSection(dayIdx: number, tests: TestBatteryItem[]) {
-    setDays((p) => p.map((d, i) => i !== dayIdx ? d : {
-      ...d,
-      sections: [...d.sections, newSection('Testeo', 'test', { tests })],
-    }))
-    toast.success(`Bloque de testeo agregado (${tests.length} ${tests.length === 1 ? 'test' : 'tests'})`)
   }
 
   function updateSection(dayIdx: number, secIdx: number, patch: Partial<RoutineSection>) {
@@ -2082,13 +1724,6 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     [days, durAmt, durUnit],
   )
   const hasAnyExercise = countExercises(days) > 0
-  const pendingPreset = pendingPresetReplacement
-    ? SESSION_PRESETS.find((preset) => preset.id === pendingPresetReplacement.presetId)
-    : null
-  const PendingPresetIcon = pendingPreset?.Icon
-  const pendingReplacementDay = pendingPresetReplacement ? days[pendingPresetReplacement.dayIdx] : undefined
-  const pendingReplacementExercises = pendingReplacementDay ? countExercises([pendingReplacementDay]) : 0
-  const pendingReplacementBlocks = pendingReplacementDay?.sections.length ?? 0
 
   /* ─── RENDER ─── */
   return (
@@ -2229,8 +1864,6 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             onUpdateDay={(p) => updateDay(activeDayIdx, p)}
             onRemoveDay={() => removeDay(activeDayIdx)}
             onDuplicateDay={() => duplicateDay(activeDayIdx)}
-            onApplyPreset={(presetId) => applySessionPreset(activeDayIdx, presetId)}
-            onAddTestSection={(tests) => addTestSection(activeDayIdx, tests)}
             onAddSection={(n) => addSection(activeDayIdx, n)}
             onUpdateSection={(si, p) => updateSection(activeDayIdx, si, p)}
             onRemoveSection={(si) => removeSection(activeDayIdx, si)}
@@ -2250,80 +1883,6 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
           </div>
         )}
       </div>
-
-      {/* Modal: reemplazar preset del día */}
-      {pendingPresetReplacement && pendingPreset && (
-        <div
-          role="presentation"
-          className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
-          style={{ background: 'rgba(12,14,12,0.48)', fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
-          onClick={(e) => { if (e.target === e.currentTarget) setPendingPresetReplacement(null) }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Reemplazar sesión"
-            className="w-full max-w-md rounded-t-3xl border border-[#E7EAE6] bg-white p-5 shadow-2xl sm:rounded-3xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 items-start gap-3">
-                <span
-                  className="flex size-10 shrink-0 items-center justify-center rounded-2xl"
-                  style={{ background: `${pendingPreset.color}14`, color: pendingPreset.color }}
-                >
-                  {PendingPresetIcon && <PendingPresetIcon className="size-5" stroke={2} />}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: pendingPreset.color }}>
-                    {pendingPreset.eyebrow}
-                  </p>
-                  <h3 className="mt-0.5 text-[18px] font-black leading-tight text-[#0C0E0C]">
-                    ¿Reemplazar por {pendingPreset.label}?
-                  </h3>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPendingPresetReplacement(null)}
-                className="rounded-xl p-1.5 text-[#667069] transition-colors hover:bg-[#F3F5F1] hover:text-[#0C0E0C] active:scale-[0.97]"
-                aria-label="Cerrar"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-[#E7EAE6] bg-[#FAFBF8] p-3">
-              <p className="text-[13px] leading-relaxed text-[#47524B]">
-                Este día ya tiene {pendingReplacementBlocks} bloque{pendingReplacementBlocks !== 1 ? 's' : ''}
-                {pendingReplacementExercises > 0
-                  ? ` y ${pendingReplacementExercises} ejercicio${pendingReplacementExercises !== 1 ? 's' : ''}`
-                  : ''}. Si seguís, se cambia toda la estructura por el preset elegido.
-              </p>
-              <p className="mt-2 text-[12px] font-semibold text-[#8A4B00]">
-                No se va a agregar abajo: se reemplaza la sesión actual.
-              </p>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setPendingPresetReplacement(null)}
-                className="rounded-xl border border-[#E7EAE6] px-4 py-3 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] active:scale-[0.98]"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={confirmPresetReplacement}
-                className="rounded-xl bg-[var(--admin-btn)] px-4 py-3 text-[14px] font-black text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
-              >
-                Reemplazar sesión
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal: periodización del programa */}
       {showPeriodization && (
