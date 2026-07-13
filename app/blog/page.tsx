@@ -63,11 +63,6 @@ export default function BlogIndex() {
                   <span className="rounded-full bg-[var(--color-avatar-bg)] px-3 py-1 text-[11px] font-semibold text-primary">
                     {post.tag}
                   </span>
-                  {post.badge && (
-                    <span className="rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-                      {post.badge}
-                    </span>
-                  )}
                   <span className="text-[12px] text-muted-foreground">{post.readTime}</span>
                 </div>
                 <h2 className="mb-2.5 text-[17px] font-bold leading-snug text-foreground transition-colors group-hover:text-primary">

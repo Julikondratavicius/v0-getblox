@@ -4,7 +4,6 @@ export type BlogPostMeta = {
   description: string
   tag: string
   readTime: string
-  badge?: string
   cluster: 'hyrox' | 'producto' | 'metodologia' | 'comparativas'
 }
 
@@ -16,7 +15,6 @@ export const blogPosts: BlogPostMeta[] = [
       'Excel y WhatsApp sirven para arrancar, pero se rompen cuando crecen los atletas, las rutinas, el seguimiento y los cobros.',
     tag: 'Producto',
     readTime: '6 min',
-    badge: 'Nuevo',
     cluster: 'producto',
   },
   {
@@ -26,7 +24,6 @@ export const blogPosts: BlogPostMeta[] = [
       'Preparar HYROX exige running, fuerza, estaciones y seguimiento. Un software ayuda a que el plan no dependa de planillas y mensajes sueltos.',
     tag: 'HYROX',
     readTime: '6 min',
-    badge: 'Nuevo',
     cluster: 'producto',
   },
   {
@@ -36,7 +33,6 @@ export const blogPosts: BlogPostMeta[] = [
       'Blox le da al atleta una forma simple de ver su rutina, registrar sesiones, cargar RPE y seguir su progreso desde el celular.',
     tag: 'Atletas',
     readTime: '5 min',
-    badge: 'Nuevo',
     cluster: 'producto',
   },
   {
@@ -46,7 +42,6 @@ export const blogPosts: BlogPostMeta[] = [
       'Blox ayuda al coach a crear rutinas, seguir atletas, leer RPE, detectar señales y ordenar cobros sin vivir buscando mensajes.',
     tag: 'Coaches',
     readTime: '6 min',
-    badge: 'Nuevo',
     cluster: 'producto',
   },
   {
@@ -56,7 +51,6 @@ export const blogPosts: BlogPostMeta[] = [
       'El RPE mide qué tan duro sintió una sesión el atleta. Bien usado, ayuda a estimar carga, ajustar rutinas y detectar fatiga sin llenar formularios eternos.',
     tag: 'Metodología',
     readTime: '6 min',
-    badge: 'Nuevo',
     cluster: 'metodologia',
   },
   {
@@ -66,7 +60,6 @@ export const blogPosts: BlogPostMeta[] = [
       'El Care System cruza señales como asistencia, RPE, dolor y carga para que el coach detecte antes quién necesita atención.',
     tag: 'Metodología',
     readTime: '6 min',
-    badge: 'Nuevo',
     cluster: 'metodologia',
   },
   {
@@ -76,7 +69,6 @@ export const blogPosts: BlogPostMeta[] = [
       'Las alertas de bienestar ayudan al staff a priorizar ausencias, fatiga, dolor y carga sin revisar atleta por atleta a mano.',
     tag: 'Staff',
     readTime: '5 min',
-    badge: 'Nuevo',
     cluster: 'metodologia',
   },
   {
@@ -86,7 +78,6 @@ export const blogPosts: BlogPostMeta[] = [
       'Un dashboard muestra datos. Blox busca convertir señales de entrenamiento y bienestar en acciones concretas para coaches, boxes y clubes.',
     tag: 'Producto',
     readTime: '5 min',
-    badge: 'Nuevo',
     cluster: 'producto',
   },
   {
@@ -96,7 +87,6 @@ export const blogPosts: BlogPostMeta[] = [
       'Comparativa directa entre operar con planillas y mensajes o usar Blox para rutinas, seguimiento, alertas y cobros.',
     tag: 'Comparativas',
     readTime: '6 min',
-    badge: 'Nuevo',
     cluster: 'comparativas',
   },
   {
@@ -106,7 +96,6 @@ export const blogPosts: BlogPostMeta[] = [
       'SugarWOD es fuerte en experiencia de workout y comunidad. Blox apunta a gestión y cuidado para coaches, boxes y clubes en LATAM.',
     tag: 'Comparativas',
     readTime: '6 min',
-    badge: 'Nuevo',
     cluster: 'comparativas',
   },
   {
@@ -116,7 +105,6 @@ export const blogPosts: BlogPostMeta[] = [
       'Comparativa práctica para clubes: administración general versus gestión de entrenamiento, staff, plantel y cuidado del atleta.',
     tag: 'Comparativas',
     readTime: '6 min',
-    badge: 'Nuevo',
     cluster: 'comparativas',
   },
   {
@@ -126,7 +114,6 @@ export const blogPosts: BlogPostMeta[] = [
       '3.500 atletas en La Rural, ganadores por división y lo que dejó el debut histórico de Hyrox en Argentina del 13 de junio. Análisis completo de la primera edición.',
     tag: 'Buenos Aires',
     readTime: '6 min',
-    badge: 'Nuevo',
     cluster: 'hyrox',
   },
   {
