@@ -7,7 +7,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconCopy as Copy, IconBarbell as Dumbbell, IconLink as Link2, IconLoader2 as Loader2, IconLock as Lock, IconPlus as Plus, IconSearch as Search, IconSettings as Settings2, IconStopwatch as Timer, IconTrendingUp as TrendingUp, IconTrash as Trash2, IconX as X } from '@tabler/icons-react'
-import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check } from '@tabler/icons-react'
+import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check, IconRulerMeasure, IconLayoutGrid } from '@tabler/icons-react'
 import { computePeriodization } from '@/lib/blox-admin/periodization'
 import { PeriodizationChart } from '@/components/blox-admin/periodization-chart'
 import { ExercisePickerModal } from '@/components/blox-admin/exercise-picker-modal'
@@ -33,7 +33,6 @@ import type {
   WeightType,
 } from '@/lib/blox-admin/types'
 import {
-  BLOCK_TYPES,
   METCON_FORMATS,
   HYROX_STATIONS,
   HYROX_DIVISIONS,
@@ -44,6 +43,7 @@ import {
   type BlockType,
   type BlockConfig,
   type HyroxStandard,
+  type TestBatteryItem,
 } from '@/lib/blox-admin/block-types'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { TestBatteryPicker } from '@/components/blox-admin/test-battery-picker'
@@ -813,88 +813,6 @@ function sectionAccent(section: RoutineSection) {
   return getSectionAccent(section.name)
 }
 
-// Config por defecto al elegir un tipo (preserva lo que ya haya cargado el coach).
-function defaultConfigForType(type: BlockType, prev?: BlockConfig): BlockConfig | undefined {
-  const meta = blockTypeMeta(type)
-  if (meta.value === 'metcon') {
-    const format = prev?.format ?? 'for_time'
-    return { format, scoreType: metconFormatMeta(format)?.scoreType, timeCapSec: prev?.timeCapSec, rounds: prev?.rounds }
-  }
-  if (meta.isHyrox && meta.value === 'hyrox_station') {
-    return { station: prev?.station ?? 1, division: prev?.division ?? 'open_male' }
-  }
-  if (meta.hasIntervals) {
-    return { rounds: prev?.rounds ?? 4, intervalRestSec: prev?.intervalRestSec ?? 90 }
-  }
-  return undefined // fuerza/warmup/accesorio/cooldown → sin config
-}
-
-// Menú para elegir/convertir el tipo de bloque.
-function BlockTypeChip({
-  section,
-  onSelect,
-}: {
-  section: RoutineSection
-  onSelect: (type: BlockType) => void
-}) {
-  const [open, setOpen] = React.useState(false)
-  const meta = blockTypeMeta(section.type)
-  const ref = React.useRef<HTMLDivElement>(null)
-  const features = useFeatures()
-
-  // El bloque 'test' solo aparece si el coach tiene la feature de marcas.
-  const types = React.useMemo(
-    () => BLOCK_TYPES.filter((b) => b.value !== 'test' || features.marcas),
-    [features.marcas],
-  )
-
-  React.useEffect(() => {
-    if (!open) return
-    function onDoc(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onDoc)
-    return () => document.removeEventListener('mousedown', onDoc)
-  }, [open])
-
-  const c = meta.color
-  return (
-    <div ref={ref} className="relative shrink-0">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide transition-opacity hover:opacity-80"
-        style={{ background: `${c}14`, color: c, border: `1px solid ${c}55` }}
-      >
-        <meta.Icon className="size-3.5" stroke={2} />
-        {meta.short}
-        <ChevronDown className="size-3 opacity-70" />
-      </button>
-      {open && (
-        <div className="absolute left-0 top-[calc(100%+4px)] z-30 w-52 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg">
-          {types.map((b) => {
-            const active = (section.type ?? 'strength') === b.value
-            return (
-              <button
-                key={b.value}
-                type="button"
-                onClick={() => { onSelect(b.value); setOpen(false) }}
-                className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] transition-colors hover:bg-[#f7f7f4] ${active ? 'font-bold' : 'font-medium'}`}
-              >
-                <span className="flex size-6 items-center justify-center rounded-lg" style={{ background: `${b.color}18` }}>
-                  <b.Icon className="size-3.5" style={{ color: b.color }} stroke={2} />
-                </span>
-                <span className="flex-1 text-[#0C0E0C]">{b.label}</span>
-                {active && <Check className="size-3.5 text-[#2a6b4a]" />}
-              </button>
-            )
-          })}
-        </div>
-      )}
-    </div>
-  )
-}
-
 // Cuerpo de un bloque 'test': la batería elegida + botón para editarla.
 // Los tests viven en config.tests (denormalizados); los resultados no se
 // guardan acá — van a test_results cuando el atleta/coach los carga.
@@ -1234,6 +1152,9 @@ function SectionCard({
   const [mounted, setMounted] = React.useState(false)
   const accent = sectionAccent(section)
   const cfgSummary = blockConfigSummary(section.type, section.config)
+  // Tipo del bloque como badge no editable (viene de una sesión prearmada).
+  // Los bloques manuales (sin tipo o 'strength') no muestran badge → simples.
+  const typeMeta = section.type && section.type !== 'strength' ? blockTypeMeta(section.type) : null
 
   React.useEffect(() => { setMounted(true) }, [])
 
@@ -1264,21 +1185,16 @@ function SectionCard({
         {/* Header de sección */}
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
-            {/* Selector de tipo de bloque */}
-            <BlockTypeChip
-              section={section}
-              onSelect={(type) => {
-                const config = defaultConfigForType(type, section.config)
-                const nextName = type === 'hyrox_station'
-                  ? `HYROX · ${HYROX_STATIONS.find((s) => s.order === (config?.station ?? 1))?.name.replace(/\s+\d+m$/, '') ?? 'Estación'}`
-                  : type === 'metcon' && section.name.toLowerCase().includes('entrada')
-                    ? 'Metcon'
-                    : type === 'running' && section.name.toLowerCase().includes('entrada')
-                      ? 'Intervalos'
-                      : section.name
-                onUpdate({ type, config, name: nextName })
-              }}
-            />
+            {/* Tipo de bloque — badge no editable (viene de la sesión prearmada) */}
+            {typeMeta && (
+              <span
+                className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide"
+                style={{ background: `${typeMeta.color}14`, color: typeMeta.color, border: `1px solid ${typeMeta.color}55` }}
+              >
+                <typeMeta.Icon className="size-3.5" stroke={2} />
+                {typeMeta.short}
+              </span>
+            )}
 
             <button
               type="button"
@@ -1509,6 +1425,131 @@ function SectionCard({
 }
 
 /* ─── Editor de un día ─── */
+// Modal grande: galería de sesiones prearmadas (micro-plantillas) + Testeos.
+// Vive detrás de un "Ver todas" para que no tenga el protagonismo de antes.
+// Elegís una, queda marcada, y con "Aplicar" se arma el día.
+function PrearmedSessionsModal({
+  open,
+  onClose,
+  onApplyPreset,
+  onApplyTest,
+}: {
+  open: boolean
+  onClose: () => void
+  onApplyPreset: (presetId: SessionPreset['id']) => void
+  onApplyTest: (tests: TestBatteryItem[]) => void
+}) {
+  const features = useFeatures()
+  const [mounted, setMounted] = React.useState(false)
+  const [selected, setSelected] = React.useState<SessionPreset['id'] | 'test' | null>(null)
+  const [pickingBattery, setPickingBattery] = React.useState(false)
+
+  React.useEffect(() => { setMounted(true) }, [])
+  React.useEffect(() => { if (!open) { setSelected(null); setPickingBattery(false) } }, [open])
+
+  if (!open || !mounted) return null
+
+  function handleApply() {
+    if (!selected) return
+    if (selected === 'test') { setPickingBattery(true); return }
+    onApplyPreset(selected)
+  }
+
+  const MODAL_BG = 'rgba(0,0,0,0.45)'
+  const FONT: React.CSSProperties = { fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }
+
+  return createPortal(
+    <div
+      role="presentation"
+      className="fixed inset-0 z-[65] flex items-end justify-center sm:items-center sm:p-4"
+      style={{ background: MODAL_BG, ...FONT }}
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Sesiones prearmadas"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-t-2xl bg-white sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
+          <div>
+            <h3 className="text-[16px] font-bold text-[#0C0E0C]">Sesiones prearmadas</h3>
+            <p className="text-[12px] text-[#8A928C]">Elegí una plantilla y aplicala al día.</p>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-lg p-2 text-[#8A928C] hover:bg-[#f3f3f0]" aria-label="Cerrar">
+            <X className="size-5" />
+          </button>
+        </div>
+
+        <div className="grid flex-1 grid-cols-1 gap-2 overflow-y-auto p-5 sm:grid-cols-2">
+          {SESSION_PRESETS.map((preset) => {
+            const on = selected === preset.id
+            const Icon = preset.Icon
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => setSelected(preset.id)}
+                className={`flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${on ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#E7EAE6] hover:bg-[#FAFBF8]'}`}
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ background: `${preset.color}14`, color: preset.color }}>
+                  <Icon className="size-4" stroke={2} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: preset.color }}>{preset.eyebrow}</span>
+                  <span className="mt-0.5 block text-[13px] font-black text-[#0C0E0C]">{preset.label}</span>
+                  <span className="mt-1 block text-[11px] leading-snug text-[#667069]">{preset.hint}</span>
+                </span>
+              </button>
+            )
+          })}
+
+          {features.marcas && (
+            <button
+              type="button"
+              onClick={() => setSelected('test')}
+              className={`flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${selected === 'test' ? 'border-[#caa300] bg-[#fffbeb]' : 'border-[#E7EAE6] hover:bg-[#FAFBF8]'}`}
+            >
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ background: '#caa30014', color: '#caa300' }}>
+                <IconRulerMeasure className="size-4" stroke={2} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: '#caa300' }}>Marcas</span>
+                <span className="mt-0.5 block text-[13px] font-black text-[#0C0E0C]">Testeo</span>
+                <span className="mt-1 block text-[11px] leading-snug text-[#667069]">Batería de tests para medir al plantel.</span>
+              </span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center justify-end gap-3 border-t border-[#E7EAE6] px-5 py-4">
+          <button type="button" onClick={onClose} className="rounded-xl border border-[#E7EAE6] px-4 py-2.5 text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBF8]">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={handleApply}
+            disabled={!selected}
+            className="rounded-xl bg-[var(--admin-btn)] px-5 py-2.5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-opacity disabled:opacity-40"
+          >
+            Aplicar
+          </button>
+        </div>
+      </div>
+
+      {/* Testeo: elegir la batería antes de aplicar */}
+      <TestBatteryPicker
+        open={pickingBattery}
+        initialSelected={[]}
+        onClose={() => setPickingBattery(false)}
+        onConfirm={(tests) => { setPickingBattery(false); if (tests.length > 0) onApplyTest(tests) }}
+      />
+    </div>,
+    document.body,
+  )
+}
+
 function DayEditor({
   day,
   dayIdx,
@@ -1518,6 +1559,7 @@ function DayEditor({
   onRemoveDay,
   onDuplicateDay,
   onApplyPreset,
+  onAddTestSection,
   onAddSection,
   onUpdateSection,
   onRemoveSection,
@@ -1535,6 +1577,7 @@ function DayEditor({
   onRemoveDay: () => void
   onDuplicateDay: () => void
   onApplyPreset: (presetId: SessionPreset['id']) => void
+  onAddTestSection: (tests: TestBatteryItem[]) => void
   onAddSection: (name: string) => void
   onUpdateSection: (secIdx: number, patch: Partial<RoutineSection>) => void
   onRemoveSection: (secIdx: number) => void
@@ -1544,6 +1587,8 @@ function DayEditor({
   onUpdateExercise: (secIdx: number, exIdx: number, patch: Partial<RoutineExercise>) => void
   onRemoveExercise: (secIdx: number, exIdx: number) => void
 }) {
+  const [showPrearmed, setShowPrearmed] = React.useState(false)
+
   return (
     <div className="flex flex-col gap-4">
       {/* Nombre del día */}
@@ -1571,37 +1616,32 @@ function DayEditor({
         </button>
       </div>
 
-      {/* Constructor de sesión */}
-      <div className="rounded-xl border border-[#E7EAE6] bg-white p-3">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[12px] font-black text-[#0C0E0C]">Armar sesión</p>
-            <p className="text-[11px] text-[#667069]">HYROX, CrossFit o engine.</p>
+      {/* Sesiones prearmadas — secundario, detrás de "Ver todas" */}
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-[#E7EAE6] bg-[#FAFBF8] px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#8A928C]">
+            <IconLayoutGrid className="size-4" stroke={2} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold text-[#0C0E0C]">Sesiones prearmadas</p>
+            <p className="truncate text-[11px] text-[#667069]">Plantillas listas: HYROX, CrossFit, Engine, Testeos.</p>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {SESSION_PRESETS.map((preset) => {
-            const Icon = preset.Icon
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => onApplyPreset(preset.id)}
-                className="group flex min-h-[86px] items-start gap-3 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-3 text-left transition-colors hover:border-[#2a6b4a] hover:bg-white active:scale-[0.99]"
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg" style={{ background: `${preset.color}14`, color: preset.color }}>
-                  <Icon className="size-4" stroke={2} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: preset.color }}>{preset.eyebrow}</span>
-                  <span className="mt-0.5 block text-[13px] font-black text-[#0C0E0C]">{preset.label}</span>
-                  <span className="mt-1 block text-[11px] leading-snug text-[#667069]">{preset.hint}</span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowPrearmed(true)}
+          className="shrink-0 rounded-lg border border-[#E7EAE6] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]"
+        >
+          Ver todas
+        </button>
       </div>
+
+      <PrearmedSessionsModal
+        open={showPrearmed}
+        onClose={() => setShowPrearmed(false)}
+        onApplyPreset={(id) => { onApplyPreset(id); setShowPrearmed(false) }}
+        onApplyTest={(tests) => { onAddTestSection(tests); setShowPrearmed(false) }}
+      />
 
       {/* Secciones */}
       <div className="flex flex-col gap-3">
@@ -1901,6 +1941,16 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     setDays((p) => p.map((d, i) => i !== dayIdx ? d : { ...d, sections: [...d.sections, newSection(name)] }))
   }
 
+  // Agrega un bloque de testeo (con la batería elegida) al día — desde el modal
+  // de sesiones prearmadas. Los resultados se cargan después (atleta/coach).
+  function addTestSection(dayIdx: number, tests: TestBatteryItem[]) {
+    setDays((p) => p.map((d, i) => i !== dayIdx ? d : {
+      ...d,
+      sections: [...d.sections, newSection('Testeo', 'test', { tests })],
+    }))
+    toast.success(`Bloque de testeo agregado (${tests.length} ${tests.length === 1 ? 'test' : 'tests'})`)
+  }
+
   function updateSection(dayIdx: number, secIdx: number, patch: Partial<RoutineSection>) {
     setDays((p) => p.map((d, di) => di !== dayIdx ? d : {
       ...d,
@@ -2180,6 +2230,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             onRemoveDay={() => removeDay(activeDayIdx)}
             onDuplicateDay={() => duplicateDay(activeDayIdx)}
             onApplyPreset={(presetId) => applySessionPreset(activeDayIdx, presetId)}
+            onAddTestSection={(tests) => addTestSection(activeDayIdx, tests)}
             onAddSection={(n) => addSection(activeDayIdx, n)}
             onUpdateSection={(si, p) => updateSection(activeDayIdx, si, p)}
             onRemoveSection={(si) => removeSection(activeDayIdx, si)}
