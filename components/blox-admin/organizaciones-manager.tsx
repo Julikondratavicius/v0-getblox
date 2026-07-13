@@ -51,6 +51,7 @@ const FEATURE_LABELS: Record<keyof FeatureFlags, string> = {
   miNegocio:       'Dashboard',
   referidos:       'Referidos',
   wods:            'WODs',
+  marcas:          'Marcas',
   equipoCoaches:   'Equipo de coaches',
   reportes:        'Reportes',
   rutinasGrupales: 'Rutinas grupales',

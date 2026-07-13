@@ -31,6 +31,12 @@ export type FeatureFlags = {
   // ── WOD Feed ──────────────────────────────────────────────────
   wods:            boolean   // publicar WODs diarios + leaderboard
 
+  // ── Marcas ────────────────────────────────────────────────────
+  // Motor de marcas/tests: registrar resultados del atleta (1RM, Bronco,
+  // CMJ, benchmarks…), ver PRs e historial. Catálogo multi-tenant.
+  // Solo superadmin durante testing (ver GLOBAL_DISABLED_FEATURES).
+  marcas:          boolean
+
   // ── Gym / Club ────────────────────────────────────────────────
   equipoCoaches:   boolean   // gestionar equipo de coaches (gym_owner)
   reportes:        boolean   // reportes y analytics del gym/club
@@ -66,6 +72,7 @@ const BASE: FeatureFlags = {
   miNegocio:       false,
   referidos:       false,
   wods:            false,
+  marcas:          false,
   equipoCoaches:   false,
   reportes:        false,
   rutinasGrupales: false,
@@ -99,6 +106,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     miNegocio:      true,
     referidos:      true,
     wods:           true,
+    marcas:         true,
     plantillas:     true,
   },
 
@@ -116,6 +124,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     miNegocio:      true,
     referidos:      true,
     wods:           true,
+    marcas:         true,
     equipoCoaches:  true,
     reportes:       true,
     plantillas:     true,
@@ -134,6 +143,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     planesDePago:   true,
     miNegocio:      true,
     wods:           true,
+    marcas:         true,
     equipoCoaches:  true,
     reportes:       true,
     plantillas:     true,
@@ -152,6 +162,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     miNegocio:       true,
     reportes:        true,
     rutinasGrupales: true,
+    marcas:          true,
     plantillas:      true,
     // wods: false          — el club no usa WODs individuales
     // planesDePago: false  — el club factura por su cuenta
@@ -178,6 +189,7 @@ export const GLOBAL_DISABLED_FEATURES: ReadonlyArray<keyof FeatureFlags> = [
   'mensajes',
   'wods',
   'referidos',
+  'marcas',   // en testing — solo superadmin; sacar de acá para abrir por plan
 ]
 
 // Backwards compat — algunos componentes importan esto directamente.
