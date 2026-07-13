@@ -8,7 +8,7 @@
 
 import {
   IconFlame, IconBarbell, IconBolt, IconRun, IconGauge,
-  IconRun as IconHyrox, IconStretching, IconTarget,
+  IconRun as IconHyrox, IconStretching, IconTarget, IconRulerMeasure,
   type IconProps,
 } from '@tabler/icons-react'
 import type { ComponentType } from 'react'
@@ -23,6 +23,7 @@ export type BlockType =
   | 'hyrox_sim'
   | 'accessory'
   | 'cooldown'
+  | 'test'
 
 export type MetconFormat =
   | 'for_time'
@@ -43,6 +44,20 @@ export type HyroxDivision =
   | 'doubles'
   | 'relay'
 
+/**
+ * Un test dentro de la batería de un bloque 'test'. Se guarda denormalizado en
+ * config.tests para que el builder, la app del atleta y la vista del coach lo
+ * rendericen sin volver a pegarle al catálogo. `movementId` referencia
+ * athlete_movements(id) — es a dónde va a parar el resultado en test_results.
+ */
+export type TestBatteryItem = {
+  movementId: string
+  slug: string
+  name: string
+  measurement: string  // weight_kg | time_seconds | reps | cm | level | distance_m
+  direction: 'lower_better' | 'higher_better' | null
+}
+
 /** Config específica del bloque. Todos los campos opcionales (jsonb en DB). */
 export type BlockConfig = {
   format?: MetconFormat
@@ -53,6 +68,7 @@ export type BlockConfig = {
   scoreType?: BlockScoreType
   station?: number // 1..8 (hyrox_station)
   division?: HyroxDivision
+  tests?: TestBatteryItem[] // bloque 'test': la batería a medir
 }
 
 type TablerIcon = ComponentType<IconProps>
@@ -69,6 +85,8 @@ export type BlockTypeMeta = {
   hasIntervals?: boolean
   /** Bloque HYROX (autocompletado por estación/división). */
   isHyrox?: boolean
+  /** Bloque de testeo: en vez de ejercicios, una batería de tests a medir. */
+  isTest?: boolean
 }
 
 // El orden acá es el orden del selector. "Fuerza" primero → el PF simple pasa
@@ -83,6 +101,7 @@ export const BLOCK_TYPES: BlockTypeMeta[] = [
   { value: 'warmup',        label: 'Entrada en calor', short: 'Warm-up',   color: '#d97706', Icon: IconFlame },
   { value: 'accessory',     label: 'Accesorio',        short: 'Accesorio', color: '#0891b2', Icon: IconTarget },
   { value: 'cooldown',      label: 'Vuelta a la calma', short: 'Cooldown', color: '#64748b', Icon: IconStretching },
+  { value: 'test',          label: 'Testeo',           short: 'Testeo',    color: '#caa300', Icon: IconRulerMeasure, isTest: true },
 ]
 
 const STRENGTH_META = BLOCK_TYPES[0]!
@@ -248,6 +267,11 @@ export function blockConfigSummary(type: string | null | undefined, config: Bloc
     if (config.rounds) parts.push(`${config.rounds} rondas`)
     if (cap) parts.push(`${cap} cap`)
     return parts.join(' · ') || null
+  }
+
+  if (meta.isTest) {
+    const n = config.tests?.length ?? 0
+    return n > 0 ? `${n} ${n === 1 ? 'test' : 'tests'}` : null
   }
 
   if (meta.isHyrox) {

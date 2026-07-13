@@ -46,6 +46,8 @@ import {
   type HyroxStandard,
 } from '@/lib/blox-admin/block-types'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { TestBatteryPicker } from '@/components/blox-admin/test-battery-picker'
+import { inputHint } from '@/lib/marks/test-format'
 
 /* ─── Colores de sección (mismo sistema que client-session-view) ─── */
 const SECTION_ACCENT: Record<string, { bg: string; text: string; border: string }> = {
@@ -838,6 +840,13 @@ function BlockTypeChip({
   const [open, setOpen] = React.useState(false)
   const meta = blockTypeMeta(section.type)
   const ref = React.useRef<HTMLDivElement>(null)
+  const features = useFeatures()
+
+  // El bloque 'test' solo aparece si el coach tiene la feature de marcas.
+  const types = React.useMemo(
+    () => BLOCK_TYPES.filter((b) => b.value !== 'test' || features.marcas),
+    [features.marcas],
+  )
 
   React.useEffect(() => {
     if (!open) return
@@ -863,7 +872,7 @@ function BlockTypeChip({
       </button>
       {open && (
         <div className="absolute left-0 top-[calc(100%+4px)] z-30 w-52 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg">
-          {BLOCK_TYPES.map((b) => {
+          {types.map((b) => {
             const active = (section.type ?? 'strength') === b.value
             return (
               <button
@@ -882,6 +891,71 @@ function BlockTypeChip({
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+// Cuerpo de un bloque 'test': la batería elegida + botón para editarla.
+// Los tests viven en config.tests (denormalizados); los resultados no se
+// guardan acá — van a test_results cuando el atleta/coach los carga.
+function TestSectionBody({
+  section,
+  onOpenPicker,
+  onUpdate,
+}: {
+  section: RoutineSection
+  onOpenPicker: () => void
+  onUpdate: (patch: Partial<RoutineSection>) => void
+}) {
+  const tests = section.config?.tests ?? []
+
+  function removeTest(movementId: string) {
+    onUpdate({ config: { ...section.config, tests: tests.filter((t) => t.movementId !== movementId) } })
+  }
+
+  if (tests.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-2 border-t border-[#f0efe9] py-6 text-center">
+        <Dumbbell className="size-6 text-[#d1d0cb]" />
+        <p className="text-[12px] text-[#667069]">Sin tests todavía</p>
+        <button
+          type="button"
+          onClick={onOpenPicker}
+          className="flex items-center gap-1.5 rounded-lg bg-[#fffbeb] px-3 py-1.5 text-[12px] font-semibold text-[#8a6d00] transition-colors hover:bg-[#fef3c7]"
+        >
+          <Plus className="size-3.5" />
+          Elegir tests
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="border-t border-[#f0efe9] p-3">
+      <div className="flex flex-col gap-1.5">
+        {tests.map((t) => (
+          <div key={t.movementId} className="flex items-center gap-2 rounded-lg bg-[#FAFBF8] px-3 py-2">
+            <span className="flex-1 text-[13px] font-medium text-[#0C0E0C]">{t.name}</span>
+            <span className="text-[11px] text-[#8A928C]">{inputHint(t.measurement)}</span>
+            <button
+              type="button"
+              onClick={() => removeTest(t.movementId)}
+              className="rounded p-1 text-[#8A928C] transition-colors hover:text-red-500"
+              aria-label={`Quitar ${t.name}`}
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={onOpenPicker}
+        className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-[#667069] transition-colors hover:text-[#8a6d00]"
+      >
+        <Plus className="size-3.5" />
+        Editar batería
+      </button>
     </div>
   )
 }
@@ -1153,6 +1227,7 @@ function SectionCard({
   onRemoveExercise: (exIdx: number) => void
 }) {
   const [searching, setSearching] = React.useState(false)
+  const [pickingTests, setPickingTests] = React.useState(false)
   const [confirmDelete, setConfirmDelete] = React.useState(false)
   const [confirmDuplicate, setConfirmDuplicate] = React.useState(false)
   const [neverAskDuplicate, setNeverAskDuplicate] = React.useState(false)
@@ -1250,12 +1325,17 @@ function SectionCard({
         </div>
 
         {/* Config específica del tipo de bloque (metcon / intervalos / HYROX) */}
-        {!section.collapsed && (
+        {!section.collapsed && section.type !== 'test' && (
           <BlockConfigEditor section={section} onUpdate={onUpdate} onAddExercise={onAddExercise} />
         )}
 
-        {/* Contenido de la sección */}
-        {!section.collapsed && (
+        {/* Bloque de testeo: batería de tests en vez de ejercicios */}
+        {!section.collapsed && section.type === 'test' && (
+          <TestSectionBody section={section} onOpenPicker={() => setPickingTests(true)} onUpdate={onUpdate} />
+        )}
+
+        {/* Contenido de la sección (ejercicios) */}
+        {!section.collapsed && section.type !== 'test' && (
           <>
             {section.exercises.length === 0 && !searching ? (
               /* Empty state */
@@ -1313,6 +1393,17 @@ function SectionCard({
         sectionName={section.name}
         onClose={() => setSearching(false)}
         onAdd={handleAddMany}
+      />
+
+      {/* ── Modal: batería de tests (bloque 'test') ── */}
+      <TestBatteryPicker
+        open={pickingTests}
+        initialSelected={section.config?.tests ?? []}
+        onClose={() => setPickingTests(false)}
+        onConfirm={(tests) => {
+          onUpdate({ config: { ...section.config, tests } })
+          setPickingTests(false)
+        }}
       />
 
       {/* ── Modal: confirmar eliminación ── */}
@@ -1818,8 +1909,8 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   }
 
   function removeSection(dayIdx: number, secIdx: number) {
-    const s = days[dayIdx]?.sections[secIdx]
-    if (s?.exercises.length && !window.confirm('Esta sección tiene ejercicios. ¿Eliminarla igual?')) return
+    // La confirmación ya la hace el modal branded del bloque (setConfirmDelete).
+    // Nada de window.confirm acá: evita la doble confirmación.
     setDays((p) => p.map((d, di) => di !== dayIdx ? d : {
       ...d,
       sections: d.sections.filter((_, si) => si !== secIdx),
