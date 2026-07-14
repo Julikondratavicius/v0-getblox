@@ -2,11 +2,11 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import {
   CalendarClock,
   CalendarPlus,
   Check,
-  ChevronLeft,
   ClipboardList,
   Dumbbell,
   Link2,
@@ -454,6 +454,7 @@ export function EventEditorView({
         setError(payload.error ?? 'No pudimos guardar el evento.')
         return
       }
+      toast.success(editing ? 'Evento actualizado' : 'Evento creado')
       router.push(backHref)
       router.refresh()
     } catch {
@@ -466,7 +467,7 @@ export function EventEditorView({
   if (loading) {
     return (
       <>
-        <ClubPageHeader title={editing ? 'Editar evento' : 'Nuevo evento'} back={{ href: backHref, label: 'Calendario' }} />
+        <ClubPageHeader title={editing ? 'Editar evento' : 'Nuevo evento'} />
         <div className="flex min-h-[60vh] items-center justify-center gap-2 text-[14px] font-semibold text-[#667069]">
           <Loader2 className="size-5 animate-spin text-[#2a6b4a]" />
           Cargando evento...
@@ -478,7 +479,7 @@ export function EventEditorView({
   if (!clubInfo?.ok || availableTypes.length === 0) {
     return (
       <>
-        <ClubPageHeader title="Calendario" back={{ href: backHref, label: 'Calendario' }} />
+        <ClubPageHeader title="Calendario" />
         <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-16 text-center">
           <CalendarClock className="size-8 text-[#8A928C]" />
           <p className="text-[15px] font-black text-[#0C0E0C]">No tenés permiso para crear eventos</p>
@@ -493,7 +494,6 @@ export function EventEditorView({
       <ClubPageHeader
         title={editing ? 'Editar evento' : 'Nuevo evento'}
         subtitle={editing ? 'Ajustá la información del calendario.' : 'Creá una actividad clara para el plantel.'}
-        back={{ href: backHref, label: 'Calendario' }}
         action={
           <button
             type="button"
@@ -502,7 +502,7 @@ export function EventEditorView({
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:opacity-60"
           >
             {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-            {editing ? 'Guardar' : 'Crear'}
+            {editing ? 'Guardar cambios' : 'Crear evento'}
           </button>
         }
       />
@@ -559,21 +559,43 @@ export function EventEditorView({
             <Field label="Fin">
               <input type="datetime-local" value={form.endsAt} onChange={(e) => patchForm({ endsAt: e.target.value })} className={inputClass} />
             </Field>
-            <Field label="Lugar">
-              <input value={form.location} onChange={(e) => patchForm({ location: e.target.value })} className={inputClass} placeholder="Cancha 1, gimnasio, consultorio..." />
-            </Field>
-            <Field label="Punto de encuentro">
-              <input value={form.meetingPoint} onChange={(e) => patchForm({ meetingPoint: e.target.value })} className={inputClass} placeholder="Portón principal, vestuario local..." />
-            </Field>
           </div>
-
-          <Field label="Descripción" className="mt-3">
-            <textarea value={form.description} onChange={(e) => patchForm({ description: e.target.value })} rows={3} className={textareaClass} placeholder="Objetivo, contexto o consigna general." />
-          </Field>
-          <Field label="Indicaciones adicionales" className="mt-3">
-            <textarea value={form.instructions} onChange={(e) => patchForm({ instructions: e.target.value })} rows={3} className={textareaClass} placeholder="Qué traer, cómo llegar, materiales, documentación..." />
-          </Field>
         </section>
+
+        {supportsAgenda && (
+          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <SectionTitle icon={<ClipboardList className="size-4" />} title="Agenda del evento" />
+              <button
+                type="button"
+                onClick={() => patchForm({ planItems: [...form.planItems, newPlanItem()] })}
+                className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#f0f9f4] px-3 text-[12px] font-bold text-[#2a6b4a]"
+              >
+                <Plus className="size-4" />
+                Bloque
+              </button>
+            </div>
+            <div className="mt-4 flex flex-col gap-3">
+              {form.planItems.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={() => patchForm({ planItems: [newPlanItem()] })}
+                  className="rounded-lg border border-dashed border-[#d8d7d2] px-4 py-6 text-[13px] font-bold text-[#667069] hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+                >
+                  Agregar el primer bloque
+                </button>
+              ) : form.planItems.map((item, index) => (
+                <PlanItemEditor
+                  key={item.id ?? index}
+                  item={item}
+                  index={index}
+                  onChange={(patch) => updatePlanItem(index, patch)}
+                  onRemove={() => removePlanItem(index)}
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
         {form.type === 'partido' && (
           <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
@@ -651,6 +673,31 @@ export function EventEditorView({
         )}
 
         <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+          <SectionTitle icon={<ClipboardList className="size-4" />} title="Mensaje para compartir" />
+          <Field label="Texto sugerido para WhatsApp" className="mt-4">
+            <textarea value={form.shareMessage} onChange={(e) => patchForm({ shareMessage: e.target.value })} rows={3} className={textareaClass} />
+          </Field>
+        </section>
+
+        <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+          <SectionTitle icon={<MapPin className="size-4" />} title="Información opcional" />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Field label="Lugar">
+              <input value={form.location} onChange={(e) => patchForm({ location: e.target.value })} className={inputClass} placeholder="Cancha 1, gimnasio, consultorio..." />
+            </Field>
+            <Field label="Punto de encuentro">
+              <input value={form.meetingPoint} onChange={(e) => patchForm({ meetingPoint: e.target.value })} className={inputClass} placeholder="Portón principal, vestuario local..." />
+            </Field>
+          </div>
+          <Field label="Descripción" className="mt-3">
+            <textarea value={form.description} onChange={(e) => patchForm({ description: e.target.value })} rows={3} className={textareaClass} placeholder="Objetivo, contexto o consigna general." />
+          </Field>
+          <Field label="Indicaciones adicionales" className="mt-3">
+            <textarea value={form.instructions} onChange={(e) => patchForm({ instructions: e.target.value })} rows={3} className={textareaClass} placeholder="Qué traer, cómo llegar, materiales, documentación..." />
+          </Field>
+        </section>
+
+        <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
           <SectionTitle icon={<Link2 className="size-4" />} title="Vínculos operativos" />
           <div className="mt-4 grid gap-3 lg:grid-cols-3">
             <Field label="Evento objetivo">
@@ -697,71 +744,6 @@ export function EventEditorView({
             </p>
           )}
         </section>
-
-        {supportsAgenda && (
-          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
-            <div className="flex items-start justify-between gap-3">
-              <SectionTitle icon={<ClipboardList className="size-4" />} title="Agenda del evento" />
-              <button
-                type="button"
-                onClick={() => patchForm({ planItems: [...form.planItems, newPlanItem()] })}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#f0f9f4] px-3 text-[12px] font-bold text-[#2a6b4a]"
-              >
-                <Plus className="size-4" />
-                Bloque
-              </button>
-            </div>
-            <div className="mt-4 flex flex-col gap-3">
-              {form.planItems.length === 0 ? (
-                <button
-                  type="button"
-                  onClick={() => patchForm({ planItems: [newPlanItem()] })}
-                  className="rounded-lg border border-dashed border-[#d8d7d2] px-4 py-6 text-[13px] font-bold text-[#667069] hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-                >
-                  Agregar el primer bloque
-                </button>
-              ) : form.planItems.map((item, index) => (
-                <PlanItemEditor
-                  key={item.id ?? index}
-                  item={item}
-                  index={index}
-                  onChange={(patch) => updatePlanItem(index, patch)}
-                  onRemove={() => removePlanItem(index)}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
-          <SectionTitle icon={<ClipboardList className="size-4" />} title="Mensaje para compartir" />
-          <Field label="Texto sugerido para WhatsApp" className="mt-4">
-            <textarea value={form.shareMessage} onChange={(e) => patchForm({ shareMessage: e.target.value })} rows={3} className={textareaClass} />
-          </Field>
-        </section>
-
-        <div className="sticky bottom-0 -mx-4 border-t border-[#E7EAE6] bg-white/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
-          <div className="flex gap-3 md:justify-end">
-            <button
-              type="button"
-              onClick={() => router.push(backHref)}
-              disabled={saving}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#667069] md:flex-none"
-            >
-              <ChevronLeft className="size-4" />
-              Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={() => { void submit() }}
-              disabled={saving}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] md:flex-none"
-            >
-              {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-              {editing ? 'Guardar cambios' : 'Crear evento'}
-            </button>
-          </div>
-        </div>
       </div>
     </>
   )
