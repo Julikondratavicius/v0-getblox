@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { IconBarbell as Dumbbell, IconTrophy as Trophy, IconBolt as Zap, IconStethoscope as Stethoscope, IconPlane as Plane, IconBuilding as Building2, IconMapPin as MapPin, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconHelpCircle as HelpCircle, IconClock as Clock, IconUsers as Users, IconCheck as Check, IconX as X, IconAlertCircle as AlertCircle, IconHome as Home, IconExternalLink as ExternalLink, IconPencil as Pencil, IconTrash as Trash2, IconChevronDown as ChevronDown, IconActivity as Activity, IconLoader2 as Loader2, IconClipboardList as ClipboardList } from '@tabler/icons-react'
+import { IconBarbell as Dumbbell, IconTrophy as Trophy, IconBolt as Zap, IconStethoscope as Stethoscope, IconPlane as Plane, IconBuilding as Building2, IconCalendarPlus as CalendarPlus, IconMapPin as MapPin, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconHelpCircle as HelpCircle, IconClock as Clock, IconUsers as Users, IconCheck as Check, IconX as X, IconAlertCircle as AlertCircle, IconHome as Home, IconExternalLink as ExternalLink, IconPencil as Pencil, IconTrash as Trash2, IconChevronDown as ChevronDown, IconActivity as Activity, IconLoader2 as Loader2, IconClipboardList as ClipboardList } from '@tabler/icons-react'
 import { IconX, IconHelpCircle } from '@tabler/icons-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -18,6 +18,11 @@ const EVENT_ICON: Record<EventType, React.ReactNode> = {
   fisio:         <Stethoscope className="size-4" strokeWidth={2} />,
   viaje:         <Plane       className="size-4" strokeWidth={2} />,
   institucional: <Building2   className="size-4" strokeWidth={2} />,
+  reunion:       <Building2   className="size-4" strokeWidth={2} />,
+  evaluacion:    <Zap         className="size-4" strokeWidth={2} />,
+  recuperacion:  <Stethoscope className="size-4" strokeWidth={2} />,
+  medica:        <Stethoscope className="size-4" strokeWidth={2} />,
+  personalizado: <CalendarPlus className="size-4" strokeWidth={2} />,
 }
 
 function formatTime(iso: string) {

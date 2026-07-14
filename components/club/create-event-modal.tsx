@@ -33,6 +33,11 @@ const TYPE_PERMISSION: Record<EventType, keyof StaffPermissions | null> = {
   fisio:         'can_create_training_events',
   viaje:         'can_create_travel_events',
   institucional: 'can_create_institutional_events',
+  reunion:       'can_create_institutional_events',
+  evaluacion:    'can_create_training_events',
+  recuperacion:  'can_create_training_events',
+  medica:        'can_create_training_events',
+  personalizado: 'can_create_institutional_events',
 }
 
 const TYPE_ICON: Record<EventType, React.ReactNode> = {
@@ -42,9 +47,14 @@ const TYPE_ICON: Record<EventType, React.ReactNode> = {
   fisio:         <Stethoscope className="size-4" strokeWidth={2} />,
   viaje:         <Plane className="size-4" strokeWidth={2} />,
   institucional: <Building2 className="size-4" strokeWidth={2} />,
+  reunion:       <Building2 className="size-4" strokeWidth={2} />,
+  evaluacion:    <Zap className="size-4" strokeWidth={2} />,
+  recuperacion:  <Stethoscope className="size-4" strokeWidth={2} />,
+  medica:        <Stethoscope className="size-4" strokeWidth={2} />,
+  personalizado: <CalendarPlus className="size-4" strokeWidth={2} />,
 }
 
-const ALL_TYPES: EventType[] = ['partido', 'entrenamiento', 'gimnasio', 'fisio', 'viaje', 'institucional']
+const ALL_TYPES: EventType[] = ['partido', 'entrenamiento', 'gimnasio', 'fisio', 'viaje', 'institucional', 'reunion', 'evaluacion', 'recuperacion', 'medica', 'personalizado']
 const ALL_SQUADS_VALUE = '__all__'
 
 interface CreateEventModalProps {

@@ -60,6 +60,11 @@ const EVENT_TYPE_PERMISSION: Record<string, string> = {
   viaje:          'can_create_travel_events',
   fisio:          'can_create_training_events', // kine usa el mismo flag por ahora
   institucional:  'can_create_institutional_events',
+  reunion:        'can_create_institutional_events',
+  evaluacion:     'can_create_training_events',
+  recuperacion:   'can_create_training_events',
+  medica:         'can_create_training_events',
+  personalizado:  'can_create_institutional_events',
 }
 
 const EVENT_UPDATE_FIELDS = new Set([
@@ -70,6 +75,13 @@ const EVENT_UPDATE_FIELDS = new Set([
   'starts_at',
   'ends_at',
   'location',
+  'meeting_point',
+  'instructions',
+  'share_message',
+  'program_event_id',
+  'program_id',
+  'linked_routine_id',
+  'recurrence_rule',
   'opponent',
   'is_home',
   'venue_address',
@@ -80,6 +92,22 @@ const EVENT_UPDATE_FIELDS = new Set([
   'availability_window_days',
   'plan_items',
 ])
+
+type RecurrenceRule = {
+  frequency: 'none' | 'daily' | 'weekly' | 'monthly'
+  interval: number
+  weekdays: number[]
+  until: string | null
+  count: number | null
+}
+
+const EMPTY_RECURRENCE: RecurrenceRule = {
+  frequency: 'none',
+  interval: 1,
+  weekdays: [],
+  until: null,
+  count: null,
+}
 
 function normalizeVideoUrl(value: unknown) {
   if (typeof value !== 'string') return ''
@@ -112,6 +140,90 @@ function normalizePlanItems(value: unknown) {
     })
     .filter(Boolean)
     .slice(0, 40)
+}
+
+function cleanText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+function normalizeUuid(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+function normalizeRecurrenceRule(value: unknown): RecurrenceRule {
+  if (!value || typeof value !== 'object') return EMPTY_RECURRENCE
+  const row = value as Record<string, unknown>
+  const frequency = row.frequency === 'daily' || row.frequency === 'weekly' || row.frequency === 'monthly'
+    ? row.frequency
+    : 'none'
+  const intervalRaw = typeof row.interval === 'number' ? row.interval : Number(row.interval ?? 1)
+  const interval = Number.isFinite(intervalRaw) ? Math.min(12, Math.max(1, Math.floor(intervalRaw))) : 1
+  const weekdays = Array.isArray(row.weekdays)
+    ? row.weekdays
+        .map((day) => Number(day))
+        .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6)
+        .slice(0, 7)
+    : []
+  const until = typeof row.until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.until) ? row.until : null
+  const countRaw = typeof row.count === 'number' ? row.count : Number(row.count ?? 0)
+  const count = Number.isFinite(countRaw) && countRaw > 0
+    ? Math.min(80, Math.max(1, Math.floor(countRaw)))
+    : null
+
+  return { frequency, interval, weekdays: Array.from(new Set(weekdays)), until, count }
+}
+
+function addDays(date: Date, days: number): Date {
+  const next = new Date(date)
+  next.setUTCDate(next.getUTCDate() + days)
+  return next
+}
+
+function addMonths(date: Date, months: number): Date {
+  const next = new Date(date)
+  next.setUTCMonth(next.getUTCMonth() + months)
+  return next
+}
+
+function endOfLocalDate(dateKey: string): Date {
+  return new Date(`${dateKey}T23:59:59.999Z`)
+}
+
+function buildOccurrences(startsAt: string, endsAt: string | null, rule: RecurrenceRule) {
+  const start = new Date(startsAt)
+  const end = endsAt ? new Date(endsAt) : null
+  const durationMs = end ? end.getTime() - start.getTime() : null
+  if (rule.frequency === 'none') return [{ starts_at: startsAt, ends_at: endsAt }]
+
+  const limitDate = rule.until ? endOfLocalDate(rule.until) : addDays(start, 180)
+  const max = rule.count ?? 80
+  const occurrences: { starts_at: string; ends_at: string | null }[] = []
+
+  if (rule.frequency === 'weekly') {
+    const selectedDays = rule.weekdays.length > 0 ? rule.weekdays : [start.getUTCDay()]
+    for (let cursor = new Date(start); cursor <= limitDate && occurrences.length < max; cursor = addDays(cursor, 1)) {
+      const daysSinceStart = Math.floor((cursor.getTime() - start.getTime()) / 86_400_000)
+      const weekIndex = Math.floor(daysSinceStart / 7)
+      if (daysSinceStart < 0 || weekIndex % rule.interval !== 0) continue
+      if (!selectedDays.includes(cursor.getUTCDay())) continue
+      const occurrenceStart = new Date(start)
+      occurrenceStart.setUTCFullYear(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate())
+      const occurrenceEnd = durationMs == null ? null : new Date(occurrenceStart.getTime() + durationMs).toISOString()
+      occurrences.push({ starts_at: occurrenceStart.toISOString(), ends_at: occurrenceEnd })
+    }
+    return occurrences.length > 0 ? occurrences : [{ starts_at: startsAt, ends_at: endsAt }]
+  }
+
+  let cursor = new Date(start)
+  while (cursor <= limitDate && occurrences.length < max) {
+    const occurrenceEnd = durationMs == null ? null : new Date(cursor.getTime() + durationMs).toISOString()
+    occurrences.push({ starts_at: cursor.toISOString(), ends_at: occurrenceEnd })
+    cursor = rule.frequency === 'monthly'
+      ? addMonths(cursor, rule.interval)
+      : addDays(cursor, rule.interval)
+  }
+
+  return occurrences.length > 0 ? occurrences : [{ starts_at: startsAt, ends_at: endsAt }]
 }
 
 function hasExplicitTimeZone(value: string): boolean {
@@ -190,18 +302,43 @@ export async function GET(req: NextRequest) {
     if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const sp = req.nextUrl.searchParams
+    const eventId  = sp.get('event_id')
     const clubId   = sp.get('club_id')
     const from     = sp.get('from')   // ISO date string
     const to       = sp.get('to')     // ISO date string
     const squadId  = sp.get('squad_id')
     const typeFilter = sp.get('type')
 
-    if (!clubId) return NextResponse.json({ error: 'club_id requerido' }, { status: 400 })
-
     // Verificar membresía al club
     const { data: trainer } = await supabase
       .from('trainers').select('is_superadmin').eq('id', user.id).maybeSingle()
     const isSuperadmin = trainer?.is_superadmin === true
+
+    if (eventId) {
+      const { data: event, error } = await supabase
+        .from('club_events')
+        .select('*')
+        .eq('id', eventId)
+        .maybeSingle()
+
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      if (!event) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
+
+      if (!isSuperadmin) {
+        const { data: membership } = await supabase
+          .from('workspace_memberships')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('workspace_type', 'club')
+          .eq('workspace_id', event.club_id as string)
+          .maybeSingle()
+        if (!membership) return NextResponse.json({ error: 'Sin acceso a este evento' }, { status: 403 })
+      }
+
+      return NextResponse.json({ event })
+    }
+
+    if (!clubId) return NextResponse.json({ error: 'club_id requerido' }, { status: 400 })
 
     if (!isSuperadmin) {
       const { data: membership } = await supabase
@@ -331,6 +468,13 @@ export async function POST(req: NextRequest) {
       ends_at_offset_minutes?: number | null
       time_zone?: string | null
       location?:  string | null
+      meeting_point?: string | null
+      instructions?: string | null
+      share_message?: string | null
+      program_event_id?: string | null
+      program_id?: string | null
+      linked_routine_id?: string | null
+      recurrence_rule?: unknown
       // partido
       opponent?:       string | null
       is_home?:        boolean | null
@@ -367,30 +511,47 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Sin permiso para crear este tipo de evento' }, { status: 403 })
     }
 
-    const { data: event, error } = await supabase
+    const recurrenceRule = normalizeRecurrenceRule(body.recurrence_rule)
+    const occurrences = buildOccurrences(normalizedStartsAt, normalizedEndsAt, recurrenceRule)
+    const recurrenceSeriesId = recurrenceRule.frequency === 'none' ? null : crypto.randomUUID()
+    const baseInsert = {
+      club_id,
+      squad_id: body.squad_id ?? null,
+      type,
+      title: title.trim(),
+      description: body.description?.trim() || null,
+      location: cleanText(body.location),
+      meeting_point: cleanText(body.meeting_point),
+      instructions: cleanText(body.instructions),
+      share_message: cleanText(body.share_message),
+      program_event_id: normalizeUuid(body.program_event_id),
+      program_id: normalizeUuid(body.program_id),
+      linked_routine_id: normalizeUuid(body.linked_routine_id),
+      recurrence_series_id: recurrenceSeriesId,
+      recurrence_rule: recurrenceRule.frequency === 'none' ? {} : recurrenceRule,
+      opponent: cleanText(body.opponent),
+      is_home: body.is_home ?? null,
+      venue_address: cleanText(body.venue_address),
+      competition: cleanText(body.competition),
+      departure_time: body.departure_time ?? null,
+      return_time: body.return_time ?? null,
+      transport_details: body.transport_details ?? null,
+      availability_window_days: body.availability_window_days ?? 2,
+      plan_items: normalizePlanItems(body.plan_items),
+      created_by: user.id,
+    }
+
+    const rowsToInsert = occurrences.map((occurrence) => ({
+      ...baseInsert,
+      starts_at: occurrence.starts_at,
+      ends_at: occurrence.ends_at,
+    }))
+
+    const { data: insertedEvents, error } = await supabase
       .from('club_events')
-      .insert({
-        club_id,
-        squad_id:   body.squad_id   ?? null,
-        type,
-        title:      title.trim(),
-        description: body.description?.trim() || null,
-        starts_at:  normalizedStartsAt,
-        ends_at:    normalizedEndsAt,
-        location:   body.location   ?? null,
-        opponent:   body.opponent   ?? null,
-        is_home:    body.is_home    ?? null,
-        venue_address:  body.venue_address  ?? null,
-        competition:    body.competition    ?? null,
-        departure_time:    body.departure_time    ?? null,
-        return_time:       body.return_time       ?? null,
-        transport_details: body.transport_details ?? null,
-        availability_window_days: body.availability_window_days ?? 2,
-        plan_items: normalizePlanItems(body.plan_items),
-        created_by: user.id,
-      })
+      .insert(rowsToInsert)
       .select()
-      .single()
+      .order('starts_at', { ascending: true })
 
     if (error) {
       console.error('[club/events POST]', error)
@@ -399,8 +560,14 @@ export async function POST(req: NextRequest) {
 
     // En entrenamiento la disponibilidad abre apenas se crea (mark_opened=true);
     // en partido abre N días antes según availability_opens_at.
-    const syncError = await syncMatchAvailability(supabase, event.id as string, type === 'entrenamiento')
-    if (syncError) return NextResponse.json({ error: syncError.message }, { status: 500 })
+    const events = (insertedEvents ?? []) as Array<{ id: string; type: string; opponent?: string | null }>
+    const event = events[0]
+    if (!event) return NextResponse.json({ error: 'No se pudo crear el evento' }, { status: 500 })
+
+    for (const createdEvent of events) {
+      const syncError = await syncMatchAvailability(supabase, createdEvent.id, type === 'entrenamiento')
+      if (syncError) return NextResponse.json({ error: syncError.message }, { status: 500 })
+    }
 
     // Aviso push al plantel (best-effort — no bloquea la creación del evento).
     if (type === 'partido' || type === 'entrenamiento') {
@@ -457,7 +624,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    return NextResponse.json({ ok: true, event })
+    return NextResponse.json({ ok: true, event, events })
   } catch (err) {
     console.error('[club/events POST]', err)
     return NextResponse.json({ error: 'Error interno' }, { status: 500 })
@@ -498,7 +665,9 @@ export async function PATCH(req: NextRequest) {
     const update: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(body)) {
       if (!EVENT_UPDATE_FIELDS.has(key)) continue
-      update[key] = key === 'plan_items' ? normalizePlanItems(value) : value
+      if (key === 'plan_items') update[key] = normalizePlanItems(value)
+      else if (key === 'recurrence_rule') update[key] = normalizeRecurrenceRule(value)
+      else update[key] = value
     }
 
     if ('starts_at' in update) {
@@ -520,10 +689,17 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (typeof update.title === 'string') update.title = update.title.trim()
-    if (typeof update.description === 'string') update.description = update.description.trim() || null
-    if (typeof update.location === 'string') update.location = update.location.trim() || null
-    if (typeof update.opponent === 'string') update.opponent = update.opponent.trim() || null
-    if (typeof update.competition === 'string') update.competition = update.competition.trim() || null
+    if ('description' in update) update.description = cleanText(update.description)
+    if ('location' in update) update.location = cleanText(update.location)
+    if ('meeting_point' in update) update.meeting_point = cleanText(update.meeting_point)
+    if ('instructions' in update) update.instructions = cleanText(update.instructions)
+    if ('share_message' in update) update.share_message = cleanText(update.share_message)
+    if ('opponent' in update) update.opponent = cleanText(update.opponent)
+    if ('competition' in update) update.competition = cleanText(update.competition)
+    if ('venue_address' in update) update.venue_address = cleanText(update.venue_address)
+    if ('program_event_id' in update) update.program_event_id = normalizeUuid(update.program_event_id)
+    if ('program_id' in update) update.program_id = normalizeUuid(update.program_id)
+    if ('linked_routine_id' in update) update.linked_routine_id = normalizeUuid(update.linked_routine_id)
 
     const { data: event, error } = await supabase
       .from('club_events').update(update).eq('id', eventId).select().single()

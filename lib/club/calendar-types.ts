@@ -5,6 +5,11 @@ export type EventType =
   | 'fisio'
   | 'viaje'
   | 'institucional'
+  | 'reunion'
+  | 'evaluacion'
+  | 'recuperacion'
+  | 'medica'
+  | 'personalizado'
 
 export interface ClubEvent {
   id:         string
@@ -16,6 +21,14 @@ export interface ClubEvent {
   starts_at:  string
   ends_at:    string | null
   location:   string | null
+  meeting_point: string | null
+  instructions: string | null
+  share_message: string | null
+  program_event_id: string | null
+  program_id: string | null
+  linked_routine_id: string | null
+  recurrence_series_id: string | null
+  recurrence_rule: Record<string, unknown>
   // partido
   opponent:       string | null
   is_home:        boolean | null
@@ -92,6 +105,11 @@ export const EVENT_TYPE_LABEL: Record<EventType, string> = {
   fisio:         'Fisio',
   viaje:         'Viaje',
   institucional: 'Institucional',
+  reunion:       'Reunión',
+  evaluacion:    'Evaluación',
+  recuperacion:  'Recuperación',
+  medica:        'Médica',
+  personalizado: 'Personalizado',
 }
 
 // Color del chip de tipo (acento). El partido se renderiza aparte con el
@@ -103,6 +121,11 @@ export const EVENT_TYPE_COLOR: Record<EventType, { bg: string; text: string; bor
   fisio:         { bg: '#fce7f3', text: '#9d174d', border: '#fbcfe8' },
   viaje:         { bg: '#ede9fe', text: '#5b21b6', border: '#ddd6fe' },
   institucional: { bg: '#f3f4f6', text: '#374151', border: '#e5e7eb' },
+  reunion:       { bg: '#e0f2fe', text: '#075985', border: '#bae6fd' },
+  evaluacion:    { bg: '#ecfccb', text: '#3f6212', border: '#d9f99d' },
+  recuperacion:  { bg: '#ccfbf1', text: '#0f766e', border: '#99f6e4' },
+  medica:        { bg: '#ffe4e6', text: '#9f1239', border: '#fecdd3' },
+  personalizado: { bg: '#f5f5f4', text: '#44403c', border: '#e7e5e4' },
 }
 
 // Gradiente oscuro del brand para la card destacada de partido.

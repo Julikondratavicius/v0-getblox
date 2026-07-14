@@ -1,6 +1,8 @@
 'use client'
 
 import { use, useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   format, isToday, isTomorrow, isPast, isSameMonth, parseISO,
   startOfMonth, endOfMonth, addMonths, subMonths,
@@ -11,8 +13,7 @@ import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { EventCard } from '@/components/club/event-card'
-import { CreateEventModal } from '@/components/club/create-event-modal'
-import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
+import type { ClubEvent, CallUp, EventCardState } from '@/lib/club/calendar-types'
 import { localDateKey } from '@/lib/timezone'
 
 // ── Tipos locales ────────────────────────────────────────────────────────────
@@ -90,15 +91,6 @@ function computeState(
   return 'pending_availability'
 }
 
-const EVENT_PERMISSION: Record<EventType, keyof StaffPerms | null> = {
-  partido:       'can_create_match_events',
-  entrenamiento: 'can_create_training_events',
-  gimnasio:      'can_create_gym_events',
-  fisio:         'can_create_training_events',
-  viaje:         'can_create_travel_events',
-  institucional: 'can_create_institutional_events',
-}
-
 function normalizeSquads(data: SquadRpcRow[] | null): Squad[] {
   return (data ?? []).map((row) => ({
     id: row.squad_id,
@@ -113,6 +105,7 @@ function normalizeSquads(data: SquadRpcRow[] | null): Squad[] {
 export default function CalendarioPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params)
   const { supabase, session } = useClubCtx()
+  const router = useRouter()
 
   const [clubInfo, setClubInfo] = useState<ClubInfo | null>(null)
   const [squads, setSquads]     = useState<Squad[]>([])
@@ -120,8 +113,6 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   const [callUps, setCallUps]   = useState<CallUp[]>([])
   const [loading, setLoading]   = useState(true)
   const [currentMonth, setCurrentMonth] = useState(() => new Date())
-  const [showCreate, setShowCreate] = useState(false)
-  const [editingEvent, setEditingEvent] = useState<ClubEvent | null>(null)
   const [deletingEvent, setDeletingEvent] = useState<ClubEvent | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
   const [deleteError, setDeleteError] = useState('')
@@ -220,35 +211,12 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b))
   }, [events, callUps, isStaff, myPlayerId])
 
-  const perms: StaffPerms | null = clubInfo?.staff ?? null
-  const canCreateAny = isSuperadmin || !!(perms && (
-    perms.can_create_match_events ||
-    perms.can_create_training_events ||
-    perms.can_create_gym_events ||
-    perms.can_create_travel_events ||
-    perms.can_create_institutional_events
-  ))
-
-  function handleCreated(newEvent: ClubEvent) {
-    // Solo agregar si cae en el mes visible
-    if (isSameMonth(parseISO(newEvent.starts_at), currentMonth)) {
-      setEvents((prev) => [...prev, newEvent].sort((a, b) => a.starts_at.localeCompare(b.starts_at)))
-    }
-  }
-
-  function handleUpdated(updatedEvent: ClubEvent) {
-    setEvents((prev) => {
-      const inVisibleMonth = isSameMonth(parseISO(updatedEvent.starts_at), currentMonth)
-      const withoutEvent = prev.filter((event) => event.id !== updatedEvent.id)
-      if (!inVisibleMonth) return withoutEvent
-      return [...withoutEvent, updatedEvent].sort((a, b) => a.starts_at.localeCompare(b.starts_at))
-    })
-  }
+  const canCreateAny = isSuperadmin
 
   function canManageEvent(event: ClubEvent) {
+    void event
     if (isSuperadmin) return true
-    const permission = EVENT_PERMISSION[event.type]
-    return !!(permission && perms?.[permission])
+    return false
   }
 
   async function confirmDelete() {
@@ -321,12 +289,12 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   const isCurrentMonth = isSameMonth(currentMonth, new Date())
 
   const createBtn = canCreateAny ? (
-    <button
-      onClick={() => setShowCreate(true)}
+    <Link
+      href={`/club/${slug}/calendario/nuevo`}
       className="flex min-h-[40px] items-center gap-2 rounded-lg bg-[var(--admin-btn)] px-4 py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:px-5"
     >
       <Plus className="size-4" /> <span className="hidden sm:inline">Nuevo evento</span><span className="sm:hidden">Evento</span>
-    </button>
+    </Link>
   ) : undefined
 
   return (
@@ -393,7 +361,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
             </div>
           </div>
         ) : grouped.length === 0 ? (
-          <EmptyState canCreate={canCreateAny} onCreate={() => setShowCreate(true)} />
+          <EmptyState canCreate={canCreateAny} onCreate={() => router.push(`/club/${slug}/calendario/nuevo`)} />
         ) : (
           <div className="flex flex-col gap-6">
             {grouped.map(([day, items]) => {
@@ -436,7 +404,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
                         slug={slug}
                         clubName={clubInfo.club?.name}
                         onConvocatoriaSaved={handleConvocatoriaSaved}
-                        onEdit={setEditingEvent}
+                        onEdit={(selected) => router.push(`/club/${slug}/calendario/${selected.id}/editar`)}
                         onDelete={(selected) => {
                           setDeleteError('')
                           setDeletingEvent(selected)
@@ -450,43 +418,6 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
           </div>
         )}
       </div>
-
-      {showCreate && clubInfo.club && (
-        <CreateEventModal
-          clubId={clubInfo.club.id}
-          squads={squads}
-          permissions={{
-            can_create_match_events:         perms?.can_create_match_events ?? false,
-            can_create_training_events:      perms?.can_create_training_events ?? false,
-            can_create_gym_events:           perms?.can_create_gym_events ?? false,
-            can_create_travel_events:        perms?.can_create_travel_events ?? false,
-            can_create_institutional_events: perms?.can_create_institutional_events ?? false,
-          }}
-          isSuperadmin={isSuperadmin}
-          token={session.access_token}
-          onClose={() => setShowCreate(false)}
-          onCreate={handleCreated}
-        />
-      )}
-
-      {editingEvent && clubInfo.club && (
-        <CreateEventModal
-          clubId={clubInfo.club.id}
-          squads={squads}
-          permissions={{
-            can_create_match_events:         perms?.can_create_match_events ?? false,
-            can_create_training_events:      perms?.can_create_training_events ?? false,
-            can_create_gym_events:           perms?.can_create_gym_events ?? false,
-            can_create_travel_events:        perms?.can_create_travel_events ?? false,
-            can_create_institutional_events: perms?.can_create_institutional_events ?? false,
-          }}
-          isSuperadmin={isSuperadmin}
-          token={session.access_token}
-          event={editingEvent}
-          onClose={() => setEditingEvent(null)}
-          onUpdate={handleUpdated}
-        />
-      )}
 
       {deletingEvent && (
         <DeleteEventDialog
