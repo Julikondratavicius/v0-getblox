@@ -216,7 +216,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
         {/* Chips de filtro por grupo muscular / disciplina */}
         {groups.length > 1 && (
-          <div className="flex gap-1.5 overflow-x-auto px-5 pb-2">
+          <div className="flex gap-1.5 overflow-x-auto px-5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setActiveGroups(new Set())}
