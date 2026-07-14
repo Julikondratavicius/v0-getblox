@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { IconBuilding as Building2, IconCreditCard as CreditCard, IconBarbell as Dumbbell, IconFileText as FileText, IconFlame as Flame, IconGift as Gift, IconLayoutGrid as LayoutGrid, IconTemplate as LayoutTemplate, IconLock as Lock, IconMessageCircle as MessageCircle, IconTrophy as Trophy, IconUser as UserRound, IconUsers as Users } from '@tabler/icons-react'
+import { IconBuilding as Building2, IconCalendarStats as CalendarStats, IconCreditCard as CreditCard, IconBarbell as Dumbbell, IconFileText as FileText, IconFlame as Flame, IconGift as Gift, IconLayoutGrid as LayoutGrid, IconTemplate as LayoutTemplate, IconLock as Lock, IconMessageCircle as MessageCircle, IconTrophy as Trophy, IconUser as UserRound, IconUsers as Users } from '@tabler/icons-react'
 import { type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { WorkspaceSwitchCard } from '@/components/shared/workspace-switch-card'
@@ -21,6 +21,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon; featureKey: keyo
 const MAIN_NAV_ITEMS: NavItem[] = [
   { href: '/blox/admin/dashboard', label: 'Dashboard',      icon: LayoutGrid,     featureKey: 'miNegocio' },
   { href: '/blox/admin/clientes',  label: 'Mis atletas',    icon: Users,          featureKey: 'misClientes' },
+  { href: '/blox/admin/programas', label: 'Programas',       icon: CalendarStats,  featureKey: 'programas' },
   { href: '/blox/admin/marcas',    label: 'Marcas',         icon: Trophy,         featureKey: 'marcas' },
   { href: '/blox/admin/mensajes',  label: 'Mensajes',       icon: MessageCircle,  featureKey: 'mensajes' },
   { href: '/blox/admin/planes',    label: 'Planes de pago', icon: CreditCard,     featureKey: 'planesDePago' },

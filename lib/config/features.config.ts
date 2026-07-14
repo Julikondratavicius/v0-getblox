@@ -36,6 +36,7 @@ export type FeatureFlags = {
   // CMJ, benchmarks…), ver PRs e historial. Catálogo multi-tenant.
   // Solo superadmin durante testing (ver GLOBAL_DISABLED_FEATURES).
   marcas:          boolean
+  programas:       boolean   // programas/cohortes por objetivo o evento
 
   // ── Gym / Club ────────────────────────────────────────────────
   equipoCoaches:   boolean   // gestionar equipo de coaches (gym_owner)
@@ -73,6 +74,7 @@ const BASE: FeatureFlags = {
   referidos:       false,
   wods:            false,
   marcas:          false,
+  programas:       false,
   equipoCoaches:   false,
   reportes:        false,
   rutinasGrupales: false,
@@ -107,6 +109,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     referidos:      true,
     wods:           true,
     marcas:         true,
+    programas:      true,
     plantillas:     true,
   },
 
@@ -125,6 +128,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     referidos:      true,
     wods:           true,
     marcas:         true,
+    programas:      true,
     equipoCoaches:  true,
     reportes:       true,
     plantillas:     true,
@@ -144,6 +148,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     miNegocio:      true,
     wods:           true,
     marcas:         true,
+    programas:      true,
     equipoCoaches:  true,
     reportes:       true,
     plantillas:     true,
@@ -163,6 +168,7 @@ export const PLAN_FEATURES: Record<Plan, FeatureFlags> = {
     reportes:        true,
     rutinasGrupales: true,
     marcas:          true,
+    programas:       true,
     plantillas:      true,
     // wods: false          — el club no usa WODs individuales
     // planesDePago: false  — el club factura por su cuenta
@@ -189,6 +195,7 @@ export const GLOBAL_DISABLED_FEATURES: ReadonlyArray<keyof FeatureFlags> = [
   'mensajes',
   'wods',
   'referidos',
+  'programas',
   'marcas',   // en testing — solo superadmin; sacar de acá para abrir por plan
 ]
 
