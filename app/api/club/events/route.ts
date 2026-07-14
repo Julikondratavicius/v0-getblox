@@ -60,11 +60,6 @@ const EVENT_TYPE_PERMISSION: Record<string, string> = {
   viaje:          'can_create_travel_events',
   fisio:          'can_create_training_events', // kine usa el mismo flag por ahora
   institucional:  'can_create_institutional_events',
-  reunion:        'can_create_institutional_events',
-  evaluacion:     'can_create_training_events',
-  recuperacion:   'can_create_training_events',
-  medica:         'can_create_training_events',
-  personalizado:  'can_create_institutional_events',
 }
 
 const EVENT_UPDATE_FIELDS = new Set([

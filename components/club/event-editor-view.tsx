@@ -110,14 +110,9 @@ const EVENT_TYPES: EventType[] = [
   'entrenamiento',
   'partido',
   'gimnasio',
-  'evaluacion',
-  'recuperacion',
   'fisio',
-  'medica',
-  'reunion',
   'viaje',
   'institucional',
-  'personalizado',
 ]
 
 const WEEKDAYS = [
@@ -207,8 +202,8 @@ function newPlanItem(): EventPlanItem {
 
 function eventIcon(type: EventType) {
   if (type === 'partido') return Trophy
-  if (type === 'fisio' || type === 'medica' || type === 'recuperacion') return Stethoscope
-  if (type === 'reunion' || type === 'institucional') return Users
+  if (type === 'fisio') return Stethoscope
+  if (type === 'institucional') return Users
   if (type === 'viaje') return MapPin
   return Dumbbell
 }
@@ -339,7 +334,7 @@ export function EventEditorView({
   const targetSquads = divisionSquads.length > 0 ? divisionSquads : squads
   const selectedProgramEvent = programEvents.find((event) => event.id === form.programEventId) ?? null
   const selectedProgram = programs.find((program) => program.id === form.programId) ?? null
-  const supportsAgenda = form.type !== 'institucional' && form.type !== 'reunion'
+  const supportsAgenda = form.type !== 'institucional'
   const backHref = `/club/${slug}/calendario`
 
   function patchForm(patch: Partial<FormState>) {

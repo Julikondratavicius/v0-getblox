@@ -6,7 +6,7 @@
  * que jugador y cuerpo técnico vean los mismos colores/labels.
  */
 
-import { IconBarbell as Dumbbell, IconTrophy as Trophy, IconBolt as Zap, IconStethoscope as Stethoscope, IconPlane as Plane, IconBuilding as Building2, IconCalendarPlus as CalendarPlus } from '@tabler/icons-react'
+import { IconBarbell as Dumbbell, IconTrophy as Trophy, IconBolt as Zap, IconStethoscope as Stethoscope, IconPlane as Plane, IconBuilding as Building2 } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR, type EventPlanItem, type EventType } from '@/lib/club/calendar-types'
 import { localDateKey } from '@/lib/timezone'
@@ -52,11 +52,6 @@ export const EVENT_TYPE_ICON: Record<EventType, ReactNode> = {
   fisio:         <Stethoscope className="size-4" strokeWidth={2} />,
   viaje:         <Plane       className="size-4" strokeWidth={2} />,
   institucional: <Building2   className="size-4" strokeWidth={2} />,
-  reunion:       <Building2   className="size-4" strokeWidth={2} />,
-  evaluacion:    <Zap         className="size-4" strokeWidth={2} />,
-  recuperacion:  <Stethoscope className="size-4" strokeWidth={2} />,
-  medica:        <Stethoscope className="size-4" strokeWidth={2} />,
-  personalizado: <CalendarPlus className="size-4" strokeWidth={2} />,
 }
 
 // ── Fechas ───────────────────────────────────────────────────────────────────
