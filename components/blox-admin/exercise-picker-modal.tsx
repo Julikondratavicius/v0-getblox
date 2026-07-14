@@ -10,9 +10,9 @@
  * Core del producto: idéntico para todos los admines y todos los planes.
  * Sin gating. Mobile-first (sheet full-screen) · Desktop (modal centrado).
  *
- * Búsqueda + multiselect + bandeja + crear-inline. Sin chips de filtro ni
- * badges de medición: la prescripción (reps/tiempo/distancia/cals) es libre por
- * ejercicio en el builder, así que fijar una "medición" acá confunde.
+ * Búsqueda por nombre + chips de filtro por grupo muscular/disciplina (combinan
+ * con la búsqueda) + multiselect + bandeja + crear-inline. Al tocar un chip se
+ * listan TODOS los ejercicios de ese grupo (sin cap), para recorrerlo entero.
  */
 
 import * as React from 'react'
@@ -26,7 +26,7 @@ import {
 } from '@tabler/icons-react'
 import type { LibraryExercise } from '@/lib/blox-admin/types'
 
-const RENDER_LIMIT = 60
+const RENDER_LIMIT = 80
 
 type Props = {
   open: boolean
@@ -50,6 +50,7 @@ function Thumb() {
 export function ExercisePickerModal({ open, exercises, sectionName, onClose, onAdd }: Props) {
   const [query, setQuery] = React.useState('')
   const [picked, setPicked] = React.useState<LibraryExercise[]>([])
+  const [activeGroups, setActiveGroups] = React.useState<Set<string>>(new Set())
   const [mounted, setMounted] = React.useState(false)
   const inputRef = React.useRef<HTMLInputElement>(null)
 
@@ -59,7 +60,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
   // Reset al abrir/cerrar; focus a la búsqueda.
   React.useEffect(() => {
-    if (!open) { setQuery(''); setPicked([]); return }
+    if (!open) { setQuery(''); setPicked([]); setActiveGroups(new Set()); return }
     const t = setTimeout(() => inputRef.current?.focus(), 60)
     return () => clearTimeout(t)
   }, [open])
@@ -73,18 +74,36 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
   const pickedIds = React.useMemo(() => new Set(picked.map((p) => p.id)), [picked])
 
+  // Grupos musculares + disciplinas presentes, con conteo. HYROX/CrossFit primero.
+  const groups = React.useMemo(() => {
+    const DISC = ['HYROX', 'CrossFit']
+    const counts = new Map<string, number>()
+    for (const e of exercises) {
+      const g = e.muscleGroup?.trim() || 'Sin grupo'
+      counts.set(g, (counts.get(g) ?? 0) + 1)
+    }
+    return Array.from(counts.entries()).sort((a, b) => {
+      const ai = DISC.indexOf(a[0]), bi = DISC.indexOf(b[0])
+      if (ai !== -1 || bi !== -1) return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
+      return a[0].localeCompare(b[0], 'es')
+    })
+  }, [exercises])
+
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return exercises
-    return exercises.filter(
-      (e) =>
-        e.name.toLowerCase().includes(q) ||
-        (e.muscleGroup?.toLowerCase().includes(q) ?? false),
-    )
-  }, [exercises, query])
+    return exercises.filter((e) => {
+      const g = e.muscleGroup?.trim() || 'Sin grupo'
+      if (activeGroups.size > 0 && !activeGroups.has(g)) return false
+      if (!q) return true
+      return e.name.toLowerCase().includes(q) || g.toLowerCase().includes(q)
+    })
+  }, [exercises, query, activeGroups])
 
-  const shown = filtered.slice(0, RENDER_LIMIT)
+  // Con un chip activo mostramos TODO el grupo (acotado, ~cientos) para poder
+  // recorrerlo. Sin chip, tope inicial para no montar 3000+ nodos de una.
+  const shown = activeGroups.size > 0 ? filtered : filtered.slice(0, RENDER_LIMIT)
   const overflow = filtered.length - shown.length
+  const hasFilter = query.trim() !== '' || activeGroups.size > 0
 
   // ¿La búsqueda coincide exacto con algún ejercicio? Si no, ofrecemos crearlo.
   const exactMatch = React.useMemo(() => {
@@ -174,9 +193,50 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
             )}
           </div>
           <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">
-            {query ? `${filtered.length.toLocaleString('es-AR')} resultado${filtered.length === 1 ? '' : 's'}` : 'Biblioteca'}
+            {hasFilter ? `${filtered.length.toLocaleString('es-AR')} resultado${filtered.length === 1 ? '' : 's'}` : 'Biblioteca'}
           </p>
         </div>
+
+        {/* Chips de filtro por grupo muscular / disciplina */}
+        {groups.length > 1 && (
+          <div className="flex flex-nowrap gap-2 overflow-x-auto px-5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button
+              type="button"
+              onClick={() => setActiveGroups(new Set())}
+              className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                activeGroups.size === 0
+                  ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
+                  : 'border-[#E7EAE6] text-[#667069] hover:border-[#2a6b4a]'
+              }`}
+            >
+              Todos
+            </button>
+            {groups.map(([g, count]) => {
+              const on = activeGroups.has(g)
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() =>
+                    setActiveGroups((prev) => {
+                      const n = new Set(prev)
+                      if (n.has(g)) n.delete(g)
+                      else n.add(g)
+                      return n
+                    })
+                  }
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                    on
+                      ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
+                      : 'border-[#E7EAE6] text-[#667069] hover:border-[#2a6b4a]'
+                  }`}
+                >
+                  {g} <span className={on ? 'text-[#2a6b4a]/60' : 'text-[#B4BAB2]'}>{count}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {/* Resultados */}
         <div className="min-h-0 flex-1 overflow-y-auto px-2">
@@ -229,7 +289,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
           {overflow > 0 && (
             <p className="px-3 py-3 text-center text-[12px] text-[#8A928C]">
-              Mostrando {RENDER_LIMIT} de {filtered.length.toLocaleString('es-AR')} · afiná la búsqueda
+              Mostrando {shown.length} de {filtered.length.toLocaleString('es-AR')} · buscá o tocá un grupo para filtrar
             </p>
           )}
           {filtered.length === 0 && !query.trim() && (
