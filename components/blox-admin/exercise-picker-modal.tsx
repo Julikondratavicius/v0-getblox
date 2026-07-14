@@ -174,7 +174,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
           <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">
             {hasQuery
               ? `${filtered.length.toLocaleString('es-AR')} resultado${filtered.length === 1 ? '' : 's'}`
-              : `${exercises.length.toLocaleString('es-AR')} en biblioteca`}
+              : 'Biblioteca'}
           </p>
         </div>
 
