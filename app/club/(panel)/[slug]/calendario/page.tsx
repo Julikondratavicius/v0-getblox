@@ -1,6 +1,6 @@
 'use client'
 
-import { use, useCallback, useEffect, useMemo, useState } from 'react'
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -220,6 +220,26 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b))
   }, [events, callUps, isStaff, myPlayerId])
 
+  const isCurrentMonth = isSameMonth(currentMonth, new Date())
+  const focusDayKey = useMemo(() => {
+    if (!isCurrentMonth || events.length === 0) return null
+    const now = Date.now()
+    const nextEvent = events.find((event) => new Date(event.ends_at ?? event.starts_at).getTime() >= now)
+    return localDateKey((nextEvent ?? events[events.length - 1]!).starts_at)
+  }, [events, isCurrentMonth])
+  const focusRef = useRef<HTMLElement | null>(null)
+  const scrolledMonthRef = useRef<string | null>(null)
+  const monthId = `${currentMonth.getFullYear()}-${currentMonth.getMonth()}`
+
+  useEffect(() => {
+    if (loading || !focusDayKey || scrolledMonthRef.current === monthId) return
+    const frame = requestAnimationFrame(() => {
+      focusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      scrolledMonthRef.current = monthId
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [focusDayKey, loading, monthId])
+
   const perms: StaffPerms | null = clubInfo?.staff ?? null
   const canCreateAny = isSuperadmin || !!(perms && (
     perms.can_create_match_events ||
@@ -302,8 +322,6 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
     )
   }
 
-  const isCurrentMonth = isSameMonth(currentMonth, new Date())
-
   const createBtn = canCreateAny ? (
     <Link
       href={`/club/${slug}/calendario/nuevo`}
@@ -347,7 +365,10 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
           {!isCurrentMonth && (
             <button
               type="button"
-              onClick={() => setCurrentMonth(new Date())}
+              onClick={() => {
+                scrolledMonthRef.current = null
+                setCurrentMonth(new Date())
+              }}
               disabled={loading}
               className="min-h-[36px] rounded-lg border border-[#edece7] bg-white px-3.5 py-2 text-[12px] font-bold text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#f0f9f4] active:scale-[0.98] disabled:opacity-50"
             >
@@ -385,7 +406,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
               const past = isPast(date) && !isToday(date)
               const today = isToday(date)
               return (
-                <section key={day}>
+                <section key={day} ref={day === focusDayKey ? focusRef : undefined} className="scroll-mt-28">
                   <div className="mb-3 flex items-center gap-2">
                     <span
                       className="text-[12px] font-black uppercase tracking-widest"
