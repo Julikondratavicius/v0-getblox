@@ -10,9 +10,10 @@
  * Core del producto: idéntico para todos los admines y todos los planes.
  * Sin gating. Mobile-first (sheet full-screen) · Desktop (modal centrado).
  *
- * Búsqueda por nombre + chips de filtro por grupo muscular/disciplina (combinan
- * con la búsqueda) + multiselect + bandeja + crear-inline. Al tocar un chip se
- * listan TODOS los ejercicios de ese grupo (sin cap), para recorrerlo entero.
+ * Búsqueda por nombre + chips de filtro por disciplina y grupo muscular
+ * (combinan con la búsqueda) + multiselect + bandeja + crear-inline. Al tocar
+ * un chip se listan TODOS los ejercicios de ese grupo (sin cap), para recorrerlo
+ * entero.
  */
 
 import * as React from 'react'
@@ -27,6 +28,8 @@ import {
 import type { LibraryExercise } from '@/lib/blox-admin/types'
 
 const RENDER_LIMIT = 80
+const DISCIPLINE_GROUPS = ['HYROX', 'CrossFit'] as const
+const groupCollator = new Intl.Collator('es', { sensitivity: 'base' })
 
 type Props = {
   open: boolean
@@ -74,20 +77,29 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
   const pickedIds = React.useMemo(() => new Set(picked.map((p) => p.id)), [picked])
 
-  // Grupos musculares + disciplinas presentes, con conteo. HYROX/CrossFit primero.
+  // Grupos musculares + disciplinas presentes, con conteo.
   const groups = React.useMemo(() => {
-    const DISC = ['HYROX', 'CrossFit']
     const counts = new Map<string, number>()
     for (const e of exercises) {
       const g = e.muscleGroup?.trim() || 'Sin grupo'
       counts.set(g, (counts.get(g) ?? 0) + 1)
     }
     return Array.from(counts.entries()).sort((a, b) => {
-      const ai = DISC.indexOf(a[0]), bi = DISC.indexOf(b[0])
-      if (ai !== -1 || bi !== -1) return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
-      return a[0].localeCompare(b[0], 'es')
+      if (a[0] === 'Sin grupo') return 1
+      if (b[0] === 'Sin grupo') return -1
+      return groupCollator.compare(a[0], b[0])
     })
   }, [exercises])
+
+  const disciplineGroups = React.useMemo(() => {
+    return DISCIPLINE_GROUPS
+      .map((label) => groups.find(([g]) => g === label))
+      .filter((g): g is [string, number] => Boolean(g))
+  }, [groups])
+
+  const muscleGroups = React.useMemo(() => {
+    return groups.filter(([g]) => !DISCIPLINE_GROUPS.includes(g as (typeof DISCIPLINE_GROUPS)[number]))
+  }, [groups])
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -131,6 +143,36 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
     onAdd(picked)
   }
 
+  function toggleGroup(group: string) {
+    setActiveGroups((prev) => {
+      const next = new Set(prev)
+      if (next.has(group)) next.delete(group)
+      else next.add(group)
+      return next
+    })
+  }
+
+  function FilterChip({ group, count }: { group: string; count: number }) {
+    const active = activeGroups.has(group)
+    return (
+      <button
+        type="button"
+        onClick={() => toggleGroup(group)}
+        aria-pressed={active}
+        className={`inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold leading-none transition-[background-color,border-color,color,transform] active:scale-[0.98] ${
+          active
+            ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
+            : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+        }`}
+      >
+        <span className="truncate">{group}</span>
+        <span className={active ? 'text-[#2a6b4a]/60' : 'text-[#A8B0AA]'}>
+          {count.toLocaleString('es-AR')}
+        </span>
+      </button>
+    )
+  }
+
   if (!open || !mounted) return null
 
   return createPortal(
@@ -145,7 +187,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
         aria-modal="true"
         aria-label="Agregar ejercicios"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full flex-col bg-white sm:h-auto sm:max-h-[85vh] sm:max-w-[640px] sm:rounded-2xl sm:shadow-2xl"
+        className="flex h-full w-full max-w-full flex-col overflow-hidden bg-white sm:h-auto sm:max-h-[85vh] sm:max-w-[640px] sm:rounded-2xl sm:shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[#E7EAE6] px-5 pb-3 pt-4">
@@ -197,44 +239,54 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
           </p>
         </div>
 
-        {/* Chips de filtro por grupo muscular / disciplina */}
+        {/* Chips de filtro por disciplina y grupo muscular. Sin scroll horizontal:
+            envuelven en filas para que todos los filtros visibles se puedan tocar. */}
         {groups.length > 1 && (
-          <div className="flex flex-nowrap gap-2 overflow-x-auto px-5 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button
-              type="button"
-              onClick={() => setActiveGroups(new Set())}
-              className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
-                activeGroups.size === 0
-                  ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
-                  : 'border-[#E7EAE6] text-[#667069] hover:border-[#2a6b4a]'
-              }`}
-            >
-              Todos
-            </button>
-            {groups.map(([g, count]) => {
-              const on = activeGroups.has(g)
-              return (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() =>
-                    setActiveGroups((prev) => {
-                      const n = new Set(prev)
-                      if (n.has(g)) n.delete(g)
-                      else n.add(g)
-                      return n
-                    })
-                  }
-                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
-                    on
-                      ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
-                      : 'border-[#E7EAE6] text-[#667069] hover:border-[#2a6b4a]'
-                  }`}
-                >
-                  {g} <span className={on ? 'text-[#2a6b4a]/60' : 'text-[#B4BAB2]'}>{count}</span>
-                </button>
-              )
-            })}
+          <div className="min-w-0 shrink-0 overflow-x-hidden border-b border-[#F0F2EE] px-5 pb-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveGroups(new Set())}
+                aria-pressed={activeGroups.size === 0}
+                className={`inline-flex h-8 shrink-0 items-center rounded-full border px-3 text-[12px] font-semibold leading-none transition-[background-color,border-color,color,transform] active:scale-[0.98] ${
+                  activeGroups.size === 0
+                    ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]'
+                    : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+                }`}
+              >
+                Todos
+              </button>
+
+              {disciplineGroups.length > 0 && (
+                <span className="ml-1 w-full pt-1 text-[10px] font-bold uppercase tracking-wider text-[#8A928C] sm:ml-2 sm:w-auto sm:pt-0">
+                  Disciplina
+                </span>
+              )}
+              {disciplineGroups.map(([g, count]) => (
+                <FilterChip key={g} group={g} count={count} />
+              ))}
+            </div>
+
+            {muscleGroups.length > 0 && (
+              <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+                <span className="w-full text-[10px] font-bold uppercase tracking-wider text-[#8A928C] sm:w-auto">
+                  Grupo muscular
+                </span>
+                {muscleGroups.map(([g, count]) => (
+                  <FilterChip key={g} group={g} count={count} />
+                ))}
+              </div>
+            )}
+
+            {activeGroups.size > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveGroups(new Set())}
+                className="mt-2 text-[11px] font-semibold text-[#2a6b4a] transition-colors hover:text-[#1f5139]"
+              >
+                Limpiar filtros
+              </button>
+            )}
           </div>
         )}
 
@@ -346,12 +398,14 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
             type="button"
             onClick={confirm}
             disabled={picked.length === 0}
-            className="ml-auto flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
+            className="ml-auto flex h-12 min-w-0 max-w-[70%] items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40 sm:max-w-none sm:px-6"
           >
             <Plus className="size-4" stroke={2.5} />
-            {picked.length === 0
-              ? 'Agregar ejercicios'
-              : `Agregar ${picked.length} ejercicio${picked.length === 1 ? '' : 's'}`}
+            {picked.length === 0 ? (
+              <span className="truncate">Agregar ejercicios</span>
+            ) : (
+              <span className="truncate">Agregar {picked.length} ejercicio{picked.length === 1 ? '' : 's'}</span>
+            )}
           </button>
         </div>
       </div>
