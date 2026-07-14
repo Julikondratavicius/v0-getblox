@@ -17,6 +17,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { resolveFeatures, type Plan } from '@/lib/config/features.config'
 import { sendPushToUsers } from '@/lib/push/webpush'
 
 function getAdmin() {
@@ -87,6 +88,39 @@ const EVENT_UPDATE_FIELDS = new Set([
   'availability_window_days',
   'plan_items',
 ])
+
+function normalizePlan(value: unknown): Plan {
+  if (value === 'pro' || value === 'studio' || value === 'gym' || value === 'club' || value === 'free') {
+    return value
+  }
+  if (value === 'club_gym') return 'club'
+  return 'free'
+}
+
+async function canUseOperationalLinks(
+  supabase: ReturnType<typeof getAdmin>,
+  userId: string,
+  clubId: string,
+) {
+  const { data: trainer } = await supabase
+    .from('trainers')
+    .select('is_superadmin')
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (trainer?.is_superadmin) return true
+
+  const { data: club } = await supabase
+    .from('clubs')
+    .select('plan')
+    .eq('id', clubId)
+    .maybeSingle()
+
+  return resolveFeatures({
+    plan: normalizePlan(club?.plan),
+    isSuperadmin: false,
+  }).programas
+}
 
 type RecurrenceRule = {
   frequency: 'none' | 'daily' | 'weekly' | 'monthly'
@@ -506,6 +540,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Sin permiso para crear este tipo de evento' }, { status: 403 })
     }
 
+    const supportsOperationalLinks = await canUseOperationalLinks(supabase, user.id, club_id)
     const recurrenceRule = normalizeRecurrenceRule(body.recurrence_rule)
     const occurrences = buildOccurrences(normalizedStartsAt, normalizedEndsAt, recurrenceRule)
     const recurrenceSeriesId = recurrenceRule.frequency === 'none' ? null : crypto.randomUUID()
@@ -519,9 +554,9 @@ export async function POST(req: NextRequest) {
       meeting_point: cleanText(body.meeting_point),
       instructions: cleanText(body.instructions),
       share_message: cleanText(body.share_message),
-      program_event_id: normalizeUuid(body.program_event_id),
-      program_id: normalizeUuid(body.program_id),
-      linked_routine_id: normalizeUuid(body.linked_routine_id),
+      program_event_id: supportsOperationalLinks ? normalizeUuid(body.program_event_id) : null,
+      program_id: supportsOperationalLinks ? normalizeUuid(body.program_id) : null,
+      linked_routine_id: supportsOperationalLinks ? normalizeUuid(body.linked_routine_id) : null,
       recurrence_series_id: recurrenceSeriesId,
       recurrence_rule: recurrenceRule.frequency === 'none' ? {} : recurrenceRule,
       opponent: cleanText(body.opponent),
@@ -692,9 +727,16 @@ export async function PATCH(req: NextRequest) {
     if ('opponent' in update) update.opponent = cleanText(update.opponent)
     if ('competition' in update) update.competition = cleanText(update.competition)
     if ('venue_address' in update) update.venue_address = cleanText(update.venue_address)
-    if ('program_event_id' in update) update.program_event_id = normalizeUuid(update.program_event_id)
-    if ('program_id' in update) update.program_id = normalizeUuid(update.program_id)
-    if ('linked_routine_id' in update) update.linked_routine_id = normalizeUuid(update.linked_routine_id)
+    const supportsOperationalLinks = await canUseOperationalLinks(supabase, user.id, existing.club_id as string)
+    if (supportsOperationalLinks) {
+      if ('program_event_id' in update) update.program_event_id = normalizeUuid(update.program_event_id)
+      if ('program_id' in update) update.program_id = normalizeUuid(update.program_id)
+      if ('linked_routine_id' in update) update.linked_routine_id = normalizeUuid(update.linked_routine_id)
+    } else {
+      delete update.program_event_id
+      delete update.program_id
+      delete update.linked_routine_id
+    }
 
     const { data: event, error } = await supabase
       .from('club_events').update(update).eq('id', eventId).select().single()

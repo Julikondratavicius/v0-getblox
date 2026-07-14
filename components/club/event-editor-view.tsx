@@ -21,6 +21,7 @@ import {
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
+import { useFeatures } from '@/hooks/useFeatures'
 import { cn } from '@/lib/utils'
 import {
   dateTimeLocalToUtcIso,
@@ -226,6 +227,7 @@ export function EventEditorView({
 }) {
   const router = useRouter()
   const { supabase, session } = useClubCtx()
+  const features = useFeatures()
   const { setItems } = useBreadcrumb()
   const editing = Boolean(eventId)
 
@@ -349,6 +351,7 @@ export function EventEditorView({
   const selectedProgramEvent = programEvents.find((event) => event.id === form.programEventId) ?? null
   const selectedProgram = programs.find((program) => program.id === form.programId) ?? null
   const supportsAgenda = form.type !== 'institucional'
+  const supportsOperationalLinks = isSuperadmin || features.programas
   const backHref = `/club/${slug}/calendario`
 
   function patchForm(patch: Partial<FormState>) {
@@ -429,9 +432,9 @@ export function EventEditorView({
       meeting_point: form.meetingPoint.trim() || null,
       instructions: form.instructions.trim() || null,
       share_message: form.shareMessage.trim() || null,
-      program_event_id: form.programEventId || null,
-      program_id: form.programId || null,
-      linked_routine_id: form.linkedRoutineId || null,
+      program_event_id: supportsOperationalLinks ? form.programEventId || null : null,
+      program_id: supportsOperationalLinks ? form.programId || null : null,
+      linked_routine_id: supportsOperationalLinks ? form.linkedRoutineId || null : null,
       recurrence_rule: recurrenceRule,
       plan_items: supportsAgenda ? form.planItems : [],
       opponent: form.type === 'partido' ? form.opponent.trim() || null : null,
@@ -697,7 +700,8 @@ export function EventEditorView({
           </Field>
         </section>
 
-        <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+        {supportsOperationalLinks && (
+          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
           <SectionTitle icon={<Link2 className="size-4" />} title="Vínculos operativos" />
           <div className="mt-4 grid gap-3 lg:grid-cols-3">
             <Field label="Evento objetivo">
@@ -743,7 +747,8 @@ export function EventEditorView({
               Este evento queda conectado con {selectedProgramEvent?.name ?? selectedProgram?.name}. Después se puede usar como entrada para asistencia, RPE y carga.
             </p>
           )}
-        </section>
+          </section>
+        )}
       </div>
     </>
   )
