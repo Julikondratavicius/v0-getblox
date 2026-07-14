@@ -69,6 +69,7 @@ function Thumb() {
 export function ExercisePickerModal({ open, exercises, sectionName, onClose, onAdd }: Props) {
   const [query, setQuery] = React.useState('')
   const [picked, setPicked] = React.useState<LibraryExercise[]>([])
+  const [activeGroups, setActiveGroups] = React.useState<Set<string>>(new Set())
   const [mounted, setMounted] = React.useState(false)
   const inputRef = React.useRef<HTMLInputElement>(null)
 
@@ -78,7 +79,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
   // Reset al abrir/cerrar; focus a la búsqueda.
   React.useEffect(() => {
-    if (!open) { setQuery(''); setPicked([]); return }
+    if (!open) { setQuery(''); setPicked([]); setActiveGroups(new Set()); return }
     const t = setTimeout(() => inputRef.current?.focus(), 60)
     return () => clearTimeout(t)
   }, [open])
@@ -92,15 +93,31 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
   const pickedIds = React.useMemo(() => new Set(picked.map((p) => p.id)), [picked])
 
+  // Grupos musculares + disciplinas presentes en la biblioteca, con conteo.
+  // HYROX y CrossFit primero (son las disciplinas), el resto alfabético.
+  const groups = React.useMemo(() => {
+    const DISC = ['HYROX', 'CrossFit']
+    const counts = new Map<string, number>()
+    for (const e of exercises) {
+      const g = e.muscleGroup?.trim() || 'Sin grupo'
+      counts.set(g, (counts.get(g) ?? 0) + 1)
+    }
+    return Array.from(counts.entries()).sort((a, b) => {
+      const ai = DISC.indexOf(a[0]), bi = DISC.indexOf(b[0])
+      if (ai !== -1 || bi !== -1) return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi)
+      return a[0].localeCompare(b[0], 'es')
+    })
+  }, [exercises])
+
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return exercises
-    return exercises.filter(
-      (e) =>
-        e.name.toLowerCase().includes(q) ||
-        (e.muscleGroup?.toLowerCase().includes(q) ?? false),
-    )
-  }, [exercises, query])
+    return exercises.filter((e) => {
+      const g = e.muscleGroup?.trim() || 'Sin grupo'
+      if (activeGroups.size > 0 && !activeGroups.has(g)) return false
+      if (!q) return true
+      return e.name.toLowerCase().includes(q) || g.toLowerCase().includes(q)
+    })
+  }, [exercises, query, activeGroups])
 
   const shown = filtered.slice(0, RENDER_LIMIT)
   const overflow = filtered.length - shown.length
@@ -196,6 +213,43 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
             {query ? `${filtered.length.toLocaleString('es-AR')} resultado${filtered.length === 1 ? '' : 's'}` : 'Biblioteca'}
           </p>
         </div>
+
+        {/* Chips de filtro por grupo muscular / disciplina */}
+        {groups.length > 1 && (
+          <div className="flex gap-1.5 overflow-x-auto px-5 pb-2">
+            <button
+              type="button"
+              onClick={() => setActiveGroups(new Set())}
+              className={`shrink-0 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors ${
+                activeGroups.size === 0 ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]' : 'border-[#E7EAE6] text-[#667069] hover:border-[#2a6b4a]'
+              }`}
+            >
+              Todos
+            </button>
+            {groups.map(([g, count]) => {
+              const on = activeGroups.has(g)
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() =>
+                    setActiveGroups((prev) => {
+                      const n = new Set(prev)
+                      if (n.has(g)) n.delete(g)
+                      else n.add(g)
+                      return n
+                    })
+                  }
+                  className={`flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-[12px] font-semibold transition-colors ${
+                    on ? 'border-[#2a6b4a] bg-[#f0faf4] text-[#2a6b4a]' : 'border-[#E7EAE6] text-[#667069] hover:border-[#2a6b4a]'
+                  }`}
+                >
+                  {g} <span className="text-[#8A928C]">{count}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {/* Resultados */}
         <div className="min-h-0 flex-1 overflow-y-auto px-2">

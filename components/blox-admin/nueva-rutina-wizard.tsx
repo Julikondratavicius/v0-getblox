@@ -426,6 +426,7 @@ function ExerciseRow({
 }) {
   const isBw = ex.weightType === 'bw'
   const isTimeMode = ex.measurementType === 'time'
+  const isFree = ex.freeText != null
   const [showVideo, setShowVideo] = React.useState(!!ex.videoUrl)
   const [showProgression, setShowProgression] = React.useState(false)
   const hasProg = !!ex.progression?.weeks?.length
@@ -436,6 +437,15 @@ function ExerciseRow({
       onUpdate({ measurementType: 'reps_weight', durationSeconds: undefined, reps: ex.reps || '10', weightType: ex.weightType === 'bw' ? 'kg' : ex.weightType })
     } else {
       onUpdate({ measurementType: 'time', durationSeconds: ex.durationSeconds || '60', reps: '', weightType: 'bw' })
+    }
+  }
+
+  // Alterna entre prescripción estructurada (series×reps) y texto libre.
+  function toggleFreeMode() {
+    if (isFree) {
+      onUpdate({ freeText: undefined, measurementType: 'reps_weight', reps: ex.reps || '10', sets: ex.sets || '3' })
+    } else {
+      onUpdate({ freeText: '', measurementType: 'reps_weight', durationSeconds: undefined })
     }
   }
 
@@ -500,67 +510,80 @@ function ExerciseRow({
 
       {/* ── Fila 2: parámetros — espacio suficiente en 375px ── */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-2.5 pl-10">
-        {/* Sets × Reps / Tiempo */}
-        <div className="flex items-center gap-1">
+        {isFree ? (
+          /* Prescripción libre — HYROX/CrossFit: distancias, AMRAP, máx reps… */
           <input
-            className="w-8 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
-            value={ex.sets}
-            onChange={(e) => onUpdate({ sets: e.target.value })}
-            placeholder="3"
-            aria-label="Series"
+            className="min-w-0 flex-1 rounded-lg border border-[#caa300]/50 bg-[#fffbeb] px-2.5 py-1 text-[12px] text-[#0C0E0C] outline-none focus:border-[#caa300] placeholder:text-[#a98a3a]"
+            value={ex.freeText ?? ''}
+            onChange={(e) => onUpdate({ freeText: e.target.value })}
+            placeholder="Ej: 1000m · AMRAP 10 · máx reps · 50m sled push…"
+            aria-label="Prescripción libre"
           />
-          <span className="text-[10px] text-[#667069]">×</span>
-          {isTimeMode ? (
-            <>
+        ) : (
+          <>
+            {/* Sets × Reps / Tiempo */}
+            <div className="flex items-center gap-1">
               <input
-                className="w-12 rounded-lg border border-[#0891b2] bg-[#f0f9ff] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#0891b2]"
-                value={ex.durationSeconds ?? ''}
-                onChange={(e) => onUpdate({ durationSeconds: e.target.value })}
-                placeholder="60"
-                type="number"
-                min="1"
-                aria-label="Duración en segundos"
+                className="w-8 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                value={ex.sets}
+                onChange={(e) => onUpdate({ sets: e.target.value })}
+                placeholder="3"
+                aria-label="Series"
               />
-              <span className="text-[11px] font-medium text-[#0891b2]">seg</span>
-            </>
-          ) : (
-            <input
-              className="w-10 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
-              value={ex.reps}
-              onChange={(e) => onUpdate({ reps: e.target.value })}
-              placeholder="10"
-              aria-label="Repeticiones"
-            />
-          )}
-        </div>
+              <span className="text-[10px] text-[#667069]">×</span>
+              {isTimeMode ? (
+                <>
+                  <input
+                    className="w-12 rounded-lg border border-[#0891b2] bg-[#f0f9ff] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#0891b2]"
+                    value={ex.durationSeconds ?? ''}
+                    onChange={(e) => onUpdate({ durationSeconds: e.target.value })}
+                    placeholder="60"
+                    type="number"
+                    min="1"
+                    aria-label="Duración en segundos"
+                  />
+                  <span className="text-[11px] font-medium text-[#0891b2]">seg</span>
+                </>
+              ) : (
+                <input
+                  className="w-10 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                  value={ex.reps}
+                  onChange={(e) => onUpdate({ reps: e.target.value })}
+                  placeholder="10"
+                  aria-label="Repeticiones"
+                />
+              )}
+            </div>
 
-        {/* Carga */}
-        {!isTimeMode && (
-          <div className="flex items-center gap-1">
-            {!isBw && (
-              <input
-                className="w-12 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
-                value={ex.weight}
-                onChange={(e) => onUpdate({ weight: e.target.value })}
-                placeholder="0"
-                aria-label="Carga"
-              />
+            {/* Carga */}
+            {!isTimeMode && (
+              <div className="flex items-center gap-1">
+                {!isBw && (
+                  <input
+                    className="w-12 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                    value={ex.weight}
+                    onChange={(e) => onUpdate({ weight: e.target.value })}
+                    placeholder="0"
+                    aria-label="Carga"
+                  />
+                )}
+                <select
+                  className="rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-[11px] text-[#667069] outline-none"
+                  style={{ paddingLeft: 6, paddingRight: 6 }}
+                  value={ex.weightType}
+                  onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
+                  aria-label="Tipo de carga"
+                >
+                  {(Object.keys(WEIGHT_LABELS) as WeightType[]).map((t) => (
+                    <option key={t} value={t}>{WEIGHT_LABELS[t]}</option>
+                  ))}
+                </select>
+              </div>
             )}
-            <select
-              className="rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-[11px] text-[#667069] outline-none"
-              style={{ paddingLeft: 6, paddingRight: 6 }}
-              value={ex.weightType}
-              onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
-              aria-label="Tipo de carga"
-            >
-              {(Object.keys(WEIGHT_LABELS) as WeightType[]).map((t) => (
-                <option key={t} value={t}>{WEIGHT_LABELS[t]}</option>
-              ))}
-            </select>
-          </div>
+          </>
         )}
 
-        {/* Descanso */}
+        {/* Descanso — en ambos modos */}
         <div className="flex items-center gap-0.5">
           <input
             className="w-10 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
@@ -572,19 +595,34 @@ function ExerciseRow({
           <span className="text-[11px] text-[#667069]">s</span>
         </div>
 
-        {/* Toggle tiempo (siempre visible — no hover) */}
+        {/* Toggle tiempo — solo en modo estructurado */}
+        {!isFree && (
+          <button
+            type="button"
+            onClick={toggleTimeMode}
+            aria-label={isTimeMode ? 'Cambiar a repeticiones' : 'Activar modo tiempo para ejercicios isométricos'}
+            title={isTimeMode ? 'Cambiar a repeticiones' : 'Modo tiempo (isométrico)'}
+            className={`rounded-lg p-2 transition-colors ${
+              isTimeMode
+                ? 'bg-[#e0f2fe] text-[#0891b2]'
+                : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
+            }`}
+          >
+            <Timer className="size-4" />
+          </button>
+        )}
+
+        {/* Toggle prescripción libre */}
         <button
           type="button"
-          onClick={toggleTimeMode}
-          aria-label={isTimeMode ? 'Cambiar a repeticiones' : 'Activar modo tiempo para ejercicios isométricos'}
-          title={isTimeMode ? 'Cambiar a repeticiones' : 'Modo tiempo (isométrico)'}
-          className={`rounded-lg p-2 transition-colors ${
-            isTimeMode
-              ? 'bg-[#e0f2fe] text-[#0891b2]'
-              : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
+          onClick={toggleFreeMode}
+          aria-label={isFree ? 'Volver a series y repeticiones' : 'Prescripción en texto libre'}
+          title={isFree ? 'Volver a series y reps' : 'Texto libre (HYROX/CrossFit)'}
+          className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors ${
+            isFree ? 'bg-[#fffbeb] text-[#a98a3a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
           }`}
         >
-          <Timer className="size-4" />
+          Libre
         </button>
       </div>
 

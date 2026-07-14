@@ -511,21 +511,30 @@ function serializeExercise(
   //   %RM   → "X% RM · notes"  (extractWeight lo lee)
   //   RPE   → "RPE X · notes"
   //   BW    → "BW · notes"
+  const isFree = ex.freeText != null
+
   let notes = ex.notes.trim()
   let weightKg: number | null = null
 
-  if (ex.weightType === 'kg' && ex.weight) {
-    weightKg = parseFloat(ex.weight) || null
-  } else if (ex.weightType === 'pct_rm' && ex.weight) {
-    notes = notes ? `${ex.weight}% RM · ${notes}` : `${ex.weight}% RM`
-  } else if (ex.weightType === 'rpe' && ex.weight) {
-    notes = notes ? `RPE ${ex.weight} · ${notes}` : `RPE ${ex.weight}`
-  } else if (ex.weightType === 'bw') {
-    notes = notes ? `BW · ${notes}` : 'BW'
+  if (!isFree) {
+    if (ex.weightType === 'kg' && ex.weight) {
+      weightKg = parseFloat(ex.weight) || null
+    } else if (ex.weightType === 'pct_rm' && ex.weight) {
+      notes = notes ? `${ex.weight}% RM · ${notes}` : `${ex.weight}% RM`
+    } else if (ex.weightType === 'rpe' && ex.weight) {
+      notes = notes ? `RPE ${ex.weight} · ${notes}` : `RPE ${ex.weight}`
+    } else if (ex.weightType === 'bw') {
+      notes = notes ? `BW · ${notes}` : 'BW'
+    }
   }
 
-  const setsNum = parseInt(ex.sets, 10) || null
-  const setsRepsText = ex.sets || ex.reps ? `${ex.sets}x${ex.reps}`.replace(/^x|x$/, '') : null
+  // Modo libre: el texto va a sets_reps_text; series/reps/carga quedan null.
+  // Se reconoce al leer porque sets_reps_text no tiene separador "x" y sets/reps
+  // son null (ver deserializeExercise).
+  const setsNum = isFree ? null : (parseInt(ex.sets, 10) || null)
+  const setsRepsText = isFree
+    ? (ex.freeText?.trim() || null)
+    : (ex.sets || ex.reps ? `${ex.sets}x${ex.reps}`.replace(/^x|x$/, '') : null)
   const restSec = parseInt(ex.rest, 10) || null
 
   return {
@@ -537,7 +546,7 @@ function serializeExercise(
     rest_text: ex.rest ? `${ex.rest}s` : null,
     notes,
     sets: setsNum,
-    reps: ex.reps || null,
+    reps: isFree ? null : (ex.reps || null),
     weight_kg: weightKg,
     time_seconds: null,
     distance_m: null,
@@ -552,6 +561,26 @@ function serializeExercise(
 
 /** Deserializa una fila de DB a RoutineExercise */
 function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
+  // Modo libre: sets_reps_text sin separador "x"/"×" y sin sets/reps estructurados.
+  const srt = ex.sets_reps_text?.trim() ?? ''
+  if (ex.sets == null && ex.reps == null && srt !== '' && !/[x×]/i.test(srt)) {
+    return {
+      id: ex.id,
+      name: ex.name,
+      sets: '',
+      reps: '',
+      weight: '',
+      weightType: 'kg',
+      freeText: srt,
+      rest: ex.rest_seconds != null ? String(ex.rest_seconds) : (ex.rest_text?.replace(/[^0-9]/g, '') ?? ''),
+      notes: (ex.notes ?? '').trim(),
+      libraryId: ex.exercise_id ?? undefined,
+      videoUrl: ex.video_url ?? undefined,
+      progression: ex.progression && ex.progression.weeks?.length ? ex.progression : undefined,
+      supersetGroup: ex.superset_group ?? undefined,
+    }
+  }
+
   let weightType: WeightType = 'kg'
   let weight = ex.weight_kg != null ? String(ex.weight_kg) : ''
   let notes = ex.notes ?? ''

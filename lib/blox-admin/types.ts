@@ -46,6 +46,9 @@ export type RoutineExercise = {
   name: string
   sets: string       // "3"
   reps: string       // "10" | "8-12" | "AMRAP"
+  /** Prescripción en texto libre (HYROX/CrossFit: "1000m", "AMRAP 10", "máx reps").
+   *  Si está definida, reemplaza series/reps/carga. Se persiste en sets_reps_text. */
+  freeText?: string
   durationSeconds?: string   // "60" — usado cuando measurementType === 'time'
   measurementType?: 'time' | 'distance' | 'reps_weight'
   weight: string     // "80" | "75" | "" (empty for BW)
