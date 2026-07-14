@@ -58,6 +58,14 @@ function isPastEvent(event: PlayerEvent) {
   return new Date(event.ends_at ?? event.starts_at).getTime() < Date.now()
 }
 
+function canAskAvailability(event: PlayerEvent, activeAvailabilityDayKey: string | null) {
+  if ((event.type !== 'partido' && event.type !== 'entrenamiento') || !event.player_id) return false
+  if (event.call_up_status === 'no_convocado') return false
+  if (isPastEvent(event)) return false
+  if (!availabilityWindowIsOpen(event)) return false
+  return activeAvailabilityDayKey === startOfLocalDay(new Date(event.starts_at)).toString()
+}
+
 export function PlayerAgendaClient({ token }: { token: string }) {
   const [monthDate, setMonthDate] = useState(() => {
     const n = new Date()
@@ -123,12 +131,27 @@ export function PlayerAgendaClient({ token }: { token: string }) {
   }, [events, deepLinkHandled])
 
   const grouped = useMemo(() => (events ? groupByDay(events) : []), [events])
+  const activeAvailabilityDayKey = useMemo(() => {
+    if (!events) return null
+    const next = events
+      .filter((event) => (
+        (event.type === 'partido' || event.type === 'entrenamiento')
+        && !!event.player_id
+        && event.call_up_status !== 'no_convocado'
+        && !isPastEvent(event)
+        && availabilityWindowIsOpen(event)
+      ))
+      .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0]
+
+    return next ? startOfLocalDay(new Date(next.starts_at)).toString() : null
+  }, [events])
 
   const goPrev = () => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))
   const goNext = () => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))
 
   async function declareAvailability(event: PlayerEvent, value: AvailabilityValue) {
     if (!event.player_id || savingAvailabilityId) return
+    if (!canAskAvailability(event, activeAvailabilityDayKey)) return
     setSavingAvailabilityId(event.id)
     try {
       const res = await fetch(`/api/club/availability?event_id=${event.id}&player_id=${event.player_id}`, {
@@ -254,6 +277,7 @@ export function PlayerAgendaClient({ token }: { token: string }) {
                   onSelect={setSelectedEvent}
                   onDeclareAvailability={declareAvailability}
                   savingAvailabilityId={savingAvailabilityId}
+                  activeAvailabilityDayKey={activeAvailabilityDayKey}
                 />
               </div>
             ))}
@@ -267,6 +291,7 @@ export function PlayerAgendaClient({ token }: { token: string }) {
           onClose={() => setSelectedEvent(null)}
           onDeclareAvailability={declareAvailability}
           saving={savingAvailabilityId === selectedEvent.id}
+          showAvailability={canAskAvailability(selectedEvent, activeAvailabilityDayKey)}
         />
       )}
     </div>
@@ -281,12 +306,14 @@ function DayGroup({
   onSelect,
   onDeclareAvailability,
   savingAvailabilityId,
+  activeAvailabilityDayKey,
 }: {
   iso: string
   events: PlayerEvent[]
   onSelect: (event: PlayerEvent) => void
   onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue) => Promise<void>
   savingAvailabilityId: string | null
+  activeAvailabilityDayKey: string | null
 }) {
   const d     = new Date(iso)
   const today = isToday(iso)
@@ -321,6 +348,7 @@ function DayGroup({
             onSelect={onSelect}
             onDeclareAvailability={onDeclareAvailability}
             saving={savingAvailabilityId === e.id}
+            showAvailability={canAskAvailability(e, activeAvailabilityDayKey)}
           />
         ))}
       </ul>
@@ -335,11 +363,13 @@ function AgendaEventCard({
   onSelect,
   onDeclareAvailability,
   saving,
+  showAvailability,
 }: {
   event: PlayerEvent
   onSelect: (event: PlayerEvent) => void
   onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue) => Promise<void>
   saving: boolean
+  showAvailability: boolean
 }) {
   const isPartido = event.type === 'partido'
   const colors    = EVENT_TYPE_COLOR[event.type]
@@ -378,6 +408,7 @@ function AgendaEventCard({
           variant="dark"
           saving={saving}
           onDeclareAvailability={onDeclareAvailability}
+          show={showAvailability}
         />
       </li>
     )
@@ -415,6 +446,7 @@ function AgendaEventCard({
             variant="light"
             saving={saving}
             onDeclareAvailability={onDeclareAvailability}
+            show={showAvailability}
           />
         </div>
       )}
@@ -427,15 +459,15 @@ function AvailabilityPrompt({
   variant,
   saving,
   onDeclareAvailability,
+  show,
 }: {
   event: PlayerEvent
   variant: 'dark' | 'light'
   saving: boolean
   onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue) => Promise<void>
+  show: boolean
 }) {
-  if ((event.type !== 'partido' && event.type !== 'entrenamiento') || !event.player_id) return null
-  if (!availabilityWindowIsOpen(event) && !event.availability_declared) return null
-  if (event.call_up_status === 'no_convocado') return null
+  if (!show) return null
 
   const dark = variant === 'dark'
   const selected = event.availability_declared
@@ -481,11 +513,13 @@ function EventDetailSheet({
   onClose,
   onDeclareAvailability,
   saving,
+  showAvailability,
 }: {
   event: PlayerEvent
   onClose: () => void
   onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue) => Promise<void>
   saving: boolean
+  showAvailability: boolean
 }) {
   const colors = EVENT_TYPE_COLOR[event.type]
   const title = event.type === 'partido' && event.opponent ? `vs ${event.opponent}` : event.title
@@ -541,6 +575,7 @@ function EventDetailSheet({
           variant="light"
           saving={saving}
           onDeclareAvailability={onDeclareAvailability}
+          show={showAvailability}
         />
 
         {event.description && (

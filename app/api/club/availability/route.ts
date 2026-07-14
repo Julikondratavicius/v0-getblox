@@ -27,6 +27,19 @@ function getAdmin() {
   )
 }
 
+function eventEndTime(event: { starts_at: string; ends_at: string | null }) {
+  return new Date(event.ends_at ?? event.starts_at).getTime()
+}
+
+function eventDayKey(event: { starts_at: string }) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Argentina/Buenos_Aires',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(event.starts_at))
+}
+
 export async function PATCH(req: NextRequest) {
   try {
     const supabase = getAdmin()
@@ -96,7 +109,7 @@ export async function PATCH(req: NextRequest) {
 
     const { data: event } = await supabase
       .from('club_events')
-      .select('id, club_id, squad_id, type, availability_opens_at, availability_window_opened')
+      .select('id, club_id, squad_id, type, starts_at, ends_at, availability_opens_at, availability_window_opened')
       .eq('id', eventId)
       .maybeSingle()
 
@@ -106,6 +119,9 @@ export async function PATCH(req: NextRequest) {
     }
     if (event.club_id !== player.club_id) {
       return NextResponse.json({ error: 'Sin permiso' }, { status: 403 })
+    }
+    if (eventEndTime(event as { starts_at: string; ends_at: string | null }) < Date.now()) {
+      return NextResponse.json({ error: 'La disponibilidad de este evento ya cerro' }, { status: 403 })
     }
 
     const opensAt = event.availability_opens_at
@@ -137,6 +153,52 @@ export async function PATCH(req: NextRequest) {
       if (!existingCallUp) {
         return NextResponse.json({ error: 'Sin permiso' }, { status: 403 })
       }
+    }
+
+    const lookback = new Date(Date.now() - 36 * 60 * 60 * 1000)
+    const { data: candidateEvents } = await supabase
+      .from('club_events')
+      .select('id, squad_id, type, starts_at, ends_at, availability_opens_at, availability_window_opened')
+      .eq('club_id', player.club_id as string)
+      .in('type', ['partido', 'entrenamiento'])
+      .gte('starts_at', lookback.toISOString())
+      .order('starts_at', { ascending: true })
+      .limit(80)
+
+    const { data: currentSquad } = await supabase
+      .from('squads')
+      .select('parent_squad_id')
+      .eq('id', player.current_squad_id as string)
+      .maybeSingle()
+
+    const isVisibleCandidate = (candidate: { squad_id: string | null }) => (
+      candidate.squad_id == null
+      || candidate.squad_id === player.current_squad_id
+      || candidate.squad_id === currentSquad?.parent_squad_id
+    )
+    const isOpenCandidate = (candidate: { availability_opens_at: string | null; availability_window_opened: boolean | null }) => {
+      const candidateOpensAt = candidate.availability_opens_at
+        ? new Date(candidate.availability_opens_at).getTime()
+        : null
+      return candidate.availability_window_opened === true
+        || (candidateOpensAt != null && candidateOpensAt <= Date.now())
+    }
+    const nextActionableEvent = ((candidateEvents ?? []) as Array<{
+      id: string
+      squad_id: string | null
+      type: string
+      starts_at: string
+      ends_at: string | null
+      availability_opens_at: string | null
+      availability_window_opened: boolean | null
+    }>).find((candidate) => (
+      eventEndTime(candidate) >= Date.now()
+      && isVisibleCandidate(candidate)
+      && isOpenCandidate(candidate)
+    ))
+
+    if (!nextActionableEvent || eventDayKey(event as { starts_at: string }) !== eventDayKey(nextActionableEvent)) {
+      return NextResponse.json({ error: 'La disponibilidad todavia no esta habilitada para este evento' }, { status: 403 })
     }
 
     const { data: callUp, error } = await supabase
