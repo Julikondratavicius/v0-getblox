@@ -13,7 +13,7 @@ import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { EventCard } from '@/components/club/event-card'
-import type { ClubEvent, CallUp, EventCardState } from '@/lib/club/calendar-types'
+import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
 import { localDateKey } from '@/lib/timezone'
 
 // ── Tipos locales ────────────────────────────────────────────────────────────
@@ -98,6 +98,15 @@ function normalizeSquads(data: SquadRpcRow[] | null): Squad[] {
     parent_squad_id: row.parent_squad_id,
     player_count: Number(row.player_count ?? 0),
   }))
+}
+
+const EVENT_PERMISSION: Record<EventType, keyof StaffPerms | null> = {
+  partido:       'can_create_match_events',
+  entrenamiento: 'can_create_training_events',
+  gimnasio:      'can_create_gym_events',
+  fisio:         'can_create_training_events',
+  viaje:         'can_create_travel_events',
+  institucional: 'can_create_institutional_events',
 }
 
 // ── Página ───────────────────────────────────────────────────────────────────
@@ -211,12 +220,19 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b))
   }, [events, callUps, isStaff, myPlayerId])
 
-  const canCreateAny = isSuperadmin
+  const perms: StaffPerms | null = clubInfo?.staff ?? null
+  const canCreateAny = isSuperadmin || !!(perms && (
+    perms.can_create_match_events ||
+    perms.can_create_training_events ||
+    perms.can_create_gym_events ||
+    perms.can_create_travel_events ||
+    perms.can_create_institutional_events
+  ))
 
   function canManageEvent(event: ClubEvent) {
-    void event
     if (isSuperadmin) return true
-    return false
+    const permission = EVENT_PERMISSION[event.type]
+    return !!(permission && perms?.[permission])
   }
 
   async function confirmDelete() {

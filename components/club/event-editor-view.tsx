@@ -106,6 +106,15 @@ type FormState = {
 
 const ALL_SQUADS_VALUE = '__all__'
 
+const TYPE_PERMISSION: Record<EventType, keyof StaffPerms | null> = {
+  partido:       'can_create_match_events',
+  entrenamiento: 'can_create_training_events',
+  gimnasio:      'can_create_gym_events',
+  fisio:         'can_create_training_events',
+  viaje:         'can_create_travel_events',
+  institucional: 'can_create_institutional_events',
+}
+
 const EVENT_TYPES: EventType[] = [
   'entrenamiento',
   'partido',
@@ -317,10 +326,15 @@ export function EventEditorView({
     }
   }, [editing, eventId, session.access_token, setItems, slug, supabase])
 
+  const perms = clubInfo?.staff ?? null
   const isSuperadmin = clubInfo?.is_superadmin === true
   const availableTypes = React.useMemo(
-    () => isSuperadmin ? EVENT_TYPES : [],
-    [isSuperadmin],
+    () => EVENT_TYPES.filter((type) => {
+      if (isSuperadmin) return true
+      const permission = TYPE_PERMISSION[type]
+      return Boolean(permission && perms?.[permission])
+    }),
+    [isSuperadmin, perms],
   )
 
   React.useEffect(() => {
@@ -461,14 +475,14 @@ export function EventEditorView({
     )
   }
 
-  if (!clubInfo?.ok || !isSuperadmin || availableTypes.length === 0) {
+  if (!clubInfo?.ok || availableTypes.length === 0) {
     return (
       <>
         <ClubPageHeader title="Calendario" back={{ href: backHref, label: 'Calendario' }} />
         <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-16 text-center">
           <CalendarClock className="size-8 text-[#8A928C]" />
-          <p className="text-[15px] font-black text-[#0C0E0C]">Solo superadmin</p>
-          <p className="text-[13px] leading-5 text-[#667069]">{error || 'Esta mejora todavía está en revisión interna antes de abrirla por plan.'}</p>
+          <p className="text-[15px] font-black text-[#0C0E0C]">No tenés permiso para crear eventos</p>
+          <p className="text-[13px] leading-5 text-[#667069]">{error || 'Pedile al admin del club que revise tus permisos.'}</p>
         </div>
       </>
     )
