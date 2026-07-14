@@ -678,14 +678,14 @@ function TestSectionBody({
     return (
       <div className="flex flex-col items-center gap-2 border-t border-[#f0efe9] py-6 text-center">
         <Dumbbell className="size-6 text-[#d1d0cb]" />
-        <p className="text-[12px] text-[#667069]">Sin tests todavía</p>
+        <p className="text-[12px] text-[#667069]">Sin ejercicios de test todavía</p>
         <button
           type="button"
           onClick={onOpenPicker}
           className="flex items-center gap-1.5 rounded-lg bg-[#fffbeb] px-3 py-1.5 text-[12px] font-semibold text-[#8a6d00] transition-colors hover:bg-[#fef3c7]"
         >
           <Plus className="size-3.5" />
-          Elegir tests
+          Elegir ejercicios de test
         </button>
       </div>
     )
@@ -715,7 +715,7 @@ function TestSectionBody({
         className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-[#667069] transition-colors hover:text-[#8a6d00]"
       >
         <Plus className="size-3.5" />
-        Editar batería
+        Editar ejercicios de test
       </button>
     </div>
   )

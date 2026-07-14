@@ -95,22 +95,33 @@ export async function GET() {
     })
   }
 
-  const { data, error } = await supabase
-    .from('exercises')
-    .select('id, name, muscle_group, video_url, description, measurement_type')
-    .order('name', { ascending: true })
+  // Traer TODO el catálogo. PostgREST corta en ~1000 filas por request; el
+  // catálogo ya supera las 1000, así que paginamos con range() hasta agotar.
+  // Sin esto, todo lo que cae alfabéticamente después de la fila 1000
+  // (Wall Ball, Thruster, SkiErg, Sled…) nunca se traía.
+  const PAGE = 1000
+  const rows: ExerciseRow[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from('exercises')
+      .select('id, name, muscle_group, video_url, description, measurement_type')
+      .order('name', { ascending: true })
+      .range(from, from + PAGE - 1)
 
-  if (error) {
-    // Log completo en servidor — nunca exponer detalles de schema/RLS al cliente
-    console.error('[blox-admin/exercises GET]', error.code, error.message)
-    return NextResponse.json({
-      ok: false,
-      error: 'error_al_obtener_ejercicios',
-      data: [] as { id: string; name: string; muscleGroup: string }[],
-    })
+    if (error) {
+      // Log completo en servidor — nunca exponer detalles de schema/RLS al cliente
+      console.error('[blox-admin/exercises GET]', error.code, error.message)
+      return NextResponse.json({
+        ok: false,
+        error: 'error_al_obtener_ejercicios',
+        data: [] as { id: string; name: string; muscleGroup: string }[],
+      })
+    }
+
+    const batch = (data ?? []) as ExerciseRow[]
+    rows.push(...batch)
+    if (batch.length < PAGE) break
   }
-
-  const rows = (data ?? []) as ExerciseRow[]
   const dataOut = rows.map((r) => ({
     id: r.id,
     name: r.name,
