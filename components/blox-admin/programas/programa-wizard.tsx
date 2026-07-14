@@ -11,6 +11,7 @@ import {
   IconFlag,
   IconLoader2,
   IconTargetArrow,
+  IconUserPlus,
   IconUsers,
 } from '@tabler/icons-react'
 
@@ -49,6 +50,12 @@ export type WizardResult = {
 export type WizardPrefill = {
   vertical?: ProgramVertical
   event?: ProgramEventRow
+}
+
+export type NewAthleteInput = {
+  name: string
+  email: string
+  whatsapp: string
 }
 
 const STEPS = ['Base', 'Objetivo', 'Atletas', 'Confirmar'] as const
@@ -98,6 +105,7 @@ export function ProgramaWizard({
   submitting,
   onCancel,
   onSubmit,
+  onCreateAthlete,
 }: {
   clients: ClientRow[]
   events: ProgramEventRow[]
@@ -105,12 +113,14 @@ export function ProgramaWizard({
   submitting: boolean
   onCancel: () => void
   onSubmit: (result: WizardResult) => void
+  onCreateAthlete: (input: NewAthleteInput) => Promise<ClientRow | null>
 }) {
   const [step, setStep] = React.useState(0)
   const [vertical, setVertical] = React.useState<ProgramVertical>(
     prefill?.event?.vertical ?? prefill?.vertical ?? 'hyrox',
   )
-  const [generateSkeleton, setGenerateSkeleton] = React.useState(true)
+  // Coach-first: por default el coach arma el programa. La ayuda de Blox es opt-in.
+  const [generateSkeleton, setGenerateSkeleton] = React.useState(false)
   const [mode, setMode] = React.useState<'event' | 'block'>(prefill?.event ? 'event' : 'block')
   const [catalogEventId, setCatalogEventId] = React.useState<string | null>(prefill?.event?.id ?? null)
   const [durationWeeks, setDurationWeeks] = React.useState(
@@ -168,6 +178,13 @@ export function ProgramaWizard({
     setSelectedAthletes((cur) =>
       cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id],
     )
+  }
+
+  async function handleCreateAthlete(input: NewAthleteInput): Promise<boolean> {
+    const created = await onCreateAthlete(input)
+    if (!created) return false
+    setSelectedAthletes((cur) => (cur.includes(created.id) ? cur : [...cur, created.id]))
+    return true
   }
 
   const canNext =
@@ -248,6 +265,7 @@ export function ProgramaWizard({
             clients={clients}
             selected={selectedAthletes}
             onToggle={toggleAthlete}
+            onCreateAthlete={handleCreateAthlete}
           />
         )}
 
@@ -313,12 +331,11 @@ function StepBase({
   generateSkeleton: boolean
   onToggleSkeleton: (v: boolean) => void
 }) {
+  const def = verticalFor(vertical)
   return (
     <div>
       <h2 className="text-[18px] font-bold text-[#0C0E0C]">¿Sobre qué armamos el programa?</h2>
-      <p className="mt-1 text-[13px] text-[#667069]">
-        Elegí la vertical. Blox usa su plantilla como punto de partida.
-      </p>
+      <p className="mt-1 text-[13px] text-[#667069]">Elegí la vertical. Vos vas a armar el programa.</p>
       <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
         {VERTICALS.map((v) => {
           const active = v.id === vertical
@@ -337,37 +354,65 @@ function StepBase({
                 {active && <IconCheck className="size-4 text-[#2a6b4a]" strokeWidth={3} />}
               </div>
               <p className="mt-1 text-[12px] leading-relaxed text-[#667069]">{v.description}</p>
-              <p className="mt-2 text-[11px] font-semibold text-[#8A928C]">
-                Sugerido: {v.defaultWeeks} semanas
-              </p>
             </button>
           )
         })}
       </div>
 
-      <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-3">
-        <span
-          className={cn(
-            'flex size-5 items-center justify-center rounded-md border',
-            generateSkeleton ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white' : 'border-[#D5DAD2] text-transparent',
-          )}
-        >
-          <IconCheck className="size-3.5" strokeWidth={3} />
-        </span>
-        <span className="flex-1">
-          <span className="block text-[13px] font-bold text-[#0C0E0C]">Armar esqueleto automático</span>
-          <span className="block text-[12px] text-[#667069]">
-            Genera semanas, fases y sesiones tipadas. Podés ajustar todo después.
-          </span>
-        </span>
-        <input
-          type="checkbox"
-          checked={generateSkeleton}
-          onChange={(e) => onToggleSkeleton(e.target.checked)}
-          className="sr-only"
+      {/* Coach-first: armar por su cuenta es el camino primario y por default. */}
+      <p className="mt-5 text-[12px] font-bold uppercase tracking-wide text-[#8A928C]">¿Cómo querés armarlo?</p>
+      <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+        <BuildModeCard
+          active={!generateSkeleton}
+          title="Lo armo yo"
+          subtitle="Vos definís las semanas y sesiones desde cero. Blox no toca nada."
+          badge="Recomendado"
+          onClick={() => onToggleSkeleton(false)}
         />
-      </label>
+        <BuildModeCard
+          active={generateSkeleton}
+          title="Con una base de Blox"
+          subtitle={`Blox propone un esqueleto de ${def.defaultWeeks} semanas para que ajustes. Si querés una mano.`}
+          onClick={() => onToggleSkeleton(true)}
+        />
+      </div>
     </div>
+  )
+}
+
+function BuildModeCard({
+  active,
+  title,
+  subtitle,
+  badge,
+  onClick,
+}: {
+  active: boolean
+  title: string
+  subtitle: string
+  badge?: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'rounded-xl border p-4 text-left transition-[border-color,transform] active:scale-[0.99]',
+        active ? 'border-[#2a6b4a] bg-[#f0f9f4]' : 'border-[#E7EAE6] bg-white hover:border-[#cfd8cf]',
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[14px] font-bold text-[#0C0E0C]">{title}</p>
+        {badge && (
+          <span className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[10px] font-bold uppercase text-[#2a6b4a]">
+            {badge}
+          </span>
+        )}
+        {active && !badge && <IconCheck className="size-4 text-[#2a6b4a]" strokeWidth={3} />}
+      </div>
+      <p className="mt-1 text-[12px] leading-relaxed text-[#667069]">{subtitle}</p>
+    </button>
   )
 }
 
@@ -573,12 +618,15 @@ function StepAthletes({
   clients,
   selected,
   onToggle,
+  onCreateAthlete,
 }: {
   clients: ClientRow[]
   selected: string[]
   onToggle: (id: string) => void
+  onCreateAthlete: (input: NewAthleteInput) => Promise<boolean>
 }) {
   const [query, setQuery] = React.useState('')
+  const [creating, setCreating] = React.useState(false)
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
     return q ? clients.filter((c) => c.name.toLowerCase().includes(q)) : clients
@@ -592,21 +640,43 @@ function StepAthletes({
           {selected.length}
         </span>
       </div>
-      <p className="mt-1 text-[13px] text-[#667069]">Podés sumar o sacar atletas más adelante.</p>
+      <p className="mt-1 text-[13px] text-[#667069]">
+        Sumá atletas de tu cartera o invitá a alguien que todavía no usa Blox.
+      </p>
+
+      {creating ? (
+        <NewAthleteForm
+          onCancel={() => setCreating(false)}
+          onCreate={async (input) => {
+            const ok = await onCreateAthlete(input)
+            if (ok) setCreating(false)
+            return ok
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setCreating(true)}
+          className="mt-4 flex w-full items-center gap-2 rounded-xl border border-dashed border-[#D5DAD2] bg-white p-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]"
+        >
+          <IconUserPlus className="size-4" strokeWidth={2} />
+          Invitar atleta nuevo
+        </button>
+      )}
 
       {clients.length > 8 && (
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar atleta…"
-          className="mt-4 h-11 w-full rounded-xl border border-[#E7EAE6] bg-white px-3 text-[14px] outline-none focus:border-[#2a6b4a]"
+          className="mt-3 h-11 w-full rounded-xl border border-[#E7EAE6] bg-white px-3 text-[14px] outline-none focus:border-[#2a6b4a]"
         />
       )}
 
-      <div className="mt-3 max-h-[360px] space-y-1.5 overflow-auto">
+      <div className="mt-3 max-h-[340px] space-y-1.5 overflow-auto">
         {clients.length === 0 ? (
           <p className="rounded-lg bg-[#FAFBF8] p-4 text-[13px] text-[#8A928C]">
-            Todavía no hay atletas en tu cartera para asignar.
+            Todavía no hay atletas en tu cartera. Invitá al primero con el botón de arriba.
           </p>
         ) : (
           filtered.map((client) => {
@@ -639,6 +709,82 @@ function StepAthletes({
             )
           })
         )}
+      </div>
+    </div>
+  )
+}
+
+function NewAthleteForm({
+  onCancel,
+  onCreate,
+}: {
+  onCancel: () => void
+  onCreate: (input: NewAthleteInput) => Promise<boolean>
+}) {
+  const [name, setName] = React.useState('')
+  const [email, setEmail] = React.useState('')
+  const [whatsapp, setWhatsapp] = React.useState('')
+  const [saving, setSaving] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  const canSave = name.trim().length > 1 && emailOk && !saving
+
+  const inputCls =
+    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-white px-3 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+
+  async function submit() {
+    if (!canSave) return
+    setSaving(true)
+    setError(null)
+    try {
+      const ok = await onCreate({ name: name.trim(), email: email.trim(), whatsapp: whatsapp.trim() })
+      if (!ok) setError('No se pudo crear el atleta. Puede que el email ya exista.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-[#2a6b4a] bg-[#f0f9f4] p-3">
+      <p className="text-[13px] font-bold text-[#0C0E0C]">Invitar atleta nuevo</p>
+      <p className="mt-0.5 text-[12px] text-[#667069]">
+        Se suma a tu cartera. Recibe acceso a la app cuando le asignes su primera rutina.
+      </p>
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+        <label className="block sm:col-span-2">
+          <span className="mb-1 block text-[12px] font-bold text-[#0C0E0C]">Nombre y apellido</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} placeholder="Sofía Martínez" autoFocus />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[12px] font-bold text-[#0C0E0C]">Email</span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} placeholder="sofia@gmail.com" />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-[12px] font-bold text-[#0C0E0C]">
+            WhatsApp <span className="font-normal text-[#8A928C]">— opcional</span>
+          </span>
+          <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} className={inputCls} placeholder="+54 11 …" />
+        </label>
+      </div>
+      {error && <p className="mt-2 text-[12px] font-semibold text-[#b91c1c]">{error}</p>}
+      <div className="mt-3 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="h-10 rounded-xl border border-[#E7EAE6] bg-white px-4 text-[13px] font-bold text-[#667069] transition-transform active:scale-[0.98]"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          disabled={!canSave}
+          onClick={submit}
+          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] active:scale-[0.98] disabled:opacity-40"
+        >
+          {saving ? <IconLoader2 className="size-4 animate-spin" /> : <IconUserPlus className="size-4" strokeWidth={2} />}
+          Agregar
+        </button>
       </div>
     </div>
   )

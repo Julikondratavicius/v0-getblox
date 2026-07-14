@@ -7,10 +7,16 @@ import {
   IconCalendarStats,
   IconCheck,
   IconClipboardCheck,
+  IconExternalLink,
   IconLink,
   IconLoader2,
+  IconPencil,
+  IconPlus,
   IconSparkles,
+  IconTrash,
+  IconUserPlus,
   IconUsers,
+  IconX,
 } from '@tabler/icons-react'
 
 import { cn } from '@/lib/utils'
@@ -23,11 +29,33 @@ import {
   statusLabel,
   verticalFor,
   type Phase,
+  type SessionType,
+  type Intensity,
 } from '@/lib/blox-admin/program-templates'
-import type { ProgramDetail, ProgramAlertRow, ProgramMemberRow } from '@/lib/supabase/programsRepo'
+import type { ClientRow } from '@/lib/supabase/clientsRepo'
+import type { RoutineRow } from '@/lib/supabase/routinesRepo'
+import type {
+  ProgramDetail,
+  ProgramAlertRow,
+  ProgramMemberRow,
+  ProgramSessionRow,
+  SessionPatch,
+} from '@/lib/supabase/programsRepo'
 import { IntensityDot, Pill, ProgressBar, SessionTypeIcon, font, phaseMeta, readinessMeta } from './ui'
 
 type Tab = 'atletas' | 'plan' | 'alertas' | 'reporte'
+
+export type DetailActions = {
+  addWeek: () => Promise<void>
+  updateWeekFocus: (weekId: string, focus: string) => Promise<void>
+  deleteWeek: (weekId: string) => Promise<void>
+  addSession: (weekId: string, orderIndex: number) => Promise<void>
+  updateSession: (sessionId: string, patch: SessionPatch) => Promise<void>
+  deleteSession: (sessionId: string) => Promise<void>
+  linkRoutine: (sessionId: string, routineId: string | null) => Promise<void>
+  addMembers: (clientIds: string[]) => Promise<void>
+  removeMember: (memberId: string) => Promise<void>
+}
 
 const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
   { id: 'atletas', label: 'Atletas', icon: IconUsers },
@@ -36,10 +64,25 @@ const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: st
   { id: 'reporte', label: 'Reporte', icon: IconClipboardCheck },
 ]
 
+const SESSION_TYPES: SessionType[] = [
+  'strength',
+  'running',
+  'hybrid',
+  'skill',
+  'recovery',
+  'test',
+  'competition',
+  'rest',
+]
+const INTENSITIES: Intensity[] = ['low', 'medium', 'high', 'taper']
+
 export function ProgramaDetalle({
   detail,
   loading,
   generatingReport,
+  routines,
+  availableClients,
+  actions,
   onBack,
   onResolveAlert,
   onGenerateReport,
@@ -47,11 +90,15 @@ export function ProgramaDetalle({
   detail: ProgramDetail | null
   loading: boolean
   generatingReport: boolean
+  routines: RoutineRow[]
+  availableClients: ClientRow[]
+  actions: DetailActions
   onBack: () => void
   onResolveAlert: (alertId: string) => void
   onGenerateReport: () => void
 }) {
   const [tab, setTab] = React.useState<Tab>('atletas')
+  const [editing, setEditing] = React.useState(false)
 
   if (loading || !detail) {
     return (
@@ -131,46 +178,66 @@ export function ProgramaDetalle({
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1.5 overflow-x-auto">
-        {TABS.map(({ id, label, icon: Icon }) => {
-          const active = tab === id
-          const count = id === 'alertas' ? openAlerts.length : id === 'atletas' ? detail.members.length : 0
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={cn(
-                'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-[background,color]',
-                active ? 'bg-[#123528] text-white' : 'bg-[#FAFBF8] text-[#667069] hover:bg-[#eef1ec]',
-              )}
-            >
-              <Icon className="size-4" strokeWidth={2} />
-              {label}
-              {count > 0 && (
-                <span
-                  className={cn(
-                    'rounded-full px-1.5 text-[11px] font-bold',
-                    active ? 'bg-white/20 text-white' : 'bg-white text-[#667069]',
-                  )}
-                >
-                  {count}
-                </span>
-              )}
-            </button>
-          )
-        })}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-1.5 overflow-x-auto">
+          {TABS.map(({ id, label, icon: Icon }) => {
+            const active = tab === id
+            const count = id === 'alertas' ? openAlerts.length : id === 'atletas' ? detail.members.length : 0
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={cn(
+                  'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-[background,color]',
+                  active ? 'bg-[#123528] text-white' : 'bg-[#FAFBF8] text-[#667069] hover:bg-[#eef1ec]',
+                )}
+              >
+                <Icon className="size-4" strokeWidth={2} />
+                {label}
+                {count > 0 && (
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 text-[11px] font-bold',
+                      active ? 'bg-white/20 text-white' : 'bg-white text-[#667069]',
+                    )}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+        {tab === 'plan' && (
+          <button
+            type="button"
+            onClick={() => setEditing((e) => !e)}
+            className={cn(
+              'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition-colors',
+              editing ? 'bg-[#2a6b4a] text-white' : 'border border-[#E7EAE6] bg-white text-[#2a6b4a] hover:bg-[#f0f9f4]',
+            )}
+          >
+            {editing ? <IconCheck className="size-4" strokeWidth={2.5} /> : <IconPencil className="size-4" strokeWidth={2} />}
+            {editing ? 'Listo' : 'Editar'}
+          </button>
+        )}
       </div>
 
-      {tab === 'atletas' && <AtletasTab members={detail.members} />}
-      {tab === 'plan' && <PlanTab detail={detail} />}
+      {tab === 'atletas' && (
+        <AtletasTab
+          members={detail.members}
+          availableClients={availableClients}
+          onAddMembers={actions.addMembers}
+          onRemoveMember={actions.removeMember}
+        />
+      )}
+      {tab === 'plan' && (
+        <PlanTab detail={detail} editing={editing} routines={routines} actions={actions} />
+      )}
       {tab === 'alertas' && <AlertasTab alerts={openAlerts} onResolve={onResolveAlert} />}
       {tab === 'reporte' && (
-        <ReporteTab
-          detail={detail}
-          generating={generatingReport}
-          onGenerate={onGenerateReport}
-        />
+        <ReporteTab detail={detail} generating={generatingReport} onGenerate={onGenerateReport} />
       )}
     </div>
   )
@@ -178,60 +245,159 @@ export function ProgramaDetalle({
 
 // ── Atletas ─────────────────────────────────────────────────────────────────────
 
-function AtletasTab({ members }: { members: ProgramMemberRow[] }) {
-  if (members.length === 0) {
-    return <EmptyTab text="Todavía no hay atletas en esta cohorte." />
+function AtletasTab({
+  members,
+  availableClients,
+  onAddMembers,
+  onRemoveMember,
+}: {
+  members: ProgramMemberRow[]
+  availableClients: ClientRow[]
+  onAddMembers: (ids: string[]) => Promise<void>
+  onRemoveMember: (memberId: string) => Promise<void>
+}) {
+  const [picking, setPicking] = React.useState(false)
+  const [picked, setPicked] = React.useState<string[]>([])
+  const [busy, setBusy] = React.useState(false)
+
+  async function confirmAdd() {
+    if (picked.length === 0) return
+    setBusy(true)
+    try {
+      await onAddMembers(picked)
+      setPicked([])
+      setPicking(false)
+    } finally {
+      setBusy(false)
+    }
   }
+
   return (
     <div className="space-y-2">
-      {members.map((m) => {
-        const readiness = m.readiness ? readinessMeta(m.readiness) : null
-        return (
-          <div
-            key={m.id}
-            className="flex items-center gap-3 rounded-xl border border-[#E7EAE6] bg-white p-3"
-          >
-            <Avatar
-              src={m.avatar_url}
-              alt={m.name}
-              className="size-10 rounded-full bg-[#f0f9f4] text-[13px] font-bold text-[#2a6b4a]"
-            >
-              {avatarInitials(m.name)}
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{m.name}</p>
-              <p className="text-[12px] text-[#8A928C]">
-                {m.lastCheckinDate ? `Último check-in ${dateLabel(m.lastCheckinDate)}` : 'Sin check-in aún'}
-                {m.target_category ? ` · ${m.target_category}` : ''}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {m.openAlerts > 0 && (
-                <Pill className="bg-[#fff7ed] text-[#c2410c]">{m.openAlerts}</Pill>
-              )}
-              {readiness ? (
-                <span className="flex items-center gap-1.5">
-                  <span className="size-2.5 rounded-full" style={{ backgroundColor: readiness.dot }} />
-                </span>
-              ) : (
-                <span className="size-2.5 rounded-full bg-[#D5DAD2]" />
-              )}
-            </div>
+      {picking ? (
+        <div className="rounded-xl border border-[#2a6b4a] bg-[#f0f9f4] p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-[13px] font-bold text-[#0C0E0C]">Sumar atletas de tu cartera</p>
+            <button type="button" onClick={() => setPicking(false)} className="text-[#8A928C] hover:text-[#0C0E0C]">
+              <IconX className="size-4" strokeWidth={2} />
+            </button>
           </div>
-        )
-      })}
+          {availableClients.length === 0 ? (
+            <p className="text-[12px] text-[#667069]">
+              Todos tus atletas ya están en el programa. Podés invitar nuevos desde el wizard.
+            </p>
+          ) : (
+            <div className="max-h-[240px] space-y-1 overflow-auto">
+              {availableClients.map((c) => {
+                const checked = picked.includes(c.id)
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setPicked((cur) => (checked ? cur.filter((x) => x !== c.id) : [...cur, c.id]))}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-[border-color]',
+                      checked ? 'border-[#2a6b4a] bg-white' : 'border-[#E7EAE6] bg-white hover:border-[#cfd8cf]',
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0C0E0C]">{c.name}</span>
+                    <span
+                      className={cn(
+                        'flex size-5 items-center justify-center rounded-md border',
+                        checked ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white' : 'border-[#D5DAD2] text-transparent',
+                      )}
+                    >
+                      <IconCheck className="size-3.5" strokeWidth={3} />
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {availableClients.length > 0 && (
+            <div className="mt-2 flex justify-end">
+              <button
+                type="button"
+                disabled={picked.length === 0 || busy}
+                onClick={confirmAdd}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3.5 text-[13px] font-bold text-[var(--admin-btn-fg)] disabled:opacity-40"
+              >
+                {busy ? <IconLoader2 className="size-4 animate-spin" /> : <IconPlus className="size-4" strokeWidth={2.5} />}
+                Sumar {picked.length > 0 ? picked.length : ''}
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          className="flex w-full items-center gap-2 rounded-xl border border-dashed border-[#D5DAD2] bg-white p-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]"
+        >
+          <IconUserPlus className="size-4" strokeWidth={2} />
+          Agregar atleta al programa
+        </button>
+      )}
+
+      {members.length === 0 ? (
+        <EmptyTab text="Todavía no hay atletas en esta cohorte." />
+      ) : (
+        members.map((m) => {
+          const readiness = m.readiness ? readinessMeta(m.readiness) : null
+          return (
+            <div key={m.id} className="flex items-center gap-3 rounded-xl border border-[#E7EAE6] bg-white p-3">
+              <Avatar
+                src={m.avatar_url}
+                alt={m.name}
+                className="size-10 rounded-full bg-[#f0f9f4] text-[13px] font-bold text-[#2a6b4a]"
+              >
+                {avatarInitials(m.name)}
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{m.name}</p>
+                <p className="text-[12px] text-[#8A928C]">
+                  {m.lastCheckinDate ? `Último check-in ${dateLabel(m.lastCheckinDate)}` : 'Sin check-in aún'}
+                  {m.target_category ? ` · ${m.target_category}` : ''}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {m.openAlerts > 0 && <Pill className="bg-[#fff7ed] text-[#c2410c]">{m.openAlerts}</Pill>}
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{ backgroundColor: readiness ? readiness.dot : '#D5DAD2' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => onRemoveMember(m.id)}
+                  title="Sacar del programa"
+                  className="flex size-7 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                >
+                  <IconX className="size-4" strokeWidth={2} />
+                </button>
+              </div>
+            </div>
+          )
+        })
+      )}
     </div>
   )
 }
 
 // ── Plan semanal ─────────────────────────────────────────────────────────────────
 
-function PlanTab({ detail }: { detail: ProgramDetail }) {
-  if (detail.weeks.length === 0) {
-    return <EmptyTab text="Este programa arrancó vacío. Todavía no hay semanas planificadas." />
-  }
+function PlanTab({
+  detail,
+  editing,
+  routines,
+  actions,
+}: {
+  detail: ProgramDetail
+  editing: boolean
+  routines: RoutineRow[]
+  actions: DetailActions
+}) {
   const sessionsByWeek = React.useMemo(() => {
-    const map = new Map<string, typeof detail.sessions>()
+    const map = new Map<string, ProgramSessionRow[]>()
     for (const s of detail.sessions) {
       if (!s.week_id) continue
       const arr = map.get(s.week_id) ?? []
@@ -240,6 +406,12 @@ function PlanTab({ detail }: { detail: ProgramDetail }) {
     }
     return map
   }, [detail.sessions])
+
+  if (detail.weeks.length === 0 && !editing) {
+    return (
+      <EmptyTab text="Este programa arrancó vacío. Tocá “Editar” para armar las semanas y sesiones." />
+    )
+  }
 
   return (
     <div className="space-y-2.5">
@@ -264,42 +436,189 @@ function PlanTab({ detail }: { detail: ProgramDetail }) {
                   </span>
                 )}
               </div>
-              {phase && (
-                <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', phaseMeta(phase).className)}>
-                  {phaseLabel(phase)}
-                </span>
-              )}
-            </div>
-            {week.focus && <p className="mt-1 text-[12px] text-[#667069]">{week.focus}</p>}
-            <div className="mt-2.5 grid gap-1.5">
-              {sessions.length === 0 ? (
-                <p className="text-[12px] italic text-[#8A928C]">Sin sesiones. Planificá esta semana.</p>
-              ) : (
-                sessions.map((s) => (
-                  <div
-                    key={s.id}
-                    className="flex items-center gap-2.5 rounded-lg bg-[#FAFBF8] px-3 py-2 ring-1 ring-[#E7EAE6]"
+              <div className="flex items-center gap-2">
+                {phase && (
+                  <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', phaseMeta(phase).className)}>
+                    {phaseLabel(phase)}
+                  </span>
+                )}
+                {editing && (
+                  <button
+                    type="button"
+                    onClick={() => actions.deleteWeek(week.id)}
+                    title="Borrar semana"
+                    className="flex size-7 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
                   >
-                    <SessionTypeIcon type={s.session_type} className="size-4 text-[#2a6b4a]" />
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0C0E0C]">
-                      {s.title}
-                    </span>
-                    <span className="hidden text-[11px] font-semibold text-[#8A928C] sm:inline">
-                      {sessionTypeLabel(s.session_type)}
-                    </span>
-                    <IntensityDot intensity={s.intensity} />
-                    {s.routine_id ? (
-                      <IconLink className="size-3.5 text-[#2a6b4a]" strokeWidth={2} />
-                    ) : (
-                      <IconLink className="size-3.5 text-[#D5DAD2]" strokeWidth={2} />
-                    )}
-                  </div>
-                ))
+                    <IconTrash className="size-4" strokeWidth={2} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {editing ? (
+              <input
+                key={`focus-${week.id}`}
+                defaultValue={week.focus ?? ''}
+                onBlur={(e) => {
+                  if (e.target.value !== (week.focus ?? '')) actions.updateWeekFocus(week.id, e.target.value)
+                }}
+                placeholder="Foco de la semana…"
+                className="mt-2 h-9 w-full rounded-lg border border-[#E7EAE6] bg-white px-2.5 text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+              />
+            ) : (
+              week.focus && <p className="mt-1 text-[12px] text-[#667069]">{week.focus}</p>
+            )}
+
+            <div className="mt-2.5 grid gap-1.5">
+              {sessions.length === 0 && !editing ? (
+                <p className="text-[12px] italic text-[#8A928C]">Sin sesiones.</p>
+              ) : (
+                sessions.map((s) =>
+                  editing ? (
+                    <SessionEditor key={s.id} session={s} routines={routines} actions={actions} />
+                  ) : (
+                    <SessionRow key={s.id} session={s} routines={routines} />
+                  ),
+                )
+              )}
+              {editing && (
+                <button
+                  type="button"
+                  onClick={() => actions.addSession(week.id, sessions.length)}
+                  className="flex items-center gap-1.5 rounded-lg border border-dashed border-[#D5DAD2] px-3 py-2 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]"
+                >
+                  <IconPlus className="size-3.5" strokeWidth={2.5} /> Agregar sesión
+                </button>
               )}
             </div>
           </div>
         )
       })}
+
+      {editing && (
+        <button
+          type="button"
+          onClick={() => actions.addWeek()}
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#D5DAD2] bg-white p-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]"
+        >
+          <IconPlus className="size-4" strokeWidth={2.5} /> Agregar semana {detail.weeks.length + 1}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function routineName(routines: RoutineRow[], id: string | null): string | null {
+  if (!id) return null
+  return routines.find((r) => r.id === id)?.name ?? null
+}
+
+function SessionRow({ session, routines }: { session: ProgramSessionRow; routines: RoutineRow[] }) {
+  const linked = routineName(routines, session.routine_id)
+  return (
+    <div className="flex items-center gap-2.5 rounded-lg bg-[#FAFBF8] px-3 py-2 ring-1 ring-[#E7EAE6]">
+      <SessionTypeIcon type={session.session_type} className="size-4 text-[#2a6b4a]" />
+      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0C0E0C]">{session.title}</span>
+      {linked ? (
+        <a
+          href={`/blox/admin/rutinas/${session.routine_id}`}
+          className="inline-flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-bold text-[#2a6b4a] hover:underline"
+        >
+          <IconLink className="size-3" strokeWidth={2} />
+          <span className="max-w-[120px] truncate">{linked}</span>
+          <IconExternalLink className="size-3" strokeWidth={2} />
+        </a>
+      ) : (
+        <span className="hidden text-[11px] font-semibold text-[#8A928C] sm:inline">
+          {sessionTypeLabel(session.session_type)}
+        </span>
+      )}
+      <IntensityDot intensity={session.intensity} />
+    </div>
+  )
+}
+
+function SessionEditor({
+  session,
+  routines,
+  actions,
+}: {
+  session: ProgramSessionRow
+  routines: RoutineRow[]
+  actions: DetailActions
+}) {
+  const selectCls =
+    'h-8 rounded-lg border border-[#E7EAE6] bg-white px-2 text-[12px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+  return (
+    <div className="rounded-lg border border-[#E7EAE6] bg-white p-2.5">
+      <div className="flex items-center gap-2">
+        <input
+          key={`title-${session.id}`}
+          defaultValue={session.title}
+          onBlur={(e) => {
+            if (e.target.value.trim() && e.target.value !== session.title)
+              actions.updateSession(session.id, { title: e.target.value.trim() })
+          }}
+          className="h-8 min-w-0 flex-1 rounded-lg border border-[#E7EAE6] bg-white px-2.5 text-[13px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+        />
+        <button
+          type="button"
+          onClick={() => actions.deleteSession(session.id)}
+          title="Borrar sesión"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+        >
+          <IconTrash className="size-4" strokeWidth={2} />
+        </button>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <select
+          value={session.session_type}
+          onChange={(e) => actions.updateSession(session.id, { session_type: e.target.value as SessionType })}
+          className={selectCls}
+        >
+          {SESSION_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {sessionTypeLabel(t)}
+            </option>
+          ))}
+        </select>
+        <select
+          value={session.intensity ?? ''}
+          onChange={(e) =>
+            actions.updateSession(session.id, {
+              intensity: (e.target.value || null) as Intensity | null,
+            })
+          }
+          className={selectCls}
+        >
+          <option value="">Intensidad</option>
+          {INTENSITIES.map((i) => (
+            <option key={i} value={i}>
+              {i}
+            </option>
+          ))}
+        </select>
+        <select
+          value={session.routine_id ?? ''}
+          onChange={(e) => actions.linkRoutine(session.id, e.target.value || null)}
+          className={cn(selectCls, 'min-w-0 max-w-[180px]')}
+        >
+          <option value="">Sin rutina</option>
+          {routines.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+        {session.routine_id && (
+          <a
+            href={`/blox/admin/rutinas/${session.routine_id}`}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2a6b4a] hover:underline"
+          >
+            ver ejercicios <IconExternalLink className="size-3" strokeWidth={2} />
+          </a>
+        )}
+      </div>
     </div>
   )
 }

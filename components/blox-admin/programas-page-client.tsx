@@ -5,22 +5,39 @@ import { IconLock, IconLoader2, IconDatabaseOff } from '@tabler/icons-react'
 
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { listClientsByTrainer, type ClientRow } from '@/lib/supabase/clientsRepo'
+import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
+import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
+import { addDaysISO } from '@/lib/blox-admin/program-templates'
 import {
   ProgramsSchemaMissingError,
+  addProgramMembers,
+  addProgramSession,
+  addProgramWeek,
   createCoachEvent,
   createProgram,
   createProgramSummaryReport,
+  deleteProgramSession,
+  deleteProgramWeek,
   getProgramDetail,
+  linkRoutineToSession,
   listProgramsOverview,
   listUpcomingEvents,
+  removeProgramMember,
   resolveAlert,
+  updateProgramSession,
+  updateProgramWeek,
   type ProgramDetail,
   type ProgramEventRow,
   type ProgramOverview,
 } from '@/lib/supabase/programsRepo'
 import { ProgramasHome } from '@/components/blox-admin/programas/programas-home'
-import { ProgramaWizard, type WizardPrefill, type WizardResult } from '@/components/blox-admin/programas/programa-wizard'
-import { ProgramaDetalle } from '@/components/blox-admin/programas/programa-detalle'
+import {
+  ProgramaWizard,
+  type NewAthleteInput,
+  type WizardPrefill,
+  type WizardResult,
+} from '@/components/blox-admin/programas/programa-wizard'
+import { ProgramaDetalle, type DetailActions } from '@/components/blox-admin/programas/programa-detalle'
 import { font } from '@/components/blox-admin/programas/ui'
 
 type View = 'home' | 'create' | 'detail'
@@ -35,6 +52,7 @@ export function ProgramasPageClient() {
   const [programs, setPrograms] = React.useState<ProgramOverview[]>([])
   const [events, setEvents] = React.useState<ProgramEventRow[]>([])
   const [clients, setClients] = React.useState<ClientRow[]>([])
+  const [routines, setRoutines] = React.useState<RoutineRow[]>([])
 
   const [prefill, setPrefill] = React.useState<WizardPrefill | undefined>(undefined)
   const [submitting, setSubmitting] = React.useState(false)
@@ -67,15 +85,17 @@ export function ProgramasPageClient() {
     ;(async () => {
       setLoading(true)
       try {
-        const [progs, evs, cls] = await Promise.all([
+        const [progs, evs, cls, rts] = await Promise.all([
           listProgramsOverview(supabase, trainerId),
           listUpcomingEvents(supabase),
           listClientsByTrainer(supabase, trainerId).catch(() => [] as ClientRow[]),
+          listRoutinesByTrainer(supabase, trainerId).catch(() => [] as RoutineRow[]),
         ])
         if (!alive) return
         setPrograms(progs)
         setEvents(evs)
         setClients(cls)
+        setRoutines(rts)
       } catch (err) {
         if (!alive) return
         if (err instanceof ProgramsSchemaMissingError) setSchemaMissing(true)
@@ -167,6 +187,90 @@ export function ProgramasPageClient() {
     }
   }
 
+  async function handleCreateAthlete(input: NewAthleteInput): Promise<ClientRow | null> {
+    try {
+      const row: Record<string, unknown> = {
+        name: input.name.trim(),
+        email: input.email.trim(),
+        trainer_id: trainerId,
+      }
+      if (input.whatsapp.trim()) row.whatsapp = input.whatsapp.trim()
+      const { data, error } = await insertClientAdaptive(supabase, row)
+      if (error) throw error
+      const created = (Array.isArray(data) ? data[0] : data) as ClientRow | undefined
+      if (!created) return null
+      setClients((cur) => [created, ...cur])
+      return created
+    } catch (err) {
+      console.error('[programas] create athlete', err)
+      return null
+    }
+  }
+
+  const reloadDetail = React.useCallback(async () => {
+    if (selectedId) await loadDetail(selectedId)
+    await refreshOverview()
+  }, [selectedId, loadDetail, refreshOverview])
+
+  const detailActions: DetailActions = React.useMemo(
+    () => ({
+      addWeek: async () => {
+        if (!detail) return
+        const nextIndex = detail.weeks.length
+          ? Math.max(...detail.weeks.map((w) => w.week_index)) + 1
+          : 1
+        const startsOn = detail.start_date ? addDaysISO(detail.start_date, (nextIndex - 1) * 7) : null
+        await addProgramWeek(supabase, detail.id, nextIndex, startsOn)
+        await reloadDetail()
+      },
+      updateWeekFocus: async (weekId, focus) => {
+        await updateProgramWeek(supabase, weekId, { focus: focus.trim() || null })
+        await reloadDetail()
+      },
+      deleteWeek: async (weekId) => {
+        await deleteProgramWeek(supabase, weekId)
+        await reloadDetail()
+      },
+      addSession: async (weekId, orderIndex) => {
+        if (!detail) return
+        await addProgramSession(supabase, detail.id, weekId, {
+          title: 'Nueva sesión',
+          session_type: 'strength',
+          order_index: orderIndex,
+        })
+        await reloadDetail()
+      },
+      updateSession: async (sessionId, patch) => {
+        await updateProgramSession(supabase, sessionId, patch)
+        await reloadDetail()
+      },
+      deleteSession: async (sessionId) => {
+        await deleteProgramSession(supabase, sessionId)
+        await reloadDetail()
+      },
+      linkRoutine: async (sessionId, routineId) => {
+        await linkRoutineToSession(supabase, sessionId, routineId)
+        await reloadDetail()
+      },
+      addMembers: async (clientIds) => {
+        if (!detail) return
+        await addProgramMembers(supabase, detail.id, clientIds)
+        await reloadDetail()
+      },
+      removeMember: async (memberId) => {
+        await removeProgramMember(supabase, memberId)
+        await reloadDetail()
+      },
+    }),
+    [detail, supabase, reloadDetail],
+  )
+
+  const availableClients = React.useMemo(() => {
+    if (!detail) return clients
+    const memberIds = new Set(detail.members.map((m) => m.client_id))
+    return clients.filter((c) => !memberIds.has(c.id))
+  }, [clients, detail])
+
   async function handleResolveAlert(alertId: string) {
     try {
       await resolveAlert(supabase, alertId)
@@ -242,6 +346,7 @@ export function ProgramasPageClient() {
         submitting={submitting}
         onCancel={backToHome}
         onSubmit={handleCreate}
+        onCreateAthlete={handleCreateAthlete}
       />
     )
   }
@@ -252,6 +357,9 @@ export function ProgramasPageClient() {
         detail={detail}
         loading={detailLoading}
         generatingReport={generatingReport}
+        routines={routines}
+        availableClients={availableClients}
+        actions={detailActions}
         onBack={backToHome}
         onResolveAlert={handleResolveAlert}
         onGenerateReport={handleGenerateReport}

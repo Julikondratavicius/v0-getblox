@@ -485,6 +485,116 @@ export async function createCoachEvent(
   return data as ProgramEventRow
 }
 
+// ── Edición de la cohorte ──────────────────────────────────────────────────────
+
+export async function addProgramMembers(
+  supabase: SupabaseClient,
+  programId: string,
+  clientIds: string[],
+): Promise<void> {
+  if (clientIds.length === 0) return
+  // upsert para reactivar a un atleta removido sin romper el unique (program, client).
+  const rows = clientIds.map((clientId) => ({
+    program_id: programId,
+    client_id: clientId,
+    status: 'active' as const,
+  }))
+  const { error } = await supabase
+    .from('program_members')
+    .upsert(rows, { onConflict: 'program_id,client_id' })
+  if (error) throw new Error(`addProgramMembers: ${error.message}`)
+}
+
+export async function removeProgramMember(
+  supabase: SupabaseClient,
+  memberId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('program_members')
+    .update({ status: 'removed', removed_at: new Date().toISOString() })
+    .eq('id', memberId)
+  if (error) throw new Error(`removeProgramMember: ${error.message}`)
+}
+
+// ── Edición del plan (semanas y sesiones) ──────────────────────────────────────
+
+export async function addProgramWeek(
+  supabase: SupabaseClient,
+  programId: string,
+  weekIndex: number,
+  startsOn: string | null,
+  focus?: string | null,
+): Promise<ProgramWeekRow> {
+  const { data, error } = await supabase
+    .from('program_weeks')
+    .insert({ program_id: programId, week_index: weekIndex, starts_on: startsOn, focus: focus ?? null })
+    .select('*')
+    .single()
+  if (error) throw new Error(`addProgramWeek: ${error.message}`)
+  return data as ProgramWeekRow
+}
+
+export async function updateProgramWeek(
+  supabase: SupabaseClient,
+  weekId: string,
+  patch: { focus?: string | null; notes?: string | null },
+): Promise<void> {
+  const { error } = await supabase.from('program_weeks').update(patch).eq('id', weekId)
+  if (error) throw new Error(`updateProgramWeek: ${error.message}`)
+}
+
+export async function deleteProgramWeek(supabase: SupabaseClient, weekId: string): Promise<void> {
+  const { error } = await supabase.from('program_weeks').delete().eq('id', weekId)
+  if (error) throw new Error(`deleteProgramWeek: ${error.message}`)
+}
+
+export type SessionPatch = {
+  title?: string
+  session_type?: SessionType
+  intensity?: Intensity | null
+  notes?: string | null
+  order_index?: number
+}
+
+export async function addProgramSession(
+  supabase: SupabaseClient,
+  programId: string,
+  weekId: string,
+  session: { title: string; session_type: SessionType; intensity?: Intensity | null; order_index: number },
+): Promise<ProgramSessionRow> {
+  const { data, error } = await supabase
+    .from('program_sessions')
+    .insert({
+      program_id: programId,
+      week_id: weekId,
+      title: session.title,
+      session_type: session.session_type,
+      intensity: session.intensity ?? null,
+      order_index: session.order_index,
+    })
+    .select('*')
+    .single()
+  if (error) throw new Error(`addProgramSession: ${error.message}`)
+  return data as ProgramSessionRow
+}
+
+export async function updateProgramSession(
+  supabase: SupabaseClient,
+  sessionId: string,
+  patch: SessionPatch,
+): Promise<void> {
+  const { error } = await supabase.from('program_sessions').update(patch).eq('id', sessionId)
+  if (error) throw new Error(`updateProgramSession: ${error.message}`)
+}
+
+export async function deleteProgramSession(
+  supabase: SupabaseClient,
+  sessionId: string,
+): Promise<void> {
+  const { error } = await supabase.from('program_sessions').delete().eq('id', sessionId)
+  if (error) throw new Error(`deleteProgramSession: ${error.message}`)
+}
+
 export async function updateProgramStatus(
   supabase: SupabaseClient,
   programId: string,
