@@ -149,6 +149,8 @@ function mergeTrainingLoadEntries(
     .sort((a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime())
 }
 
+const ROLES_WITH_EDIT_ROSTER = ['head_coach', 'club_admin']
+
 async function getAccess(
   supabase: ReturnType<typeof getAdmin>,
   userId: string,
@@ -164,31 +166,36 @@ async function getAccess(
     return { canAccess: true, canEditRoster: true }
   }
 
-  const { data: membership } = await supabase
-    .from('workspace_memberships')
-    .select('id, role')
-    .eq('user_id', userId)
-    .eq('workspace_type', 'club')
-    .eq('workspace_id', clubId)
-    .maybeSingle()
+  // Se consultan membresía y squad_staff en paralelo. El acceso lo da cualquiera
+  // de los dos; el permiso de edición lo da el rol admin O el flag can_edit_roster
+  // del squad. Antes esta función cortaba en la membresía e ignoraba squad_staff,
+  // así que un strength_coach con can_edit_roster:true podía AGREGAR jugadores
+  // (endpoint /players sí miraba squad_staff) pero no EDITARLOS. Ahora coinciden.
+  const [{ data: membership }, { data: staff }] = await Promise.all([
+    supabase
+      .from('workspace_memberships')
+      .select('role')
+      .eq('user_id', userId)
+      .eq('workspace_type', 'club')
+      .eq('workspace_id', clubId)
+      .maybeSingle(),
+    supabase
+      .from('squad_staff')
+      .select('can_edit_roster, squads!inner(club_id)')
+      .eq('user_id', userId)
+      .eq('squads.club_id', clubId)
+      .limit(1)
+      .maybeSingle(),
+  ])
 
-  const roleCanEdit = ['head_coach', 'club_admin'].includes(membership?.role ?? '')
-  if (membership) {
-    return { canAccess: true, canEditRoster: roleCanEdit }
+  if (!membership && !staff) {
+    return { canAccess: false, canEditRoster: false }
   }
 
-  const { data: staff } = await supabase
-    .from('squad_staff')
-    .select('can_edit_roster, squads!inner(club_id)')
-    .eq('user_id', userId)
-    .eq('squads.club_id', clubId)
-    .limit(1)
-    .maybeSingle()
+  const canEditRoster =
+    ROLES_WITH_EDIT_ROSTER.includes(membership?.role ?? '') || !!staff?.can_edit_roster
 
-  return {
-    canAccess: !!staff,
-    canEditRoster: !!staff?.can_edit_roster,
-  }
+  return { canAccess: true, canEditRoster }
 }
 
 const PLAYER_SELECT = [
