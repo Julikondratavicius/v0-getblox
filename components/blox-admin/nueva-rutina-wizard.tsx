@@ -95,20 +95,20 @@ const DAY_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
 /* ─── Constructores ─── */
 function newExercise(): RoutineExercise {
-  return { id: crypto.randomUUID(), name: '', sets: '3', reps: '10', weight: '', weightType: 'kg', rest: '90', notes: '', videoUrl: '' }
+  return { id: crypto.randomUUID(), name: '', sets: '', reps: '', weight: '', weightType: 'kg', rest: '', notes: '', videoUrl: '' }
 }
 function exFromLibrary(lib: LibraryExercise): RoutineExercise {
   const isTime = lib.measurementType === 'time'
   return {
     id: crypto.randomUUID(),
     name: lib.name,
-    sets: '3',
-    reps: isTime ? '' : '10',
-    durationSeconds: isTime ? '60' : undefined,
+    sets: '',
+    reps: '',
+    durationSeconds: isTime ? '' : undefined,
     measurementType: lib.measurementType,
     weight: '',
     weightType: isTime ? 'bw' : 'kg',
-    rest: '90',
+    rest: '',
     notes: lib.notes ?? '',
     libraryId: lib.id,
     videoUrl: lib.videoUrl ?? '',
@@ -1044,6 +1044,10 @@ function SectionCard({
     setSearching(false)
   }
 
+  function handleAddManual() {
+    onAddExercise(newExercise())
+  }
+
   function handleDuplicateClick() {
     const skip = typeof window !== 'undefined' && localStorage.getItem('blox_skip_dup_section') === '1'
     if (skip) { onDuplicateSection(); return }
@@ -1139,14 +1143,24 @@ function SectionCard({
               <div className="flex flex-col items-center gap-2 border-t border-[#f0efe9] py-6 text-center">
                 <Dumbbell className="size-6 text-[#d1d0cb]" />
                 <p className="text-[12px] text-[#667069]">Sin ejercicios todavía</p>
-                <button
-                  type="button"
-                  onClick={() => setSearching(true)}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#f0faf4] px-3 py-1.5 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#e0f5eb]"
-                >
-                  <Plus className="size-3.5" />
-                  Agregar ejercicio
-                </button>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => setSearching(true)}
+                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#f0faf4] px-3 py-1.5 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#e0f5eb]"
+                  >
+                    <Plus className="size-3.5" />
+                    Buscar y agregar ejercicio
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddManual}
+                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#2a6b4a]/40 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a] hover:bg-[#f0faf4]"
+                  >
+                    <Plus className="size-3.5" />
+                    Agregar ejercicio manualmente
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -1167,14 +1181,22 @@ function SectionCard({
                 )}
 
                 {/* Botón agregar — abre el modal de selección múltiple */}
-                <div className="border-t border-[#f0efe9] px-3 py-2">
+                <div className="flex flex-col gap-2 border-t border-[#f0efe9] px-3 py-2 sm:flex-row sm:items-center">
                   <button
                     type="button"
                     onClick={() => setSearching(true)}
-                    className="flex items-center gap-1.5 text-[12px] font-semibold text-[#667069] transition-colors hover:text-[#2a6b4a]"
+                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#f0faf4] px-3 py-2 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#e0f5eb]"
                   >
                     <Plus className="size-3.5" />
-                    Ejercicio
+                    Buscar y agregar ejercicio
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAddManual}
+                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#2a6b4a]/40 bg-white px-3 py-2 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a] hover:bg-[#f0faf4] sm:ml-auto"
+                  >
+                    <Plus className="size-3.5" />
+                    Agregar ejercicio manualmente
                   </button>
                 </div>
               </>

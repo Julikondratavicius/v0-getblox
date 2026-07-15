@@ -183,7 +183,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
           <button
             type="button"
             onClick={addManual}
-            className="mt-2 flex w-full items-center gap-3 rounded-xl border border-dashed border-[#2a6b4a]/40 bg-white px-3 py-2.5 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#f0faf4]"
+            className="mt-2 flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#2a6b4a]/40 bg-white px-3 py-2.5 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#f0faf4]"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f0faf4]">
               <Plus className="size-4 text-[#2a6b4a]" aria-hidden="true" />
