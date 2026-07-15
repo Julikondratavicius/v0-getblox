@@ -2,7 +2,7 @@
 
 import { IconBarbell as Dumbbell, IconBell as Bell, IconCheck as Check, IconX as X, IconQuestionMark as QuestionMark } from '@tabler/icons-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { IconTooltip } from '@/components/shared/icon-tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { ClubActivityItem } from '@/hooks/useClubNotifications'
 
@@ -67,22 +67,31 @@ export function ClubNotificationsDropdown({
 
   return (
     <Popover onOpenChange={(open) => { if (open) onOpen() }}>
-      <PopoverTrigger asChild>
-        <IconTooltip label={unreadCount > 0 ? `Tenés ${unreadCount} novedades` : 'Actividad del club'}>
-          <button
-            type="button"
-            className="relative flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
-            aria-label="Notificaciones"
-          >
-            <Bell className="size-5" strokeWidth={2} />
-            {unreadCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 flex size-[18px] items-center justify-center rounded-full bg-[#3db870] text-[11px] font-bold leading-none text-white">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-          </button>
-        </IconTooltip>
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className="relative flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
+              aria-label="Notificaciones"
+            >
+              <Bell className="size-5" strokeWidth={2} />
+              {unreadCount > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex size-[18px] items-center justify-center rounded-full bg-[#3db870] text-[11px] font-bold leading-none text-white">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent
+          side="bottom"
+          sideOffset={6}
+          className="rounded-lg bg-[#0C0E0C] px-2.5 py-1.5 text-[12px] font-medium text-white"
+        >
+          {unreadCount > 0 ? `Tenés ${unreadCount} novedades` : 'Actividad del club'}
+        </TooltipContent>
+      </Tooltip>
       <PopoverContent
         align="end"
         sideOffset={12}
