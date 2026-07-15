@@ -38,9 +38,13 @@ export function LogoutConfirmDialog({
 
   return (
     // Backdrop
+    // pointer-events-auto: al abrirse desde un DropdownMenu de Radix, el body
+    // queda con `pointer-events: none` durante el cierre del menú y se comía el
+    // primer click (había que clickear dos veces). Reactivamos los eventos en
+    // el overlay para que el primer click ya funcione.
     <div
       role="presentation"
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+      className="pointer-events-auto fixed inset-0 z-[200] flex items-center justify-center p-4"
       style={{ background: 'rgba(12,20,14,0.55)', backdropFilter: 'blur(2px)' }}
       onClick={() => { if (!loading) onOpenChange(false) }}
     >
@@ -81,13 +85,14 @@ export function LogoutConfirmDialog({
         {/* Divider */}
         <div className="mx-6 mt-6 h-px bg-[#E7EAE6]" />
 
-        {/* Actions */}
-        <div className="flex gap-2.5 px-6 pb-6 pt-4">
+        {/* Actions — el CTA primario (Cerrar sesión) domina en tamaño y peso
+            visual sobre el secundario (Cancelar). */}
+        <div className="flex items-stretch gap-2.5 px-6 pb-6 pt-4">
           <button
             type="button"
             disabled={loading}
             onClick={() => onOpenChange(false)}
-            className="h-12 flex-1 rounded-xl border border-[#e5e4e0] bg-[#FAFBF8] text-[15px] font-bold text-[#667069] transition-colors hover:bg-[#E7EAE6] hover:text-[#0C0E0C] disabled:opacity-50"
+            className="h-12 flex-[2] cursor-pointer rounded-xl border border-[#e5e4e0] bg-[#FAFBF8] text-[15px] font-bold text-[#667069] transition-colors hover:bg-[#E7EAE6] hover:text-[#0C0E0C] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -95,7 +100,7 @@ export function LogoutConfirmDialog({
             type="button"
             disabled={loading}
             onClick={() => void handleConfirm()}
-            className="flex h-12 flex-1 items-center justify-center rounded-xl bg-[var(--color-mint)] text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:opacity-60"
+            className="flex h-12 flex-[3] cursor-pointer items-center justify-center rounded-xl bg-[var(--color-mint)] text-[15px] font-bold text-[var(--color-on-mint)] transition-colors hover:bg-[var(--color-mint-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading
               ? <Loader2 className="size-4 animate-spin" aria-hidden />

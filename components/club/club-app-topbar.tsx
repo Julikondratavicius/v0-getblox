@@ -4,9 +4,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useParams } from 'next/navigation'
 import { IconChevronLeft as ChevronLeft, IconUser as UserRound, IconLogout as LogOut, IconUser as User, IconBriefcase as Briefcase } from '@tabler/icons-react'
-import type { Session } from '@supabase/supabase-js'
+import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { PanelTopbar } from '@/components/shared/panel-topbar'
 import { LogoutConfirmDialog } from '@/components/shared/logout-confirm-dialog'
+import { ClubNotificationsDropdown } from '@/components/club/club-notifications-dropdown'
+import { useClubNotifications } from '@/hooks/useClubNotifications'
 import { usePanelNav } from '@/components/shared/panel-nav-context'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { BloxLogoLink } from '@/components/blox-logo-link'
@@ -34,12 +36,34 @@ function useClubUser(session: Session) {
   return { displayName, email, avatarUrl }
 }
 
+/** Slot de notificaciones del club: engancha el feed de actividad a la campana. */
+export function ClubNotificationsSlot({
+  supabase,
+  slug,
+}: {
+  supabase: SupabaseClient
+  slug: string | null
+}) {
+  const { items, unreadCount, loading, lastSeen, markAllSeen } = useClubNotifications({ supabase, slug })
+  return (
+    <ClubNotificationsDropdown
+      items={items}
+      unreadCount={unreadCount}
+      loading={loading}
+      lastSeen={lastSeen}
+      onOpen={markAllSeen}
+    />
+  )
+}
+
 /** Topbar desktop del panel de club — mismo layout que coach (PanelTopbar). */
 export function ClubAppTopbar({
   session,
+  supabase,
   onLogout,
 }: {
   session: Session
+  supabase: SupabaseClient
   onLogout: () => void | Promise<void>
 }) {
   const nav = usePanelNav()
@@ -56,6 +80,7 @@ export function ClubAppTopbar({
       profileHref={slug ? `/club/${slug}/perfil` : undefined}
       onLogout={onLogout}
       logoutContext="club"
+      notificationsSlot={<ClubNotificationsSlot supabase={supabase} slug={slug} />}
     />
   )
 }
@@ -63,10 +88,12 @@ export function ClubAppTopbar({
 /** Topbar mobile del panel de club — espejo del MobileTopbar de coach. */
 export function ClubMobileTopbar({
   session,
+  supabase,
   onLogout,
   coachHref,
 }: {
   session: Session
+  supabase: SupabaseClient
   onLogout: () => void | Promise<void>
   /** Si el usuario tiene negocio propio de coach, link para volver a ese panel. */
   coachHref?: string | null
@@ -114,6 +141,8 @@ export function ClubMobileTopbar({
             </p>
           )}
 
+          <div className="flex items-center gap-1">
+          <ClubNotificationsSlot supabase={supabase} slug={slug} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -184,6 +213,7 @@ export function ClubMobileTopbar({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          </div>
         </div>
       </header>
 

@@ -11,6 +11,7 @@ import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/ca
 import { EVENT_TYPE_COLOR, EVENT_TYPE_LABEL, PARTIDO_GRADIENT } from '@/lib/club/calendar-types'
 import { AVAILABILITY_OPTIONS } from '@/components/club/brand'
 import { ConvocatoriaBuilder } from '@/components/club/convocatoria-builder'
+import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { downloadBlob, generateCardPng } from '@/lib/athletes/export/generateCard'
 
 const EVENT_ICON: Record<EventType, React.ReactNode> = {
@@ -49,10 +50,17 @@ function eventPublicUrl(eventId: string) {
   return `${window.location.origin}/e/${eventId}`
 }
 
+function formatAgendaDuration(duration: string | null | undefined, fallback?: string) {
+  const value = duration?.trim()
+  if (!value) return fallback ?? ''
+  if (/^\d+$/.test(value)) return `${value} min`
+  return value
+}
+
 function buildEventShareText(event: ClubEvent, clubName?: string) {
   const blocks = (event.plan_items ?? [])
     .slice(0, 5)
-    .map((item, index) => `${index + 1}. ${item.duration ? `${item.duration} - ` : ''}${item.activity}${item.group ? ` (${item.group})` : ''}`)
+    .map((item, index) => `${index + 1}. ${item.duration ? `${formatAgendaDuration(item.duration)} - ` : ''}${item.activity}${item.group ? ` (${item.group})` : ''}`)
 
   return [
     `*${EVENT_TYPE_LABEL[event.type]}*`,
@@ -97,6 +105,7 @@ export function EventCard({
   const [localCallUp, setLocalCallUp] = useState<CallUp | null>(callUp ?? null)
   const [submitting, setSubmitting] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const [error, setError] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [showConvocatoria, setShowConvocatoria] = useState(false)
@@ -108,34 +117,37 @@ export function EventCard({
   const isPartido = event.type === 'partido'
   const colors = EVENT_TYPE_COLOR[event.type]
   const hasDetails = !!event.description || (event.plan_items?.length ?? 0) > 0
+  const shareUrl = eventPublicUrl(event.id)
 
-  async function shareEvent() {
+  async function copyShareLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      toast.success('Link copiado')
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = shareUrl
+      textarea.style.position = 'fixed'
+      textarea.style.left = '-9999px'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      textarea.remove()
+      toast.success('Link copiado')
+    }
+  }
+
+  async function downloadShareImage() {
     if (!shareRef.current || sharing) return
     setSharing(true)
     try {
       const blob = await generateCardPng(shareRef.current)
       const filename = `evento-${safeFilename(event.title)}.png`
-      const file = new File([blob], filename, { type: 'image/png' })
-      const text = buildEventShareText(event, clubName)
-      const url = eventPublicUrl(event.id)
-
-      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: event.title,
-          text,
-          url,
-        })
-        return
-      }
-
       downloadBlob(blob, filename)
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
-      toast.success('PNG descargado y resumen listo para WhatsApp')
+      toast.success('Imagen descargada')
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
         console.error('[event share]', err)
-        toast.error('No pudimos generar el resumen para compartir')
+        toast.error('No pudimos generar la imagen')
       }
     } finally {
       setSharing(false)
@@ -229,7 +241,7 @@ export function EventCard({
               <EventActions
                 dark
                 sharing={sharing}
-                onShare={() => { void shareEvent() }}
+                onShare={() => setShareOpen(true)}
                 onEdit={() => onEdit?.(event)}
                 onDelete={() => onDelete?.(event)}
               />
@@ -343,6 +355,16 @@ export function EventCard({
       {isStaff && canManage && (
         <HiddenEventShareCard refEl={shareRef} event={event} clubName={clubName} />
       )}
+      {isStaff && canManage && shareOpen && (
+        <EventShareDialog
+          eventTitle={event.title}
+          shareUrl={shareUrl}
+          sharing={sharing}
+          onCopy={() => { void copyShareLink() }}
+          onDownload={() => { void downloadShareImage() }}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
       </>
     )
   }
@@ -389,7 +411,7 @@ export function EventCard({
       {isStaff && canManage && (
         <EventActions
           sharing={sharing}
-          onShare={() => { void shareEvent() }}
+          onShare={() => setShareOpen(true)}
           onEdit={() => onEdit?.(event)}
           onDelete={() => onDelete?.(event)}
         />
@@ -430,6 +452,16 @@ export function EventCard({
     )}
     {isStaff && canManage && (
       <HiddenEventShareCard refEl={shareRef} event={event} clubName={clubName} />
+    )}
+    {isStaff && canManage && shareOpen && (
+      <EventShareDialog
+        eventTitle={event.title}
+        shareUrl={shareUrl}
+        sharing={sharing}
+        onCopy={() => { void copyShareLink() }}
+        onDownload={() => { void downloadShareImage() }}
+        onClose={() => setShareOpen(false)}
+      />
     )}
     </>
   )
@@ -522,32 +554,105 @@ function EventActions({
   return (
     <div className="flex shrink-0 items-center gap-1">
       {onShare && (
+        <IconTooltip label="Compartir evento">
+          <button
+            type="button"
+            onClick={onShare}
+            disabled={sharing}
+            aria-label="Compartir evento"
+            className={`flex size-8 cursor-pointer items-center justify-center rounded-lg transition-[background-color,color,transform] active:scale-[0.97] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 ${buttonClass}`}
+          >
+            {sharing ? <Loader2 className="size-4 animate-spin" /> : <Share3 className="size-4" />}
+          </button>
+        </IconTooltip>
+      )}
+      <IconTooltip label="Editar evento">
         <button
           type="button"
-          onClick={onShare}
-          disabled={sharing}
-          aria-label="Compartir evento"
-          className={`flex size-8 items-center justify-center rounded-lg transition-[background-color,color,transform] active:scale-[0.97] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 ${buttonClass}`}
+          onClick={onEdit}
+          aria-label="Editar evento"
+          className={`flex size-8 cursor-pointer items-center justify-center rounded-lg transition-[background-color,color,transform] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 ${buttonClass}`}
         >
-          {sharing ? <Loader2 className="size-4 animate-spin" /> : <Share3 className="size-4" />}
+          <Pencil className="size-4" />
         </button>
-      )}
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label="Editar evento"
-        className={`flex size-8 items-center justify-center rounded-lg transition-[background-color,color,transform] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 ${buttonClass}`}
-      >
-        <Pencil className="size-4" />
-      </button>
-      <button
-        type="button"
-        onClick={onDelete}
-        aria-label="Eliminar evento"
-        className={`flex size-8 items-center justify-center rounded-lg transition-[background-color,color,transform] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 ${dark ? 'text-white/65 hover:bg-white/10 hover:text-[#fca5a5] focus-visible:ring-white/20' : 'text-[#dc2626] hover:bg-[#fee2e2] focus-visible:ring-[#dc2626]/20'}`}
-      >
-        <Trash2 className="size-4" />
-      </button>
+      </IconTooltip>
+      <IconTooltip label="Eliminar evento">
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label="Eliminar evento"
+          className={`flex size-8 cursor-pointer items-center justify-center rounded-lg transition-[background-color,color,transform] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 ${dark ? 'text-white/65 hover:bg-white/10 hover:text-[#fca5a5] focus-visible:ring-white/20' : 'text-[#dc2626] hover:bg-[#fee2e2] focus-visible:ring-[#dc2626]/20'}`}
+        >
+          <Trash2 className="size-4" />
+        </button>
+      </IconTooltip>
+    </div>
+  )
+}
+
+function EventShareDialog({
+  eventTitle,
+  shareUrl,
+  sharing,
+  onCopy,
+  onDownload,
+  onClose,
+}: {
+  eventTitle: string
+  shareUrl: string
+  sharing: boolean
+  onCopy: () => void
+  onDownload: () => void
+  onClose: () => void
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0C0E0C]/45 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label="Compartir evento">
+      <div className="w-full max-w-[460px] rounded-2xl border border-[#E7EAE6] bg-white p-4 shadow-2xl sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[18px] font-black text-[#0C0E0C]">Compartir evento</p>
+            <p className="mt-1 truncate text-[13px] font-bold text-[#667069]">{eventTitle}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[#667069] hover:bg-[#F4F7F3] hover:text-[#0C0E0C]"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          <label className="block">
+            <span className="mb-1.5 block text-[12px] font-black text-[#0C0E0C]">Link del evento</span>
+            <input
+              value={shareUrl}
+              disabled
+              className="w-full rounded-lg border border-[#E7EAE6] bg-[#F4F7F3] px-3 py-3 text-[13px] font-bold text-[#667069] outline-none"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={onCopy}
+            className="flex min-h-11 w-full items-center justify-center rounded-lg bg-[#0c1e14] px-4 text-[14px] font-black text-white transition-[background-color,transform] hover:bg-[#153722] active:scale-[0.98]"
+          >
+            Copiar link
+          </button>
+        </div>
+
+        <div className="mt-4 border-t border-[#E7EAE6] pt-4">
+          <button
+            type="button"
+            onClick={onDownload}
+            disabled={sharing}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#DCE4DB] bg-white px-4 text-[14px] font-black text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#f0f9f4] active:scale-[0.98] disabled:opacity-60"
+          >
+            {sharing ? <Loader2 className="size-4 animate-spin" /> : <Share3 className="size-4" />}
+            Descargar imagen para WhatsApp
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
@@ -599,19 +704,19 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
           <div style={{ color: 'rgba(255,255,255,0.72)', fontSize: 30, fontWeight: 800 }}>BLOX</div>
         </div>
 
-        <div style={{ marginTop: 90 }}>
-          {clubName && <div style={{ color: '#72e0a0', fontSize: 34, fontWeight: 900, marginBottom: 22 }}>{clubName}</div>}
-          <h1 style={{ margin: 0, fontSize: title.length > 28 ? 74 : 88, lineHeight: 1.02, fontWeight: 1000, letterSpacing: -1, maxWidth: 880 }}>{title}</h1>
-          {event.competition && <p style={{ margin: '24px 0 0', color: 'rgba(255,255,255,0.62)', fontSize: 32, fontWeight: 700 }}>{event.competition}</p>}
+        <div style={{ marginTop: 72 }}>
+          {clubName && <div style={{ color: '#72e0a0', fontSize: 30, fontWeight: 900, marginBottom: 18 }}>{clubName}</div>}
+          <h1 style={{ margin: 0, fontSize: title.length > 28 ? 56 : 66, lineHeight: 1.04, fontWeight: 1000, letterSpacing: 0, maxWidth: 900 }}>{title}</h1>
+          {event.competition && <p style={{ margin: '18px 0 0', color: 'rgba(255,255,255,0.62)', fontSize: 28, fontWeight: 700 }}>{event.competition}</p>}
         </div>
 
-        <div style={{ marginTop: 58, display: 'grid', gap: 18 }}>
+        <div style={{ marginTop: 42, display: 'grid', gap: 16 }}>
           <ShareMeta label="Fecha" value={date} dark />
           {event.location && <ShareMeta label="Lugar" value={event.location} dark />}
           {event.meeting_point && <ShareMeta label="Encuentro" value={event.meeting_point} dark />}
         </div>
 
-        <div style={{ marginTop: 70, flex: 1, borderRadius: 42, background: '#ffffff', color: '#0C0E0C', padding: 46, boxShadow: '0 32px 90px rgba(0,0,0,0.2)' }}>
+        <div style={{ marginTop: 52, flex: 1, borderRadius: 42, background: '#ffffff', color: '#0C0E0C', padding: 46, boxShadow: '0 32px 90px rgba(0,0,0,0.2)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <span style={{ width: 18, height: 18, borderRadius: 999, background: color.text }} />
             <h2 style={{ margin: 0, fontSize: 36, fontWeight: 1000 }}>Resumen operativo</h2>
@@ -625,7 +730,7 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
             <div style={{ marginTop: 34, display: 'grid', gap: 18 }}>
               {planItems.map((item, index) => (
                 <div key={item.id ?? `${item.activity}-${index}`} style={{ display: 'grid', gridTemplateColumns: '150px 1fr', gap: 20, alignItems: 'start', borderRadius: 24, background: '#F4F7F3', padding: 24 }}>
-                  <div style={{ color: '#2a6b4a', fontSize: 26, fontWeight: 1000, fontVariantNumeric: 'tabular-nums' }}>{item.duration || `#${index + 1}`}</div>
+                  <div style={{ color: '#2a6b4a', fontSize: 26, fontWeight: 1000, fontVariantNumeric: 'tabular-nums' }}>{formatAgendaDuration(item.duration, `#${index + 1}`)}</div>
                   <div>
                     <p style={{ margin: 0, color: '#0C0E0C', fontSize: 31, lineHeight: 1.18, fontWeight: 950 }}>{item.activity}</p>
                     {(item.group || item.notes) && (
@@ -650,9 +755,9 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
           )}
         </div>
 
-        <div style={{ marginTop: 38, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: isMatch ? 'rgba(255,255,255,0.7)' : '#667069', fontSize: 28, fontWeight: 800 }}>
+        <div style={{ marginTop: 34, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: isMatch ? 'rgba(255,255,255,0.7)' : '#667069', fontSize: 26, fontWeight: 800 }}>
           <span>Evento del calendario</span>
-          <span>{eventPublicUrl(event.id).replace(/^https?:\/\//, '')}</span>
+          <span>BLOX</span>
         </div>
       </div>
     </div>
@@ -715,7 +820,7 @@ function EventDetails({
                       }`}
                     >
                       <span className={dark ? 'font-black tabular-nums text-[#72e0a0]' : 'font-black tabular-nums text-[#2a6b4a]'}>
-                        {item.duration || '-'}
+                        {formatAgendaDuration(item.duration, '-')}
                       </span>
                       <div className="min-w-0">
                         <p className={dark ? 'font-bold text-white' : 'font-bold text-[#0C0E0C]'}>

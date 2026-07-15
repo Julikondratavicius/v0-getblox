@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { IconCamera as Camera, IconCheck as Check, IconChevronDown as ChevronDown, IconChevronRight as ChevronRight, IconUsers as Users, IconBarbell as Dumbbell, IconBolt as Zap, IconAward as Award, IconUser as User, IconPhone as Phone, IconMail as Mail, IconCalendar as Calendar, IconFileText as FileText, IconShield as Shield, IconLoader2 as Loader2, IconMessageHeart as MessageSquareHeart, IconPlayerPlay as PlayCircle, IconLogout as LogOut } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { LogoutConfirmDialog } from '@/components/shared/logout-confirm-dialog'
 import { PLAN_META } from '@/lib/config/features.config'
 import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 import { FeedbackModal } from '@/components/feedback/feedback-modal'
@@ -612,36 +613,13 @@ export function BloxAdminPerfilClient() {
         </div>
       </button>
 
-      {/* ── Modal de confirmación sign-out ─────────────────────────────────── */}
-      {confirmSignOut && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.45)' }}>
-          <div className="w-full max-w-sm rounded-lg border border-[#E7EAE6] bg-white p-6 shadow-xl">
-            <div className="flex size-12 items-center justify-center rounded-lg bg-[#fff0f0] mx-auto">
-              <LogOut className="size-6 text-[#dc2626]" strokeWidth={1.75} />
-            </div>
-            <p className="mt-4 text-center text-[17px] font-black text-[#0C0E0C]">¿Cerrar sesión?</p>
-            <p className="mt-1 text-center text-[13px] text-[#667069]">
-              Vas a salir de tu cuenta de BLOX en este dispositivo.
-            </p>
-            <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmSignOut(false)}
-                className="flex-1 rounded-xl border border-[#E7EAE6] bg-white py-3 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => { setConfirmSignOut(false); void signOut() }}
-                className="flex-1 rounded-xl bg-[#dc2626] py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#b91c1c]"
-              >
-                Cerrar sesión
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ── Modal de confirmación sign-out (compartido, consistente en todo admin) ── */}
+      <LogoutConfirmDialog
+        open={confirmSignOut}
+        onOpenChange={setConfirmSignOut}
+        onConfirm={async () => { await signOut() }}
+        context="coach"
+      />
 
     </div>
   )

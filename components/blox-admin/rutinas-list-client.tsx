@@ -29,6 +29,7 @@ import { todayLocalDateKey } from '@/lib/timezone'
 import { listClientsByClub, listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { ExcelImportModal } from '@/components/blox-admin/excel-import-modal'
+import { IconTooltip } from '@/components/shared/icon-tooltip'
 import type { RoutineDay } from '@/lib/blox-admin/types'
 
 const FONT = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
@@ -246,14 +247,16 @@ function TemplateCard({
           <LayoutTemplate className="size-4 text-[#2a6b4a]" />
           {!r.is_global && (
             <div className="relative" ref={menuRef}>
-              <button
-                type="button"
-                onClick={() => setMenuOpen((o) => !o)}
-                className="flex size-8 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#E7EAE6] hover:text-[#0C0E0C]"
-                aria-label="Más opciones"
-              >
-                <MoreVertical className="size-4" />
-              </button>
+              <IconTooltip label="Más opciones">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((o) => !o)}
+                  className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#E7EAE6] hover:text-[#0C0E0C]"
+                  aria-label="Más opciones"
+                >
+                  <MoreVertical className="size-4" />
+                </button>
+              </IconTooltip>
               {menuOpen && (
                 <div className="absolute right-0 top-full z-20 mt-1 min-w-[160px] overflow-hidden rounded-xl border border-[#E7EAE6] bg-white shadow-lg">
                   <button

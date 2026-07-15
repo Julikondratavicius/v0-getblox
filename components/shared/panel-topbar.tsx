@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { LogoutConfirmDialog } from '@/components/shared/logout-confirm-dialog'
+import { IconTooltip } from '@/components/shared/icon-tooltip'
 
 export type BreadcrumbItem = { label: string; href?: string; onClick?: () => void }
 
@@ -65,30 +66,34 @@ export function PanelTopbar({
     >
       {/* Navegación atrás/adelante */}
       <div className="flex shrink-0 items-center gap-0.5">
-        <button
-          type="button"
-          disabled={!canGoBack}
-          className={cn(
-            'flex size-9 items-center justify-center rounded-lg transition-colors',
-            canGoBack ? 'text-[#0C0E0C] hover:bg-[#F3F5F2]' : 'cursor-not-allowed text-[#8A928C]',
-          )}
-          aria-label="Atrás"
-          onClick={goBack}
-        >
-          <ChevronLeft className="size-5" strokeWidth={2} />
-        </button>
-        <button
-          type="button"
-          disabled={!canGoForward}
-          className={cn(
-            'flex size-9 items-center justify-center rounded-lg transition-colors',
-            canGoForward ? 'text-[#0C0E0C] hover:bg-[#F3F5F2]' : 'cursor-not-allowed text-[#8A928C]',
-          )}
-          aria-label="Adelante"
-          onClick={goForward}
-        >
-          <ChevronRight className="size-5" strokeWidth={2} />
-        </button>
+        <IconTooltip label="Volver atrás">
+          <button
+            type="button"
+            disabled={!canGoBack}
+            className={cn(
+              'flex size-9 items-center justify-center rounded-lg transition-colors',
+              canGoBack ? 'cursor-pointer text-[#0C0E0C] hover:bg-[#F3F5F2]' : 'cursor-not-allowed text-[#8A928C]',
+            )}
+            aria-label="Atrás"
+            onClick={goBack}
+          >
+            <ChevronLeft className="size-5" strokeWidth={2} />
+          </button>
+        </IconTooltip>
+        <IconTooltip label="Ir adelante">
+          <button
+            type="button"
+            disabled={!canGoForward}
+            className={cn(
+              'flex size-9 items-center justify-center rounded-lg transition-colors',
+              canGoForward ? 'cursor-pointer text-[#0C0E0C] hover:bg-[#F3F5F2]' : 'cursor-not-allowed text-[#8A928C]',
+            )}
+            aria-label="Adelante"
+            onClick={goForward}
+          >
+            <ChevronRight className="size-5" strokeWidth={2} />
+          </button>
+        </IconTooltip>
       </div>
 
       {/* Breadcrumb navegable */}
@@ -123,13 +128,15 @@ export function PanelTopbar({
 
       <div className="ml-auto flex shrink-0 items-center gap-6">
         {notificationsSlot ?? (
-          <button
-            type="button"
-            className="flex size-9 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
-            aria-label="Notificaciones"
-          >
-            <Bell className="size-5" strokeWidth={2} />
-          </button>
+          <IconTooltip label="No hay notificaciones nuevas">
+            <button
+              type="button"
+              className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
+              aria-label="Notificaciones"
+            >
+              <Bell className="size-5" strokeWidth={2} />
+            </button>
+          </IconTooltip>
         )}
         <div className="flex items-center gap-4">
           <div className="h-8 w-px bg-[#E7EAE6]" aria-hidden />

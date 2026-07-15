@@ -2,6 +2,7 @@
 
 import { IconAlertCircle as AlertCircle, IconBell as Bell, IconChecks as CheckCheck, IconClock as Clock, IconBolt as Zap } from '@tabler/icons-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { cn } from '@/lib/utils'
 import type { NotificationWithDetails } from '@/lib/supabase/notificationsRepo'
 
@@ -47,18 +48,20 @@ export function NotificationsDropdown({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="relative flex size-9 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
-          aria-label="Notificaciones"
-        >
-          <Bell className="size-5" strokeWidth={2} />
-          {unreadCount > 0 && (
-            <span className="absolute -right-1.5 -top-1.5 flex size-[18px] items-center justify-center rounded-full bg-[#3db870] text-[11px] font-bold leading-none text-white">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
-        </button>
+        <IconTooltip label={unreadCount > 0 ? `Tenés ${unreadCount} sin leer` : 'Notificaciones'}>
+          <button
+            type="button"
+            className="relative flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
+            aria-label="Notificaciones"
+          >
+            <Bell className="size-5" strokeWidth={2} />
+            {unreadCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 flex size-[18px] items-center justify-center rounded-full bg-[#3db870] text-[11px] font-bold leading-none text-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
+        </IconTooltip>
       </PopoverTrigger>
       <PopoverContent
         align="end"

@@ -3,42 +3,39 @@
 /**
  * /club/acceder — Login del staff del club (email + contraseña).
  *
+ * Visual unificada con el resto de los paneles BLOX (tarjeta clara sobre
+ * #FAFBF8, ver components/blox-admin/blox-admin-access-gate.tsx). La lógica de
+ * auth es propia del club: Supabase Auth (equipo session) + recupero por OTP.
+ *
  * Flujo de recuperación de contraseña:
  * forgot → POST /api/club/reset-password { action:'send' } → OTP 6 dígitos por Resend
  * reset  → POST /api/club/reset-password { action:'verify' } → actualiza contraseña server-side
  * Sin depender de la config de email de Supabase Auth.
  */
 
-import Image from 'next/image'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEquipoSession } from '@/components/equipo/use-equipo-session'
-import { Loader2, Eye, EyeOff, ArrowLeft } from 'lucide-react'
+import { IconLoader2 as Loader2, IconEye as Eye, IconEyeOff as EyeOff, IconArrowLeft as ArrowLeft } from '@tabler/icons-react'
+import { BloxLogoLink } from '@/components/blox-logo-link'
 
-const BG: React.CSSProperties = {
-  background: '#0c1e14',
-  fontFamily: "'DM Sans', system-ui, sans-serif",
-  minHeight:  '100svh',
-}
+const FONT = { fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' } as const
 
-const CARD: React.CSSProperties = {
-  background:     'rgba(255,255,255,0.04)',
-  border:         '1px solid rgba(255,255,255,0.09)',
-  boxShadow:      '0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06)',
-  backdropFilter: 'blur(20px)',
-}
-
-const INPUT_STYLE: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.06)',
-  border:     '1px solid rgba(255,255,255,0.1)',
-}
-
-const BTN_STYLE: React.CSSProperties = {
-  background: '#1a3829',
-  boxShadow:  '0 4px 20px rgba(61,184,112,0.25)',
-}
+const INPUT_CLS =
+  'h-11 w-full rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#667069] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+const BTN_CLS =
+  'mt-1 flex h-11 w-full items-center justify-center rounded-xl bg-[var(--admin-btn)] text-[15px] font-semibold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-95 disabled:opacity-50'
+const LABEL_CLS = 'mb-1 block text-[12px] font-semibold text-[#0C0E0C]'
 
 type View = 'login' | 'forgot' | 'reset'
+
+function Loading() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#FAFBF8]" style={FONT}>
+      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#E7EAE6] border-t-[#2a6b4a]" />
+    </div>
+  )
+}
 
 function AccederInner() {
   const searchParams = useSearchParams()
@@ -149,77 +146,63 @@ function AccederInner() {
   }
 
   // ── Loading / redirect ────────────────────────────────────────────────
-  if (!ready || session?.user) {
-    return (
-      <div style={BG} className="flex min-h-screen items-center justify-center">
-        <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
-      </div>
-    )
-  }
+  if (!ready || session?.user) return <Loading />
 
   return (
-    <div style={BG} className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
-      {/* Logo */}
-      <a href="https://getblox.io" className="mb-6 block">
-        <Image src="/logo-blox.svg" alt="Blox" width={80} height={37} priority
-          className="h-auto opacity-90 brightness-0 invert" />
-      </a>
+    <div className="flex min-h-screen items-center justify-center bg-[#FAFBF8] px-4 py-10" style={FONT}>
+      <div className="w-full max-w-[400px] rounded-lg border border-[#E7EAE6] bg-white p-8">
 
-      <div className="w-full max-w-[380px] rounded-3xl px-6 py-7" style={CARD}>
+        {/* Logo */}
+        <div className="mb-6 flex justify-center">
+          <BloxLogoLink href="https://getblox.io" widthPx={120} className="justify-center" />
+        </div>
 
         {/* ── LOGIN ───────────────────────────────────────────────────── */}
         {view === 'login' && (
           <>
-            <h1 className="mb-1 text-[22px] font-black text-white">Acceder al panel</h1>
-            <p className="mb-5 text-[13px] text-white/40">Panel de club · BLOX</p>
+            <p className="mb-5 text-center text-[15px] font-semibold text-[#0C0E0C]">Panel de club</p>
 
             {info && (
-              <p className="mb-4 rounded-lg px-3 py-2.5 text-[12px] text-[#72e0a0]"
-                 style={{ background: 'rgba(114,224,160,0.1)', border: '1px solid rgba(114,224,160,0.2)' }}>
-                {info}
-              </p>
+              <div className="mb-4 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-4 py-3">
+                <p className="text-[13px] font-medium text-[#166534]">{info}</p>
+              </div>
             )}
 
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/35">
-              Email
-            </label>
-            <input type="email" placeholder="tu@email.com" value={email}
-              onChange={(e) => { setEmail(e.target.value); setError(null) }}
-              onKeyDown={(e) => e.key === 'Enter' && void handleLogin()}
-              className="mb-3 w-full rounded-xl px-4 py-3 text-[14px] text-white placeholder:text-white/25 focus:outline-none"
-              style={INPUT_STYLE} autoFocus autoComplete="email" />
+            <div className="flex flex-col gap-3">
+              <div>
+                <label className={LABEL_CLS}>Email</label>
+                <input type="email" placeholder="tu@email.com" value={email}
+                  onChange={(e) => { setEmail(e.target.value); setError(null) }}
+                  onKeyDown={(e) => e.key === 'Enter' && void handleLogin()}
+                  className={INPUT_CLS} autoFocus autoComplete="email" />
+              </div>
 
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/35">
-              Contraseña
-            </label>
-            <div className="relative mb-1">
-              <input type={showPwd ? 'text' : 'password'} placeholder="Tu contraseña" value={password}
-                onChange={(e) => { setPassword(e.target.value); setError(null) }}
-                onKeyDown={(e) => e.key === 'Enter' && void handleLogin()}
-                className="w-full rounded-xl px-4 py-3 pr-11 text-[14px] text-white placeholder:text-white/25 focus:outline-none"
-                style={INPUT_STYLE} autoComplete="current-password" />
-              <button type="button" onClick={() => setShowPwd((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60">
-                {showPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              <div>
+                <label className={LABEL_CLS}>Contraseña</label>
+                <div className="relative">
+                  <input type={showPwd ? 'text' : 'password'} placeholder="Tu contraseña" value={password}
+                    onChange={(e) => { setPassword(e.target.value); setError(null) }}
+                    onKeyDown={(e) => e.key === 'Enter' && void handleLogin()}
+                    className={INPUT_CLS + ' pr-11'} autoComplete="current-password" />
+                  <button type="button" onClick={() => setShowPwd((v) => !v)} tabIndex={-1}
+                    aria-label={showPwd ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667069] hover:text-[#0C0E0C]">
+                    {showPwd ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                  </button>
+                </div>
+              </div>
+
+              <button type="button" onClick={goToForgot}
+                className="-mt-1 self-end text-[12px] font-medium text-[#2a6b4a] underline-offset-2 hover:underline">
+                Olvidé mi contraseña
+              </button>
+
+              {error && <p className="text-[13px] text-red-600" role="alert">{error}</p>}
+
+              <button onClick={() => void handleLogin()} disabled={loading || !email || !password} className={BTN_CLS}>
+                {loading ? <Loader2 className="size-5 animate-spin" /> : 'Ingresar al panel'}
               </button>
             </div>
-
-            <button type="button" onClick={goToForgot}
-              className="mb-4 block text-right text-[12px] font-semibold text-[#72e0a0]/60 hover:text-[#72e0a0] transition-colors">
-              ¿Olvidaste tu contraseña?
-            </button>
-
-            {error && (
-              <p className="mb-3 rounded-lg px-3 py-2 text-[12px] text-[#f87171]"
-                 style={{ background: 'rgba(248,113,113,0.08)' }}>{error}</p>
-            )}
-
-            <button onClick={() => void handleLogin()}
-              disabled={loading || !email || !password}
-              className="w-full rounded-full py-3.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-              style={BTN_STYLE}>
-              {loading ? <Loader2 className="mx-auto size-5 animate-spin" /> : 'Ingresar al panel'}
-            </button>
           </>
         )}
 
@@ -227,35 +210,30 @@ function AccederInner() {
         {view === 'forgot' && (
           <>
             <button onClick={goBack}
-              className="mb-4 flex items-center gap-1.5 text-[12px] font-semibold text-white/40 hover:text-white/70 transition-colors">
-              <ArrowLeft className="size-3.5" /> Volver al login
+              className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#667069] transition-colors hover:text-[#0C0E0C]">
+              <ArrowLeft className="size-4" /> Volver al inicio de sesión
             </button>
 
-            <h1 className="mb-1 text-[22px] font-black text-white">Recuperar acceso</h1>
-            <p className="mb-6 text-[13px] text-white/40">
+            <h2 className="text-[18px] font-bold text-[#0C0E0C]">Recuperar acceso</h2>
+            <p className="mt-1 text-[13px] text-[#667069]">
               Ingresá tu email y te enviamos un código de 6 dígitos.
             </p>
 
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/35">
-              Email
-            </label>
-            <input type="email" placeholder="tu@email.com" value={resetEmail}
-              onChange={(e) => { setResetEmail(e.target.value); setError(null) }}
-              onKeyDown={(e) => e.key === 'Enter' && void handleSendOtp()}
-              className="mb-4 w-full rounded-xl px-4 py-3 text-[14px] text-white placeholder:text-white/25 focus:outline-none"
-              style={INPUT_STYLE} autoFocus autoComplete="email" />
+            <div className="mt-5 flex flex-col gap-3">
+              <div>
+                <label className={LABEL_CLS}>Email</label>
+                <input type="email" placeholder="tu@email.com" value={resetEmail}
+                  onChange={(e) => { setResetEmail(e.target.value); setError(null) }}
+                  onKeyDown={(e) => e.key === 'Enter' && void handleSendOtp()}
+                  className={INPUT_CLS} autoFocus autoComplete="email" />
+              </div>
 
-            {error && (
-              <p className="mb-3 rounded-lg px-3 py-2 text-[12px] text-[#f87171]"
-                 style={{ background: 'rgba(248,113,113,0.08)' }}>{error}</p>
-            )}
+              {error && <p className="text-[13px] text-red-600" role="alert">{error}</p>}
 
-            <button onClick={() => void handleSendOtp()}
-              disabled={loading || !resetEmail.trim()}
-              className="w-full rounded-full py-3.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-              style={BTN_STYLE}>
-              {loading ? <Loader2 className="mx-auto size-5 animate-spin" /> : 'Enviar código'}
-            </button>
+              <button onClick={() => void handleSendOtp()} disabled={loading || !resetEmail.trim()} className={BTN_CLS}>
+                {loading ? <Loader2 className="size-5 animate-spin" /> : 'Enviar código'}
+              </button>
+            </div>
           </>
         )}
 
@@ -263,85 +241,75 @@ function AccederInner() {
         {view === 'reset' && (
           <>
             <button onClick={() => { setView('forgot'); setError(null); setInfo(null) }}
-              className="mb-4 flex items-center gap-1.5 text-[12px] font-semibold text-white/40 hover:text-white/70 transition-colors">
-              <ArrowLeft className="size-3.5" /> Cambiar email
+              className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#667069] transition-colors hover:text-[#0C0E0C]">
+              <ArrowLeft className="size-4" /> Cambiar email
             </button>
 
-            <h1 className="mb-1 text-[22px] font-black text-white">Nueva contraseña</h1>
-            <p className="mb-1 text-[13px] text-white/40">
-              Revisá tu casilla y copiá el código de 6 dígitos.
-            </p>
-            <p className="mb-5 truncate text-[12px] font-semibold text-[#72e0a0]/80">
-              {resetEmail}
+            <h2 className="text-[18px] font-bold text-[#0C0E0C]">Nueva contraseña</h2>
+            <p className="mt-1 text-[13px] text-[#667069]">
+              Revisá tu casilla y copiá el código de 6 dígitos que enviamos a{' '}
+              <span className="font-semibold text-[#0C0E0C]">{resetEmail}</span>.
             </p>
 
             {info && (
-              <p className="mb-4 rounded-lg px-3 py-2.5 text-[12px] text-[#72e0a0]"
-                 style={{ background: 'rgba(114,224,160,0.08)', border: '1px solid rgba(114,224,160,0.15)' }}>
-                {info}
-              </p>
+              <div className="mt-4 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-4 py-3">
+                <p className="text-[13px] font-medium text-[#166534]">{info}</p>
+              </div>
             )}
 
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/35">
-              Código OTP
-            </label>
-            <input
-              type="text" inputMode="numeric" placeholder="123456" maxLength={6}
-              value={otpCode}
-              onChange={(e) => { setOtpCode(e.target.value.replace(/\D/g, '')); setError(null) }}
-              className="mb-3 w-full rounded-xl px-4 py-3 text-center text-[28px] font-black tracking-[0.35em] text-white placeholder:text-white/20 focus:outline-none"
-              style={INPUT_STYLE} autoFocus autoComplete="one-time-code" />
+            <div className="mt-5 flex flex-col gap-3">
+              <div>
+                <label className={LABEL_CLS}>Código de verificación</label>
+                <input
+                  type="text" inputMode="numeric" placeholder="123456" maxLength={6}
+                  value={otpCode}
+                  onChange={(e) => { setOtpCode(e.target.value.replace(/\D/g, '')); setError(null) }}
+                  className={INPUT_CLS + ' text-center text-[20px] font-bold tracking-[0.3em]'}
+                  autoFocus autoComplete="one-time-code" />
+              </div>
 
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-white/35">
-              Nueva contraseña
-            </label>
-            <div className="relative mb-4">
-              <input type={showNewPwd ? 'text' : 'password'} placeholder="Mínimo 6 caracteres"
-                value={newPassword}
-                onChange={(e) => { setNewPassword(e.target.value); setError(null) }}
-                onKeyDown={(e) => e.key === 'Enter' && void handleVerifyOtp()}
-                className="w-full rounded-xl px-4 py-3 pr-11 text-[14px] text-white placeholder:text-white/25 focus:outline-none"
-                style={INPUT_STYLE} autoComplete="new-password" />
-              <button type="button" onClick={() => setShowNewPwd((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60">
-                {showNewPwd ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              <div>
+                <label className={LABEL_CLS}>Nueva contraseña</label>
+                <div className="relative">
+                  <input type={showNewPwd ? 'text' : 'password'} placeholder="Mínimo 6 caracteres"
+                    value={newPassword}
+                    onChange={(e) => { setNewPassword(e.target.value); setError(null) }}
+                    onKeyDown={(e) => e.key === 'Enter' && void handleVerifyOtp()}
+                    className={INPUT_CLS + ' pr-11'} autoComplete="new-password" />
+                  <button type="button" onClick={() => setShowNewPwd((v) => !v)} tabIndex={-1}
+                    aria-label={showNewPwd ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667069] hover:text-[#0C0E0C]">
+                    {showNewPwd ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                  </button>
+                </div>
+              </div>
+
+              {error && <p className="text-[13px] text-red-600" role="alert">{error}</p>}
+
+              <button onClick={() => void handleVerifyOtp()}
+                disabled={loading || otpCode.length < 6 || newPassword.length < 6} className={BTN_CLS}>
+                {loading ? <Loader2 className="size-5 animate-spin" /> : 'Establecer contraseña'}
+              </button>
+
+              <button type="button" onClick={() => void handleSendOtp()} disabled={loading}
+                className="mt-1 text-center text-[13px] font-medium text-[#2a6b4a] underline-offset-2 hover:underline disabled:opacity-40">
+                ¿No recibiste el código? Reenviar
               </button>
             </div>
-
-            {error && (
-              <p className="mb-3 rounded-lg px-3 py-2 text-[12px] text-[#f87171]"
-                 style={{ background: 'rgba(248,113,113,0.08)' }}>{error}</p>
-            )}
-
-            <button onClick={() => void handleVerifyOtp()}
-              disabled={loading || otpCode.length < 6 || newPassword.length < 6}
-              className="w-full rounded-full py-3.5 text-[15px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-              style={BTN_STYLE}>
-              {loading ? <Loader2 className="mx-auto size-5 animate-spin" /> : 'Establecer contraseña'}
-            </button>
-
-            <button type="button" onClick={() => void handleSendOtp()} disabled={loading}
-              className="mt-3 w-full text-center text-[12px] font-semibold text-white/30 hover:text-white/60 transition-colors disabled:opacity-40">
-              ¿No recibiste el código? Reenviar
-            </button>
           </>
         )}
-      </div>
 
-      <p className="mt-8 text-[11px] font-medium tracking-wide text-white/20">
-        BLOX · Panel de Club
-      </p>
+        <p className="mt-6 text-center text-[11px] font-medium tracking-wide text-[#8A928C]">
+          BLOX · Panel de Club
+        </p>
+      </div>
     </div>
   )
 }
 
 export default function ClubAccederPage() {
   return (
-    <Suspense fallback={
-      <div style={BG} className="flex min-h-screen items-center justify-center">
-        <Loader2 className="size-7 animate-spin text-[#72e0a0]" />
-      </div>
-    }>
+    <Suspense fallback={<Loading />}>
       <AccederInner />
     </Suspense>
   )

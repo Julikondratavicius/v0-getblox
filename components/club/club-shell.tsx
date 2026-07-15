@@ -172,14 +172,14 @@ function ClubShellInner({
         </aside>
 
         <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg bg-white">
-          <ClubAppTopbar session={session} onLogout={logout} />
+          <ClubAppTopbar session={session} supabase={supabase} onLogout={logout} />
           <div className="min-h-0 flex-1 overflow-auto bg-white">{children}</div>
         </main>
       </div>
 
       {/* ── MOBILE ────────────────────────────────────────────────────── */}
       <div className="flex min-h-screen flex-col bg-[#FAFBF8] lg:hidden">
-        <ClubMobileTopbar session={session} onLogout={logout} coachHref={hasBusiness ? coachPanelHref() : null} />
+        <ClubMobileTopbar session={session} supabase={supabase} onLogout={logout} coachHref={hasBusiness ? coachPanelHref() : null} />
         <div
           className="min-h-0 flex-1 overflow-auto"
           style={{ paddingBottom: 'max(80px, calc(64px + env(safe-area-inset-bottom)))' }}
