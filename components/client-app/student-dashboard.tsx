@@ -732,19 +732,8 @@ export function StudentDashboard({ token }: { token: string }) {
                 <Dumbbell className="size-6 text-(color:--app-accent-fg)" strokeWidth={1.75} />
               </div>
               <p className="text-[15px] font-bold text-(color:--app-text)">Sin rutina asignada</p>
-              <p className="mt-1 text-[13px] text-(color:--app-text-muted)">
-                {coachName.split(' ')[0]} todavía no te asignó una rutina.
-              </p>
-            </div>
-
-            {/* CTA marketplace — visible cuando no hay rutina */}
-            <div
-              className="rounded-lg px-5 py-5"
-              style={{ background: 'var(--app-accent-soft)', border: '1px solid #c8eeda' }}
-            >
-              <p className="text-[14px] font-bold text-(color:--app-accent-strong-text)">¿Todavía no tenés entrenador?</p>
-              <p className="mt-1 text-[13px] leading-relaxed text-[#4a7c5e]">
-                Próximamente vas a poder explorar el marketplace de coaches verificados de BLOX y conectarte con uno.
+              <p className="mt-1 text-[13px] leading-relaxed text-(color:--app-text-muted)">
+                {coachName} todavía no te asignó una rutina o planificación. Cuando lo haga, va a aparecer acá.
               </p>
             </div>
           </>

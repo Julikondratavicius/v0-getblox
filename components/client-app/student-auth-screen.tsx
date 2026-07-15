@@ -5,6 +5,7 @@ import { IconArrowLeft as ArrowLeft, IconArrowRight as ArrowRight, IconEye as Ey
 import { IconMailbox } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { AUTH_NEXT_KEY } from '@/components/auth-hash-handler'
+import { AccessHelpModal } from '@/components/client-app/access-help-modal'
 
 type Screen = 'checking' | 'setup' | 'welcome' | 'login' | 'register' | 'otp' | 'forgot' | 'forgot-sent'
 
@@ -41,6 +42,10 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
   const [error, setError]       = useState<string | null>(null)
   const [otp, setOtp]           = useState(['', '', '', '', '', ''])
   const [resendCd, setResendCd] = useState(0)
+  // Registro gateado por DNI: el atleta solo entra si su documento ya figura en BLOX.
+  const [docType, setDocType]     = useState('DNI')
+  const [docNumber, setDocNumber] = useState('')
+  const [showHelp, setShowHelp]   = useState(false)
   const otpRefs = useRef<Array<HTMLInputElement | null>>([null, null, null, null, null, null])
   const supabase = createBrowserSupabase()
 
@@ -148,12 +153,52 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
 
   // ── Register ─────────────────────────────────────────────────────────────────
 
+  /**
+   * Vincula la cuenta recién creada a la ficha del atleta por DNI y lo lleva a
+   * su app. Se llama después de tener sesión (registro directo o post-OTP).
+   */
+  async function claimByDocument(accessToken: string) {
+    const res = await fetch('/api/client/claim-by-document', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({ document_type: docType, document_number: docNumber.trim() }),
+    })
+    const data = await res.json() as { ok?: boolean; client_token?: string; error?: string }
+    if (!res.ok || !data.ok || !data.client_token) {
+      setError(data.error ?? 'No se pudo activar tu cuenta. Escribinos a soporte.')
+      setLoading(false)
+      return
+    }
+    window.location.href = `/c/${data.client_token}`
+  }
+
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
     if (!email.trim() || !password.trim() || !confirm.trim()) { setError('Completá todos los campos'); return }
+    if (!docNumber.trim()) { setError('Ingresá tu número de documento'); return }
     if (password.length < 6) { setError('La contraseña debe tener al menos 6 caracteres'); return }
     if (password !== confirm) { setError('Las contraseñas no coinciden'); return }
     setLoading(true); setError(null)
+
+    // Gate por DNI (todo BLOX): solo se permite crear cuenta si el documento ya
+    // fue cargado por algún coach/club. Si no figura → modal de soporte (no bloquea).
+    try {
+      const chk = await fetch('/api/client/check-document', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ document_type: docType, document_number: docNumber.trim() }),
+      })
+      const chkData = await chk.json() as { found?: boolean; has_account?: boolean; error?: string }
+      if (!chk.ok) { setError(chkData.error ?? 'No se pudo verificar el documento.'); setLoading(false); return }
+      if (!chkData.found) { setShowHelp(true); setLoading(false); return }
+      if (chkData.has_account) {
+        setError('Ese documento ya tiene una cuenta. Iniciá sesión o recuperá tu contraseña.')
+        setLoading(false); return
+      }
+    } catch {
+      setError('Sin conexión. Probá de nuevo.'); setLoading(false); return
+    }
+
     const { data, error: err } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(), password,
       options: { emailRedirectTo: getRedirectTo() },
@@ -168,8 +213,8 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
     }
 
     if (data.session) {
-      if (token) await supabase.rpc('claim_client_by_token', { p_token: token })
-      onSuccess(); return
+      await claimByDocument(data.session.access_token)
+      return
     }
     setLoading(false); startResendCd(); go('otp')
   }
@@ -217,7 +262,12 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
       email: email.trim().toLowerCase(), token: code, type: 'signup',
     })
     if (err || !data.session) { setError('Código incorrecto o expirado.'); setLoading(false); return }
-    if (token) await supabase.rpc('claim_client_by_token', { p_token: token })
+    if (token) {
+      await supabase.rpc('claim_client_by_token', { p_token: token })
+      onSuccess()
+      return
+    }
+    if (docNumber.trim()) { await claimByDocument(data.session.access_token); return }
     onSuccess()
   }
 
@@ -547,6 +597,32 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
           <div className="overflow-hidden rounded-lg bg-(--app-surface) shadow-sm">
             <form onSubmit={handleRegister} className="flex flex-col gap-3 p-6">
               <div>
+                <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Documento</label>
+                <div className="flex gap-2">
+                  <select
+                    value={docType}
+                    onChange={e => { setDocType(e.target.value); setError(null) }}
+                    aria-label="Tipo de documento"
+                    className={`${inputCls} w-[104px] shrink-0`}
+                  >
+                    <option value="DNI">DNI</option>
+                    <option value="CI">CI</option>
+                    <option value="Pasaporte">Pasaporte</option>
+                  </select>
+                  <input
+                    value={docNumber}
+                    onChange={e => { setDocNumber(e.target.value); setError(null) }}
+                    placeholder="Sin puntos ni espacios"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    className={`${inputCls} flex-1`}
+                  />
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-(color:--app-text-muted)">
+                  Usá el mismo documento con el que te cargó tu coach o club.
+                </p>
+              </div>
+              <div>
                 <label className="mb-1 block text-[12px] font-semibold text-(color:--app-text)">Email</label>
                 <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(null) }}
                   placeholder="tu@email.com" autoComplete="email" className={inputCls} />
@@ -585,6 +661,7 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
             <button onClick={() => go('login')} className="font-bold text-[#72e0a0]">Iniciá sesión</button>
           </p>
         </div>
+        <AccessHelpModal open={showHelp} onClose={() => setShowHelp(false)} />
       </div>
     )
   }

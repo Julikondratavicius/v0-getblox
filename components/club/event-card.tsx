@@ -607,41 +607,43 @@ function EventShareDialog({
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0C0E0C]/45 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label="Compartir evento">
-      <div className="w-full max-w-[460px] rounded-2xl border border-[#E7EAE6] bg-white p-4 shadow-2xl sm:p-5">
+      <div className="w-full max-w-[560px] rounded-2xl border border-[#E7EAE6] bg-white p-5 shadow-2xl sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[18px] font-black text-[#0C0E0C]">Compartir evento</p>
+            <p className="text-[20px] font-black text-[#0C0E0C]">Compartir evento</p>
             <p className="mt-1 truncate text-[13px] font-bold text-[#667069]">{eventTitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[#667069] hover:bg-[#F4F7F3] hover:text-[#0C0E0C]"
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#667069] hover:bg-[#F4F7F3] hover:text-[#0C0E0C]"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <div className="mt-4 space-y-3">
-          <label className="block">
+        <div className="mt-5 space-y-4">
+          <div>
             <span className="mb-1.5 block text-[12px] font-black text-[#0C0E0C]">Link del evento</span>
-            <input
-              value={shareUrl}
-              disabled
-              className="w-full rounded-lg border border-[#E7EAE6] bg-[#F4F7F3] px-3 py-3 text-[13px] font-bold text-[#667069] outline-none"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={onCopy}
-            className="flex min-h-11 w-full items-center justify-center rounded-lg bg-[#0c1e14] px-4 text-[14px] font-black text-white transition-[background-color,transform] hover:bg-[#153722] active:scale-[0.98]"
-          >
-            Copiar link
-          </button>
+            <div className="flex items-stretch gap-2">
+              <input
+                value={shareUrl}
+                disabled
+                className="min-w-0 flex-1 rounded-lg border border-[#E7EAE6] bg-[#F4F7F3] px-3.5 py-3 text-[13px] font-bold text-[#667069] outline-none"
+              />
+              <button
+                type="button"
+                onClick={onCopy}
+                className="flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-[#0c1e14] px-5 text-[14px] font-black text-white transition-colors hover:bg-[#153722]"
+              >
+                Copiar
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="mt-4 border-t border-[#E7EAE6] pt-4">
+        <div className="mt-5 border-t border-[#E7EAE6] pt-5">
           <button
             type="button"
             onClick={onDownload}

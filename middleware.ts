@@ -62,6 +62,16 @@ export async function middleware(request: NextRequest) {
   if (isClubSubdomain) {
     if (isPassThrough(pathname)) return NextResponse.next()
 
+    // Rutas públicas del atleta (/e/* = evento compartido, /c/* = app del atleta)
+    // NO pertenecen al panel de club. Sin esto, el rewrite con prefijo /club las
+    // manda a /club/e/... → 404. Se redirigen al dominio principal donde viven.
+    if (pathname.startsWith('/e/') || isClientAppRoute(pathname)) {
+      return NextResponse.redirect(
+        `https://${MAIN_HOST}${pathname}${request.nextUrl.search}`,
+        { status: 301 },
+      )
+    }
+
     // Evitar doble prefijo si la URL ya viene con /club/
     if (isUnderBase(pathname, CLUB_BASE)) {
       const clean = pathname.slice(CLUB_BASE.length) || '/'

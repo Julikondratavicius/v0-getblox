@@ -23,6 +23,7 @@ import { todayLocalDateKey } from '@/lib/timezone'
 import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as archiveRoutineRepo } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
+import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { useFeatures } from '@/hooks/useFeatures'
 import type {
   LibraryExercise,
@@ -92,6 +93,9 @@ const WEIGHT_LABELS: Record<WeightType, string> = {
 }
 
 const DAY_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+
+/** Label chico arriba de cada input de parámetro del ejercicio (series, reps, carga…). */
+const ROW_LABEL_CLS = 'mb-1 block text-[9px] font-bold uppercase tracking-wide text-[#8A928C]'
 
 /* ─── Constructores ─── */
 function newExercise(): RoutineExercise {
@@ -471,159 +475,181 @@ function ExerciseRow({
         {/* Acciones: siempre visibles en mobile */}
         <div className="flex shrink-0 items-center gap-1">
           {!isTimeMode && (
+            <IconTooltip label={hasPlantillas ? (hasProg ? 'Progresión activa' : 'Progresión semanal') : 'Progresión semanal · Plan Coach'}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!hasPlantillas) { toast.error('Progresión semanal disponible en el plan Coach'); return }
+                  setShowProgression((v) => !v)
+                }}
+                aria-label={hasProg ? 'Editar progresión semanal' : 'Agregar progresión semanal'}
+                className={`cursor-pointer rounded-lg p-2 transition-colors ${
+                  !hasPlantillas ? 'text-[#8A928C]' :
+                  hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
+                }`}
+              >
+                {hasPlantillas ? <TrendingUp className="size-4" /> : <Lock className="size-4" />}
+              </button>
+            </IconTooltip>
+          )}
+          <IconTooltip label={ex.videoUrl ? 'Editar link de video' : 'Agregar link de video'}>
             <button
               type="button"
-              onClick={() => {
-                if (!hasPlantillas) { toast.error('Progresión semanal disponible en el plan Coach'); return }
-                setShowProgression((v) => !v)
-              }}
-              aria-label={hasProg ? 'Editar progresión semanal' : 'Agregar progresión semanal'}
-              title={hasPlantillas ? (hasProg ? 'Progresión activa' : 'Progresión semanal') : 'Progresión semanal — Plan Coach'}
-              className={`rounded-lg p-2 transition-colors ${
-                !hasPlantillas ? 'text-[#8A928C]' :
-                hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
+              onClick={() => setShowVideo((v) => !v)}
+              aria-label={ex.videoUrl ? 'Editar link de video' : 'Agregar link de video'}
+              className={`cursor-pointer rounded-lg p-2 transition-colors ${
+                ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
               }`}
             >
-              {hasPlantillas ? <TrendingUp className="size-4" /> : <Lock className="size-4" />}
+              <Link2 className="size-4" />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setShowVideo((v) => !v)}
-            aria-label={ex.videoUrl ? 'Editar link de video' : 'Agregar link de video'}
-            className={`rounded-lg p-2 transition-colors ${
-              ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
-            }`}
-          >
-            <Link2 className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label="Quitar ejercicio"
-            className="rounded-lg p-2 text-[#d1d0cb] transition-colors hover:bg-[#fff5f5] hover:text-[#f87171] active:text-[#ef4444]"
-          >
-            <Trash2 className="size-4" />
-          </button>
+          </IconTooltip>
+          <IconTooltip label="Quitar ejercicio">
+            <button
+              type="button"
+              onClick={onRemove}
+              aria-label="Quitar ejercicio"
+              className="cursor-pointer rounded-lg p-2 text-[#d1d0cb] transition-colors hover:bg-[#fff5f5] hover:text-[#f87171] active:text-[#ef4444]"
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </IconTooltip>
         </div>
       </div>
 
-      {/* ── Fila 2: parámetros — espacio suficiente en 375px ── */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pb-2.5 pl-10">
+      {/* ── Fila 2: parámetros — cada input con su label arriba para lectura y click claros ── */}
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 px-3 pb-3 pl-10">
         {isFree ? (
           /* Prescripción libre — HYROX/CrossFit: distancias, AMRAP, máx reps… */
-          <input
-            className="min-w-0 flex-1 rounded-lg border border-[#caa300]/50 bg-[#fffbeb] px-2.5 py-1 text-[12px] text-[#0C0E0C] outline-none focus:border-[#caa300] placeholder:text-[#a98a3a]"
-            value={ex.freeText ?? ''}
-            onChange={(e) => onUpdate({ freeText: e.target.value })}
-            placeholder="Ej: 1000m · AMRAP 10 · máx reps · 50m sled push…"
-            aria-label="Prescripción libre"
-          />
+          <label className="min-w-0 flex-1">
+            <span className={ROW_LABEL_CLS + ' text-[#a98a3a]'}>Prescripción</span>
+            <input
+              className="w-full rounded-lg border border-[#caa300]/50 bg-[#fffbeb] px-2.5 py-2 text-[13px] text-[#0C0E0C] outline-none focus:border-[#caa300] placeholder:text-[#a98a3a]"
+              value={ex.freeText ?? ''}
+              onChange={(e) => onUpdate({ freeText: e.target.value })}
+              placeholder="Ej: 1000m · AMRAP 10 · máx reps · 50m sled push…"
+              aria-label="Prescripción libre"
+            />
+          </label>
         ) : (
           <>
-            {/* Sets × Reps / Tiempo */}
-            <div className="flex items-center gap-1">
+            <label className="shrink-0">
+              <span className={ROW_LABEL_CLS}>Series</span>
               <input
-                className="w-8 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                className="w-14 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-2 text-center text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
                 value={ex.sets}
                 onChange={(e) => onUpdate({ sets: e.target.value })}
                 placeholder="3"
                 aria-label="Series"
               />
-              <span className="text-[10px] text-[#667069]">×</span>
-              {isTimeMode ? (
-                <>
-                  <input
-                    className="w-12 rounded-lg border border-[#0891b2] bg-[#f0f9ff] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#0891b2]"
-                    value={ex.durationSeconds ?? ''}
-                    onChange={(e) => onUpdate({ durationSeconds: e.target.value })}
-                    placeholder="60"
-                    type="number"
-                    min="1"
-                    aria-label="Duración en segundos"
-                  />
-                  <span className="text-[11px] font-medium text-[#0891b2]">seg</span>
-                </>
-              ) : (
+            </label>
+
+            {isTimeMode ? (
+              <label className="shrink-0">
+                <span className={ROW_LABEL_CLS + ' text-[#0891b2]'}>Tiempo (s)</span>
                 <input
-                  className="w-10 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                  className="w-16 rounded-lg border border-[#0891b2] bg-[#f0f9ff] py-2 text-center text-[13px] text-[#0C0E0C] outline-none focus:border-[#0891b2]"
+                  value={ex.durationSeconds ?? ''}
+                  onChange={(e) => onUpdate({ durationSeconds: e.target.value })}
+                  placeholder="60"
+                  type="number"
+                  min="1"
+                  aria-label="Duración en segundos"
+                />
+              </label>
+            ) : (
+              <label className="shrink-0">
+                <span className={ROW_LABEL_CLS}>Reps</span>
+                <input
+                  className="w-14 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-2 text-center text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
                   value={ex.reps}
                   onChange={(e) => onUpdate({ reps: e.target.value })}
                   placeholder="10"
                   aria-label="Repeticiones"
                 />
-              )}
-            </div>
+              </label>
+            )}
 
             {/* Carga */}
             {!isTimeMode && (
-              <div className="flex items-center gap-1">
+              <>
                 {!isBw && (
-                  <input
-                    className="w-12 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
-                    value={ex.weight}
-                    onChange={(e) => onUpdate({ weight: e.target.value })}
-                    placeholder="0"
-                    aria-label="Carga"
-                  />
+                  <label className="shrink-0">
+                    <span className={ROW_LABEL_CLS}>Carga</span>
+                    <input
+                      className="w-16 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-2 text-center text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                      value={ex.weight}
+                      onChange={(e) => onUpdate({ weight: e.target.value })}
+                      placeholder="0"
+                      aria-label="Carga"
+                    />
+                  </label>
                 )}
-                <select
-                  className="rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-[11px] text-[#667069] outline-none"
-                  style={{ paddingLeft: 6, paddingRight: 6 }}
-                  value={ex.weightType}
-                  onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
-                  aria-label="Tipo de carga"
-                >
-                  {(Object.keys(WEIGHT_LABELS) as WeightType[]).map((t) => (
-                    <option key={t} value={t}>{WEIGHT_LABELS[t]}</option>
-                  ))}
-                </select>
-              </div>
+                <label className="shrink-0">
+                  <span className={ROW_LABEL_CLS}>Unidad</span>
+                  <select
+                    className="h-[38px] rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] text-[12px] text-[#667069] outline-none"
+                    style={{ paddingLeft: 8, paddingRight: 8 }}
+                    value={ex.weightType}
+                    onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
+                    aria-label="Tipo de carga"
+                  >
+                    {(Object.keys(WEIGHT_LABELS) as WeightType[]).map((t) => (
+                      <option key={t} value={t}>{WEIGHT_LABELS[t]}</option>
+                    ))}
+                  </select>
+                </label>
+              </>
             )}
           </>
         )}
 
         {/* Descanso — en ambos modos */}
-        <div className="flex items-center gap-0.5">
-          <input
-            className="w-10 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-1 text-center text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
-            value={ex.rest}
-            onChange={(e) => onUpdate({ rest: e.target.value })}
-            placeholder="90"
-            aria-label="Descanso en segundos"
-          />
-          <span className="text-[11px] text-[#667069]">s</span>
+        <label className="shrink-0">
+          <span className={ROW_LABEL_CLS}>Descanso</span>
+          <div className="flex items-center gap-1">
+            <input
+              className="w-14 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-2 text-center text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+              value={ex.rest}
+              onChange={(e) => onUpdate({ rest: e.target.value })}
+              placeholder="90"
+              aria-label="Descanso en segundos"
+            />
+            <span className="text-[11px] text-[#667069]">s</span>
+          </div>
+        </label>
+
+        {/* Toggles — alineados al pie de los inputs */}
+        <div className="flex items-center gap-1 self-end pb-0.5">
+          {!isFree && (
+            <IconTooltip label={isTimeMode ? 'Cambiar a repeticiones' : 'Modo tiempo (isométrico)'}>
+              <button
+                type="button"
+                onClick={toggleTimeMode}
+                aria-label={isTimeMode ? 'Cambiar a repeticiones' : 'Activar modo tiempo para ejercicios isométricos'}
+                className={`cursor-pointer rounded-lg p-2 transition-colors ${
+                  isTimeMode
+                    ? 'bg-[#e0f2fe] text-[#0891b2]'
+                    : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
+                }`}
+              >
+                <Timer className="size-4" />
+              </button>
+            </IconTooltip>
+          )}
+          <IconTooltip label={isFree ? 'Volver a series y reps' : 'Texto libre (HYROX/CrossFit)'}>
+            <button
+              type="button"
+              onClick={toggleFreeMode}
+              aria-label={isFree ? 'Volver a series y repeticiones' : 'Prescripción en texto libre'}
+              className={`cursor-pointer rounded-lg px-2.5 py-2 text-[11px] font-bold transition-colors ${
+                isFree ? 'bg-[#fffbeb] text-[#a98a3a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
+              }`}
+            >
+              Libre
+            </button>
+          </IconTooltip>
         </div>
-
-        {/* Toggle tiempo — solo en modo estructurado */}
-        {!isFree && (
-          <button
-            type="button"
-            onClick={toggleTimeMode}
-            aria-label={isTimeMode ? 'Cambiar a repeticiones' : 'Activar modo tiempo para ejercicios isométricos'}
-            title={isTimeMode ? 'Cambiar a repeticiones' : 'Modo tiempo (isométrico)'}
-            className={`rounded-lg p-2 transition-colors ${
-              isTimeMode
-                ? 'bg-[#e0f2fe] text-[#0891b2]'
-                : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
-            }`}
-          >
-            <Timer className="size-4" />
-          </button>
-        )}
-
-        {/* Toggle prescripción libre */}
-        <button
-          type="button"
-          onClick={toggleFreeMode}
-          aria-label={isFree ? 'Volver a series y repeticiones' : 'Prescripción en texto libre'}
-          title={isFree ? 'Volver a series y reps' : 'Texto libre (HYROX/CrossFit)'}
-          className={`rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors ${
-            isFree ? 'bg-[#fffbeb] text-[#a98a3a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
-          }`}
-        >
-          Libre
-        </button>
       </div>
 
       {/* ── URL de video (expandible) ── */}
@@ -1081,17 +1107,19 @@ function SectionCard({
               </span>
             )}
 
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              className="flex shrink-0 items-center gap-1 rounded-lg p-1.5 text-[#8A928C] transition-colors hover:bg-[#f3f3f0]"
-              aria-label={section.collapsed ? 'Expandir bloque' : 'Contraer bloque'}
-            >
-              {section.collapsed ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
-              {section.collapsed && section.exercises.length > 0 && (
-                <span className="text-[11px] font-semibold">({section.exercises.length})</span>
-              )}
-            </button>
+            <IconTooltip label={section.collapsed ? 'Expandir bloque' : 'Contraer bloque'}>
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                className="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg p-1.5 text-[#8A928C] transition-colors hover:bg-[#f3f3f0]"
+                aria-label={section.collapsed ? 'Expandir bloque' : 'Contraer bloque'}
+              >
+                {section.collapsed ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
+                {section.collapsed && section.exercises.length > 0 && (
+                  <span className="text-[11px] font-semibold">({section.exercises.length})</span>
+                )}
+              </button>
+            </IconTooltip>
 
             {/* Editar nombre */}
             <input
@@ -1106,22 +1134,26 @@ function SectionCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={handleDuplicateClick}
-              className="rounded-lg border border-[#E7EAE6] px-2.5 py-1.5 text-[11px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-              aria-label="Duplicar bloque"
-            >
-              Duplicar
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="rounded-lg p-2 text-[#8A928C] transition-colors hover:bg-[#fff5f5] hover:text-red-500"
-              aria-label="Quitar bloque"
-            >
-              <X className="size-4" />
-            </button>
+            <IconTooltip label="Duplicar bloque">
+              <button
+                type="button"
+                onClick={handleDuplicateClick}
+                className="cursor-pointer rounded-lg border border-[#E7EAE6] px-2.5 py-1.5 text-[11px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+                aria-label="Duplicar bloque"
+              >
+                Duplicar
+              </button>
+            </IconTooltip>
+            <IconTooltip label="Quitar bloque">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="cursor-pointer rounded-lg p-2 text-[#8A928C] transition-colors hover:bg-[#fff5f5] hover:text-red-500"
+                aria-label="Quitar bloque"
+              >
+                <X className="size-4" />
+              </button>
+            </IconTooltip>
           </div>
         </div>
 
