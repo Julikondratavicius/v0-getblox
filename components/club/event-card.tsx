@@ -719,7 +719,7 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
         <div style={{ marginTop: 52, flex: 1, borderRadius: 42, background: '#ffffff', color: '#0C0E0C', padding: 46, boxShadow: '0 32px 90px rgba(0,0,0,0.2)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <span style={{ width: 18, height: 18, borderRadius: 999, background: color.text }} />
-            <h2 style={{ margin: 0, fontSize: 36, fontWeight: 1000 }}>Resumen operativo</h2>
+            <h2 style={{ margin: 0, fontSize: 36, fontWeight: 1000 }}>Detalle</h2>
           </div>
 
           {event.description && (
