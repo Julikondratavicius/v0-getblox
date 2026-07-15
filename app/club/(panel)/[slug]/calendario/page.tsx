@@ -304,6 +304,19 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
 
   // ── Render ────────────────────────────────────────────────────────────────
 
+  function goToday() {
+    if (!isCurrentMonth) {
+      scrolledMonthRef.current = null
+      setCurrentMonth(new Date())
+      return
+    }
+    if (focusRef.current) {
+      focusRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   if (loading && !clubInfo) {
     return (
       <>
@@ -362,19 +375,14 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
             </button>
           </div>
 
-          {!isCurrentMonth && (
-            <button
-              type="button"
-              onClick={() => {
-                scrolledMonthRef.current = null
-                setCurrentMonth(new Date())
-              }}
-              disabled={loading}
-              className="min-h-[36px] rounded-lg border border-[#edece7] bg-white px-3.5 py-2 text-[12px] font-bold text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#f0f9f4] active:scale-[0.98] disabled:opacity-50"
-            >
-              Hoy
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={goToday}
+            disabled={loading}
+            className="min-h-[36px] rounded-lg border border-[#edece7] bg-white px-3.5 py-2 text-[12px] font-bold text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#f0f9f4] active:scale-[0.98] disabled:opacity-50"
+          >
+            Hoy
+          </button>
         </div>
 
         {/* Agenda */}
