@@ -1,15 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { IconBarbell as Dumbbell, IconTrophy as Trophy, IconBolt as Zap, IconStethoscope as Stethoscope, IconPlane as Plane, IconBuilding as Building2, IconMapPin as MapPin, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconHelpCircle as HelpCircle, IconClock as Clock, IconUsers as Users, IconCheck as Check, IconX as X, IconAlertCircle as AlertCircle, IconHome as Home, IconExternalLink as ExternalLink, IconPencil as Pencil, IconTrash as Trash2, IconChevronDown as ChevronDown, IconActivity as Activity, IconLoader2 as Loader2, IconClipboardList as ClipboardList } from '@tabler/icons-react'
+import { IconBarbell as Dumbbell, IconTrophy as Trophy, IconBolt as Zap, IconStethoscope as Stethoscope, IconPlane as Plane, IconBuilding as Building2, IconMapPin as MapPin, IconCircleCheck as CheckCircle2, IconCircleX as XCircle, IconHelpCircle as HelpCircle, IconClock as Clock, IconUsers as Users, IconCheck as Check, IconX as X, IconAlertCircle as AlertCircle, IconHome as Home, IconExternalLink as ExternalLink, IconPencil as Pencil, IconTrash as Trash2, IconChevronDown as ChevronDown, IconActivity as Activity, IconLoader2 as Loader2, IconClipboardList as ClipboardList, IconShare3 as Share3 } from '@tabler/icons-react'
 import { IconX, IconHelpCircle } from '@tabler/icons-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { toast } from 'sonner'
 import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_COLOR, EVENT_TYPE_LABEL, PARTIDO_GRADIENT } from '@/lib/club/calendar-types'
 import { AVAILABILITY_OPTIONS } from '@/components/club/brand'
 import { ConvocatoriaBuilder } from '@/components/club/convocatoria-builder'
+import { downloadBlob, generateCardPng } from '@/lib/athletes/export/generateCard'
 
 const EVENT_ICON: Record<EventType, React.ReactNode> = {
   entrenamiento: <Dumbbell    className="size-4" strokeWidth={2} />,
@@ -22,6 +24,48 @@ const EVENT_ICON: Record<EventType, React.ReactNode> = {
 
 function formatTime(iso: string) {
   return format(new Date(iso), 'HH:mm', { locale: es })
+}
+
+function formatEventDate(iso: string) {
+  return cap(format(new Date(iso), "EEEE d 'de' MMMM Â· HH:mm 'hs'", { locale: es }))
+}
+
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
+function safeFilename(value: string) {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48) || 'evento'
+}
+
+function eventPublicUrl(eventId: string) {
+  if (typeof window === 'undefined') return `/e/${eventId}`
+  return `${window.location.origin}/e/${eventId}`
+}
+
+function buildEventShareText(event: ClubEvent, clubName?: string) {
+  const blocks = (event.plan_items ?? [])
+    .slice(0, 5)
+    .map((item, index) => `${index + 1}. ${item.duration ? `${item.duration} - ` : ''}${item.activity}${item.group ? ` (${item.group})` : ''}`)
+
+  return [
+    `*${EVENT_TYPE_LABEL[event.type]}*`,
+    event.title,
+    formatEventDate(event.starts_at),
+    event.location ? `Lugar: ${event.location}` : null,
+    event.meeting_point ? `Punto de encuentro: ${event.meeting_point}` : null,
+    event.competition ? `Competencia: ${event.competition}` : null,
+    event.instructions ? `Indicaciones: ${event.instructions}` : null,
+    blocks.length > 0 ? `\nBloques:\n${blocks.join('\n')}` : null,
+    clubName ? `\n${clubName}` : null,
+    eventPublicUrl(event.id),
+  ].filter(Boolean).join('\n')
 }
 
 interface EventCardProps {
@@ -48,9 +92,11 @@ export function EventCard({
   canManage = false, onEdit, onDelete,
   clubId, slug, clubName, onConvocatoriaSaved,
 }: EventCardProps) {
+  const shareRef = useRef<HTMLDivElement>(null)
   const [localState, setLocalState] = useState<EventCardState>(state)
   const [localCallUp, setLocalCallUp] = useState<CallUp | null>(callUp ?? null)
   const [submitting, setSubmitting] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const [error, setError] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [showConvocatoria, setShowConvocatoria] = useState(false)
@@ -62,6 +108,39 @@ export function EventCard({
   const isPartido = event.type === 'partido'
   const colors = EVENT_TYPE_COLOR[event.type]
   const hasDetails = !!event.description || (event.plan_items?.length ?? 0) > 0
+
+  async function shareEvent() {
+    if (!shareRef.current || sharing) return
+    setSharing(true)
+    try {
+      const blob = await generateCardPng(shareRef.current)
+      const filename = `evento-${safeFilename(event.title)}.png`
+      const file = new File([blob], filename, { type: 'image/png' })
+      const text = buildEventShareText(event, clubName)
+      const url = eventPublicUrl(event.id)
+
+      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: event.title,
+          text,
+          url,
+        })
+        return
+      }
+
+      downloadBlob(blob, filename)
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank')
+      toast.success('PNG descargado y resumen listo para WhatsApp')
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        console.error('[event share]', err)
+        toast.error('No pudimos generar el resumen para compartir')
+      }
+    } finally {
+      setSharing(false)
+    }
+  }
 
   async function declareAvailability(declared: string) {
     if (!playerId || submitting) return
@@ -149,6 +228,8 @@ export function EventCard({
             {isStaff && canManage && (
               <EventActions
                 dark
+                sharing={sharing}
+                onShare={() => { void shareEvent() }}
                 onEdit={() => onEdit?.(event)}
                 onDelete={() => onDelete?.(event)}
               />
@@ -259,6 +340,9 @@ export function EventCard({
           onSaved={onConvocatoriaSaved}
         />
       )}
+      {isStaff && canManage && (
+        <HiddenEventShareCard refEl={shareRef} event={event} clubName={clubName} />
+      )}
       </>
     )
   }
@@ -304,6 +388,8 @@ export function EventCard({
       </div>
       {isStaff && canManage && (
         <EventActions
+          sharing={sharing}
+          onShare={() => { void shareEvent() }}
           onEdit={() => onEdit?.(event)}
           onDelete={() => onDelete?.(event)}
         />
@@ -341,6 +427,9 @@ export function EventCard({
         mode="respuestas"
         onClose={() => setShowConvocatoria(false)}
       />
+    )}
+    {isStaff && canManage && (
+      <HiddenEventShareCard refEl={shareRef} event={event} clubName={clubName} />
     )}
     </>
   )
@@ -418,9 +507,11 @@ function CheckinSummary({
 // ── Zona de interacción del jugador (sobre fondo oscuro de partido) ──────────
 
 function EventActions({
-  dark = false, onEdit, onDelete,
+  dark = false, sharing = false, onShare, onEdit, onDelete,
 }: {
   dark?: boolean
+  sharing?: boolean
+  onShare?: () => void
   onEdit: () => void
   onDelete: () => void
 }) {
@@ -430,6 +521,17 @@ function EventActions({
 
   return (
     <div className="flex shrink-0 items-center gap-1">
+      {onShare && (
+        <button
+          type="button"
+          onClick={onShare}
+          disabled={sharing}
+          aria-label="Compartir evento"
+          className={`flex size-8 items-center justify-center rounded-lg transition-[background-color,color,transform] active:scale-[0.97] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 ${buttonClass}`}
+        >
+          {sharing ? <Loader2 className="size-4 animate-spin" /> : <Share3 className="size-4" />}
+        </button>
+      )}
       <button
         type="button"
         onClick={onEdit}
@@ -446,6 +548,122 @@ function EventActions({
       >
         <Trash2 className="size-4" />
       </button>
+    </div>
+  )
+}
+
+function HiddenEventShareCard({
+  refEl,
+  event,
+  clubName,
+}: {
+  refEl: RefObject<HTMLDivElement | null>
+  event: ClubEvent
+  clubName?: string
+}) {
+  return (
+    <div style={{ position: 'fixed', left: -9999, top: -9999, pointerEvents: 'none' }}>
+      <div ref={refEl}>
+        <EventShareCard event={event} clubName={clubName} />
+      </div>
+    </div>
+  )
+}
+
+function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: string }) {
+  const planItems = (event.plan_items ?? []).slice(0, 7)
+  const isMatch = event.type === 'partido'
+  const title = isMatch && event.opponent ? `vs ${event.opponent}` : event.title
+  const date = formatEventDate(event.starts_at)
+  const color = EVENT_TYPE_COLOR[event.type]
+
+  return (
+    <div
+      style={{
+        width: 1080,
+        height: 1920,
+        background: isMatch ? PARTIDO_GRADIENT : 'linear-gradient(180deg, #0c1e14 0%, #14271c 46%, #FAFBF8 46%, #FAFBF8 100%)',
+        color: '#ffffff',
+        fontFamily: 'DM Sans, Inter, Arial, sans-serif',
+        position: 'relative',
+        overflow: 'hidden',
+        padding: 72,
+      }}
+    >
+      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 82% 12%, rgba(114,224,160,0.2), transparent 30%)' }} />
+      <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 28 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, border: '2px solid rgba(114,224,160,0.38)', background: 'rgba(114,224,160,0.12)', borderRadius: 999, padding: '14px 24px', color: '#72e0a0', fontSize: 28, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 2 }}>
+            {EVENT_TYPE_LABEL[event.type]}
+          </div>
+          <div style={{ color: 'rgba(255,255,255,0.72)', fontSize: 30, fontWeight: 800 }}>BLOX</div>
+        </div>
+
+        <div style={{ marginTop: 90 }}>
+          {clubName && <div style={{ color: '#72e0a0', fontSize: 34, fontWeight: 900, marginBottom: 22 }}>{clubName}</div>}
+          <h1 style={{ margin: 0, fontSize: title.length > 28 ? 74 : 88, lineHeight: 1.02, fontWeight: 1000, letterSpacing: -1, maxWidth: 880 }}>{title}</h1>
+          {event.competition && <p style={{ margin: '24px 0 0', color: 'rgba(255,255,255,0.62)', fontSize: 32, fontWeight: 700 }}>{event.competition}</p>}
+        </div>
+
+        <div style={{ marginTop: 58, display: 'grid', gap: 18 }}>
+          <ShareMeta label="Fecha" value={date} dark />
+          {event.location && <ShareMeta label="Lugar" value={event.location} dark />}
+          {event.meeting_point && <ShareMeta label="Encuentro" value={event.meeting_point} dark />}
+        </div>
+
+        <div style={{ marginTop: 70, flex: 1, borderRadius: 42, background: '#ffffff', color: '#0C0E0C', padding: 46, boxShadow: '0 32px 90px rgba(0,0,0,0.2)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <span style={{ width: 18, height: 18, borderRadius: 999, background: color.text }} />
+            <h2 style={{ margin: 0, fontSize: 36, fontWeight: 1000 }}>Resumen operativo</h2>
+          </div>
+
+          {event.description && (
+            <p style={{ margin: '28px 0 0', color: '#667069', fontSize: 30, lineHeight: 1.35, fontWeight: 650 }}>{event.description}</p>
+          )}
+
+          {planItems.length > 0 ? (
+            <div style={{ marginTop: 34, display: 'grid', gap: 18 }}>
+              {planItems.map((item, index) => (
+                <div key={item.id ?? `${item.activity}-${index}`} style={{ display: 'grid', gridTemplateColumns: '150px 1fr', gap: 20, alignItems: 'start', borderRadius: 24, background: '#F4F7F3', padding: 24 }}>
+                  <div style={{ color: '#2a6b4a', fontSize: 26, fontWeight: 1000, fontVariantNumeric: 'tabular-nums' }}>{item.duration || `#${index + 1}`}</div>
+                  <div>
+                    <p style={{ margin: 0, color: '#0C0E0C', fontSize: 31, lineHeight: 1.18, fontWeight: 950 }}>{item.activity}</p>
+                    {(item.group || item.notes) && (
+                      <p style={{ margin: '8px 0 0', color: '#667069', fontSize: 24, lineHeight: 1.28, fontWeight: 650 }}>{[item.group, item.notes].filter(Boolean).join(' - ')}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ marginTop: 34, borderRadius: 24, background: '#F4F7F3', padding: 28 }}>
+              <p style={{ margin: 0, color: '#667069', fontSize: 30, lineHeight: 1.35, fontWeight: 700 }}>
+                {event.instructions || event.share_message || 'Revisá el detalle del evento y confirmá la información con el cuerpo técnico.'}
+              </p>
+            </div>
+          )}
+
+          {event.instructions && planItems.length > 0 && (
+            <div style={{ marginTop: 30, borderTop: '2px solid #E7EAE6', paddingTop: 26 }}>
+              <p style={{ margin: 0, color: '#667069', fontSize: 27, lineHeight: 1.35, fontWeight: 750 }}>{event.instructions}</p>
+            </div>
+          )}
+        </div>
+
+        <div style={{ marginTop: 38, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: isMatch ? 'rgba(255,255,255,0.7)' : '#667069', fontSize: 28, fontWeight: 800 }}>
+          <span>Evento del calendario</span>
+          <span>{eventPublicUrl(event.id).replace(/^https?:\/\//, '')}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ShareMeta({ label, value, dark }: { label: string; value: string; dark?: boolean }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '155px 1fr', gap: 20, alignItems: 'center' }}>
+      <span style={{ color: dark ? 'rgba(255,255,255,0.46)' : '#8A928C', fontSize: 25, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 1.4 }}>{label}</span>
+      <span style={{ color: dark ? '#ffffff' : '#0C0E0C', fontSize: 31, lineHeight: 1.22, fontWeight: 900 }}>{value}</span>
     </div>
   )
 }
