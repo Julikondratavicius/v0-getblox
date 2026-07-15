@@ -12,7 +12,7 @@ import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-con
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
 import type { SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
 import { AssignRoutineModal } from '@/components/blox-admin/assign-routine-modal'
-import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
+import { duplicateRoutine, listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { localDateKey } from '@/lib/timezone'
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 
@@ -21,6 +21,8 @@ import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 type RoutineAssignment = {
   routine_id: string
   assigned_at: string
+  starts_on: string | null
+  end_date: string | null
   routine_name: string
 }
 
@@ -62,6 +64,26 @@ function formatAssignedAgo(iso: string): string {
   if (diff < 7) return `Asignada hace ${diff} días`
   const weeks = Math.floor(diff / 7)
   return `Asignada hace ${weeks} semana${weeks > 1 ? 's' : ''}`
+}
+
+function todayDateKey(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function assignmentStartKey(a: Pick<RoutineAssignment, 'assigned_at' | 'starts_on'>): string {
+  return a.starts_on ?? a.assigned_at.slice(0, 10)
+}
+
+function pickVisibleAssignment(rows: RoutineAssignment[]): RoutineAssignment | null {
+  const today = todayDateKey()
+  const active = rows
+    .filter((a) => assignmentStartKey(a) <= today && (!a.end_date || a.end_date.slice(0, 10) >= today))
+    .sort((a, b) => assignmentStartKey(b).localeCompare(assignmentStartKey(a)) || b.assigned_at.localeCompare(a.assigned_at))
+  if (active[0]) return active[0]
+
+  return rows
+    .filter((a) => assignmentStartKey(a) > today)
+    .sort((a, b) => assignmentStartKey(a).localeCompare(assignmentStartKey(b)) || b.assigned_at.localeCompare(a.assigned_at))[0] ?? null
 }
 
 function formatDuration(min: number): string {
@@ -151,7 +173,9 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const [routinesLoading, setRoutinesLoading] = React.useState(false)
   const [selectedRoutineId, setSelectedRoutineId] = React.useState('')
   const [durationWeeks, setDurationWeeks] = React.useState(4)
+  const [startDate, setStartDate] = React.useState(todayDateKey)
   const [assigning, setAssigning] = React.useState(false)
+  const [renewing, setRenewing] = React.useState(false)
 
   React.useEffect(() => {
     if (data) {
@@ -196,29 +220,31 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       // Asignación activa
       const { data: assignments } = await supabase
         .from('routine_assignments')
-        .select('routine_id, assigned_at')
+        .select('routine_id, assigned_at, starts_on, end_date, routines(name)')
         .eq('client_id', clientId)
         .is('unassigned_at', null)
         .order('assigned_at', { ascending: false })
-        .limit(1)
+        .limit(10)
 
       let assignment: RoutineAssignment | null = null
 
       if (assignments && assignments.length > 0) {
-        const row = assignments[0] as { routine_id: string; assigned_at: string }
-        const { data: routine } = await supabase
-          .from('routines')
-          .select('name')
-          .eq('id', row.routine_id)
-          .maybeSingle()
-
-        if (routine) {
-          assignment = {
+        type AssignmentJoin = {
+          routine_id: string
+          assigned_at: string
+          starts_on: string | null
+          end_date: string | null
+          routines: { name: string } | null
+        }
+        assignment = pickVisibleAssignment(
+          ((assignments ?? []) as unknown as AssignmentJoin[]).map((row) => ({
             routine_id: row.routine_id,
             assigned_at: row.assigned_at,
-            routine_name: (routine as { name: string }).name,
-          }
-        }
+            starts_on: row.starts_on,
+            end_date: row.end_date,
+            routine_name: row.routines?.name ?? '',
+          })).filter((row) => row.routine_name),
+        )
       }
 
       if (!assignment && (client as ClientRow).current_routine_name) {
@@ -235,6 +261,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         assignment = {
           routine_id: (matchingRoutine as { id: string } | null)?.id ?? '',
           assigned_at: (client as ClientRow).created_at,
+          starts_on: null,
+          end_date: null,
           routine_name: (client as ClientRow).current_routine_name ?? '',
         }
       }
@@ -257,6 +285,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   async function openChangeRoutine() {
     if (!data) return
     setSelectedRoutineId(data.assignment?.routine_id ?? '')
+    setStartDate(todayDateKey())
     setChangeOpen(true)
     if (routines === null) {
       setRoutinesLoading(true)
@@ -275,6 +304,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   function closeChangeRoutine() {
     setChangeOpen(false)
     setSelectedRoutineId('')
+    setStartDate(todayDateKey())
   }
 
   async function confirmChangeRoutine() {
@@ -289,26 +319,45 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         p_client_id: clientId,
         p_routine_name: routine.name,
         p_duration_weeks: durationWeeks,
+        p_starts_on: startDate,
       })
       if (error) throw new Error(error.message)
 
       toast.success(`Rutina "${routine.name}" asignada`)
       closeChangeRoutine()
 
-      // Refrescar localmente el assignment
-      setData((prev) => prev ? {
-        ...prev,
-        assignment: {
-          routine_id: selectedRoutineId,
-          assigned_at: new Date().toISOString(),
-          routine_name: routine.name,
-        },
-      } : prev)
+      if (startDate <= todayDateKey()) {
+        // Refrescar localmente el assignment solo si reemplaza hoy.
+        setData((prev) => prev ? {
+          ...prev,
+          assignment: {
+            routine_id: selectedRoutineId,
+            assigned_at: new Date().toISOString(),
+            starts_on: startDate,
+            end_date: null,
+            routine_name: routine.name,
+          },
+        } : prev)
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error desconocido'
       toast.error(`No se pudo asignar la rutina: ${msg}`)
     } finally {
       setAssigning(false)
+    }
+  }
+
+  async function programNextRoutine() {
+    if (!data?.assignment || renewing) return
+    setRenewing(true)
+    try {
+      const created = await duplicateRoutine(supabase, data.assignment.routine_id, trainerId)
+      toast.success('Copia creada. Editala y asignala con fecha de inicio.')
+      router.push(`/blox/admin/rutinas/${created.id}/editar`)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error desconocido'
+      toast.error(`No se pudo crear la próxima rutina: ${msg}`)
+      setRenewing(false)
     }
   }
 
@@ -714,7 +763,11 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               <div className="flex flex-col gap-3">
                 <div className="rounded-xl border border-[#e8f5ee] bg-[#f5fbf7] px-4 py-3">
                   <p className="text-[15px] font-bold text-[#1a3829]">{assignment.routine_name}</p>
-                  <p className="mt-0.5 text-[12px] text-[#2a6b4a]">{formatAssignedAgo(assignment.assigned_at)}</p>
+                  <p className="mt-0.5 text-[12px] text-[#2a6b4a]">
+                    {assignment.starts_on && assignment.starts_on > todayDateKey()
+                      ? `Programada para ${formatFullDate(assignment.starts_on)}`
+                      : formatAssignedAgo(assignment.assigned_at)}
+                  </p>
                 </div>
                 <div className="flex gap-2">
                   <Link
@@ -723,6 +776,16 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                   >
                     Ver detalle →
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => void programNextRoutine()}
+                    disabled={renewing}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#d7efdf] bg-[#f0faf4] px-3.5 py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a] hover:bg-[#e0f5eb] disabled:cursor-wait disabled:opacity-60"
+                    title="Crear próxima rutina sin cambiar la actual"
+                  >
+                    <Calendar className="size-3.5" />
+                    {renewing ? 'Creando...' : 'Próxima'}
+                  </button>
                   <button
                     type="button"
                     onClick={openChangeRoutine}
@@ -1001,6 +1064,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           }}
           durationWeeks={durationWeeks}
           onDurationChange={setDurationWeeks}
+          startDate={startDate}
+          onStartDateChange={setStartDate}
           onConfirm={confirmChangeRoutine}
           onClose={closeChangeRoutine}
           assigning={assigning}

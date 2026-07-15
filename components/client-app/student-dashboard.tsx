@@ -45,6 +45,7 @@ type Routine = {
   name: string
   duration_weeks: number | null
   start_date: string | null
+  starts_on?: string | null
   end_date: string | null
   days: RoutineDay[]
 }
@@ -148,6 +149,30 @@ function isRoutineExpired(routine: Routine | null, todayKey: string): boolean {
   return false
 }
 
+type AssignmentScheduleRow = {
+  routine_id: string
+  assigned_at: string | null
+  starts_on: string | null
+  end_date: string | null
+}
+
+function assignmentStartKey(a: AssignmentScheduleRow): string {
+  return a.starts_on ?? a.assigned_at?.slice(0, 10) ?? todayLocalDateKey()
+}
+
+function pickVisibleAssignment(rows: AssignmentScheduleRow[]): AssignmentScheduleRow | null {
+  const today = todayLocalDateKey()
+  const active = rows
+    .filter((a) => assignmentStartKey(a) <= today && (!a.end_date || a.end_date.slice(0, 10) >= today))
+    .sort((a, b) => assignmentStartKey(b).localeCompare(assignmentStartKey(a)) || String(b.assigned_at).localeCompare(String(a.assigned_at)))
+  if (active[0]) return active[0]
+
+  const future = rows
+    .filter((a) => assignmentStartKey(a) > today)
+    .sort((a, b) => assignmentStartKey(a).localeCompare(assignmentStartKey(b)) || String(b.assigned_at).localeCompare(String(a.assigned_at)))
+  return future[0] ?? null
+}
+
 function adherence28(sessions: SessionLogRow[], trainingDays: number): number | null {
   if (!trainingDays) return null
   const cutoff = Date.now() - 28 * 86_400_000
@@ -211,9 +236,10 @@ async function loadRoutinePreview(
 
   // ── Fallback: queries directas (pre-RLS / RPC no desplegado) ──
   const { data: assignments } = await supabase
-    .from('routine_assignments').select('routine_id, end_date').eq('client_id', clientId).is('unassigned_at', null).order('assigned_at', { ascending: false }).limit(1)
+    .from('routine_assignments').select('routine_id, assigned_at, starts_on, end_date').eq('client_id', clientId).is('unassigned_at', null).order('assigned_at', { ascending: false }).limit(10)
   if (!assignments || assignments.length === 0) return null
-  const assignRow = assignments[0] as { routine_id: string; end_date: string | null }
+  const assignRow = pickVisibleAssignment(assignments as AssignmentScheduleRow[])
+  if (!assignRow) return null
   const routineId = assignRow.routine_id
   const { data: routineRow } = await supabase
     .from('routines').select('id, name, duration_weeks, start_date').eq('id', routineId).neq('status', 'archived').maybeSingle()
@@ -247,6 +273,8 @@ async function loadRoutinePreview(
   }
   return {
     ...(routineRow as { id: string; name: string; duration_weeks: number | null; start_date: string | null }),
+    starts_on: assignRow.starts_on ?? null,
+    start_date: assignRow.starts_on ?? (routineRow as { start_date: string | null }).start_date,
     end_date: assignRow.end_date ?? null,
     days: dayRows.map((d) => ({ ...d, sections: secByDay.get(d.id) ?? [] })),
   }

@@ -29,6 +29,7 @@ import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-con
 import { listClientsByTrainer, listClientsByClub } from '@/lib/supabase/clientsRepo'
 import { syncRoutineAssignments } from '@/lib/supabase/routinesRepo'
 import { listLastSessionPerClient } from '@/lib/supabase/sessionLogsRepo'
+import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
 
 type PosGroup = 'Forwards' | 'Tres cuartos'
 type Athlete = { id: string; name: string; currentRoutineName: string | null; group: PosGroup | null }
@@ -177,6 +178,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     () => athletes.filter((a) => selected.has(a.id) && a.currentRoutineName && a.currentRoutineName !== routineName).length,
     [athletes, selected, routineName],
   )
+  const startsInFuture = startDate > todayKey()
 
   const startLabel = React.useMemo(() => {
     if (startDate <= todayKey()) return 'Empieza hoy, al asignar'
@@ -270,8 +272,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
               </div>
               <div>
                 <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#667069]">Fecha de inicio</label>
-                <input type="date" className="blox-input" style={{ borderRadius: 10 }}
-                  value={startDate} min={todayKey()} onChange={(e) => setStartDate(e.target.value || todayKey())} />
+                <BloxDatePicker value={startDate} min={todayKey()} onChange={setStartDate} label="Fecha de inicio" />
               </div>
               <p className="col-span-2 -mt-1 text-[11px] font-medium text-[#2a6b4a]">{startLabel}</p>
             </div>
@@ -340,7 +341,8 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                 {sorted.map((a) => {
                   const isSel = selected.has(a.id)
                   const hasThis = a.currentRoutineName === routineName
-                  const willReplace = isSel && a.currentRoutineName && !hasThis
+                  const willReplace = isSel && a.currentRoutineName && !hasThis && !startsInFuture
+                  const willSchedule = isSel && a.currentRoutineName && !hasThis && startsInFuture
                   const activity = relDays(lastActivity.get(a.id))
                   return (
                     <li key={a.id}>
@@ -359,6 +361,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                           </p>
                         </div>
                         {willReplace && <span className="shrink-0 rounded-full bg-[#FFF4DE] px-2 py-0.5 text-[10px] font-bold text-[#B76A00]">reemplaza</span>}
+                        {willSchedule && <span className="shrink-0 rounded-full bg-[#f0faf4] px-2 py-0.5 text-[10px] font-bold text-[#2a6b4a]">programa</span>}
                       </label>
                     </li>
                   )

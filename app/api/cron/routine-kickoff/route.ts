@@ -30,6 +30,7 @@ export async function GET(request: NextRequest) {
       id,
       client_id,
       routine_id,
+      starts_on,
       routines!inner(id, name, start_date, trainer_id),
       clients!inner(id, name, email, client_token, user_id)
     `)
@@ -46,12 +47,13 @@ export async function GET(request: NextRequest) {
     id: string
     client_id: string
     routine_id: string
+    starts_on: string | null
     routines: { id: string; name: string; start_date: string | null; trainer_id: string }
     clients: { id: string; name: string; email: string | null; client_token: string | null; user_id: string | null }
   }
 
   const ready = ((pending ?? []) as unknown as PendingRow[]).filter((row) => {
-    const sd = row.routines?.start_date
+    const sd = row.starts_on ?? row.routines?.start_date
     return sd && sd <= today
   })
 
@@ -125,7 +127,21 @@ export async function GET(request: NextRequest) {
         severity:               'info',
       })
 
-      // 3. Marcar kickoff como enviado
+      // 3. Activar como rutina actual y cerrar otras asignaciones vigentes.
+      await supabase
+        .from('routine_assignments')
+        .update({ unassigned_at: new Date().toISOString() })
+        .eq('client_id', row.client_id)
+        .neq('id', row.id)
+        .is('unassigned_at', null)
+        .lte('starts_on', today)
+
+      await supabase
+        .from('clients')
+        .update({ current_routine_name: routineName })
+        .eq('id', row.client_id)
+
+      // 4. Marcar kickoff como enviado
       await supabase
         .from('routine_assignments')
         .update({ kickoff_sent_at: new Date().toISOString() })

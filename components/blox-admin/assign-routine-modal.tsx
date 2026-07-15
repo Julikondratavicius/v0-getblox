@@ -11,6 +11,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { IconBook as BookOpen, IconPlus as Plus, IconX as X } from '@tabler/icons-react'
 import type { RoutineRow } from '@/lib/supabase/routinesRepo'
+import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
 
 export type AssignClient = {
   id: string
@@ -25,6 +26,8 @@ type Props = {
   onSelect: (id: string) => void
   durationWeeks: number
   onDurationChange: (weeks: number) => void
+  startDate: string
+  onStartDateChange: (date: string) => void
   onConfirm: () => void
   onClose: () => void
   assigning: boolean
@@ -42,6 +45,8 @@ export function AssignRoutineModal({
   onSelect,
   durationWeeks,
   onDurationChange,
+  startDate,
+  onStartDateChange,
   onConfirm,
   onClose,
   assigning,
@@ -168,6 +173,23 @@ export function AssignRoutineModal({
               </ul>
 
               <div className="mt-4 rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 py-3">
+                <label className="block text-[13px] font-medium text-[#374151]">
+                  Fecha de inicio
+                </label>
+                <div className="mt-1.5">
+                  <BloxDatePicker
+                    value={startDate}
+                    min={new Date().toISOString().slice(0, 10)}
+                    onChange={onStartDateChange}
+                    label="Fecha de inicio"
+                  />
+                </div>
+                <p className="mt-1 text-[12px] text-[#9ca3af]">
+                  Si elegís una fecha futura, no se cambia la rutina que el atleta ve hoy.
+                </p>
+              </div>
+
+              <div className="mt-3 rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 py-3">
                 <label htmlFor="duration-weeks" className="block text-[13px] font-medium text-[#374151]">
                   Duración (semanas)
                 </label>

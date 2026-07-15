@@ -105,6 +105,10 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
     inputRef.current?.focus()
   }
 
+  function addManual() {
+    onAdd([{ id: `manual-${Date.now()}`, name: '' }])
+  }
+
   function confirm() {
     if (picked.length === 0) return
     onAdd(picked)
@@ -176,6 +180,18 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
               ? `${filtered.length.toLocaleString('es-AR')} resultado${filtered.length === 1 ? '' : 's'}`
               : 'Biblioteca'}
           </p>
+          <button
+            type="button"
+            onClick={addManual}
+            className="mt-2 flex w-full items-center gap-3 rounded-xl border border-dashed border-[#2a6b4a]/40 bg-white px-3 py-2.5 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#f0faf4]"
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f0faf4]">
+              <Plus className="size-4 text-[#2a6b4a]" aria-hidden="true" />
+            </span>
+            <span className="text-[13px] font-semibold text-[#0C0E0C]">
+              Escribir ejercicio manualmente
+            </span>
+          </button>
         </div>
 
         {/* Resultados */}

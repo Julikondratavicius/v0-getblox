@@ -1808,6 +1808,22 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
 
         {/* Estadísticas */}
         <div className="flex items-center gap-4 border-t border-[#f0efe9] px-4 py-1.5">
+          <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-[#667069]">
+            <span>Duración</span>
+            <input
+              type="number"
+              min={1}
+              max={52}
+              value={durAmt}
+              onChange={(e) => {
+                setDurUnit('weeks')
+                setDurAmt(Math.max(1, Math.min(52, Number(e.target.value) || 1)))
+              }}
+              className="h-7 w-12 rounded-lg border border-[#E7EAE6] bg-white px-1.5 text-center text-[12px] font-bold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+              aria-label="Duración en semanas"
+            />
+            <span>sem.</span>
+          </label>
           <span className="text-[11px] text-[#667069]">
             <strong className="text-[#0C0E0C]">{days.length}</strong> días
           </span>

@@ -83,6 +83,34 @@ function mergeTrainingLoadEntries(
     .sort((a, b) => new Date(b.logged_at).getTime() - new Date(a.logged_at).getTime())
 }
 
+type AssignmentScheduleRow = {
+  routine_id: string
+  assigned_at: string | null
+  starts_on: string | null
+  end_date: string | null
+}
+
+function todayKey(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function assignmentStartKey(a: AssignmentScheduleRow): string {
+  return a.starts_on ?? a.assigned_at?.slice(0, 10) ?? todayKey()
+}
+
+function pickVisibleAssignment(rows: AssignmentScheduleRow[]): AssignmentScheduleRow | null {
+  const today = todayKey()
+  const active = rows
+    .filter((a) => assignmentStartKey(a) <= today && (!a.end_date || a.end_date.slice(0, 10) >= today))
+    .sort((a, b) => assignmentStartKey(b).localeCompare(assignmentStartKey(a)) || String(b.assigned_at).localeCompare(String(a.assigned_at)))
+  if (active[0]) return active[0]
+
+  const future = rows
+    .filter((a) => assignmentStartKey(a) > today)
+    .sort((a, b) => assignmentStartKey(a).localeCompare(assignmentStartKey(b)) || String(b.assigned_at).localeCompare(String(a.assigned_at)))
+  return future[0] ?? null
+}
+
 // ─── Helper: Supabase server client ──────────────────────────────────────────
 
 function getServerSupabase() {
@@ -119,11 +147,11 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
   const [{ data: assignments }, { data: sessionRows }, { data: checkinRows }] = await Promise.all([
     supabase
       .from('routine_assignments')
-      .select('routine_id, assigned_at')
+      .select('routine_id, assigned_at, starts_on, end_date')
       .eq('client_id', client.id)
       .is('unassigned_at', null)
       .order('assigned_at', { ascending: false })
-      .limit(1),
+      .limit(10),
     supabase
       .from('session_logs')
       .select('*')
@@ -143,8 +171,9 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
 
   let routine: ClientAppRoutine | null = null
 
-  if (assignments && assignments.length > 0) {
-    const assignment = assignments[0] as { routine_id: string; assigned_at: string | null }
+  const assignment = pickVisibleAssignment((assignments ?? []) as AssignmentScheduleRow[])
+
+  if (assignment) {
     const routineId = assignment.routine_id
 
     const { data: routineRow } = await supabase
@@ -206,9 +235,10 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
       const totalWeeks = rRow.duration_weeks || 1
       // El inicio del programa para este atleta: su fecha de asignación,
       // con fallback a la fecha de inicio de la rutina.
-      const startIso = assignment.assigned_at ?? rRow.start_date
+      const startIso = assignment.starts_on ?? assignment.assigned_at ?? rRow.start_date
       routine = {
         ...rRow,
+        start_date: assignment.starts_on ?? rRow.start_date,
         days: dayRows.map((d) => ({ ...d, sections: secByDay.get(d.id) ?? [] })),
         currentWeekIndex: currentWeekIndex(startIso, totalWeeks),
         totalWeeks,

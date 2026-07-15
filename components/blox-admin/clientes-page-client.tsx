@@ -100,7 +100,27 @@ const RISK_BADGE: Record<RiskLevel, { label: string; bg: string; color: string; 
 
 // ── Tipo de asignación activa ─────────────────────────────────────────────────
 
-type AssignmentInfo = { assigned_at: string; end_date: string | null; duration_weeks: number | null }
+type AssignmentInfo = { assigned_at: string; starts_on: string | null; end_date: string | null; duration_weeks: number | null }
+
+function todayDateKey(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function assignmentStartKey(a: AssignmentInfo): string {
+  return a.starts_on ?? a.assigned_at.slice(0, 10)
+}
+
+function pickClientAssignment(rows: AssignmentInfo[]): AssignmentInfo | undefined {
+  const today = todayDateKey()
+  const active = rows
+    .filter((a) => assignmentStartKey(a) <= today && (!a.end_date || a.end_date.slice(0, 10) >= today))
+    .sort((a, b) => assignmentStartKey(b).localeCompare(assignmentStartKey(a)) || b.assigned_at.localeCompare(a.assigned_at))
+  if (active[0]) return active[0]
+
+  return rows
+    .filter((a) => assignmentStartKey(a) > today)
+    .sort((a, b) => assignmentStartKey(a).localeCompare(assignmentStartKey(b)) || b.assigned_at.localeCompare(a.assigned_at))[0]
+}
 
 // ── Estado del CTA de rutina por cliente ─────────────────────────────────────
 
@@ -397,6 +417,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
   const [routinesLoading, setRoutinesLoading] = React.useState(false)
   const [selectedRoutineId, setSelectedRoutineId] = React.useState<string>('')
   const [durationWeeks, setDurationWeeks] = React.useState<number>(4)
+  const [startDate, setStartDate] = React.useState<string>(todayDateKey)
   const [assigning, setAssigning] = React.useState(false)
 
   // Carga inicial + suscripción Realtime
@@ -420,16 +441,23 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
             listLastSessionPerClient(supabase, clientIds),
             supabase
               .from('routine_assignments')
-              .select('client_id, assigned_at, end_date, duration_weeks')
+              .select('client_id, assigned_at, starts_on, end_date, duration_weeks')
               .in('client_id', clientIds)
               .is('unassigned_at', null)
               .then(({ data }) => data ?? []),
           ])
           if (!cancelled) {
             setSessionMap(new Map(sessions.map((s) => [s.client_id, s])))
+            const grouped = new Map<string, AssignmentInfo[]>()
+            for (const a of assignments as Array<{ client_id: string } & AssignmentInfo>) {
+              const list = grouped.get(a.client_id) ?? []
+              list.push({ assigned_at: a.assigned_at, starts_on: a.starts_on, end_date: a.end_date, duration_weeks: a.duration_weeks })
+              grouped.set(a.client_id, list)
+            }
             setAssignmentMap(new Map(
-              (assignments as Array<{ client_id: string; assigned_at: string; end_date: string | null; duration_weeks: number | null }>)
-                .map((a) => [a.client_id, { assigned_at: a.assigned_at, end_date: a.end_date, duration_weeks: a.duration_weeks }]),
+              [...grouped.entries()]
+                .map(([clientId, rows]) => [clientId, pickClientAssignment(rows)] as const)
+                .filter((entry): entry is readonly [string, AssignmentInfo] => !!entry[1]),
             ))
           }
         } catch {
@@ -555,6 +583,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
     setAssignClient(client)
     setSelectedRoutineId('')
     setDurationWeeks(4)
+    setStartDate(todayDateKey())
     if (routines === null) {
       setRoutinesLoading(true)
       listRoutinesByTrainer(supabase, trainerId)
@@ -577,6 +606,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
     setAssignClient(null)
     setSelectedRoutineId('')
     setDurationWeeks(4)
+    setStartDate(todayDateKey())
   }
 
   async function handleAssignRoutine() {
@@ -592,6 +622,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
         p_client_id: assignClient.id,
         p_routine_name: routine.name,
         p_duration_weeks: durationWeeks,
+        p_starts_on: startDate,
       })
 
       if (rpcError) throw new Error(rpcError.message)
@@ -1185,6 +1216,8 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
           }}
           durationWeeks={durationWeeks}
           onDurationChange={setDurationWeeks}
+          startDate={startDate}
+          onStartDateChange={setStartDate}
           onConfirm={handleAssignRoutine}
           onClose={closeAssignModal}
           assigning={assigning}

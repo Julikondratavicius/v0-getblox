@@ -83,6 +83,7 @@ export type RoutineAssignmentRow = {
   routine_id: string
   client_id: string
   assigned_at: string
+  starts_on: string | null
   unassigned_at: string | null
   duration_weeks: number | null
   end_date: string | null
@@ -124,11 +125,37 @@ export type SaveRoutineInput = {
  * semanas. Guardar end_date en la asignación permite que la app del atleta
  * saque la rutina de la Home cuando venció (mismo criterio que el coach).
  */
+function assignmentStartDate(startDateIso: string | null): string {
+  return (startDateIso ? new Date(startDateIso) : new Date()).toISOString().slice(0, 10)
+}
+
 function computeAssignmentEndDate(startDateIso: string | null, durationWeeks: number | null): string {
-  const base = startDateIso ? new Date(startDateIso) : new Date()
+  const base = new Date(`${assignmentStartDate(startDateIso)}T12:00:00`)
   const end = new Date(base)
   end.setDate(end.getDate() + (durationWeeks && durationWeeks > 0 ? durationWeeks : 4) * 7)
   return end.toISOString()
+}
+
+function assignmentIsImmediate(startDateIso: string | null): boolean {
+  return assignmentStartDate(startDateIso) <= new Date().toISOString().slice(0, 10)
+}
+
+export type AssignmentTiming = {
+  assigned_at: string
+  starts_on: string | null
+  end_date: string | null
+  duration_weeks: number | null
+}
+
+export function isAssignmentCurrent(a: AssignmentTiming, today = new Date().toISOString().slice(0, 10)): boolean {
+  const startsOn = a.starts_on ?? a.assigned_at.slice(0, 10)
+  const endDate = a.end_date?.slice(0, 10) ?? null
+  return startsOn <= today && (!endDate || endDate >= today)
+}
+
+export function isAssignmentFuture(a: AssignmentTiming, today = new Date().toISOString().slice(0, 10)): boolean {
+  const startsOn = a.starts_on ?? a.assigned_at.slice(0, 10)
+  return startsOn > today
 }
 
 /**
@@ -234,10 +261,12 @@ export async function saveRoutine(
 
     // 5) Insert assignments (con vencimiento: duración + end_date)
     if (input.assignedClientIds.length > 0) {
+      const startsOn = assignmentStartDate(input.startDateIso)
       const endDate = computeAssignmentEndDate(input.startDateIso, input.durationWeeks)
       const assignPayload = input.assignedClientIds.map((clientId) => ({
         routine_id: routineRow.id,
         client_id: clientId,
+        starts_on: startsOn,
         duration_weeks: input.durationWeeks,
         end_date: endDate,
       }))
@@ -372,10 +401,12 @@ export async function updateRoutine(
   if (eDelAssign) throw supabaseErr('delete assignments', eDelAssign)
 
   if (input.assignedClientIds.length > 0) {
+    const startsOn = assignmentStartDate(input.startDateIso)
     const endDate = computeAssignmentEndDate(input.startDateIso, input.durationWeeks)
     const assignPayload = input.assignedClientIds.map((clientId) => ({
       routine_id: routineRow.id,
       client_id: clientId,
+      starts_on: startsOn,
       duration_weeks: input.durationWeeks,
       end_date: endDate,
     }))
@@ -402,6 +433,9 @@ export async function syncRoutineAssignments(
   clientIds: string[],
   opts: { durationWeeks: number; startDateIso: string | null },
 ): Promise<void> {
+  const startsOn = assignmentStartDate(opts.startDateIso)
+  const startsImmediately = assignmentIsImmediate(opts.startDateIso)
+
   const { error: eDel } = await supabase
     .from('routine_assignments')
     .delete()
@@ -409,15 +443,35 @@ export async function syncRoutineAssignments(
   if (eDel) throw supabaseErr('sync assignments: delete', eDel)
 
   if (clientIds.length > 0) {
+    if (startsImmediately) {
+      const { error: eUnassignOthers } = await supabase
+        .from('routine_assignments')
+        .update({ unassigned_at: new Date().toISOString() })
+        .in('client_id', clientIds)
+        .neq('routine_id', routineId)
+        .is('unassigned_at', null)
+      if (eUnassignOthers) throw supabaseErr('sync assignments: unassign others', eUnassignOthers)
+    }
+
     const endDate = computeAssignmentEndDate(opts.startDateIso, opts.durationWeeks)
     const payload = clientIds.map((clientId) => ({
       routine_id: routineId,
       client_id: clientId,
+      starts_on: startsOn,
       duration_weeks: opts.durationWeeks,
       end_date: endDate,
+      kickoff_sent_at: startsImmediately ? new Date().toISOString() : null,
     }))
     const { error: eIns } = await supabase.from('routine_assignments').insert(payload)
     if (eIns) throw supabaseErr('sync assignments: insert', eIns)
+
+    if (startsImmediately) {
+      const { data: routine } = await supabase.from('routines').select('name').eq('id', routineId).maybeSingle()
+      const routineName = (routine as { name?: string } | null)?.name
+      if (routineName) {
+        await supabase.from('clients').update({ current_routine_name: routineName }).in('id', clientIds)
+      }
+    }
   }
 }
 
@@ -668,8 +722,9 @@ export async function listExpiringAssignments(
   // Trae assignments activos de los clientes del coach, con nombre del cliente y rutina
   const { data, error } = await supabase
     .from('routine_assignments')
-    .select('client_id, assigned_at, routines!inner(name, duration_weeks), clients!inner(name, trainer_id)')
+    .select('client_id, assigned_at, end_date, duration_weeks, routines!inner(name, duration_weeks), clients!inner(name, trainer_id)')
     .is('unassigned_at', null)
+    .not('end_date', 'is', null)
     .eq('clients.trainer_id', trainerId)
 
   if (error || !data) return []
@@ -680,14 +735,16 @@ export async function listExpiringAssignments(
   type JoinRow = {
     client_id: string
     assigned_at: string
+    end_date: string | null
+    duration_weeks: number | null
     routines: { name: string; duration_weeks: number }
     clients: { name: string; trainer_id: string }
   }
 
   for (const row of (data as unknown) as JoinRow[]) {
-    const { duration_weeks } = row.routines
+    const duration_weeks = row.duration_weeks ?? row.routines.duration_weeks
     if (!duration_weeks) continue
-    const endMs = new Date(row.assigned_at).getTime() + duration_weeks * 7 * 86_400_000
+    const endMs = new Date(row.end_date as string).getTime()
     const daysLeft = Math.ceil((endMs - now) / 86_400_000)
     if (daysLeft <= withinDays) {
       results.push({

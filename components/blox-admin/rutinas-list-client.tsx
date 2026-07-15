@@ -30,6 +30,7 @@ import { listClientsByClub, listClientsByTrainer } from '@/lib/supabase/clientsR
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { ExcelImportModal } from '@/components/blox-admin/excel-import-modal'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
+import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
 import type { RoutineDay } from '@/lib/blox-admin/types'
 
 const FONT = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
@@ -977,13 +978,7 @@ function UseTemplateModal({
 
         <div>
           <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#667069]">Fecha de inicio</label>
-          <input
-            type="date"
-            className="blox-input"
-            style={{ borderRadius: 10 }}
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-          />
+          <BloxDatePicker value={startDate} min={todayLocalDateKey()} onChange={setStartDate} label="Fecha de inicio" />
           <p className="mt-1 text-[11px] text-[#667069]">
             Define en qué semana de la progresión arranca cada atleta.
           </p>

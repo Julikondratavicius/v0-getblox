@@ -73,6 +73,7 @@ export async function POST(request: NextRequest) {
     // Determinar si la rutina arranca en el futuro
     const today = new Date().toISOString().slice(0, 10)
     const startDate = (routine as { start_date?: string | null }).start_date ?? null
+    const startsOn = startDate ?? today
     const isFutureStart = !!startDate && startDate > today
 
     // 1) Insertar en routine_assignments (service_role omite RLS)
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest) {
 
       const { error: eAssign } = await supabaseAdmin
         .from('routine_assignments')
-        .insert({ routine_id: routineId, client_id: clientId, kickoff_sent_at: kickoffSentAt })
+        .insert({ routine_id: routineId, client_id: clientId, starts_on: startsOn, kickoff_sent_at: kickoffSentAt })
 
       if (eAssign) {
         console.error('[assign-routine] routine_assignments insert:', eAssign)
@@ -104,7 +105,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 2) Actualizar current_routine_name en clients (service_role omite RLS)
-    if (routineName) {
+    if (routineName && !isFutureStart) {
       const { error: eUpdate } = await supabaseAdmin
         .from('clients')
         .update({ current_routine_name: routineName })
