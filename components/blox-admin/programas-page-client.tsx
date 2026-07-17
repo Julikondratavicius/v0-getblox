@@ -39,9 +39,11 @@ import {
 } from '@/components/blox-admin/programas/programa-wizard'
 import { ProgramaDetalle, type DetailActions } from '@/components/blox-admin/programas/programa-detalle'
 import { TesteosView } from '@/components/blox-admin/programas/testeos/testeos-view'
+import { PlanificacionChooser } from '@/components/blox-admin/programas/planificacion-chooser'
+import { listTesteos, type TesteoListItem } from '@/lib/supabase/testeosRepo'
 import { font } from '@/components/blox-admin/programas/ui'
 
-type View = 'home' | 'create' | 'detail' | 'testeos'
+type View = 'home' | 'choose' | 'create' | 'detail' | 'testeos'
 
 export function ProgramasPageClient() {
   const { trainerId, supabase, is_superadmin } = useCoach()
@@ -58,10 +60,23 @@ export function ProgramasPageClient() {
   const [prefill, setPrefill] = React.useState<WizardPrefill | undefined>(undefined)
   const [submitting, setSubmitting] = React.useState(false)
 
+  const [testeos, setTesteos] = React.useState<TesteoListItem[]>([])
+  const [testeosEntry, setTesteosEntry] = React.useState<{ view: 'list' | 'create'; id?: string }>({
+    view: 'list',
+  })
+
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [detail, setDetail] = React.useState<ProgramDetail | null>(null)
   const [detailLoading, setDetailLoading] = React.useState(false)
   const [generatingReport, setGeneratingReport] = React.useState(false)
+
+  const refreshTesteos = React.useCallback(async () => {
+    try {
+      setTesteos(await listTesteos(supabase, trainerId))
+    } catch {
+      /* tablas de testeos sin crear todavía: la home no se rompe */
+    }
+  }, [supabase, trainerId])
 
   const refreshOverview = React.useCallback(async () => {
     try {
@@ -75,7 +90,8 @@ export function ProgramasPageClient() {
       if (err instanceof ProgramsSchemaMissingError) setSchemaMissing(true)
       else console.error('[programas] refresh', err)
     }
-  }, [supabase, trainerId])
+    void refreshTesteos()
+  }, [supabase, trainerId, refreshTesteos])
 
   React.useEffect(() => {
     if (!is_superadmin) {
@@ -97,6 +113,7 @@ export function ProgramasPageClient() {
         setEvents(evs)
         setClients(cls)
         setRoutines(rts)
+        void refreshTesteos()
       } catch (err) {
         if (!alive) return
         if (err instanceof ProgramsSchemaMissingError) setSchemaMissing(true)
@@ -108,7 +125,7 @@ export function ProgramasPageClient() {
     return () => {
       alive = false
     }
-  }, [is_superadmin, supabase, trainerId])
+  }, [is_superadmin, supabase, trainerId, refreshTesteos])
 
   const loadDetail = React.useCallback(
     async (id: string) => {
@@ -136,6 +153,21 @@ export function ProgramasPageClient() {
   function openCreate(nextPrefill?: WizardPrefill) {
     setPrefill(nextPrefill)
     setView('create')
+  }
+
+  function openTesteoCreate() {
+    setTesteosEntry({ view: 'create' })
+    setView('testeos')
+  }
+
+  function openTesteoDetail(id: string) {
+    setTesteosEntry({ view: 'list', id })
+    setView('testeos')
+  }
+
+  function exitTesteos() {
+    setView('home')
+    void refreshOverview()
   }
 
   function backToHome() {
@@ -368,18 +400,35 @@ export function ProgramasPageClient() {
     )
   }
 
+  if (view === 'choose') {
+    return (
+      <PlanificacionChooser
+        onCancel={backToHome}
+        onPickTesteo={openTesteoCreate}
+        onPickPrograma={() => openCreate()}
+      />
+    )
+  }
+
   if (view === 'testeos') {
-    return <TesteosView onExit={() => setView('home')} />
+    return (
+      <TesteosView
+        onExit={exitTesteos}
+        initialView={testeosEntry.view}
+        initialTesteoId={testeosEntry.id}
+      />
+    )
   }
 
   return (
     <ProgramasHome
       programs={programs}
       events={events}
+      testeos={testeos}
       onOpenProgram={openProgram}
-      onCreate={() => openCreate()}
+      onCreate={() => setView('choose')}
       onCreateFromEvent={(event) => openCreate({ vertical: event.vertical, event })}
-      onOpenTesteos={() => setView('testeos')}
+      onOpenTesteo={openTesteoDetail}
     />
   )
 }

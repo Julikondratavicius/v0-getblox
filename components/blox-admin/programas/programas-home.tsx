@@ -18,7 +18,16 @@ import {
 import { cn } from '@/lib/utils'
 import { dateLabel, daysUntil, statusLabel, verticalFor } from '@/lib/blox-admin/program-templates'
 import type { ProgramEventRow, ProgramOverview } from '@/lib/supabase/programsRepo'
+import type { TesteoListItem } from '@/lib/supabase/testeosRepo'
 import { MetricCard, Pill, ProgressBar, font, readinessMeta } from './ui'
+
+function fmtShortDate(iso: string): string {
+  try {
+    return new Date(`${iso}T00:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
+  } catch {
+    return iso
+  }
+}
 
 type AttentionItem = {
   id: string
@@ -186,14 +195,16 @@ export function ProgramasHome({
   onOpenProgram,
   onCreate,
   onCreateFromEvent,
-  onOpenTesteos,
+  testeos,
+  onOpenTesteo,
 }: {
   programs: ProgramOverview[]
   events: ProgramEventRow[]
   onOpenProgram: (id: string) => void
   onCreate: () => void
   onCreateFromEvent: (event: ProgramEventRow) => void
-  onOpenTesteos?: () => void
+  testeos: TesteoListItem[]
+  onOpenTesteo: (id: string) => void
 }) {
   const queue = React.useMemo(() => buildAttentionQueue(programs), [programs])
 
@@ -206,41 +217,31 @@ export function ProgramasHome({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-[24px] font-bold text-[#0C0E0C]">Programas</h1>
+            <h1 className="text-[24px] font-bold text-[#0C0E0C]">Planificaciones</h1>
             <span className="rounded-full bg-[#f0f9f4] px-2.5 py-1 text-[11px] font-bold uppercase text-[#2a6b4a]">
               Superadmin
             </span>
           </div>
           <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#667069]">
-            Preparás a tus atletas hacia un objetivo con seguimiento real: cohorte, semanas, sesiones y alertas.
+            Armás testeos y programas para tus grupos de atletas, con seguimiento real.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {onOpenTesteos && (
-            <button
-              type="button"
-              onClick={onOpenTesteos}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#D8DDD6] bg-white px-4 text-[14px] font-bold text-[#1f5233] transition-colors hover:border-[#B4BBB2] hover:bg-[#FAFBFA]"
-            >
-              <IconTargetArrow className="size-4" strokeWidth={2.5} />
-              Testeos
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onCreate}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
-          >
-            <IconPlus className="size-4" strokeWidth={2.5} />
-            Nuevo programa
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onCreate}
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
+        >
+          <IconPlus className="size-4" strokeWidth={2.5} />
+          Nueva planificación
+        </button>
       </div>
 
-      {programs.length === 0 ? (
+      {programs.length === 0 && testeos.length === 0 ? (
         <EmptyState onCreate={onCreate} />
       ) : (
         <>
+          {programs.length > 0 && (
+          <>
           <div className="grid grid-cols-3 gap-3">
             <MetricCard label="Activos" value={String(activeCount)} icon={IconCalendarStats} />
             <MetricCard label="Atletas" value={String(athleteTotal)} icon={IconUsers} />
@@ -271,6 +272,19 @@ export function ProgramasHome({
               ))}
             </div>
           </section>
+          </>
+          )}
+
+          {testeos.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-[16px] font-bold text-[#0C0E0C]">Testeos</h2>
+              <div className="grid gap-2.5">
+                {testeos.map((t) => (
+                  <TesteoRow key={t.id} testeo={t} onClick={() => onOpenTesteo(t.id)} />
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
 
@@ -290,6 +304,45 @@ export function ProgramasHome({
         </section>
       )}
     </div>
+  )
+}
+
+const TESTEO_DISCIPLINE_LABEL: Record<string, string> = {
+  strength: 'Fuerza',
+  benchmark: 'CrossFit',
+  hyrox: 'HYROX',
+  endurance: 'Resistencia',
+  campo: 'Físico',
+}
+
+function TesteoRow({ testeo, onClick }: { testeo: TesteoListItem; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex w-full items-center gap-4 rounded-xl border border-[#E7EAE6] bg-white px-5 py-4 text-left transition-colors hover:border-[#c9d3cc] hover:bg-[#FAFBFA]"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#eef7f1] text-[#2a6b4a]">
+        <IconTargetArrow className="size-5" strokeWidth={2} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <p className="truncate text-[15px] font-bold text-[#0C0E0C]">{testeo.name}</p>
+          {testeo.discipline && (
+            <span className="shrink-0 rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
+              {TESTEO_DISCIPLINE_LABEL[testeo.discipline] ?? 'Testeo'}
+            </span>
+          )}
+        </div>
+        <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#8A928C]">
+          <IconCalendarEvent className="size-3.5" /> {fmtShortDate(testeo.scheduled_date)}
+          <span className="text-[#C4CBC2]">·</span>
+          {testeo.movementCount} ej.
+          <span className="text-[#C4CBC2]">·</span>
+          {testeo.athleteCount} {testeo.athleteCount === 1 ? 'atleta' : 'atletas'}
+        </p>
+      </div>
+      <IconChevronRight className="size-5 shrink-0 text-[#B4BBB2]" />
+    </button>
   )
 }
 

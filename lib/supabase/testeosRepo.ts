@@ -20,11 +20,18 @@ export type TesteoRow = {
   name: string
   scheduled_date: string
   status: TesteoStatus
+  discipline: string | null
   note: string | null
   created_at: string
 }
 
-export type TesteoListItem = TesteoRow & { movementCount: number }
+export type TesteoListItem = TesteoRow & { movementCount: number; athleteCount: number }
+
+export type TesteoAthlete = {
+  id: string
+  name: string
+  avatar_url: string | null
+}
 
 export type TesteoResultRow = {
   id: string
@@ -41,10 +48,12 @@ export type TesteoResultRow = {
 export type TesteoDetail = {
   session: TesteoRow
   movements: MovementRow[]
+  athletes: TesteoAthlete[]
   results: TesteoResultRow[]
 }
 
-const SESSION_COLS = 'id, trainer_id, club_id, name, scheduled_date, status, note, created_at'
+const SESSION_COLS =
+  'id, trainer_id, club_id, name, scheduled_date, status, discipline, note, created_at'
 const RESULT_COLS =
   'id, client_id, movement_id, value, reps, recorded_at, verification, entered_by_role, test_session_id'
 
@@ -65,23 +74,31 @@ export async function listTesteos(
   }
   const rows = (sessions ?? []) as TesteoRow[]
   if (rows.length === 0) return []
+  const ids = rows.map((r) => r.id)
 
-  const { data: movs, error: movErr } = await supabase
-    .from('test_session_movements')
-    .select('session_id')
-    .in('session_id', rows.map((r) => r.id))
+  const [movsRes, athRes] = await Promise.all([
+    supabase.from('test_session_movements').select('session_id').in('session_id', ids),
+    supabase.from('test_session_athletes').select('session_id').in('session_id', ids),
+  ])
 
-  if (movErr) {
-    console.error('[testeosRepo:listTesteos:movements]', movErr)
-    // Degradar: devolver los testeos sin conteo antes que romper la lista.
-    return rows.map((r) => ({ ...r, movementCount: 0 }))
+  if (movsRes.error) {
+    console.error('[testeosRepo:listTesteos:movements]', movsRes.error)
+    return rows.map((r) => ({ ...r, movementCount: 0, athleteCount: 0 }))
   }
 
-  const counts = new Map<string, number>()
-  for (const m of (movs ?? []) as { session_id: string }[]) {
-    counts.set(m.session_id, (counts.get(m.session_id) ?? 0) + 1)
+  const movCounts = new Map<string, number>()
+  for (const m of (movsRes.data ?? []) as { session_id: string }[]) {
+    movCounts.set(m.session_id, (movCounts.get(m.session_id) ?? 0) + 1)
   }
-  return rows.map((r) => ({ ...r, movementCount: counts.get(r.id) ?? 0 }))
+  const athCounts = new Map<string, number>()
+  for (const a of (athRes.data ?? []) as { session_id: string }[]) {
+    athCounts.set(a.session_id, (athCounts.get(a.session_id) ?? 0) + 1)
+  }
+  return rows.map((r) => ({
+    ...r,
+    movementCount: movCounts.get(r.id) ?? 0,
+    athleteCount: athCounts.get(r.id) ?? 0,
+  }))
 }
 
 /** Crea un testeo + sus ejercicios (en orden). */
@@ -92,8 +109,10 @@ export async function createTesteo(
     club_id?: string | null
     name: string
     scheduled_date: string
+    discipline?: string | null
     note?: string | null
     movementIds: string[]
+    clientIds: string[]
     created_by: string
   },
 ): Promise<TesteoRow> {
@@ -104,6 +123,7 @@ export async function createTesteo(
       club_id:        input.club_id ?? null,
       name:           input.name.trim(),
       scheduled_date: input.scheduled_date,
+      discipline:     input.discipline ?? null,
       note:           input.note ?? null,
       status:         'active',
       created_by:     input.created_by,
@@ -127,6 +147,15 @@ export async function createTesteo(
     if (movErr) {
       console.error('[testeosRepo:createTesteo:movements]', movErr)
       throw new Error(`createTesteo (ejercicios): ${movErr.message}`)
+    }
+  }
+
+  if (input.clientIds.length > 0) {
+    const rows = input.clientIds.map((client_id) => ({ session_id: session.id, client_id }))
+    const { error: athErr } = await supabase.from('test_session_athletes').insert(rows)
+    if (athErr) {
+      console.error('[testeosRepo:createTesteo:athletes]', athErr)
+      throw new Error(`createTesteo (atletas): ${athErr.message}`)
     }
   }
 
@@ -164,20 +193,33 @@ export async function getTesteoDetail(
     .map((l) => l.athlete_movements)
     .filter((m): m is MovementRow => m !== null)
 
-  const { data: resultData, error: rErr } = await supabase
-    .from('test_results')
-    .select(RESULT_COLS)
-    .eq('test_session_id', sessionId)
+  const [athRes, resultRes] = await Promise.all([
+    supabase
+      .from('test_session_athletes')
+      .select('added_at, clients(id, name, avatar_url)')
+      .eq('session_id', sessionId)
+      .order('added_at', { ascending: true }),
+    supabase.from('test_results').select(RESULT_COLS).eq('test_session_id', sessionId),
+  ])
 
-  if (rErr) {
-    console.error('[testeosRepo:getTesteoDetail:results]', rErr)
-    throw new Error(`getTesteoDetail (resultados): ${rErr.message}`)
+  if (athRes.error) {
+    console.error('[testeosRepo:getTesteoDetail:athletes]', athRes.error)
+    throw new Error(`getTesteoDetail (atletas): ${athRes.error.message}`)
   }
+  if (resultRes.error) {
+    console.error('[testeosRepo:getTesteoDetail:results]', resultRes.error)
+    throw new Error(`getTesteoDetail (resultados): ${resultRes.error.message}`)
+  }
+
+  const athletes = ((athRes.data ?? []) as unknown as { clients: TesteoAthlete | null }[])
+    .map((r) => r.clients)
+    .filter((c): c is TesteoAthlete => c !== null)
 
   return {
     session:   sessionData as TesteoRow,
     movements,
-    results:   (resultData ?? []) as TesteoResultRow[],
+    athletes,
+    results:   (resultRes.data ?? []) as TesteoResultRow[],
   }
 }
 
