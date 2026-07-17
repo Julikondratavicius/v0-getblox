@@ -11,6 +11,7 @@ import {
   IconFlag,
   IconPlus,
   IconSparkles,
+  IconTargetArrow,
   IconUsers,
 } from '@tabler/icons-react'
 
@@ -185,12 +186,14 @@ export function ProgramasHome({
   onOpenProgram,
   onCreate,
   onCreateFromEvent,
+  onOpenTesteos,
 }: {
   programs: ProgramOverview[]
   events: ProgramEventRow[]
   onOpenProgram: (id: string) => void
   onCreate: () => void
   onCreateFromEvent: (event: ProgramEventRow) => void
+  onOpenTesteos?: () => void
 }) {
   const queue = React.useMemo(() => buildAttentionQueue(programs), [programs])
 
@@ -212,14 +215,26 @@ export function ProgramasHome({
             Preparás a tus atletas hacia un objetivo con seguimiento real: cohorte, semanas, sesiones y alertas.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onCreate}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
-        >
-          <IconPlus className="size-4" strokeWidth={2.5} />
-          Nuevo programa
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {onOpenTesteos && (
+            <button
+              type="button"
+              onClick={onOpenTesteos}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#D8DDD6] bg-white px-4 text-[14px] font-bold text-[#1f5233] transition-colors hover:border-[#B4BBB2] hover:bg-[#FAFBFA]"
+            >
+              <IconTargetArrow className="size-4" strokeWidth={2.5} />
+              Testeos
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCreate}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
+          >
+            <IconPlus className="size-4" strokeWidth={2.5} />
+            Nuevo programa
+          </button>
+        </div>
       </div>
 
       {programs.length === 0 ? (

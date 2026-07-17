@@ -38,9 +38,10 @@ import {
   type WizardResult,
 } from '@/components/blox-admin/programas/programa-wizard'
 import { ProgramaDetalle, type DetailActions } from '@/components/blox-admin/programas/programa-detalle'
+import { TesteosView } from '@/components/blox-admin/programas/testeos/testeos-view'
 import { font } from '@/components/blox-admin/programas/ui'
 
-type View = 'home' | 'create' | 'detail'
+type View = 'home' | 'create' | 'detail' | 'testeos'
 
 export function ProgramasPageClient() {
   const { trainerId, supabase, is_superadmin } = useCoach()
@@ -367,6 +368,10 @@ export function ProgramasPageClient() {
     )
   }
 
+  if (view === 'testeos') {
+    return <TesteosView onExit={() => setView('home')} />
+  }
+
   return (
     <ProgramasHome
       programs={programs}
@@ -374,6 +379,7 @@ export function ProgramasPageClient() {
       onOpenProgram={openProgram}
       onCreate={() => openCreate()}
       onCreateFromEvent={(event) => openCreate({ vertical: event.vertical, event })}
+      onOpenTesteos={() => setView('testeos')}
     />
   )
 }
