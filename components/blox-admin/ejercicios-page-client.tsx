@@ -18,11 +18,17 @@ import { createBrowserSupabase } from '@/lib/supabase/browser'
 type ExerciseRow = {
   id: string
   name: string
+  /** Siempre presente: se normaliza al cargar (grupo → disciplina → 'Sin grupo'). */
   muscleGroup: string
   videoUrl?: string
   description?: string
   measurementType: string
+  equipment?: string
+  discipline?: string
 }
+
+/** Lo que devuelve la API: muscle_group puede venir null (HYROX/CrossFit viven en `discipline`). */
+type ExerciseApiRow = Omit<ExerciseRow, 'muscleGroup'> & { muscleGroup?: string }
 
 // ── Paleta de colores por grupo muscular ──────────────────────────────────────
 
@@ -80,12 +86,21 @@ export function EjerciciosPageClient() {
       const res = await fetch('/api/blox-admin/exercises', { cache: 'no-store' })
       const data = (await res.json()) as {
         ok?: boolean
-        data?: ExerciseRow[]
+        data?: ExerciseApiRow[]
         error?: string
         detail?: string
         hint?: string
       }
-      setRows(data.ok && Array.isArray(data.data) ? data.data : [])
+      // Normalizamos acá: tras separar disciplina de músculo, los ejercicios de
+      // HYROX/CrossFit quedan sin muscle_group y caerían en un grupo vacío.
+      setRows(
+        data.ok && Array.isArray(data.data)
+          ? data.data.map((r) => ({
+              ...r,
+              muscleGroup: r.muscleGroup?.trim() || r.discipline?.trim() || 'Sin grupo',
+            }))
+          : [],
+      )
       if (!data.ok) {
         const msg = [data.detail, data.hint].filter(Boolean).join(' ')
         setLoadError(msg || data.error || 'Error desconocido')

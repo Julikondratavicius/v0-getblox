@@ -39,6 +39,10 @@ export type LibraryExercise = {
   notes?: string
   videoUrl?: string
   measurementType?: 'time' | 'distance' | 'reps_weight'
+  /** Equipamiento necesario (Barra, Mancuernas…). Undefined = sin clasificar. */
+  equipment?: string
+  /** Disciplina/contexto (HYROX, CrossFit). Undefined = general de gimnasio. */
+  discipline?: string
 }
 
 export type RoutineExercise = {

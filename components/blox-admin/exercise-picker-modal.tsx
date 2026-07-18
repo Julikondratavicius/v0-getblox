@@ -21,10 +21,119 @@ import {
   IconPlus as Plus,
   IconCheck as Check,
   IconBarbell as Dumbbell,
+  IconChevronDown as ChevronDown,
 } from '@tabler/icons-react'
 import type { LibraryExercise } from '@/lib/blox-admin/types'
 
 const RENDER_LIMIT = 80
+
+/**
+ * Filtro desplegable con SELECCIÓN MÚLTIPLE (checkboxes).
+ * Pill que abre un panel: podés marcar varias zonas/equipos a la vez.
+ * Sin selección = no filtra. El pill muestra "Glúteos +2" cuando hay varias.
+ */
+function MultiFilter({
+  label,
+  selected,
+  options,
+  onChange,
+}: {
+  label: string
+  selected: string[]
+  options: string[]
+  onChange: (next: string[]) => void
+}) {
+  const [open, setOpen] = React.useState(false)
+  const ref = React.useRef<HTMLDivElement>(null)
+  const active = selected.length > 0
+
+  React.useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  function toggle(o: string) {
+    onChange(selected.includes(o) ? selected.filter((x) => x !== o) : [...selected, o])
+  }
+
+  const text =
+    selected.length === 0 ? label
+    : selected.length === 1 ? selected[0]
+    : `${selected[0]} +${selected.length - 1}`
+
+  return (
+    <div ref={ref} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 transition-colors ${
+          active ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#E7EAE6] bg-white hover:border-[#cfd8cf]'
+        }`}
+      >
+        <span
+          className={`max-w-[140px] truncate text-[13px] font-semibold ${
+            active ? 'text-[#2a6b4a]' : 'text-[#667069]'
+          }`}
+        >
+          {text}
+        </span>
+        <ChevronDown
+          className={`size-3.5 shrink-0 transition-transform ${active ? 'text-[#2a6b4a]' : 'text-[#667069]'} ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-full z-20 mt-1.5 max-h-[260px] w-[230px] overflow-y-auto overscroll-contain rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-xl">
+          <div className="flex items-center justify-between px-3 py-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">{label}</span>
+            {active && (
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="text-[11px] font-semibold text-[#2a6b4a] hover:underline"
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
+          {options.map((o) => {
+            const on = selected.includes(o)
+            return (
+              <button
+                key={o}
+                type="button"
+                onClick={() => toggle(o)}
+                aria-pressed={on}
+                className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-[#FAFBF8]"
+              >
+                <span
+                  className={`flex size-[18px] shrink-0 items-center justify-center rounded-md border-2 transition-colors ${
+                    on ? 'border-[#2a6b4a] bg-[var(--admin-btn)]' : 'border-[#D9DED9] bg-white'
+                  }`}
+                >
+                  {on && <Check className="size-3 text-white" stroke={3} />}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#0C0E0C]">{o}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
 
 type Props = {
   open: boolean
@@ -47,6 +156,8 @@ function Thumb() {
 
 export function ExercisePickerModal({ open, exercises, sectionName, onClose, onAdd }: Props) {
   const [query, setQuery] = React.useState('')
+  const [muscleFilter, setMuscleFilter] = React.useState<string[]>([])
+  const [equipFilter, setEquipFilter] = React.useState<string[]>([])
   const [picked, setPicked] = React.useState<LibraryExercise[]>([])
   const [mounted, setMounted] = React.useState(false)
   const inputRef = React.useRef<HTMLInputElement>(null)
@@ -57,7 +168,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
   // Reset al abrir/cerrar; focus a la búsqueda.
   React.useEffect(() => {
-    if (!open) { setQuery(''); setPicked([]); return }
+    if (!open) { setQuery(''); setPicked([]); setMuscleFilter([]); setEquipFilter([]); return }
     const t = setTimeout(() => inputRef.current?.focus(), 60)
     return () => clearTimeout(t)
   }, [open])
@@ -71,14 +182,45 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
   const pickedIds = React.useMemo(() => new Set(picked.map((p) => p.id)), [picked])
 
+  // Las opciones salen de la biblioteca real, no de una lista hardcodeada: si
+  // la migración de equipment/discipline todavía no corrió, el filtro no tiene
+  // valores y directamente no se muestra.
+  const muscleOptions = React.useMemo(() => {
+    const set = new Set<string>()
+    for (const e of exercises) {
+      const g = e.muscleGroup?.trim()
+      if (g) set.add(g)
+    }
+    return [...set].sort((a, b) => a.localeCompare(b, 'es'))
+  }, [exercises])
+
+  const equipOptions = React.useMemo(() => {
+    const set = new Set<string>()
+    for (const e of exercises) {
+      const eq = e.equipment?.trim()
+      if (eq) set.add(eq)
+    }
+    return [...set].sort((a, b) => a.localeCompare(b, 'es'))
+  }, [exercises])
+
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase()
     return exercises.filter((e) => {
-      const g = e.muscleGroup?.trim() || 'Sin grupo'
+      // Sin selección = no filtra. Con varias = OR dentro del filtro, AND entre filtros.
+      if (muscleFilter.length > 0 && !muscleFilter.includes(e.muscleGroup?.trim() ?? '')) return false
+      if (equipFilter.length > 0 && !equipFilter.includes(e.equipment?.trim() ?? '')) return false
       if (!q) return true
+      const g = e.muscleGroup?.trim() || e.discipline?.trim() || 'Sin grupo'
       return e.name.toLowerCase().includes(q) || g.toLowerCase().includes(q)
     })
-  }, [exercises, query])
+  }, [exercises, query, muscleFilter, equipFilter])
+
+  const hasFilters = muscleFilter.length > 0 || equipFilter.length > 0
+
+  function clearFilters() {
+    setMuscleFilter([])
+    setEquipFilter([])
+  }
 
   const shown = filtered.slice(0, RENDER_LIMIT)
   const overflow = filtered.length - shown.length
@@ -128,7 +270,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
         aria-modal="true"
         aria-label="Agregar ejercicios"
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-full flex-col overflow-hidden bg-white sm:h-auto sm:max-h-[85vh] sm:max-w-[640px] sm:rounded-2xl sm:shadow-2xl"
+        className="flex h-full w-full max-w-full flex-col overflow-hidden bg-white sm:h-auto sm:max-h-[92vh] sm:min-h-[620px] sm:max-w-[680px] sm:rounded-2xl sm:shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[#E7EAE6] px-5 pb-3 pt-4">
@@ -175,23 +317,53 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
               </button>
             )}
           </div>
-          <p className="mt-2 text-[11px] font-bold uppercase tracking-wider text-[#667069]">
-            {hasQuery
-              ? `${filtered.length.toLocaleString('es-AR')} resultado${filtered.length === 1 ? '' : 's'}`
-              : 'Biblioteca'}
-          </p>
-          <button
-            type="button"
-            onClick={addManual}
-            className="mt-2 flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#2a6b4a]/40 bg-white px-3 py-2.5 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#f0faf4]"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f0faf4]">
-              <Plus className="size-4 text-[#2a6b4a]" aria-hidden="true" />
-            </span>
-            <span className="text-[13px] font-semibold text-[#0C0E0C]">
-              Escribir ejercicio manualmente
-            </span>
-          </button>
+          {/* Filtros con selección múltiple. flex-wrap y NO overflow-x-auto:
+              el scroll horizontal recortaría el panel desplegable. */}
+          {(muscleOptions.length > 0 || equipOptions.length > 0) && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              {muscleOptions.length > 0 && (
+                <MultiFilter
+                  label="Zona muscular"
+                  selected={muscleFilter}
+                  options={muscleOptions}
+                  onChange={setMuscleFilter}
+                />
+              )}
+              {equipOptions.length > 0 && (
+                <MultiFilter
+                  label="Equipamiento"
+                  selected={equipFilter}
+                  options={equipOptions}
+                  onChange={setEquipFilter}
+                />
+              )}
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="shrink-0 whitespace-nowrap px-1 text-[12px] font-semibold text-[#667069] underline-offset-2 transition-colors hover:text-[#0C0E0C] hover:underline"
+                >
+                  Limpiar
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#667069]">
+              {hasQuery || hasFilters
+                ? `${filtered.length.toLocaleString('es-AR')} resultado${filtered.length === 1 ? '' : 's'}`
+                : 'Biblioteca'}
+            </p>
+            <button
+              type="button"
+              onClick={addManual}
+              className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[#2a6b4a] underline-offset-2 transition-colors hover:underline"
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              Escribir manualmente
+            </button>
+          </div>
         </div>
 
         {/* Resultados */}
@@ -227,8 +399,10 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
                 <Thumb />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-semibold text-[#0C0E0C]">{ex.name}</p>
-                  <p className="text-[12px] text-[#667069]">
-                    {ex.muscleGroup ?? 'Sin grupo'}
+                  <p className="truncate text-[12px] text-[#667069]">
+                    {[ex.muscleGroup ?? ex.discipline ?? 'Sin grupo', ex.equipment]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
                 <span
@@ -245,10 +419,22 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
 
           {overflow > 0 && (
             <p className="px-3 py-3 text-center text-[12px] text-[#8A928C]">
-              Mostrando {shown.length} de {filtered.length.toLocaleString('es-AR')} · buscá por nombre o grupo muscular
+              Mostrando {shown.length} de {filtered.length.toLocaleString('es-AR')} · afiná con los filtros o la búsqueda
             </p>
           )}
-          {filtered.length === 0 && !query.trim() && (
+          {filtered.length === 0 && hasFilters && (
+            <div className="px-4 py-10 text-center">
+              <p className="text-[14px] text-[#8A928C]">Ningún ejercicio con esos filtros</p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-2 text-[13px] font-semibold text-[#2a6b4a] underline-offset-2 hover:underline"
+              >
+                Limpiar filtros
+              </button>
+            </div>
+          )}
+          {filtered.length === 0 && !query.trim() && !hasFilters && (
             <p className="px-4 py-10 text-center text-[14px] text-[#8A928C]">Sin ejercicios en la biblioteca</p>
           )}
         </div>

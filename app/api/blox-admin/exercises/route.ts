@@ -7,10 +7,12 @@ export const runtime = 'nodejs'
 type ExerciseRow = {
   id: string
   name: string
-  muscle_group: string
+  muscle_group: string | null
   video_url: string | null
   description: string | null
   measurement_type: string
+  equipment: string | null
+  discipline: string | null
 }
 
 export async function POST(request: NextRequest) {
@@ -100,13 +102,29 @@ export async function GET() {
   // Sin esto, todo lo que cae alfabéticamente después de la fila 1000
   // (Wall Ball, Thruster, SkiErg, Sled…) nunca se traía.
   const PAGE = 1000
+  const BASE_COLS = 'id, name, muscle_group, video_url, description, measurement_type'
+  const FULL_COLS = `${BASE_COLS}, equipment, discipline`
+
+  // equipment/discipline llegan con la migración 20260718120000, que se corre a
+  // mano. Si todavía no está aplicada, PostgREST tira 42703 → reintentamos con
+  // las columnas viejas para no romper el picker.
+  let cols = FULL_COLS
   const rows: ExerciseRow[] = []
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('exercises')
-      .select('id, name, muscle_group, video_url, description, measurement_type')
+      .select(cols)
       .order('name', { ascending: true })
       .range(from, from + PAGE - 1)
+
+    if (error && cols === FULL_COLS && (error.code === '42703' || /equipment|discipline/i.test(error.message ?? ''))) {
+      cols = BASE_COLS
+      ;({ data, error } = await supabase
+        .from('exercises')
+        .select(cols)
+        .order('name', { ascending: true })
+        .range(from, from + PAGE - 1))
+    }
 
     if (error) {
       // Log completo en servidor — nunca exponer detalles de schema/RLS al cliente
@@ -118,17 +136,19 @@ export async function GET() {
       })
     }
 
-    const batch = (data ?? []) as ExerciseRow[]
+    const batch = (data ?? []) as unknown as ExerciseRow[]
     rows.push(...batch)
     if (batch.length < PAGE) break
   }
   const dataOut = rows.map((r) => ({
     id: r.id,
     name: r.name,
-    muscleGroup: r.muscle_group,
+    muscleGroup: r.muscle_group ?? undefined,
     videoUrl: r.video_url ?? undefined,
     description: r.description ?? undefined,
     measurementType: r.measurement_type,
+    equipment: r.equipment ?? undefined,
+    discipline: r.discipline ?? undefined,
   }))
 
   return NextResponse.json({ ok: true, data: dataOut })
