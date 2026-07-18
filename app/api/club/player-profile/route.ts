@@ -558,15 +558,10 @@ export async function PATCH(req: NextRequest) {
 
     if (wantsProfileUpdate) {
       const profile = body.profile ?? {}
-      const fullName = cleanText(profile.full_name)
-      if (!fullName) return NextResponse.json({ error: 'El nombre es obligatorio.' }, { status: 400 })
-
-      const email = cleanEmail(profile.email)
-      const whatsapp = cleanText(profile.whatsapp)
+      // Los datos personales (nombre, email, whatsapp, documento) son solo
+      // vista para el staff del club: una vez cargados, únicamente el atleta
+      // los edita desde su app. Ignoramos lo que llegue en esos campos.
       const trainingDays = cleanSmallInt(profile.training_days_per_week)
-      const documentType = cleanText(profile.document_type)
-      const documentNumber = cleanText(profile.document_number)
-      const identificationNumber = documentNumber ? `${documentType ?? 'DNI'} ${documentNumber}`.trim() : null
       const jerseyNumber = cleanSmallInt(profile.jersey_number)
       const playingPosition = cleanText(profile.playing_position)
       const notes = cleanText(profile.notes)
@@ -593,15 +588,9 @@ export async function PATCH(req: NextRequest) {
         : null
 
       const playerPatch: Record<string, unknown> = {
-        full_name:              fullName,
-        email,
-        whatsapp,
         training_days_per_week: trainingDays,
         notes,
         goal,
-        document_type:          documentType,
-        document_number:        documentNumber,
-        identification_number:  identificationNumber,
         jersey_number:          jerseyNumber,
         playing_position:       playingPosition,
         federation_status:      federationStatus,
@@ -630,9 +619,6 @@ export async function PATCH(req: NextRequest) {
       const { error: clientUpdateErr } = await supabase
         .from('clients')
         .update({
-          name:                   fullName,
-          email,
-          whatsapp,
           training_days_per_week: trainingDays,
           training_days:          trainingDays != null ? String(trainingDays) : null,
           notes,

@@ -12,7 +12,7 @@ import {
   X, Plus, Loader2, ChevronDown,
   ChevronRight,
   Mail, Phone, Dumbbell, Calendar, Clock, TrendingUp, Zap, MessageCircle,
-  Upload, FileSpreadsheet, Check, MoreVertical, Pencil, Trash2,
+  Upload, FileSpreadsheet, Check, MoreVertical, Pencil, Trash2, Lock,
 } from 'lucide-react'
 import {
   DropdownMenu,
@@ -565,10 +565,7 @@ function PlayerProfilePanel({
   }
 
   async function savePersonalData() {
-    if (!personalForm || !personalForm.full_name.trim()) {
-      toast.error('El nombre es obligatorio.')
-      return
-    }
+    if (!personalForm) return
 
     setSavingPersonal(true)
     try {
@@ -580,12 +577,9 @@ function PlayerProfilePanel({
         },
         body: JSON.stringify({
           profile: {
-            full_name:              personalForm.full_name.trim(),
-            email:                  personalForm.email.trim() || null,
-            whatsapp:               personalForm.whatsapp.trim() || null,
+            // Nombre, email, whatsapp y documento no se envían: son solo vista
+            // para el club y los edita el atleta desde su app.
             training_days_per_week: Number(personalForm.training_days_per_week) || null,
-            document_type:          personalForm.document_type.trim() || null,
-            document_number:        personalForm.document_number.trim() || null,
             jersey_number:          personalForm.jersey_number ? Number(personalForm.jersey_number) : null,
             playing_position:       personalForm.playing_position.trim() || null,
             current_squad_id:       personalForm.current_squad_id || null,
@@ -1080,38 +1074,40 @@ function PlayerProfilePanel({
 
             <div className="max-h-[calc(92dvh-142px)] overflow-y-auto px-5 py-5 sm:px-6">
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="sm:col-span-2">
-                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">
-                    Nombre completo <span className="text-[#dc2626]">*</span>
-                  </span>
-                  <input
-                    value={personalForm.full_name}
-                    onChange={(e) => updatePersonal('full_name', e.target.value)}
-                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
-                    placeholder="Ej: Sofía Martínez"
-                  />
-                </label>
-
-                <label>
-                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Email</span>
-                  <input
-                    type="email"
-                    value={personalForm.email}
-                    onChange={(e) => updatePersonal('email', e.target.value)}
-                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
-                    placeholder="Ej: atleta@gmail.com"
-                  />
-                </label>
-
-                <label>
-                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">WhatsApp</span>
-                  <input
-                    value={personalForm.whatsapp}
-                    onChange={(e) => updatePersonal('whatsapp', e.target.value)}
-                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
-                    placeholder="+54 9 341 1234567"
-                  />
-                </label>
+                {/* Datos personales — solo vista: los edita el atleta desde su app */}
+                <div className="rounded-xl border border-[#edece7] bg-[#fafaf8] p-4 sm:col-span-2">
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <Lock className="size-3.5 shrink-0 text-[#726f6b]" />
+                    <span className="text-[11px] font-black uppercase tracking-wider text-[#726f6b]">
+                      Datos personales
+                    </span>
+                    <span className="rounded-full bg-[#edece7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#726f6b]">
+                      Solo vista
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {[
+                      { label: 'Nombre completo', value: personalForm.full_name || '—' },
+                      { label: 'Email', value: personalForm.email || '—' },
+                      { label: 'WhatsApp', value: personalForm.whatsapp || '—' },
+                      {
+                        label: 'Documento',
+                        value: personalForm.document_number
+                          ? `${personalForm.document_type || 'DNI'} ${personalForm.document_number}`
+                          : '—',
+                      },
+                    ].map(({ label, value }) => (
+                      <div key={label} className="flex items-baseline justify-between gap-2">
+                        <span className="shrink-0 text-[12px] text-[#726f6b]">{label}</span>
+                        <span className="truncate text-right text-[13px] font-semibold text-[#302f2b]">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-[11px] leading-snug text-[#8a8985]">
+                    Solo el atleta puede modificar esta información desde su aplicación. Si falta algún
+                    dato, se lo pedimos ahí.
+                  </p>
+                </div>
 
                 <label>
                   <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Días por semana</span>
@@ -1125,31 +1121,6 @@ function PlayerProfilePanel({
                     ))}
                   </select>
                 </label>
-
-                <div className="grid grid-cols-[112px_1fr] gap-2">
-                  <label>
-                    <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Tipo</span>
-                    <select
-                      value={personalForm.document_type}
-                      onChange={(e) => updatePersonal('document_type', e.target.value)}
-                      className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-3 text-[16px] text-[#111827] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
-                    >
-                      <option value="DNI">DNI</option>
-                      <option value="Pasaporte">Pasaporte</option>
-                      <option value="CI">CI</option>
-                      <option value="Otro">Otro</option>
-                    </select>
-                  </label>
-                  <label>
-                    <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Número</span>
-                    <input
-                      value={personalForm.document_number}
-                      onChange={(e) => updatePersonal('document_number', e.target.value)}
-                      className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none placeholder:text-[#a7a8b8] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
-                      placeholder="Ej: 40123456"
-                    />
-                  </label>
-                </div>
 
                 <label>
                   <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">N° camiseta</span>
@@ -1300,7 +1271,7 @@ function PlayerProfilePanel({
               <button
                 type="button"
                 onClick={() => void savePersonalData()}
-                disabled={savingPersonal || !personalForm.full_name.trim()}
+                disabled={savingPersonal}
                 className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50"
               >
                 {savingPersonal ? <Loader2 className="size-4 animate-spin" /> : null}
@@ -2086,6 +2057,12 @@ function AddPlayerDrawer({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.full_name.trim() || !form.current_squad_id) return
+    if (!form.email.trim()) { setError('El email es obligatorio.'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setError('Revisá el formato del email.')
+      return
+    }
+    if (!form.phone.trim()) { setError('El teléfono es obligatorio.'); return }
     if (!form.document_number.trim()) { setError('El documento es obligatorio.'); return }
     if (dupWarning) {
       setError(`${dupWarning.full_name} ya está cargado en el plantel con este documento.`)
@@ -2094,7 +2071,7 @@ function AddPlayerDrawer({
     setLoading(true)
     setError(null)
 
-    const whatsapp = form.phone.trim() ? `${form.country_code} ${form.phone.trim()}` : ''
+    const whatsapp = `${form.country_code} ${form.phone.trim()}`
 
     const res = await fetch('/api/club/players', {
       method: 'POST',
@@ -2186,13 +2163,11 @@ function AddPlayerDrawer({
             {/* Email */}
             <div className="flex flex-col gap-1.5">
               <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
-                Email{' '}
-                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
-                  — opcional, solo si querés invitarlo
-                </span>
+                Email <span className="text-[#e04a6b]">*</span>
               </label>
               <input
                 type="email"
+                required
                 value={form.email}
                 onChange={(e) => upd('email', e.target.value)}
                 placeholder="Ej: juan@gmail.com"
@@ -2203,8 +2178,7 @@ function AddPlayerDrawer({
             {/* WhatsApp */}
             <div className="flex flex-col gap-1.5">
               <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
-                WhatsApp{' '}
-                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">— opcional</span>
+                WhatsApp <span className="text-[#e04a6b]">*</span>
               </label>
               <div className="flex gap-2">
                 <select
@@ -2218,6 +2192,7 @@ function AddPlayerDrawer({
                 </select>
                 <input
                   type="tel"
+                  required
                   value={form.phone}
                   onChange={(e) => upd('phone', e.target.value)}
                   placeholder="Número sin código"
@@ -2469,7 +2444,7 @@ function AddPlayerDrawer({
             </button>
             <button
               type="submit"
-              disabled={loading || !form.full_name.trim() || !form.current_squad_id || !form.document_number.trim() || !!dupWarning}
+              disabled={loading || !form.full_name.trim() || !form.current_squad_id || !form.email.trim() || !form.phone.trim() || !form.document_number.trim() || !!dupWarning}
               className="w-full rounded-lg bg-[var(--admin-btn)] px-7 py-2.5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50 sm:w-auto"
             >
               {loading ? 'Agregando…' : 'Agregar jugador'}

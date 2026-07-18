@@ -18,6 +18,8 @@ type DraftClient = {
   email: string
   countryCode: string
   phone: string
+  documentType: string
+  documentNumber: string
   trainingDays: number
   objective: string
   notes: string
@@ -30,6 +32,8 @@ const EMPTY_DRAFT: DraftClient = {
   email: '',
   countryCode: '+54',
   phone: '',
+  documentType: 'DNI',
+  documentNumber: '',
   trainingDays: 3,
   objective: '',
   notes: '',
@@ -40,6 +44,7 @@ function isDraftEmpty(d: DraftClient): boolean {
     !d.name.trim() &&
     !d.email.trim() &&
     !d.phone.trim() &&
+    !d.documentNumber.trim() &&
     !d.objective &&
     !d.notes.trim()
   )
@@ -116,7 +121,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
   )
 
   // Aliases para hacer el JSX más legible (menos invasivo en el rename)
-  const { name, email, countryCode, phone, trainingDays, objective, notes } = draft
+  const { name, email, countryCode, phone, documentType, documentNumber, trainingDays, objective, notes } = draft
 
   React.useEffect(() => {
     if (!open) return
@@ -158,10 +163,19 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
       toast.error('Revisá el formato del email.')
       return
     }
+    if (!phone.trim()) {
+      toast.error('El teléfono es obligatorio.')
+      return
+    }
+    const cleanDocument = documentNumber.trim()
+    if (!cleanDocument) {
+      toast.error('El número de documento es obligatorio.')
+      return
+    }
 
     setSaving(true)
     try {
-      const whatsappFull = phone.trim() ? `${countryCode} ${phone.trim()}` : ''
+      const whatsappFull = `${countryCode} ${phone.trim()}`
       const notesValue = [objective ? `Objetivo: ${objective}` : '', notes.trim()]
         .filter(Boolean)
         .join('\n')
@@ -173,6 +187,8 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
         training_days_per_week: trainingDays,
         whatsapp: whatsappFull,
         notes: notesValue,
+        document_type: documentType,
+        document_number: cleanDocument,
       }
       const { data, error } = await insertClientAdaptive(supabase, insertRow)
 
@@ -305,10 +321,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                 htmlFor="nc-phone"
                 className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]"
               >
-                WhatsApp{' '}
-                <span className="text-[12px] font-normal normal-case text-[#9ca3af]">
-                  — opcional
-                </span>
+                WhatsApp <span className="text-[#dc2626]">*</span>
               </label>
               <div className="flex gap-2">
                 <select
@@ -326,12 +339,47 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
                 <input
                   id="nc-phone"
                   type="tel"
+                  required
                   value={phone}
                   onChange={(e) => updateDraft('phone', e.target.value)}
                   placeholder="Escribí su número"
                   className="h-11 flex-1 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
                 />
               </div>
+            </div>
+
+            {/* Documento (obligatorio) — habilita el acceso del atleta por DNI */}
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="nc-document"
+                className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]"
+              >
+                Documento <span className="text-[#dc2626]">*</span>
+              </label>
+              <div className="flex gap-2">
+                <select
+                  value={documentType}
+                  onChange={(e) => updateDraft('documentType', e.target.value)}
+                  className="h-11 rounded-xl border border-[#d1d5db] bg-white px-3 text-[14px] text-[#111827] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                  aria-label="Tipo de documento"
+                >
+                  <option value="DNI">DNI</option>
+                  <option value="Pasaporte">Pasaporte</option>
+                  <option value="CI">CI</option>
+                  <option value="Otro">Otro</option>
+                </select>
+                <input
+                  id="nc-document"
+                  required
+                  value={documentNumber}
+                  onChange={(e) => updateDraft('documentNumber', e.target.value)}
+                  placeholder="Ej: 40123456"
+                  className="h-11 flex-1 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+                />
+              </div>
+              <p className="text-[12px] text-[#9ca3af]">
+                Con el documento el atleta accede a su app
+              </p>
             </div>
 
             {/* Días de entrenamiento */}
@@ -438,7 +486,7 @@ export function NewClientDrawer({ open, onClose, onSaved }: Props) {
               </button>
               <button
                 type="submit"
-                disabled={saving || !name.trim() || !email.trim()}
+                disabled={saving || !name.trim() || !email.trim() || !phone.trim() || !documentNumber.trim()}
                 className="rounded-xl bg-[var(--admin-btn)] px-7 py-2.5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-50"
               >
                 {saving ? 'Agregando…' : 'Agregar atleta'}
