@@ -4,7 +4,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
-import { IconBook as BookOpen, IconMessageCircle as MessageCircle, IconPhone as Phone, IconMail as Mail, IconCalendar as Calendar, IconBarbell as Dumbbell, IconTrendingUp as TrendingUp, IconBolt as Zap, IconClock as Clock, IconPencil as Pencil, IconCheck as Check, IconX as XIcon, IconArchive as Archive, IconAlertTriangle as AlertTriangle, IconArrowsLeftRight as ArrowLeftRight } from '@tabler/icons-react'
+import { IconBook as BookOpen, IconMessageCircle as MessageCircle, IconPhone as Phone, IconMail as Mail, IconCalendar as Calendar, IconBarbell as Dumbbell, IconTrendingUp as TrendingUp, IconBolt as Zap, IconClock as Clock, IconPencil as Pencil, IconCheck as Check, IconX as XIcon, IconArchive as Archive, IconAlertTriangle as AlertTriangle, IconArrowsLeftRight as ArrowLeftRight, IconLock as Lock } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useFeatures } from '@/hooks/useFeatures'
@@ -32,6 +32,14 @@ type ProfileData = {
   assignment: RoutineAssignment | null
   totalSessions: number
 }
+
+type TabKey = 'resumen' | 'progreso' | 'datos'
+
+const TABS: { key: TabKey; label: string }[] = [
+  { key: 'resumen', label: 'Resumen' },
+  { key: 'progreso', label: 'Progreso' },
+  { key: 'datos', label: 'Datos del atleta' },
+]
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -155,11 +163,11 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const [notesEditing, setNotesEditing] = React.useState(false)
   const [notesSaving, setNotesSaving] = React.useState(false)
 
-  // Client data editing
+  // Tabs
+  const [tab, setTab] = React.useState<TabKey>('resumen')
+
+  // Client data editing (modal — sólo días/semana es editable desde el admin)
   const [clientEditing, setClientEditing] = React.useState(false)
-  const [editName, setEditName] = React.useState('')
-  const [editEmail, setEditEmail] = React.useState('')
-  const [editWhatsapp, setEditWhatsapp] = React.useState('')
   const [editDays, setEditDays] = React.useState(3)
   const [clientSaving, setClientSaving] = React.useState(false)
 
@@ -180,9 +188,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   React.useEffect(() => {
     if (data) {
       setNotes(data.client.notes ?? '')
-      setEditName(data.client.name)
-      setEditEmail(data.client.email ?? '')
-      setEditWhatsapp(data.client.whatsapp ?? '')
       setEditDays(data.client.training_days_per_week ?? 3)
     }
   }, [data])
@@ -378,16 +383,11 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   }
 
   async function saveClientData() {
-    if (!data || !editName.trim()) return
+    if (!data) return
     setClientSaving(true)
     const { error } = await supabase
       .from('clients')
-      .update({
-        name: editName.trim(),
-        email: editEmail.trim() || null,
-        whatsapp: editWhatsapp.trim() || null,
-        training_days_per_week: editDays,
-      })
+      .update({ training_days_per_week: editDays })
       .eq('id', clientId)
     setClientSaving(false)
     if (error) {
@@ -398,13 +398,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       // Refrescar data local
       setData((prev) => prev ? {
         ...prev,
-        client: {
-          ...prev.client,
-          name: editName.trim(),
-          email: editEmail.trim() || '',
-          whatsapp: editWhatsapp.trim() || '',
-          training_days_per_week: editDays,
-        },
+        client: { ...prev.client, training_days_per_week: editDays },
       } : prev)
     }
   }
@@ -522,9 +516,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
       {/* ── Hero del cliente ──────────────────────────────────────────────────── */}
       <div className="overflow-hidden rounded-lg border border-[#E7EAE6] bg-white">
-        {/* Top accent bar */}
-        <div className="h-1.5 w-full" style={{ background: 'var(--app-accent)' }} />
-
         <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-start sm:gap-5">
           {/* Avatar */}
           <div
@@ -580,7 +571,37 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         </div>
       </div>
 
-      {/* ── 4 métricas clave ──────────────────────────────────────────────────── */}
+      {/* ── Segmented control ─────────────────────────────────────────────────── */}
+      <div className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0">
+        <div
+          role="tablist"
+          aria-label="Secciones del perfil"
+          className="inline-flex w-max min-w-full gap-1 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-1 sm:w-auto sm:min-w-0"
+        >
+          {TABS.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-bold transition-colors ${
+                tab === key
+                  ? 'bg-white text-[#0C0E0C]'
+                  : 'text-[#667069] hover:text-[#0C0E0C]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Tab: Resumen ──────────────────────────────────────────────────────── */}
+      {tab === 'resumen' && (
+      <div className="flex flex-col gap-4">
+
+      {/* 4 métricas clave */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 
         {/* Adherencia */}
@@ -637,10 +658,73 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         </div>
       </div>
 
-      {/* ── Contenido principal ───────────────────────────────────────────────── */}
-      <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+      {/* Rutina actual */}
+      <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
+        <p className="mb-4 text-[13px] font-bold text-[#0C0E0C]">Rutina actual</p>
 
-        {/* Columna izquierda */}
+        {assignment ? (
+          <div className="flex flex-col gap-3">
+            <div className="rounded-xl border border-[#e8f5ee] bg-[#f5fbf7] px-4 py-3">
+              <p className="text-[15px] font-bold text-[#1a3829]">{assignment.routine_name}</p>
+              <p className="mt-0.5 text-[12px] text-[#2a6b4a]">
+                {assignment.starts_on && assignment.starts_on > todayDateKey()
+                  ? `Programada para ${formatFullDate(assignment.starts_on)}`
+                  : formatAssignedAgo(assignment.assigned_at)}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={`/blox/admin/rutinas/${assignment.routine_id}`}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E7EAE6] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+              >
+                Ver detalle →
+              </Link>
+              <button
+                type="button"
+                onClick={() => void programNextRoutine()}
+                disabled={renewing}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#d7efdf] bg-[#f0faf4] px-3.5 py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a] hover:bg-[#e0f5eb] disabled:cursor-wait disabled:opacity-60"
+                title="Crear próxima rutina sin cambiar la actual"
+              >
+                <Calendar className="size-3.5" />
+                {renewing ? 'Creando...' : 'Próxima'}
+              </button>
+              <button
+                type="button"
+                onClick={openChangeRoutine}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#667069] transition-colors hover:border-[#2a6b4a] hover:bg-[#f0f9f4] hover:text-[#2a6b4a]"
+                title="Cambiar rutina"
+              >
+                <ArrowLeftRight className="size-3.5" />
+                Cambiar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-6 text-center">
+            <BookOpen className="mx-auto size-8 text-[#8A928C]" strokeWidth={1.5} />
+            <p className="mt-3 text-[14px] font-semibold text-[#0C0E0C]">Sin rutina asignada</p>
+            <p className="mt-1 text-[12px] text-[#667069]">
+              Elegí una rutina existente para este alumno.
+            </p>
+            <button
+              type="button"
+              onClick={openChangeRoutine}
+              className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
+            >
+              Asignar rutina →
+            </button>
+          </div>
+        )}
+      </div>
+
+      </div>
+      )}
+
+      {/* ── Tab: Progreso ─────────────────────────────────────────────────────── */}
+      {tab === 'progreso' && (
+      <div className="grid gap-4">
+
         <div className="flex flex-col gap-4">
 
           {/* Heatmap 12 semanas */}
@@ -751,182 +835,53 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             )}
           </div>
         </div>
+      </div>
+      )}
 
-        {/* Columna derecha */}
-        <div className="flex flex-col gap-4">
-
-          {/* Rutina actual */}
-          <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
-            <p className="mb-4 text-[13px] font-bold text-[#0C0E0C]">Rutina actual</p>
-
-            {assignment ? (
-              <div className="flex flex-col gap-3">
-                <div className="rounded-xl border border-[#e8f5ee] bg-[#f5fbf7] px-4 py-3">
-                  <p className="text-[15px] font-bold text-[#1a3829]">{assignment.routine_name}</p>
-                  <p className="mt-0.5 text-[12px] text-[#2a6b4a]">
-                    {assignment.starts_on && assignment.starts_on > todayDateKey()
-                      ? `Programada para ${formatFullDate(assignment.starts_on)}`
-                      : formatAssignedAgo(assignment.assigned_at)}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Link
-                    href={`/blox/admin/rutinas/${assignment.routine_id}`}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E7EAE6] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
-                  >
-                    Ver detalle →
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => void programNextRoutine()}
-                    disabled={renewing}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#d7efdf] bg-[#f0faf4] px-3.5 py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a] hover:bg-[#e0f5eb] disabled:cursor-wait disabled:opacity-60"
-                    title="Crear próxima rutina sin cambiar la actual"
-                  >
-                    <Calendar className="size-3.5" />
-                    {renewing ? 'Creando...' : 'Próxima'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openChangeRoutine}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#667069] transition-colors hover:border-[#2a6b4a] hover:bg-[#f0f9f4] hover:text-[#2a6b4a]"
-                    title="Cambiar rutina"
-                  >
-                    <ArrowLeftRight className="size-3.5" />
-                    Cambiar
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-6 text-center">
-                <BookOpen className="mx-auto size-8 text-[#8A928C]" strokeWidth={1.5} />
-                <p className="mt-3 text-[14px] font-semibold text-[#0C0E0C]">Sin rutina asignada</p>
-                <p className="mt-1 text-[12px] text-[#667069]">
-                  Elegí una rutina existente para este alumno.
-                </p>
-                <button
-                  type="button"
-                  onClick={openChangeRoutine}
-                  className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
-                >
-                  Asignar rutina →
-                </button>
-              </div>
-            )}
-          </div>
+      {/* ── Tab: Datos del atleta ─────────────────────────────────────────────── */}
+      {tab === 'datos' && (
+      <div className="flex flex-col gap-4">
 
           {/* Info del cliente */}
           <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-[13px] font-bold text-[#0C0E0C]">Datos del atleta</p>
-              {!clientEditing ? (
-                features.editarCliente && (
+              {features.editarCliente && (
                 <button
                   type="button"
-                  onClick={() => setClientEditing(true)}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                  onClick={() => {
+                    setEditDays(data.client.training_days_per_week ?? 3)
+                    setClientEditing(true)
+                  }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                 >
                   <Pencil className="size-3.5" /> Editar
                 </button>
-                )
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditName(data.client.name)
-                      setEditEmail(data.client.email ?? '')
-                      setEditWhatsapp(data.client.whatsapp ?? '')
-                      setEditDays(data.client.training_days_per_week ?? 3)
-                      setClientEditing(false)
-                    }}
-                    className="flex size-7 items-center justify-center rounded-lg border border-[#E7EAE6] text-[#667069] transition-colors hover:bg-[#FAFBF8]"
-                  >
-                    <XIcon className="size-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={saveClientData}
-                    disabled={clientSaving || !editName.trim()}
-                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--admin-btn)] px-3 text-[12px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-60"
-                  >
-                    {clientSaving ? (
-                      <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    ) : (
-                      <><Check className="size-3.5" /> Guardar</>
-                    )}
-                  </button>
-                </div>
               )}
             </div>
 
-            {clientEditing ? (
-              <div className="flex flex-col gap-3">
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#667069]">
-                    Nombre <span className="text-[#e04a6b]">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    maxLength={100}
-                    className="h-9 w-full rounded-xl border border-[#E7EAE6] px-3 text-[13px] text-[#0C0E0C] focus:border-[#2a6b4a] focus:outline-none"
-                  />
+            <div className="flex flex-col gap-2">
+              {[
+                { label: 'Nombre', value: client.name, readOnly: true },
+                { label: 'Email', value: client.email || '—', readOnly: true },
+                { label: 'WhatsApp', value: client.whatsapp || '—', readOnly: true },
+                { label: 'Días/semana', value: `${trainingDaysPerWeek} días`, readOnly: false },
+                { label: 'Atleta desde', value: formatFullDate(client.created_at), readOnly: true },
+              ].map(({ label, value, readOnly }) => (
+                <div key={label} className="flex items-baseline justify-between gap-2 border-b border-[#F3F5F2] py-1.5 last:border-0">
+                  <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-[#667069]">
+                    {label}
+                    {readOnly && <Lock className="size-3 shrink-0 text-[#8A928C]" />}
+                  </span>
+                  <span className="truncate text-right text-[13px] font-semibold text-[#0C0E0C]">{value}</span>
                 </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Email</label>
-                  <input
-                    type="email"
-                    value={editEmail}
-                    onChange={(e) => setEditEmail(e.target.value)}
-                    className="h-9 w-full rounded-xl border border-[#E7EAE6] px-3 text-[13px] text-[#0C0E0C] focus:border-[#2a6b4a] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#667069]">WhatsApp</label>
-                  <input
-                    type="text"
-                    value={editWhatsapp}
-                    onChange={(e) => setEditWhatsapp(e.target.value)}
-                    className="h-9 w-full rounded-xl border border-[#E7EAE6] px-3 text-[13px] text-[#0C0E0C] focus:border-[#2a6b4a] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Días de entrenamiento/semana</label>
-                  <div className="flex gap-1.5">
-                    {[1,2,3,4,5,6,7].map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => setEditDays(d)}
-                        className={`h-9 w-9 rounded-xl text-[13px] font-semibold transition-colors ${
-                          editDays === d
-                            ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
-                            : 'border border-[#E7EAE6] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
-                        }`}
-                      >
-                        {d}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {[
-                  { label: 'Email', value: client.email || '—' },
-                  { label: 'WhatsApp', value: client.whatsapp || '—' },
-                  { label: 'Días/semana', value: `${trainingDaysPerWeek} días` },
-                  { label: 'Atleta desde', value: formatFullDate(client.created_at) },
-                ].map(({ label, value }) => (
-                  <div key={label} className="flex items-baseline justify-between gap-2 py-1.5 border-b border-[#F3F5F2] last:border-0">
-                    <span className="shrink-0 text-[12px] text-[#667069]">{label}</span>
-                    <span className="truncate text-right text-[13px] font-semibold text-[#0C0E0C]">{value}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+              ))}
+            </div>
+
+            <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-[#FAFBF8] px-3 py-2.5 text-[11px] leading-snug text-[#667069]">
+              <Lock className="mt-px size-3.5 shrink-0" />
+              Los datos personales son <span className="font-semibold">solo vista</span>. Únicamente el atleta puede editarlos desde su app.
+            </p>
           </div>
 
           {/* Notas del coach */}
@@ -985,24 +940,146 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             )}
           </div>
 
-        </div>
-      </div>
+          {/* ── Zona de peligro ─────────────────────────────────────────────── */}
+          <div className="rounded-lg border border-[#fee2e2] bg-[#fff8f8] p-5">
+            <p className="mb-1 text-[13px] font-bold text-[#dc2626]">Zona de peligro</p>
+            <p className="mb-4 text-[12px] text-[#667069]">
+              Al eliminar al atleta dejás de verlo en tu panel. Sus datos quedan guardados y pueden reactivarse.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowArchiveConfirm(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
+            >
+              <Archive className="size-4" />
+              Eliminar atleta
+            </button>
+          </div>
 
-      {/* ── Zona de peligro ─────────────────────────────────────────────────── */}
-      <div className="rounded-lg border border-[#fee2e2] bg-[#fff8f8] p-5">
-        <p className="mb-1 text-[13px] font-bold text-[#dc2626]">Zona de peligro</p>
-        <p className="mb-4 text-[12px] text-[#667069]">
-          Al eliminar al atleta dejás de verlo en tu panel. Sus datos quedan guardados y pueden reactivarse.
-        </p>
-        <button
-          type="button"
-          onClick={() => setShowArchiveConfirm(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#fecaca] bg-white px-4 py-2 text-[13px] font-semibold text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
-        >
-          <Archive className="size-4" />
-          Eliminar atleta
-        </button>
       </div>
+      )}
+
+      {/* Modal editar datos del atleta */}
+      {clientEditing && (
+        <div
+          role="presentation"
+          className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+          style={{ background: 'rgba(0,0,0,0.45)' }}
+          onClick={(e) => { if (e.target === e.currentTarget && !clientSaving) setClientEditing(false) }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-client-title"
+            className="max-h-[92dvh] w-full overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-w-lg sm:rounded-2xl"
+            style={font}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between border-b border-[#F3F5F2] px-5 py-4 sm:px-6">
+              <div>
+                <h3 id="edit-client-title" className="text-[18px] font-black text-[#0C0E0C]">
+                  Editar datos del atleta
+                </h3>
+                <p className="mt-1 text-[13px] text-[#667069]">
+                  Los datos personales los administra el atleta desde su app.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClientEditing(false)}
+                disabled={clientSaving}
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#FAFBF8] disabled:opacity-50"
+                aria-label="Cerrar"
+              >
+                <XIcon className="size-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[calc(92dvh-160px)] overflow-y-auto px-5 py-5 sm:px-6">
+              <div className="flex flex-col gap-4">
+
+                {/* Datos personales — solo vista */}
+                <div className="rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-4">
+                  <div className="mb-3 flex items-center gap-2">
+                    <Lock className="size-3.5 shrink-0 text-[#667069]" />
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#667069]">
+                      Datos personales
+                    </span>
+                    <span className="rounded-full bg-[#E7EAE6] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#667069]">
+                      Solo vista
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {[
+                      { label: 'Nombre', value: client.name },
+                      { label: 'Email', value: client.email || '—' },
+                      { label: 'WhatsApp', value: client.whatsapp || '—' },
+                    ].map(({ label, value }) => (
+                      <div key={label} className="flex items-baseline justify-between gap-2">
+                        <span className="shrink-0 text-[12px] text-[#667069]">{label}</span>
+                        <span className="truncate text-right text-[13px] font-semibold text-[#0C0E0C]">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-[11px] leading-snug text-[#8A928C]">
+                    Solo el atleta puede modificar esta información desde su aplicación.
+                  </p>
+                </div>
+
+                {/* Editable */}
+                <div>
+                  <label className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">
+                    Días de entrenamiento por semana
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => setEditDays(d)}
+                        className={`h-11 w-11 rounded-xl text-[14px] font-bold transition-colors ${
+                          editDays === d
+                            ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
+                            : 'border border-[#E7EAE6] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+                        }`}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[11px] text-[#8A928C]">
+                    Se usa para calcular la adherencia del atleta.
+                  </p>
+                </div>
+
+              </div>
+            </div>
+
+            <div className="flex gap-3 border-t border-[#F3F5F2] px-5 py-4 sm:px-6">
+              <button
+                type="button"
+                onClick={() => setClientEditing(false)}
+                disabled={clientSaving}
+                className="flex-1 rounded-xl border border-[#E7EAE6] py-2.5 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={saveClientData}
+                disabled={clientSaving}
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] py-2.5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-60"
+              >
+                {clientSaving ? (
+                  <div className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                ) : (
+                  <><Check className="size-4" /> Guardar</>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal confirmación de archivado */}
       {showArchiveConfirm && (
