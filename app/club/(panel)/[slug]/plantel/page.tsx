@@ -404,13 +404,30 @@ function formatDuration(min: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`
 }
 
+type PlayerTabKey = 'progreso' | 'datos'
+
+const PLAYER_TABS: { key: PlayerTabKey; label: string }[] = [
+  { key: 'progreso', label: 'Progreso' },
+  { key: 'datos', label: 'Datos del jugador' },
+]
+
 function PlayerRpeTrend({
   sessions,
 }: {
   sessions: NonNullable<ProfileData>['sessions']
 }) {
   const entries = sessions.filter((s) => s.rpe != null)
-  if (entries.length < 2) return null
+  if (entries.length < 2) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-2xl border border-[#edece7] bg-white p-5 text-center">
+        <Zap className="size-8 text-[#8a8985]" strokeWidth={1.5} />
+        <p className="mt-2 text-[13px] font-semibold text-[#302f2b]">Sin tendencia todavía</p>
+        <p className="mt-1 text-[12px] text-[#726f6b]">
+          Hacen falta al menos dos sesiones con RPE cargado para ver la evolución del esfuerzo.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <RpeTrendChart
@@ -450,6 +467,7 @@ function PlayerProfilePanel({
 }) {
   const [profileData, setProfileData] = useState<ProfileData | null>(null)
   const [profileLoading, setProfileLoading] = useState(true)
+  const [tab, setTab] = useState<PlayerTabKey>('progreso')
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [showEditPersonal, setShowEditPersonal] = useState(false)
@@ -736,7 +754,35 @@ function PlayerProfilePanel({
             </div>
           </div>
 
-          {/* ── 4 métricas ───────────────────────────────────────────── */}
+          {/* ── Segmented control ────────────────────────────────────── */}
+          <div className="overflow-x-auto">
+            <div
+              role="tablist"
+              aria-label="Secciones del perfil"
+              className="inline-flex w-max min-w-full gap-1 rounded-xl border border-[#edece7] bg-[#fafaf8] p-1 sm:w-auto sm:min-w-0"
+            >
+              {PLAYER_TABS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  onClick={() => setTab(key)}
+                  className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-bold transition-colors ${
+                    tab === key ? 'bg-white text-[#302f2b]' : 'text-[#726f6b] hover:text-[#302f2b]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Tab: Progreso ────────────────────────────────────────── */}
+          {tab === 'progreso' && (
+          <div className="flex flex-col gap-4">
+
+          {/* 4 métricas — tira compacta */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <ProfileStat icon={<TrendingUp className="size-4 text-[#726f6b]" />} label="Adherencia" value={adherencia != null ? `${adherencia}%` : '—'} valueColor={adherenciaColor} hint="últimas 4 sem." />
             <ProfileStat icon={<Clock className="size-4 text-[#726f6b]" />} label="Última sesión" value={lastSession ? fmtRelative(lastSession.logged_at) : '—'} hint={lastSession ? fmtDate(lastSession.logged_at) : 'Sin registros'} />
@@ -744,11 +790,40 @@ function PlayerProfilePanel({
             <ProfileStat icon={<Zap className="size-4 text-[#726f6b]" />} label="RPE prom." value={avgRpe ?? '—'} valueColor={avgRpe ? rpeColor(parseFloat(avgRpe)) : '#8a8985'} hint="últ. 10 sesiones" />
           </div>
 
-          {/* ── Columnas ─────────────────────────────────────────────── */}
-          <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+          {/* Tendencia de esfuerzo + Rutina actual — vista rápida a dos columnas */}
+          <div className="grid gap-4 lg:grid-cols-2">
 
-            {/* Columna izquierda */}
-            <div className="flex flex-col gap-4">
+            <PlayerRpeTrend sessions={sessions} />
+
+            {/* Rutina actual */}
+            <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+              <p className="mb-4 text-[13px] font-bold text-[#302f2b]">Rutina actual</p>
+              {assignment ? (
+                <div className="flex flex-col gap-3">
+                  <div className="rounded-xl border border-[#e8f5ee] bg-[#f5fbf7] px-4 py-3">
+                    <p className="text-[15px] font-bold text-[#1a3829]">{assignment.routine_name}</p>
+                    <p className="mt-0.5 text-[12px] text-[#2a6b4a]">{formatAssignedAgo(assignment.assigned_at)}</p>
+                  </div>
+                  {assignment.routine_id && (
+                    <a
+                      href={`${routineBasePath}/${assignment.routine_id}`}
+                      className="inline-flex items-center justify-center rounded-lg border border-[#edece7] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                    >
+                      Ver detalle →
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-6 text-center">
+                  <Dumbbell className="mx-auto size-8 text-[#8a8985]" strokeWidth={1.5} />
+                  <p className="mt-3 text-[14px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
+                </div>
+              )}
+            </div>
+
+          </div>
+
+          <div className="flex flex-col gap-4">
 
               {/* Heatmap */}
               <div className="rounded-2xl border border-[#edece7] bg-white p-5">
@@ -839,37 +914,14 @@ function PlayerProfilePanel({
                 )}
               </div>
 
-              <PlayerRpeTrend sessions={sessions} />
-            </div>
+          </div>
 
-            {/* Columna derecha */}
-            <div className="flex flex-col gap-4">
+          </div>
+          )}
 
-              {/* Rutina actual */}
-              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                <p className="mb-4 text-[13px] font-bold text-[#302f2b]">Rutina actual</p>
-                {assignment ? (
-                  <div className="flex flex-col gap-3">
-                    <div className="rounded-xl border border-[#e8f5ee] bg-[#f5fbf7] px-4 py-3">
-                      <p className="text-[15px] font-bold text-[#1a3829]">{assignment.routine_name}</p>
-                      <p className="mt-0.5 text-[12px] text-[#2a6b4a]">{formatAssignedAgo(assignment.assigned_at)}</p>
-                    </div>
-                    {assignment.routine_id && (
-                      <a
-                        href={`${routineBasePath}/${assignment.routine_id}`}
-                        className="inline-flex items-center justify-center rounded-lg border border-[#edece7] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
-                      >
-                        Ver detalle →
-                      </a>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center py-6 text-center">
-                    <Dumbbell className="mx-auto size-8 text-[#8a8985]" strokeWidth={1.5} />
-                    <p className="mt-3 text-[14px] font-semibold text-[#302f2b]">Sin rutina asignada</p>
-                  </div>
-                )}
-              </div>
+          {/* ── Tab: Datos del jugador ───────────────────────────────── */}
+          {tab === 'datos' && (
+            <div className="grid gap-4 xl:grid-cols-2">
 
               {/* Datos del jugador */}
               <div className="rounded-2xl border border-[#edece7] bg-white p-5">
@@ -980,7 +1032,7 @@ function PlayerProfilePanel({
               </div>
 
               {/* Zona de peligro */}
-              <div className="rounded-2xl border border-[#fee2e2] bg-[#fff8f8] p-5">
+              <div className="rounded-2xl border border-[#fee2e2] bg-[#fff8f8] p-5 xl:col-span-2">
                 <p className="mb-1 text-[13px] font-bold text-[#dc2626]">Zona de peligro</p>
                 <p className="mb-4 text-[12px] text-[#726f6b]">
                   Al eliminar al jugador lo quitás del plantel. Sus sesiones y notas quedan guardadas.
@@ -996,7 +1048,7 @@ function PlayerProfilePanel({
               </div>
 
             </div>
-          </div>
+          )}
         </div>
       )}
 
@@ -1332,13 +1384,13 @@ function ProfileStat({
   valueColor?: string
 }) {
   return (
-    <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-      <div className="mb-2 flex items-center gap-2">
+    <div className="rounded-2xl border border-[#edece7] bg-white px-3.5 py-3">
+      <div className="mb-1 flex items-center gap-1.5">
         {icon}
-        <p className="text-[12px] font-bold uppercase tracking-wider text-[#726f6b]">{label}</p>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-[#726f6b]">{label}</p>
       </div>
-      <p className="text-[28px] font-black leading-tight" style={{ color: valueColor }}>{value}</p>
-      <p className="mt-1 text-[12px] text-[#b0b0a8]">{hint}</p>
+      <p className="text-[22px] font-black leading-none" style={{ color: valueColor }}>{value}</p>
+      <p className="mt-1 text-[10px] text-[#b0b0a8]">{hint}</p>
     </div>
   )
 }

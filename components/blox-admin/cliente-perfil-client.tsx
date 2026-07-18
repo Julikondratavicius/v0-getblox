@@ -33,10 +33,9 @@ type ProfileData = {
   totalSessions: number
 }
 
-type TabKey = 'resumen' | 'progreso' | 'datos'
+type TabKey = 'progreso' | 'datos'
 
 const TABS: { key: TabKey; label: string }[] = [
-  { key: 'resumen', label: 'Resumen' },
   { key: 'progreso', label: 'Progreso' },
   { key: 'datos', label: 'Datos del atleta' },
 ]
@@ -164,7 +163,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   const [notesSaving, setNotesSaving] = React.useState(false)
 
   // Tabs
-  const [tab, setTab] = React.useState<TabKey>('resumen')
+  const [tab, setTab] = React.useState<TabKey>('progreso')
 
   // Client data editing (modal — sólo días/semana es editable desde el admin)
   const [clientEditing, setClientEditing] = React.useState(false)
@@ -597,66 +596,88 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         </div>
       </div>
 
-      {/* ── Tab: Resumen ──────────────────────────────────────────────────────── */}
-      {tab === 'resumen' && (
+      {/* ── Tab: Progreso ─────────────────────────────────────────────────────── */}
+      {tab === 'progreso' && (
       <div className="flex flex-col gap-4">
 
-      {/* 4 métricas clave */}
+      {/* 4 métricas clave — tira compacta */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 
         {/* Adherencia */}
-        <div className="flex flex-col gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-4 py-4">
+        <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
           <div className="flex items-center gap-1.5">
-            <TrendingUp className="size-4 shrink-0 text-[#667069]" />
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Adherencia</span>
+            <TrendingUp className="size-3.5 shrink-0 text-[#667069]" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">Adherencia</span>
           </div>
-          <p className="text-[28px] font-black leading-none" style={{ color: adherenciaColor }}>
+          <p className="text-[22px] font-black leading-none" style={{ color: adherenciaColor }}>
             {adherencia !== null ? `${adherencia}%` : '—'}
           </p>
-          <p className="text-[11px] text-[#8A928C]">últimas 4 sem.</p>
+          <p className="text-[10px] text-[#8A928C]">últimas 4 sem.</p>
         </div>
 
         {/* Última sesión */}
-        <div className="flex flex-col gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-4 py-4">
+        <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
           <div className="flex items-center gap-1.5">
-            <Clock className="size-4 shrink-0 text-[#667069]" />
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Última sesión</span>
+            <Clock className="size-3.5 shrink-0 text-[#667069]" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">Última sesión</span>
           </div>
-          <p className="text-[20px] font-black leading-tight text-[#0C0E0C]">
+          <p className="text-[17px] font-black leading-tight text-[#0C0E0C]">
             {lastSession ? formatRelative(lastSession.logged_at) : '—'}
           </p>
-          {lastSession && (
-            <p className="text-[11px] text-[#8A928C]">{formatFullDate(lastSession.logged_at)}</p>
-          )}
+          <p className="text-[10px] text-[#8A928C]">
+            {lastSession ? formatFullDate(lastSession.logged_at) : 'sin registros'}
+          </p>
         </div>
 
         {/* Total sesiones */}
-        <div className="flex flex-col gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-4 py-4">
+        <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
           <div className="flex items-center gap-1.5">
-            <Dumbbell className="size-4 shrink-0 text-[#667069]" />
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Sesiones</span>
+            <Dumbbell className="size-3.5 shrink-0 text-[#667069]" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">Sesiones</span>
           </div>
-          <p className="text-[28px] font-black leading-none text-[#0C0E0C]">
+          <p className="text-[22px] font-black leading-none text-[#0C0E0C]">
             {data.totalSessions}
           </p>
-          <p className="text-[11px] text-[#8A928C]">totales registradas</p>
+          <p className="text-[10px] text-[#8A928C]">totales registradas</p>
         </div>
 
         {/* RPE promedio */}
-        <div className="flex flex-col gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-4 py-4">
+        <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
           <div className="flex items-center gap-1.5">
-            <Zap className="size-4 shrink-0 text-[#667069]" />
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">RPE prom.</span>
+            <Zap className="size-3.5 shrink-0 text-[#667069]" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">RPE prom.</span>
           </div>
           <p
-            className="text-[28px] font-black leading-none"
+            className="text-[22px] font-black leading-none"
             style={{ color: avgRpe ? rpeColor(parseFloat(avgRpe)) : '#8A928C' }}
           >
             {avgRpe ?? '—'}
           </p>
-          <p className="text-[11px] text-[#8A928C]">últ. 10 sesiones</p>
+          <p className="text-[10px] text-[#8A928C]">últ. 10 sesiones</p>
         </div>
       </div>
+
+      {/* Tendencia de esfuerzo + Rutina actual — vista rápida a dos columnas */}
+      <div className="grid gap-4 lg:grid-cols-2">
+
+      {/* Tendencia de esfuerzo (RPE) — filtro semanal/mensual */}
+      {sessions.some((s) => s.rpe != null) ? (
+        <RpeTrendChart
+          sessions={sessions
+            .filter((s) => s.rpe != null)
+            .map((s) => ({ id: s.id, rpe: s.rpe!, logged_at: s.logged_at }))}
+          title="Tendencia de esfuerzo"
+          showFilter
+        />
+      ) : (
+        <div className="flex flex-col items-center justify-center rounded-lg border border-[#E7EAE6] bg-white p-5 text-center">
+          <Zap className="size-8 text-[#8A928C]" strokeWidth={1.5} />
+          <p className="mt-2 text-[13px] font-semibold text-[#0C0E0C]">Sin RPE cargado</p>
+          <p className="mt-1 text-[12px] text-[#667069]">
+            Cuando el atleta registre el esfuerzo de sus sesiones, la tendencia aparece acá.
+          </p>
+        </div>
+      )}
 
       {/* Rutina actual */}
       <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
@@ -719,13 +740,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       </div>
 
       </div>
-      )}
-
-      {/* ── Tab: Progreso ─────────────────────────────────────────────────────── */}
-      {tab === 'progreso' && (
-      <div className="grid gap-4">
-
-        <div className="flex flex-col gap-4">
 
           {/* Heatmap 12 semanas */}
           <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
@@ -762,17 +776,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               ))}
             </div>
           </div>
-
-          {/* Tendencia de esfuerzo (RPE) — filtro semanal/mensual */}
-          {sessions.some((s) => s.rpe != null) && (
-            <RpeTrendChart
-              sessions={sessions
-                .filter((s) => s.rpe != null)
-                .map((s) => ({ id: s.id, rpe: s.rpe!, logged_at: s.logged_at }))}
-              title="Tendencia de esfuerzo"
-              showFilter
-            />
-          )}
 
           {/* Historial de sesiones */}
           <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
@@ -834,7 +837,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               </div>
             )}
           </div>
-        </div>
+
       </div>
       )}
 
