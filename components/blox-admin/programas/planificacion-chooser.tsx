@@ -6,12 +6,7 @@
  * (cohorte hacia un objetivo). Solo superadmin.
  */
 
-import {
-  IconArrowLeft,
-  IconTargetArrow,
-  IconCalendarStats,
-  IconChevronRight,
-} from '@tabler/icons-react'
+import { IconTargetArrow, IconCalendarStats, IconChevronRight } from '@tabler/icons-react'
 
 import { font } from '@/components/blox-admin/programas/ui'
 
@@ -38,24 +33,15 @@ const OPTIONS: Option[] = [
 ]
 
 export function PlanificacionChooser({
-  onCancel,
   onPickTesteo,
   onPickPrograma,
 }: {
-  onCancel: () => void
   onPickTesteo: () => void
   onPickPrograma: () => void
 }) {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6" style={font}>
-      <button
-        onClick={onCancel}
-        className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#8A928C] transition-colors hover:text-[#0C0E0C]"
-      >
-        <IconArrowLeft className="size-4" /> Cancelar
-      </button>
-
-      <h1 className="text-[22px] font-bold text-[#0C0E0C]">Nueva planificación</h1>
+    <div className="flex w-full flex-col p-5 pb-12 md:p-6" style={font}>
+      <h1 className="text-[24px] font-bold text-[#0C0E0C]">Nueva planificación</h1>
       <p className="mt-1 text-[14px] text-[#8A928C]">¿Qué querés armar?</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">

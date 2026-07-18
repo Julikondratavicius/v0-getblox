@@ -3,39 +3,43 @@
 /**
  * Testeos — jornadas de evaluación dentro de Planificaciones (solo superadmin).
  *
- * Se llega desde "Nueva planificación" → carta "Testeo". El alta es un flujo
- * guiado, un paso por pantalla, que acompaña al coach:
- *   1) Tipo de testeo (disciplina) → scopea los ejercicios elegibles.
- *   2) Qué se mide → solo ejercicios de esa disciplina.
- *   3) A quiénes → un grupo de atletas (no todo el plantel).
- *   4) Nombre + fecha → crea la jornada.
+ * Navegación: SIN back links propios — los breadcrumbs del PanelTopbar son la
+ * única navegación (useBreadcrumb). Contenedor full-width p-6, como el resto
+ * del admin. Botones con los tokens --admin-btn del design system.
  *
- * El dashboard (detalle) carga peso + reps por celda; cada carga cae en el motor
- * de Marcas (test_results con test_session_id) y el PR se deriva solo.
+ * Alta guiada en 4 pasos (tipo → ejercicios de esa disciplina → atletas por
+ * grupo/búsqueda/todos → nombre+fecha). El dashboard permite editar nombre y
+ * fecha, sumar/sacar atletas y eliminar el testeo. Cada resultado cae en el
+ * motor de Marcas (test_results con test_session_id) y el PR se deriva solo.
  */
 
 import * as React from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { toast } from 'sonner'
 import {
-  IconArrowLeft,
+  IconActivity,
   IconArrowRight,
-  IconLoader2,
-  IconPlus,
-  IconTargetArrow,
+  IconBarbell,
+  IconCalendarEvent,
   IconCheck,
   IconChevronRight,
-  IconCalendarEvent,
   IconDatabaseOff,
-  IconBarbell,
+  IconDotsVertical,
   IconFlame,
-  IconActivity,
+  IconLoader2,
+  IconPencil,
+  IconPlus,
   IconRun,
-  IconUsers,
   IconSearch,
+  IconTargetArrow,
+  IconTrash,
+  IconUserPlus,
+  IconUsers,
+  IconX,
 } from '@tabler/icons-react'
 
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { listClientsByTrainer, type ClientRow } from '@/lib/supabase/clientsRepo'
 import { listMovements, type MovementRow } from '@/lib/supabase/marcasRepo'
 import {
@@ -43,6 +47,10 @@ import {
   createTesteo,
   getTesteoDetail,
   saveTesteoResult,
+  updateTesteo,
+  deleteTesteo,
+  addTesteoAthletes,
+  removeTesteoAthlete,
   type TesteoDetail,
   type TesteoListItem,
 } from '@/lib/supabase/testeosRepo'
@@ -50,9 +58,14 @@ import { parseValue, inputHint } from '@/lib/marks/test-format'
 import { localDateKey } from '@/lib/timezone'
 import { font, initials } from '@/components/blox-admin/programas/ui'
 
+// ── Botones del design system ────────────────────────────────────────────────
+
+const BTN_PRIMARY =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:cursor-not-allowed disabled:opacity-40'
+const BTN_SECONDARY =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA] disabled:cursor-not-allowed disabled:opacity-40'
+
 // ── Disciplinas (tipo de testeo) ─────────────────────────────────────────────
-// Cada una scopea el catálogo por athlete_movements.category. Un testeo es de
-// UNA disciplina → no se mezcla media maratón con Fran.
 
 type Discipline = {
   key: string // = athlete_movements.category
@@ -79,18 +92,9 @@ type Group = { id: string; name: string; color: string; member_count: number }
 type GroupMember = { client_id: string; client_name: string }
 
 const Shell = ({ children }: { children: React.ReactNode }) => (
-  <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6" style={font}>
+  <div className="flex w-full flex-col gap-5 p-5 pb-12 md:p-6" style={font}>
     {children}
   </div>
-)
-
-const BackLink = ({ label, onClick }: { label: string; onClick: () => void }) => (
-  <button
-    onClick={onClick}
-    className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#8A928C] transition-colors hover:text-[#0C0E0C]"
-  >
-    <IconArrowLeft className="size-4" /> {label}
-  </button>
 )
 
 function fmtDate(iso: string): string {
@@ -119,6 +123,7 @@ export function TesteosView({
   initialTesteoId?: string
 }) {
   const { trainerId, supabase } = useCoach()
+  const { setItems } = useBreadcrumb()
 
   const [view, setView] = React.useState<'list' | 'create' | 'detail'>(
     initialTesteoId ? 'detail' : initialView,
@@ -135,6 +140,31 @@ export function TesteosView({
     const rows = await listTesteos(supabase, trainerId)
     setTesteos(rows)
   }, [supabase, trainerId])
+
+  const backToList = React.useCallback(() => {
+    setDetail(null)
+    setView('list')
+    void refreshList()
+  }, [refreshList])
+
+  // Breadcrumbs del topbar — única navegación (nada de back links inline).
+  const detailName = detail?.session.name
+  React.useEffect(() => {
+    const base = [{ label: 'Planificaciones', onClick: onExit }]
+    if (view === 'list') {
+      setItems([...base, { label: 'Testeos' }])
+    } else if (view === 'create') {
+      setItems([...base, { label: 'Testeos', onClick: backToList }, { label: 'Nuevo testeo' }])
+    } else {
+      setItems([
+        ...base,
+        { label: 'Testeos', onClick: backToList },
+        ...(detailName ? [{ label: detailName }] : []),
+      ])
+    }
+    return () => setItems([])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, detailName])
 
   React.useEffect(() => {
     let alive = true
@@ -167,13 +197,20 @@ export function TesteosView({
     }
   }, [supabase, trainerId])
 
+  const reloadDetail = React.useCallback(
+    async (sessionId: string) => {
+      setDetail(await getTesteoDetail(supabase, sessionId))
+    },
+    [supabase],
+  )
+
   const openDetail = React.useCallback(
     async (sessionId: string) => {
       setView('detail')
       setDetailLoading(true)
       setDetail(null)
       try {
-        setDetail(await getTesteoDetail(supabase, sessionId))
+        await reloadDetail(sessionId)
       } catch (e) {
         toast.error(e instanceof Error ? e.message : 'No se pudo abrir el testeo')
         setView('list')
@@ -181,10 +218,10 @@ export function TesteosView({
         setDetailLoading(false)
       }
     },
-    [supabase],
+    [reloadDetail],
   )
 
-  // Abrir directo un testeo puntual (entrada desde la home de Planificaciones).
+  // Abrir directo un testeo puntual (entrada desde afuera).
   const openedRef = React.useRef(false)
   React.useEffect(() => {
     if (initialTesteoId && !openedRef.current) {
@@ -206,7 +243,6 @@ export function TesteosView({
   if (schemaMissing) {
     return (
       <Shell>
-        <BackLink label="Volver a Planificaciones" onClick={onExit} />
         <div className="mx-auto max-w-md rounded-xl border border-[#E7EAE6] bg-white p-6 text-center">
           <IconDatabaseOff className="mx-auto size-8 text-[#c2410c]" strokeWidth={1.75} />
           <h1 className="mt-3 text-[18px] font-bold text-[#0C0E0C]">Falta correr la migración</h1>
@@ -227,7 +263,7 @@ export function TesteosView({
         movements={movements}
         clients={clients}
         supabase={supabase}
-        onCancel={() => (initialView === 'create' ? onExit() : setView('list'))}
+        onCancel={() => (initialView === 'create' ? onExit() : backToList())}
         onCreate={async (payload) => {
           const session = await createTesteo(supabase, {
             trainer_id: trainerId,
@@ -246,10 +282,30 @@ export function TesteosView({
       <TesteoDashboard
         loading={detailLoading}
         detail={detail}
-        onBack={() => {
-          setDetail(null)
-          setView('list')
-          void refreshList()
+        clients={clients}
+        supabase={supabase}
+        onEdit={async (patch) => {
+          if (!detail) return
+          await updateTesteo(supabase, detail.session.id, patch)
+          await reloadDetail(detail.session.id)
+          toast.success('Testeo actualizado')
+        }}
+        onDelete={async () => {
+          if (!detail) return
+          await deleteTesteo(supabase, detail.session.id)
+          toast.success('Testeo eliminado')
+          backToList()
+        }}
+        onAddAthletes={async (ids) => {
+          if (!detail) return
+          await addTesteoAthletes(supabase, detail.session.id, ids)
+          await reloadDetail(detail.session.id)
+          toast.success(ids.length === 1 ? 'Atleta agregado' : `${ids.length} atletas agregados`)
+        }}
+        onRemoveAthlete={async (clientId) => {
+          if (!detail) return
+          await removeTesteoAthlete(supabase, detail.session.id, clientId)
+          await reloadDetail(detail.session.id)
         }}
         onSave={async (clientId, movement, valueRaw, repsRaw) => {
           if (!detail) return
@@ -289,26 +345,31 @@ export function TesteosView({
   // ── Lista ────────────────────────────────────────────────────────────────────
   return (
     <Shell>
-      <BackLink label="Volver a Planificaciones" onClick={onExit} />
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-[22px] font-bold text-[#0C0E0C]">Testeos</h1>
+          <h1 className="text-[24px] font-bold text-[#0C0E0C]">Testeos</h1>
           <p className="mt-1 text-[14px] text-[#8A928C]">
             Jornadas de evaluación. El PR de cada atleta se actualiza solo con lo que cargues.
           </p>
         </div>
-        <button
-          onClick={() => setView('create')}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#173d2b] px-4 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#1f5233]"
-        >
-          <IconPlus className="size-4" strokeWidth={2.5} /> Nuevo testeo
+        <button onClick={() => setView('create')} className={BTN_PRIMARY + ' shrink-0'}>
+          <IconPlus className="size-5" strokeWidth={2.5} /> Nuevo testeo
         </button>
       </div>
 
       {testeos.length === 0 ? (
-        <EmptyState onCreate={() => setView('create')} />
+        <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-14 text-center">
+          <IconTargetArrow className="mx-auto size-8 text-[#B4BBB2]" strokeWidth={1.5} />
+          <p className="mt-3 text-[15px] font-bold text-[#0C0E0C]">Todavía no hay testeos</p>
+          <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#8A928C]">
+            Elegís el tipo, qué medir y a qué grupo. Después cargás lo que levantó cada atleta.
+          </p>
+          <button onClick={() => setView('create')} className={BTN_PRIMARY + ' mt-5'}>
+            <IconPlus className="size-5" strokeWidth={2.5} /> Nuevo testeo
+          </button>
+        </div>
       ) : (
-        <div className="mt-6 space-y-2.5">
+        <div className="grid gap-2.5">
           {testeos.map((t) => (
             <button
               key={t.id}
@@ -344,20 +405,166 @@ export function TesteosView({
   )
 }
 
-function EmptyState({ onCreate }: { onCreate: () => void }) {
+// ═══════════════════════════════════════════════════════════════════════════
+// Picker de atletas (reusable: alta y "agregar atletas" del dashboard)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function AthletePicker({
+  clients,
+  supabase,
+  selected,
+  setSelected,
+}: {
+  clients: ClientRow[]
+  supabase: SupabaseClient
+  selected: Set<string>
+  setSelected: React.Dispatch<React.SetStateAction<Set<string>>>
+}) {
+  const [groups, setGroups] = React.useState<Group[]>([])
+  const [q, setQ] = React.useState('')
+
+  React.useEffect(() => {
+    let alive = true
+    ;(async () => {
+      try {
+        const { data } = await supabase.auth.getSession()
+        const token = data.session?.access_token
+        if (!token) return
+        const res = await fetch('/api/blox-admin/groups', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!res.ok) return
+        const json = (await res.json()) as { groups: Group[] }
+        if (alive) setGroups(json.groups ?? [])
+      } catch {
+        /* sin grupos: cae a selección individual */
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [supabase])
+
+  const filtered = React.useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    if (!needle) return clients
+    return clients.filter((c) => c.name.toLowerCase().includes(needle))
+  }, [clients, q])
+
+  const clientIds = React.useMemo(() => new Set(clients.map((c) => c.id)), [clients])
+
+  async function applyGroup(group: Group) {
+    try {
+      const { data } = await supabase.auth.getSession()
+      const token = data.session?.access_token
+      if (!token) return
+      const res = await fetch(`/api/blox-admin/groups/${group.id}/members`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) throw new Error()
+      const json = (await res.json()) as { members: GroupMember[] }
+      // Sumar (no reemplazar): permite combinar grupos y ajustar a mano.
+      const incoming = json.members.map((m) => m.client_id).filter((id) => clientIds.has(id))
+      setSelected((prev) => new Set([...prev, ...incoming]))
+      toast.success(`"${group.name}" agregado (${incoming.length})`)
+    } catch {
+      toast.error('No se pudieron cargar los atletas del grupo')
+    }
+  }
+
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const n = new Set(prev)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  }
+
+  const allSelected = clients.length > 0 && selected.size === clients.length
+
   return (
-    <div className="mt-8 rounded-xl border border-dashed border-[#D8DDD6] bg-[#FAFBFA] px-6 py-14 text-center">
-      <IconTargetArrow className="mx-auto size-8 text-[#B4BBB2]" strokeWidth={1.5} />
-      <p className="mt-3 text-[15px] font-bold text-[#0C0E0C]">Todavía no hay testeos</p>
-      <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#8A928C]">
-        Elegís el tipo, qué medir y a qué grupo. Después cargás lo que levantó cada atleta.
-      </p>
-      <button
-        onClick={onCreate}
-        className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#173d2b] px-4 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#1f5233]"
-      >
-        <IconPlus className="size-4" strokeWidth={2.5} /> Nuevo testeo
-      </button>
+    <div>
+      {groups.length > 0 && (
+        <div className="mb-4">
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#A2A9A0]">
+            Cargar un grupo
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {groups.map((g) => (
+              <button
+                key={g.id}
+                onClick={() => applyGroup(g)}
+                className="inline-flex items-center gap-2 rounded-full border border-[#E7EAE6] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#0C0E0C] transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
+              >
+                <span className="size-2.5 rounded-full" style={{ backgroundColor: g.color }} />
+                {g.name}
+                <span className="text-[#8A928C]">{g.member_count}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="mb-3 flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <IconSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#B4BBB2]" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar atleta"
+            className="w-full rounded-xl border border-[#E7EAE6] bg-white py-2.5 pl-9 pr-3 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+          />
+        </div>
+        <button
+          onClick={() =>
+            setSelected(allSelected ? new Set() : new Set(clients.map((c) => c.id)))
+          }
+          className="shrink-0 rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[13px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
+        >
+          {allSelected ? 'Limpiar' : 'Todos'}
+        </button>
+      </div>
+
+      {clients.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-4 py-6 text-center text-[13px] text-[#8A928C]">
+          Agregá atletas en “Mis atletas” primero.
+        </p>
+      ) : (
+        <div className="grid max-h-[320px] gap-2 overflow-y-auto sm:grid-cols-2">
+          {filtered.map((c) => {
+            const on = selected.has(c.id)
+            return (
+              <button
+                key={c.id}
+                onClick={() => toggle(c.id)}
+                className={
+                  'flex items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition-colors ' +
+                  (on ? 'border-[#2a6b4a] bg-[#eef7f1]' : 'border-[#E7EAE6] bg-white hover:border-[#B4BBB2]')
+                }
+              >
+                <span
+                  className={
+                    'flex size-5 shrink-0 items-center justify-center rounded-md border-2 ' +
+                    (on ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white' : 'border-[#D8DDD6] bg-white')
+                  }
+                >
+                  {on && <IconCheck className="size-3.5" strokeWidth={3} />}
+                </span>
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#eef7f1] text-[11px] font-bold text-[#2a6b4a]">
+                  {initials(c.name)}
+                </span>
+                <span className="truncate text-[14px] font-semibold text-[#0C0E0C]">{c.name}</span>
+              </button>
+            )
+          })}
+          {filtered.length === 0 && (
+            <p className="col-span-full py-4 text-center text-[13px] text-[#8A928C]">
+              Sin resultados para “{q}”.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -402,7 +609,6 @@ function TesteoCreate({
   const [date, setDate] = React.useState(localDateKey(new Date()))
   const [saving, setSaving] = React.useState(false)
 
-  // Disciplinas que realmente tienen ejercicios en el catálogo.
   const available = React.useMemo(() => {
     const cats = new Set(movements.map((m) => m.category))
     return DISCIPLINES.filter((d) => cats.has(d.key))
@@ -441,47 +647,54 @@ function TesteoCreate({
 
   return (
     <Shell>
-      <BackLink
-        label={step === 'type' ? 'Cancelar' : 'Atrás'}
-        onClick={() => {
-          if (step === 'type') onCancel()
-          else setStep(STEP_ORDER[stepIndex - 1])
-        }}
-      />
-
-      {/* Stepper */}
-      <div className="mb-6 flex items-center gap-2">
-        {STEP_ORDER.map((s, i) => {
-          const done = i < stepIndex
-          const active = i === stepIndex
-          return (
-            <React.Fragment key={s}>
-              <div className="flex items-center gap-2">
-                <span
-                  className={
-                    'flex size-6 items-center justify-center rounded-full text-[12px] font-bold ' +
-                    (done
-                      ? 'bg-[#2a6b4a] text-white'
-                      : active
-                        ? 'bg-[#eef7f1] text-[#2a6b4a] ring-2 ring-[#2a6b4a]'
-                        : 'bg-[#F0F2EF] text-[#B4BBB2]')
-                  }
+      {/* Stepper + salida */}
+      <div className="flex items-center gap-3">
+        <div className="flex flex-1 items-center gap-2">
+          {STEP_ORDER.map((s, i) => {
+            const done = i < stepIndex
+            const active = i === stepIndex
+            return (
+              <React.Fragment key={s}>
+                <button
+                  type="button"
+                  disabled={!done}
+                  onClick={() => setStep(s)}
+                  className="flex items-center gap-2 disabled:cursor-default"
                 >
-                  {done ? <IconCheck className="size-3.5" strokeWidth={3} /> : i + 1}
-                </span>
-                <span
-                  className={
-                    'hidden text-[12px] font-semibold sm:inline ' +
-                    (active ? 'text-[#0C0E0C]' : 'text-[#B4BBB2]')
-                  }
-                >
-                  {STEP_LABEL[s]}
-                </span>
-              </div>
-              {i < STEP_ORDER.length - 1 && <div className="h-px flex-1 bg-[#E7EAE6]" />}
-            </React.Fragment>
-          )
-        })}
+                  <span
+                    className={
+                      'flex size-6 items-center justify-center rounded-full text-[12px] font-bold ' +
+                      (done
+                        ? 'bg-[#2a6b4a] text-white'
+                        : active
+                          ? 'bg-[#eef7f1] text-[#2a6b4a] ring-2 ring-[#2a6b4a]'
+                          : 'bg-[#F0F2EF] text-[#B4BBB2]')
+                    }
+                  >
+                    {done ? <IconCheck className="size-3.5" strokeWidth={3} /> : i + 1}
+                  </span>
+                  <span
+                    className={
+                      'hidden text-[12px] font-semibold sm:inline ' +
+                      (active ? 'text-[#0C0E0C]' : 'text-[#B4BBB2]')
+                    }
+                  >
+                    {STEP_LABEL[s]}
+                  </span>
+                </button>
+                {i < STEP_ORDER.length - 1 && <div className="h-px flex-1 bg-[#E7EAE6]" />}
+              </React.Fragment>
+            )
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          aria-label="Cancelar"
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#8A928C] transition-colors hover:text-[#0C0E0C]"
+        >
+          <IconX className="size-4" strokeWidth={2.5} />
+        </button>
       </div>
 
       {/* Paso 1 — Tipo */}
@@ -491,7 +704,7 @@ function TesteoCreate({
           <p className="mt-1 text-[14px] text-[#8A928C]">
             Definí la disciplina. Solo vas a ver los ejercicios que corresponden.
           </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {available.map((d) => (
               <button
                 key={d.key}
@@ -531,13 +744,25 @@ function TesteoCreate({
 
       {/* Paso 3 — Atletas */}
       {step === 'athletes' && (
-        <StepAthletes
-          clients={clients}
-          supabase={supabase}
-          selected={selClients}
-          setSelected={setSelClients}
-          onNext={() => setStep('meta')}
-        />
+        <div>
+          <h1 className="text-[22px] font-bold text-[#0C0E0C]">¿A quiénes?</h1>
+          <p className="mt-1 text-[14px] text-[#8A928C]">
+            Cargá un grupo entero, buscá de a uno o marcá a todos.
+          </p>
+          <div className="mt-5">
+            <AthletePicker
+              clients={clients}
+              supabase={supabase}
+              selected={selClients}
+              setSelected={setSelClients}
+            />
+          </div>
+          <StepFooter
+            hint={`${selClients.size} ${selClients.size === 1 ? 'atleta' : 'atletas'}`}
+            disabled={selClients.size === 0}
+            onNext={() => setStep('meta')}
+          />
+        </div>
       )}
 
       {/* Paso 4 — Nombre + fecha */}
@@ -547,14 +772,14 @@ function TesteoCreate({
           <p className="mt-1 text-[14px] text-[#8A928C]">
             {disciplineLabel(discipline)} · {selMovs.size} ejercicios · {selClients.size} atletas
           </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="mt-6 grid max-w-2xl gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-[13px] font-semibold text-[#0C0E0C]">Nombre</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Testeo de fuerza"
-                className="w-full rounded-lg border border-[#D8DDD6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                className="w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
               />
             </div>
             <div>
@@ -563,15 +788,11 @@ function TesteoCreate({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-lg border border-[#D8DDD6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                className="w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
               />
             </div>
           </div>
-          <button
-            onClick={submit}
-            disabled={!name.trim() || saving}
-            className="mt-8 inline-flex items-center gap-2 rounded-lg bg-[#173d2b] px-5 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#1f5233] disabled:cursor-not-allowed disabled:opacity-40"
-          >
+          <button onClick={submit} disabled={!name.trim() || saving} className={BTN_PRIMARY + ' mt-8'}>
             {saving ? <IconLoader2 className="size-4 animate-spin" /> : <IconTargetArrow className="size-4" />}
             Crear testeo
           </button>
@@ -605,18 +826,18 @@ function StepMovements({
       <p className="mt-1 text-[14px] text-[#8A928C]">Elegí los ejercicios de esta jornada.</p>
 
       {movements.length > 8 && (
-        <div className="relative mt-5">
+        <div className="relative mt-5 max-w-md">
           <IconSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#B4BBB2]" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar ejercicio"
-            className="w-full rounded-lg border border-[#D8DDD6] bg-white py-2.5 pl-9 pr-3 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="w-full rounded-xl border border-[#E7EAE6] bg-white py-2.5 pl-9 pr-3 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
           />
         </div>
       )}
 
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((m) => {
           const on = selected.has(m.id)
           return (
@@ -624,7 +845,7 @@ function StepMovements({
               key={m.id}
               onClick={() => onToggle(m.id)}
               className={
-                'flex items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors ' +
+                'flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors ' +
                 (on ? 'border-[#2a6b4a] bg-[#eef7f1]' : 'border-[#E7EAE6] bg-white hover:border-[#B4BBB2]')
               }
             >
@@ -651,155 +872,6 @@ function StepMovements({
   )
 }
 
-function StepAthletes({
-  clients,
-  supabase,
-  selected,
-  setSelected,
-  onNext,
-}: {
-  clients: ClientRow[]
-  supabase: SupabaseClient
-  selected: Set<string>
-  setSelected: React.Dispatch<React.SetStateAction<Set<string>>>
-  onNext: () => void
-}) {
-  const [groups, setGroups] = React.useState<Group[]>([])
-  const [groupsLoading, setGroupsLoading] = React.useState(true)
-
-  React.useEffect(() => {
-    let alive = true
-    ;(async () => {
-      try {
-        const { data } = await supabase.auth.getSession()
-        const token = data.session?.access_token
-        if (!token) return
-        const res = await fetch('/api/blox-admin/groups', {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (!res.ok) return
-        const json = (await res.json()) as { groups: Group[] }
-        if (alive) setGroups(json.groups ?? [])
-      } catch {
-        /* sin grupos: cae a selección individual */
-      } finally {
-        if (alive) setGroupsLoading(false)
-      }
-    })()
-    return () => {
-      alive = false
-    }
-  }, [supabase])
-
-  async function applyGroup(group: Group) {
-    try {
-      const { data } = await supabase.auth.getSession()
-      const token = data.session?.access_token
-      if (!token) return
-      const res = await fetch(`/api/blox-admin/groups/${group.id}/members`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      if (!res.ok) throw new Error()
-      const json = (await res.json()) as { members: GroupMember[] }
-      setSelected(new Set(json.members.map((m) => m.client_id)))
-      toast.success(`${json.members.length} atletas de "${group.name}"`)
-    } catch {
-      toast.error('No se pudieron cargar los atletas del grupo')
-    }
-  }
-
-  function toggle(id: string) {
-    setSelected((prev) => {
-      const n = new Set(prev)
-      if (n.has(id)) n.delete(id)
-      else n.add(id)
-      return n
-    })
-  }
-
-  return (
-    <div>
-      <h1 className="text-[22px] font-bold text-[#0C0E0C]">¿A quiénes?</h1>
-      <p className="mt-1 text-[14px] text-[#8A928C]">
-        Elegí un grupo para cargar sus atletas de una, o marcá los que quieras.
-      </p>
-
-      {!groupsLoading && groups.length > 0 && (
-        <div className="mt-5">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#A2A9A0]">Grupos</p>
-          <div className="flex flex-wrap gap-2">
-            {groups.map((g) => (
-              <button
-                key={g.id}
-                onClick={() => applyGroup(g)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#D8DDD6] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#0C0E0C] transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
-              >
-                <span className="size-2.5 rounded-full" style={{ backgroundColor: g.color }} />
-                {g.name}
-                <span className="text-[#8A928C]">{g.member_count}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="mt-5">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-[#A2A9A0]">Atletas</p>
-          {selected.size > 0 && (
-            <button
-              onClick={() => setSelected(new Set())}
-              className="text-[12px] font-semibold text-[#8A928C] hover:text-[#0C0E0C]"
-            >
-              Limpiar
-            </button>
-          )}
-        </div>
-        {clients.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-[#D8DDD6] bg-[#FAFBFA] px-4 py-6 text-center text-[13px] text-[#8A928C]">
-            Agregá atletas en “Mis atletas” primero.
-          </p>
-        ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {clients.map((c) => {
-              const on = selected.has(c.id)
-              return (
-                <button
-                  key={c.id}
-                  onClick={() => toggle(c.id)}
-                  className={
-                    'flex items-center gap-3 rounded-lg border px-4 py-2.5 text-left transition-colors ' +
-                    (on ? 'border-[#2a6b4a] bg-[#eef7f1]' : 'border-[#E7EAE6] bg-white hover:border-[#B4BBB2]')
-                  }
-                >
-                  <span
-                    className={
-                      'flex size-5 shrink-0 items-center justify-center rounded-md border-2 ' +
-                      (on ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white' : 'border-[#D8DDD6] bg-white')
-                    }
-                  >
-                    {on && <IconCheck className="size-3.5" strokeWidth={3} />}
-                  </span>
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#eef7f1] text-[11px] font-bold text-[#2a6b4a]">
-                    {initials(c.name)}
-                  </span>
-                  <span className="truncate text-[14px] font-semibold text-[#0C0E0C]">{c.name}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
-      <StepFooter
-        hint={`${selected.size} ${selected.size === 1 ? 'atleta' : 'atletas'}`}
-        disabled={selected.size === 0}
-        onNext={onNext}
-      />
-    </div>
-  )
-}
-
 function StepFooter({
   hint,
   disabled,
@@ -812,11 +884,7 @@ function StepFooter({
   return (
     <div className="mt-8 flex items-center justify-between border-t border-[#F0F2EF] pt-5">
       <span className="text-[13px] font-semibold text-[#8A928C]">{hint}</span>
-      <button
-        onClick={onNext}
-        disabled={disabled}
-        className="inline-flex items-center gap-2 rounded-lg bg-[#173d2b] px-5 py-2.5 text-[14px] font-bold text-white transition-colors hover:bg-[#1f5233] disabled:cursor-not-allowed disabled:opacity-40"
-      >
+      <button onClick={onNext} disabled={disabled} className={BTN_PRIMARY}>
         Siguiente <IconArrowRight className="size-4" strokeWidth={2.5} />
       </button>
     </div>
@@ -830,14 +898,29 @@ function StepFooter({
 function TesteoDashboard({
   loading,
   detail,
-  onBack,
+  clients,
+  supabase,
+  onEdit,
+  onDelete,
+  onAddAthletes,
+  onRemoveAthlete,
   onSave,
 }: {
   loading: boolean
   detail: TesteoDetail | null
-  onBack: () => void
+  clients: ClientRow[]
+  supabase: SupabaseClient
+  onEdit: (patch: { name?: string; scheduled_date?: string }) => Promise<void>
+  onDelete: () => Promise<void>
+  onAddAthletes: (clientIds: string[]) => Promise<void>
+  onRemoveAthlete: (clientId: string) => Promise<void>
   onSave: (clientId: string, movement: MovementRow, valueRaw: string, repsRaw: string) => Promise<void>
 }) {
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  const [editOpen, setEditOpen] = React.useState(false)
+  const [addOpen, setAddOpen] = React.useState(false)
+  const [confirmDelete, setConfirmDelete] = React.useState(false)
+
   if (loading || !detail) {
     return (
       <Shell>
@@ -851,36 +934,90 @@ function TesteoDashboard({
   const { session, movements, athletes, results } = detail
   const key = (c: string, m: string) => `${c}:${m}`
   const resultMap = new Map(results.map((r) => [key(r.client_id, r.movement_id), r]))
+  const assigned = new Set(athletes.map((a) => a.id))
+  const addable = clients.filter((c) => !assigned.has(c.id))
 
   return (
     <Shell>
-      <BackLink label="Testeos" onClick={onBack} />
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-[22px] font-bold text-[#0C0E0C]">{session.name}</h1>
-        {session.discipline && (
-          <span className="rounded-full bg-[#f0f9f4] px-2.5 py-1 text-[11px] font-bold text-[#2a6b4a]">
-            {disciplineLabel(session.discipline)}
-          </span>
-        )}
-      </div>
-      <p className="mt-1 flex items-center gap-1.5 text-[14px] text-[#8A928C]">
-        <IconCalendarEvent className="size-4" /> {fmtDate(session.scheduled_date)}
-        <span className="text-[#C4CBC2]">·</span>
-        {movements.length} {movements.length === 1 ? 'ejercicio' : 'ejercicios'}
-        <span className="text-[#C4CBC2]">·</span>
-        <IconUsers className="size-4" /> {athletes.length}
-      </p>
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="truncate text-[24px] font-bold text-[#0C0E0C]">{session.name}</h1>
+            {session.discipline && (
+              <span className="rounded-full bg-[#f0f9f4] px-2.5 py-1 text-[11px] font-bold text-[#2a6b4a]">
+                {disciplineLabel(session.discipline)}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 flex items-center gap-1.5 text-[14px] text-[#8A928C]">
+            <IconCalendarEvent className="size-4" /> {fmtDate(session.scheduled_date)}
+            <span className="text-[#C4CBC2]">·</span>
+            {movements.length} {movements.length === 1 ? 'ejercicio' : 'ejercicios'}
+            <span className="text-[#C4CBC2]">·</span>
+            <IconUsers className="size-4" /> {athletes.length}
+          </p>
+        </div>
 
+        <div className="flex shrink-0 items-center gap-2">
+          <button onClick={() => setAddOpen(true)} className={BTN_SECONDARY}>
+            <IconUserPlus className="size-4" strokeWidth={2.25} /> Agregar atletas
+          </button>
+          <div className="relative">
+            <button
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="Más acciones"
+              className="flex size-10 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#FAFBFA]"
+            >
+              <IconDotsVertical className="size-5" strokeWidth={2} />
+            </button>
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+                <div className="absolute right-0 top-11 z-20 w-44 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg">
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setEditOpen(true)
+                    }}
+                    className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
+                  >
+                    <IconPencil className="size-4 text-[#667069]" strokeWidth={2} /> Editar
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setConfirmDelete(true)
+                    }}
+                    className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#b91c1c] hover:bg-[#fef2f2]"
+                  >
+                    <IconTrash className="size-4" strokeWidth={2} /> Eliminar
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Tabla */}
       {athletes.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-dashed border-[#D8DDD6] bg-[#FAFBFA] px-6 py-12 text-center text-[14px] text-[#8A928C]">
-          Este testeo no tiene atletas asignados.
+        <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-12 text-center">
+          <IconUsers className="mx-auto size-8 text-[#B4BBB2]" strokeWidth={1.5} />
+          <p className="mt-3 text-[15px] font-bold text-[#0C0E0C]">Sin atletas asignados</p>
+          <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#8A928C]">
+            Sumá un grupo o atletas sueltos para empezar a cargar resultados.
+          </p>
+          <button onClick={() => setAddOpen(true)} className={BTN_PRIMARY + ' mt-5'}>
+            <IconUserPlus className="size-5" strokeWidth={2.25} /> Agregar atletas
+          </button>
         </div>
       ) : movements.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-dashed border-[#D8DDD6] bg-[#FAFBFA] px-6 py-12 text-center text-[14px] text-[#8A928C]">
+        <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-12 text-center text-[14px] text-[#8A928C]">
           Este testeo no tiene ejercicios.
         </div>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-xl border border-[#E7EAE6] bg-white">
+        <div className="overflow-x-auto rounded-xl border border-[#E7EAE6] bg-white">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-[#E7EAE6] bg-[#FAFBFA]">
@@ -895,11 +1032,12 @@ function TesteoDashboard({
                     {m.name}
                   </th>
                 ))}
+                <th className="w-12 px-2 py-3" />
               </tr>
             </thead>
             <tbody>
               {athletes.map((a) => (
-                <tr key={a.id} className="border-b border-[#F0F2EF] last:border-0">
+                <tr key={a.id} className="group border-b border-[#F0F2EF] last:border-0">
                   <td className="sticky left-0 z-10 bg-white px-4 py-3">
                     <div className="flex items-center gap-2.5">
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef7f1] text-[12px] font-bold text-[#2a6b4a]">
@@ -917,15 +1055,209 @@ function TesteoDashboard({
                       />
                     </td>
                   ))}
+                  <td className="px-2 py-2.5 text-right">
+                    <button
+                      onClick={() => void onRemoveAthlete(a.id)}
+                      aria-label={`Sacar a ${a.name} del testeo`}
+                      title="Sacar del testeo"
+                      className="flex size-8 items-center justify-center rounded-lg text-[#C4CBC2] opacity-0 transition-[color,opacity] hover:bg-[#fef2f2] hover:text-[#b91c1c] focus:opacity-100 group-hover:opacity-100"
+                    >
+                      <IconX className="size-4" strokeWidth={2.5} />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+
+      {/* Modal: editar */}
+      {editOpen && (
+        <EditTesteoModal
+          initialName={session.name}
+          initialDate={session.scheduled_date}
+          onClose={() => setEditOpen(false)}
+          onSave={async (patch) => {
+            await onEdit(patch)
+            setEditOpen(false)
+          }}
+        />
+      )}
+
+      {/* Modal: agregar atletas */}
+      {addOpen && (
+        <AddAthletesModal
+          clients={addable}
+          supabase={supabase}
+          onClose={() => setAddOpen(false)}
+          onAdd={async (ids) => {
+            await onAddAthletes(ids)
+            setAddOpen(false)
+          }}
+        />
+      )}
+
+      {/* Modal: confirmar eliminación */}
+      {confirmDelete && (
+        <ModalShell onClose={() => setConfirmDelete(false)}>
+          <h2 className="text-[17px] font-bold text-[#0C0E0C]">¿Eliminar este testeo?</h2>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
+            Se elimina la jornada “{session.name}”. Las marcas ya cargadas de los atletas no se
+            pierden.
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <button onClick={() => setConfirmDelete(false)} className={BTN_SECONDARY}>
+              Cancelar
+            </button>
+            <button
+              onClick={() => void onDelete()}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#b91c1c] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#991b1b]"
+            >
+              <IconTrash className="size-4" strokeWidth={2.25} /> Eliminar
+            </button>
+          </div>
+        </ModalShell>
+      )}
     </Shell>
   )
 }
+
+// ── Modales ──────────────────────────────────────────────────────────────────
+
+function ModalShell({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={font}>
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="relative w-full max-w-lg rounded-2xl bg-white p-5 sm:p-6">{children}</div>
+    </div>
+  )
+}
+
+function EditTesteoModal({
+  initialName,
+  initialDate,
+  onClose,
+  onSave,
+}: {
+  initialName: string
+  initialDate: string
+  onClose: () => void
+  onSave: (patch: { name?: string; scheduled_date?: string }) => Promise<void>
+}) {
+  const [name, setName] = React.useState(initialName)
+  const [date, setDate] = React.useState(initialDate)
+  const [saving, setSaving] = React.useState(false)
+
+  async function submit() {
+    if (!name.trim()) return
+    setSaving(true)
+    try {
+      await onSave({ name: name.trim(), scheduled_date: date })
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudo guardar')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <ModalShell onClose={onClose}>
+      <h2 className="text-[17px] font-bold text-[#0C0E0C]">Editar testeo</h2>
+      <div className="mt-4 grid gap-4">
+        <div>
+          <label className="mb-1.5 block text-[13px] font-semibold text-[#0C0E0C]">Nombre</label>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+          />
+        </div>
+        <div>
+          <label className="mb-1.5 block text-[13px] font-semibold text-[#0C0E0C]">Fecha</label>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+          />
+        </div>
+      </div>
+      <div className="mt-5 flex justify-end gap-2">
+        <button onClick={onClose} className={BTN_SECONDARY}>
+          Cancelar
+        </button>
+        <button onClick={submit} disabled={!name.trim() || saving} className={BTN_PRIMARY}>
+          {saving ? <IconLoader2 className="size-4 animate-spin" /> : <IconCheck className="size-4" strokeWidth={2.5} />}
+          Guardar
+        </button>
+      </div>
+    </ModalShell>
+  )
+}
+
+function AddAthletesModal({
+  clients,
+  supabase,
+  onClose,
+  onAdd,
+}: {
+  clients: ClientRow[]
+  supabase: SupabaseClient
+  onClose: () => void
+  onAdd: (clientIds: string[]) => Promise<void>
+}) {
+  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  const [saving, setSaving] = React.useState(false)
+
+  async function submit() {
+    if (selected.size === 0) return
+    setSaving(true)
+    try {
+      await onAdd(Array.from(selected))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'No se pudieron agregar')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <ModalShell onClose={onClose}>
+      <h2 className="text-[17px] font-bold text-[#0C0E0C]">Agregar atletas</h2>
+      <p className="mt-1 text-[13px] text-[#8A928C]">
+        Un grupo entero, de a uno con el buscador, o todos juntos.
+      </p>
+      <div className="mt-4">
+        {clients.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-4 py-6 text-center text-[13px] text-[#8A928C]">
+            Todos tus atletas ya están en este testeo.
+          </p>
+        ) : (
+          <AthletePicker
+            clients={clients}
+            supabase={supabase}
+            selected={selected}
+            setSelected={setSelected}
+          />
+        )}
+      </div>
+      <div className="mt-5 flex justify-end gap-2">
+        <button onClick={onClose} className={BTN_SECONDARY}>
+          Cancelar
+        </button>
+        <button onClick={submit} disabled={selected.size === 0 || saving} className={BTN_PRIMARY}>
+          {saving ? (
+            <IconLoader2 className="size-4 animate-spin" />
+          ) : (
+            <IconUserPlus className="size-4" strokeWidth={2.25} />
+          )}
+          Agregar{selected.size > 0 ? ` (${selected.size})` : ''}
+        </button>
+      </div>
+    </ModalShell>
+  )
+}
+
+// ── Celda de resultado ───────────────────────────────────────────────────────
 
 function ResultCell({
   movement,
@@ -968,7 +1300,7 @@ function ResultCell({
         onChange={(e) => setValue(e.target.value)}
         placeholder={inputHint(movement.measurement)}
         inputMode="decimal"
-        className="w-[72px] rounded-lg border border-[#D8DDD6] bg-white px-2.5 py-1.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+        className="w-[72px] rounded-lg border border-[#E7EAE6] bg-white px-2.5 py-1.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
       />
       {showReps && (
         <>
@@ -978,7 +1310,7 @@ function ResultCell({
             onChange={(e) => setReps(e.target.value)}
             placeholder="reps"
             inputMode="numeric"
-            className="w-[58px] rounded-lg border border-[#D8DDD6] bg-white px-2.5 py-1.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="w-[58px] rounded-lg border border-[#E7EAE6] bg-white px-2.5 py-1.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
           />
         </>
       )}
@@ -989,7 +1321,7 @@ function ResultCell({
         className={
           'flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors ' +
           (canSave
-            ? 'bg-[#173d2b] text-white hover:bg-[#1f5233]'
+            ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]'
             : existing && !dirty
               ? 'bg-[#eef7f1] text-[#2a6b4a]'
               : 'bg-[#F0F2EF] text-[#B4BBB2]')

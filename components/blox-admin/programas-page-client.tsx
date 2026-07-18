@@ -4,6 +4,7 @@ import * as React from 'react'
 import { IconLock, IconLoader2, IconDatabaseOff } from '@tabler/icons-react'
 
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { listClientsByTrainer, type ClientRow } from '@/lib/supabase/clientsRepo'
 import { insertClientAdaptive } from '@/lib/supabase/clients-insert-adaptive'
 import { listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
@@ -24,13 +25,16 @@ import {
   listUpcomingEvents,
   removeProgramMember,
   resolveAlert,
+  updateProgramName,
   updateProgramSession,
+  updateProgramStatus,
   updateProgramWeek,
+  deleteProgram,
   type ProgramDetail,
   type ProgramEventRow,
   type ProgramOverview,
 } from '@/lib/supabase/programsRepo'
-import { ProgramasHome } from '@/components/blox-admin/programas/programas-home'
+import { ProgramasHome, ProgramasListView } from '@/components/blox-admin/programas/programas-home'
 import {
   ProgramaWizard,
   type NewAthleteInput,
@@ -43,7 +47,7 @@ import { PlanificacionChooser } from '@/components/blox-admin/programas/planific
 import { listTesteos, type TesteoListItem } from '@/lib/supabase/testeosRepo'
 import { font } from '@/components/blox-admin/programas/ui'
 
-type View = 'home' | 'choose' | 'create' | 'detail' | 'testeos'
+type View = 'home' | 'choose' | 'create' | 'detail' | 'testeos' | 'programs'
 
 export function ProgramasPageClient() {
   const { trainerId, supabase, is_superadmin } = useCoach()
@@ -160,11 +164,6 @@ export function ProgramasPageClient() {
     setView('testeos')
   }
 
-  function openTesteoDetail(id: string) {
-    setTesteosEntry({ view: 'list', id })
-    setView('testeos')
-  }
-
   function exitTesteos() {
     setView('home')
     void refreshOverview()
@@ -176,6 +175,27 @@ export function ProgramasPageClient() {
     setDetail(null)
     void refreshOverview()
   }
+
+  // ── Breadcrumbs del topbar (única navegación; sin back links inline) ────────
+  // La vista 'testeos' setea los suyos adentro de TesteosView.
+  const { setItems: setBreadcrumb } = useBreadcrumb()
+  const detailName = detail?.name
+  React.useEffect(() => () => setBreadcrumb([]), [setBreadcrumb])
+  React.useEffect(() => {
+    if (view === 'testeos') return
+    const base = { label: 'Planificaciones', onClick: backToHome }
+    if (view === 'choose') setBreadcrumb([base, { label: 'Nueva planificación' }])
+    else if (view === 'create') setBreadcrumb([base, { label: 'Nuevo programa' }])
+    else if (view === 'programs') setBreadcrumb([base, { label: 'Programas' }])
+    else if (view === 'detail')
+      setBreadcrumb([
+        base,
+        { label: 'Programas', onClick: () => setView('programs') },
+        ...(detailName ? [{ label: detailName }] : []),
+      ])
+    else setBreadcrumb([])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, detailName])
 
   async function handleCreate(result: WizardResult) {
     setSubmitting(true)
@@ -294,8 +314,26 @@ export function ProgramasPageClient() {
         await removeProgramMember(supabase, memberId)
         await reloadDetail()
       },
+      rename: async (name) => {
+        if (!detail) return
+        await updateProgramName(supabase, detail.id, { name })
+        await reloadDetail()
+      },
+      toggleArchive: async () => {
+        if (!detail) return
+        await updateProgramStatus(supabase, detail.id, detail.status === 'archived' ? 'active' : 'archived')
+        await reloadDetail()
+      },
+      deleteProgram: async () => {
+        if (!detail) return
+        await deleteProgram(supabase, detail.id)
+        setView('home')
+        setSelectedId(null)
+        setDetail(null)
+        void refreshOverview()
+      },
     }),
-    [detail, supabase, reloadDetail],
+    [detail, supabase, reloadDetail, refreshOverview],
   )
 
   const availableClients = React.useMemo(() => {
@@ -393,7 +431,6 @@ export function ProgramasPageClient() {
         routines={routines}
         availableClients={availableClients}
         actions={detailActions}
-        onBack={backToHome}
         onResolveAlert={handleResolveAlert}
         onGenerateReport={handleGenerateReport}
       />
@@ -403,7 +440,6 @@ export function ProgramasPageClient() {
   if (view === 'choose') {
     return (
       <PlanificacionChooser
-        onCancel={backToHome}
         onPickTesteo={openTesteoCreate}
         onPickPrograma={() => openCreate()}
       />
@@ -420,15 +456,22 @@ export function ProgramasPageClient() {
     )
   }
 
+  if (view === 'programs') {
+    return (
+      <ProgramasListView programs={programs} onOpenProgram={openProgram} />
+    )
+  }
+
   return (
     <ProgramasHome
       programs={programs}
-      events={events}
       testeos={testeos}
-      onOpenProgram={openProgram}
       onCreate={() => setView('choose')}
-      onCreateFromEvent={(event) => openCreate({ vertical: event.vertical, event })}
-      onOpenTesteo={openTesteoDetail}
+      onOpenTesteos={() => {
+        setTesteosEntry({ view: 'list' })
+        setView('testeos')
+      }}
+      onOpenProgramas={() => setView('programs')}
     />
   )
 }

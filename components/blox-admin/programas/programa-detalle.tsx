@@ -3,10 +3,10 @@
 import * as React from 'react'
 import {
   IconAlertTriangle,
-  IconArrowLeft,
   IconCalendarStats,
   IconCheck,
   IconClipboardCheck,
+  IconDotsVertical,
   IconExternalLink,
   IconLink,
   IconLoader2,
@@ -55,6 +55,9 @@ export type DetailActions = {
   linkRoutine: (sessionId: string, routineId: string | null) => Promise<void>
   addMembers: (clientIds: string[]) => Promise<void>
   removeMember: (memberId: string) => Promise<void>
+  rename: (name: string) => Promise<void>
+  toggleArchive: () => Promise<void>
+  deleteProgram: () => Promise<void>
 }
 
 const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
@@ -83,7 +86,6 @@ export function ProgramaDetalle({
   routines,
   availableClients,
   actions,
-  onBack,
   onResolveAlert,
   onGenerateReport,
 }: {
@@ -93,23 +95,19 @@ export function ProgramaDetalle({
   routines: RoutineRow[]
   availableClients: ClientRow[]
   actions: DetailActions
-  onBack: () => void
   onResolveAlert: (alertId: string) => void
   onGenerateReport: () => void
 }) {
   const [tab, setTab] = React.useState<Tab>('atletas')
   const [editing, setEditing] = React.useState(false)
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  const [renaming, setRenaming] = React.useState(false)
+  const [renameValue, setRenameValue] = React.useState('')
+  const [confirmDelete, setConfirmDelete] = React.useState(false)
 
   if (loading || !detail) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6" style={font}>
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-bold text-[#667069] hover:text-[#0C0E0C]"
-        >
-          <IconArrowLeft className="size-4" strokeWidth={2.5} /> Volver
-        </button>
+      <div className="flex w-full flex-col p-5 md:p-6" style={font}>
         <div className="mt-10 flex items-center justify-center gap-2 text-[14px] text-[#8A928C]">
           <IconLoader2 className="size-5 animate-spin" /> Cargando programa
         </div>
@@ -123,15 +121,7 @@ export function ProgramaDetalle({
   const openAlerts = detail.alerts.filter((a) => a.status !== 'resolved')
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-5 sm:px-6" style={font}>
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex h-9 w-fit items-center gap-1.5 rounded-lg px-2 text-[13px] font-bold text-[#667069] transition-colors hover:text-[#0C0E0C]"
-      >
-        <IconArrowLeft className="size-4" strokeWidth={2.5} /> Programas
-      </button>
-
+    <div className="flex w-full flex-col gap-4 p-5 pb-12 md:p-6" style={font}>
       {/* Header */}
       <div className="rounded-2xl border border-[#E7EAE6] bg-white p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -152,17 +142,68 @@ export function ProgramaDetalle({
               <p className="mt-1 text-[13px] font-semibold text-[#2a6b4a]">{detail.objective}</p>
             )}
           </div>
-          <div className="shrink-0 text-left sm:text-right">
-            {closing != null && closing >= 0 ? (
-              <>
-                <p className="text-[28px] font-bold leading-none text-[#0C0E0C]">{closing}</p>
-                <p className="text-[12px] font-semibold text-[#8A928C]">
-                  {detail.event ? 'días al evento' : 'días al cierre'}
-                </p>
-              </>
-            ) : (
-              <p className="text-[13px] font-semibold text-[#8A928C]">Sin fecha objetivo</p>
-            )}
+          <div className="flex shrink-0 items-start gap-3">
+            <div className="text-left sm:text-right">
+              {closing != null && closing >= 0 ? (
+                <>
+                  <p className="text-[28px] font-bold leading-none text-[#0C0E0C]">{closing}</p>
+                  <p className="text-[12px] font-semibold text-[#8A928C]">
+                    {detail.event ? 'días al evento' : 'días al cierre'}
+                  </p>
+                </>
+              ) : (
+                <p className="text-[13px] font-semibold text-[#8A928C]">Sin fecha objetivo</p>
+              )}
+            </div>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-label="Más acciones"
+                className="flex size-9 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#FAFBFA]"
+              >
+                <IconDotsVertical className="size-5" strokeWidth={2} />
+              </button>
+              {menuOpen && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+                  <div className="absolute right-0 top-10 z-20 w-48 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        setRenameValue(detail.name)
+                        setRenaming(true)
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
+                    >
+                      <IconPencil className="size-4 text-[#667069]" strokeWidth={2} /> Renombrar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        void actions.toggleArchive()
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
+                    >
+                      <IconClipboardCheck className="size-4 text-[#667069]" strokeWidth={2} />
+                      {detail.status === 'archived' ? 'Desarchivar' : 'Archivar'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        setConfirmDelete(true)
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#b91c1c] hover:bg-[#fef2f2]"
+                    >
+                      <IconTrash className="size-4" strokeWidth={2} /> Eliminar
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
@@ -238,6 +279,71 @@ export function ProgramaDetalle({
       {tab === 'alertas' && <AlertasTab alerts={openAlerts} onResolve={onResolveAlert} />}
       {tab === 'reporte' && (
         <ReporteTab detail={detail} generating={generatingReport} onGenerate={onGenerateReport} />
+      )}
+
+      {/* Modal: renombrar */}
+      {renaming && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setRenaming(false)} />
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-5 sm:p-6">
+            <h2 className="text-[17px] font-bold text-[#0C0E0C]">Renombrar programa</h2>
+            <input
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              className="mt-4 w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRenaming(false)}
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={!renameValue.trim()}
+                onClick={async () => {
+                  await actions.rename(renameValue.trim())
+                  setRenaming(false)
+                }}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Guardar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: confirmar eliminación */}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setConfirmDelete(false)} />
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-5 sm:p-6">
+            <h2 className="text-[17px] font-bold text-[#0C0E0C]">¿Eliminar este programa?</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
+              Se elimina “{detail.name}” con sus semanas, sesiones y miembros. Esta acción no se
+              puede deshacer.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => void actions.deleteProgram()}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#b91c1c] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#991b1b]"
+              >
+                <IconTrash className="size-4" strokeWidth={2.25} /> Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

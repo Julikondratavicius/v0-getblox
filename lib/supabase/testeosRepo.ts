@@ -223,6 +223,62 @@ export async function getTesteoDetail(
   }
 }
 
+/** Edita nombre / fecha / estado de un testeo. */
+export async function updateTesteo(
+  supabase: SupabaseClient,
+  sessionId: string,
+  patch: { name?: string; scheduled_date?: string; status?: TesteoStatus },
+): Promise<void> {
+  const { error } = await supabase.from('test_sessions').update(patch).eq('id', sessionId)
+  if (error) {
+    console.error('[testeosRepo:updateTesteo]', error)
+    throw new Error(`updateTesteo: ${error.message}`)
+  }
+}
+
+/** Elimina un testeo. Los resultados ya cargados quedan (test_session_id → null). */
+export async function deleteTesteo(supabase: SupabaseClient, sessionId: string): Promise<void> {
+  const { error } = await supabase.from('test_sessions').delete().eq('id', sessionId)
+  if (error) {
+    console.error('[testeosRepo:deleteTesteo]', error)
+    throw new Error(`deleteTesteo: ${error.message}`)
+  }
+}
+
+/** Suma atletas a un testeo existente (ignora los que ya están). */
+export async function addTesteoAthletes(
+  supabase: SupabaseClient,
+  sessionId: string,
+  clientIds: string[],
+): Promise<void> {
+  if (clientIds.length === 0) return
+  const rows = clientIds.map((client_id) => ({ session_id: sessionId, client_id }))
+  const { error } = await supabase
+    .from('test_session_athletes')
+    .upsert(rows, { onConflict: 'session_id,client_id', ignoreDuplicates: true })
+  if (error) {
+    console.error('[testeosRepo:addTesteoAthletes]', error)
+    throw new Error(`addTesteoAthletes: ${error.message}`)
+  }
+}
+
+/** Saca un atleta del testeo (sus resultados ya cargados no se borran). */
+export async function removeTesteoAthlete(
+  supabase: SupabaseClient,
+  sessionId: string,
+  clientId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('test_session_athletes')
+    .delete()
+    .eq('session_id', sessionId)
+    .eq('client_id', clientId)
+  if (error) {
+    console.error('[testeosRepo:removeTesteoAthlete]', error)
+    throw new Error(`removeTesteoAthlete: ${error.message}`)
+  }
+}
+
 /**
  * Guarda el resultado (peso + reps) de un atleta en un ejercicio del testeo.
  * Una sola marca por (jornada, atleta, ejercicio): si ya existe la actualiza.

@@ -595,6 +595,22 @@ export async function deleteProgramSession(
   if (error) throw new Error(`deleteProgramSession: ${error.message}`)
 }
 
+/** Renombra un programa (y opcionalmente su objetivo). */
+export async function updateProgramName(
+  supabase: SupabaseClient,
+  programId: string,
+  patch: { name?: string; objective?: string | null },
+): Promise<void> {
+  const { error } = await supabase.from('programs').update(patch).eq('id', programId)
+  if (error) throw new Error(`updateProgramName: ${error.message}`)
+}
+
+/** Elimina un programa completo (semanas, sesiones y miembros caen en cascada). */
+export async function deleteProgram(supabase: SupabaseClient, programId: string): Promise<void> {
+  const { error } = await supabase.from('programs').delete().eq('id', programId)
+  if (error) throw new Error(`deleteProgram: ${error.message}`)
+}
+
 export async function updateProgramStatus(
   supabase: SupabaseClient,
   programId: string,
