@@ -136,6 +136,19 @@ function rpeBg(rpe: number): string {
   return '#fef2f2'
 }
 
+/**
+ * Carga de la sesión (método sRPE de Foster): tiempo de trabajo × esfuerzo
+ * percibido. Null si falta alguno de los dos datos — no hay UA sin ambos.
+ */
+function sessionUA(s: Pick<SessionLogRow, 'rpe' | 'duration_minutes'>): number | null {
+  if (s.rpe == null || s.duration_minutes == null || s.duration_minutes <= 0) return null
+  return s.rpe * s.duration_minutes
+}
+
+function formatUA(ua: number): string {
+  return `${ua.toLocaleString('es-AR')} UA`
+}
+
 // ── Componente principal ─────────────────────────────────────────────────────
 
 export function ClientePerfilClient({ clientId }: { clientId: string }) {
@@ -472,6 +485,15 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
     ? (sessionsWithRpe.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / sessionsWithRpe.length).toFixed(1)
     : null
 
+  // Carga semanal (UA = tiempo × RPE, método sRPE): suma de los últimos 7 días.
+  const last7Set = new Set(last28.slice(-7))
+  const weeklyUA = sessions
+    .filter((s) => last7Set.has(localDateKey(s.logged_at)))
+    .reduce((sum, s) => sum + (sessionUA(s) ?? 0), 0)
+  const weeklySessionsWithUA = sessions.filter(
+    (s) => last7Set.has(localDateKey(s.logged_at)) && sessionUA(s) != null,
+  ).length
+
   // Adherencia visual
   const adherenciaColor =
     adherencia == null ? '#667069'
@@ -600,8 +622,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       {tab === 'progreso' && (
       <div className="flex flex-col gap-4">
 
-      {/* 4 métricas clave — tira compacta */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* 5 métricas clave — tira compacta */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
 
         {/* Adherencia */}
         <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
@@ -654,6 +676,20 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             {avgRpe ?? '—'}
           </p>
           <p className="text-[10px] text-[#8A928C]">últ. 10 sesiones</p>
+        </div>
+
+        {/* Carga semanal (UA = tiempo × RPE, método sRPE) */}
+        <div className="col-span-2 flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3 sm:col-span-1">
+          <div className="flex items-center gap-1.5">
+            <Zap className="size-3.5 shrink-0 text-[#667069]" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">Carga semanal</span>
+          </div>
+          <p className="text-[22px] font-black leading-none text-[#0C0E0C]">
+            {weeklySessionsWithUA > 0 ? weeklyUA.toLocaleString('es-AR') : '—'}
+          </p>
+          <p className="text-[10px] text-[#8A928C]">
+            {weeklySessionsWithUA > 0 ? 'UA · últ. 7 días' : 'sin tiempo+RPE esta semana'}
+          </p>
         </div>
       </div>
 
@@ -795,7 +831,9 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               </div>
             ) : (
               <div className="flex flex-col gap-2">
-                {sessions.slice(0, 12).map((s) => (
+                {sessions.slice(0, 12).map((s) => {
+                  const ua = sessionUA(s)
+                  return (
                   <div
                     key={s.id}
                     className="flex items-center justify-between gap-3 rounded-xl border border-[#f3f4f6] px-4 py-3 transition-colors hover:border-[#e5e5e0]"
@@ -810,6 +848,14 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                           <span className="flex items-center gap-1 text-[11px] text-[#667069]">
                             <Clock className="size-3" strokeWidth={1.75} />
                             {formatDuration(s.duration_minutes)}
+                          </span>
+                        )}
+                        {ua != null && (
+                          <span
+                            className="rounded-full bg-[#FAFBF8] px-2 py-0.5 text-[11px] font-semibold text-[#667069]"
+                            title="Carga de la sesión: tiempo × RPE (método sRPE)"
+                          >
+                            {formatUA(ua)}
                           </span>
                         )}
                       </div>
@@ -833,7 +879,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                       </div>
                     )}
                   </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </div>

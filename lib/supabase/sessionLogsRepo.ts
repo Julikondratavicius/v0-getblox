@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { localDateKey } from '@/lib/timezone'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -86,6 +87,8 @@ export type ClientLastSession = {
   last_logged_at: string
   last_rpe: number | null
   total_sessions: number
+  /** UA (tiempo × RPE, método sRPE) sumada de los últimos 7 días. */
+  weekly_ua: number
 }
 
 export async function listLastSessionPerClient(
@@ -96,25 +99,45 @@ export async function listLastSessionPerClient(
 
   const { data, error } = await supabase
     .from('session_logs')
-    .select('client_id, logged_at, rpe')
+    .select('client_id, logged_at, rpe, duration_minutes')
     .in('client_id', clientIds)
     .order('logged_at', { ascending: false })
 
   if (error) throw new Error(`[sessionLogsRepo:listLastSession] ${error.message}`)
 
-  // Agrupar por client_id, tomar el más reciente
+  const recentDateKeys = new Set(
+    Array.from({ length: 7 }, (_, offset) => {
+      const date = new Date()
+      date.setDate(date.getDate() - offset)
+      return localDateKey(date)
+    }),
+  )
+
+  // Agrupar por client_id, tomar el más reciente + sumar UA de los últimos 7 días
   const map = new Map<string, ClientLastSession>()
-  for (const row of data as { client_id: string; logged_at: string; rpe: number | null }[]) {
+  for (const row of data as {
+    client_id: string
+    logged_at: string
+    rpe: number | null
+    duration_minutes: number | null
+  }[]) {
     const existing = map.get(row.client_id)
+    const isRecent = recentDateKeys.has(localDateKey(row.logged_at))
+    const ua = row.rpe != null && row.duration_minutes != null && row.duration_minutes > 0
+      ? row.rpe * row.duration_minutes
+      : 0
+
     if (!existing) {
       map.set(row.client_id, {
         client_id: row.client_id,
         last_logged_at: row.logged_at,
         last_rpe: row.rpe,
         total_sessions: 1,
+        weekly_ua: isRecent ? ua : 0,
       })
     } else {
       existing.total_sessions += 1
+      if (isRecent) existing.weekly_ua += ua
     }
   }
   return [...map.values()]

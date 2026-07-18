@@ -75,6 +75,11 @@ function rpeColor(rpe: number): string {
   return '#e04a6b'
 }
 
+/** Carga semanal (UA): "—" si no hubo sesiones con tiempo+RPE en los últimos 7 días. */
+function formatWeeklyUA(ua: number): string {
+  return ua > 0 ? `${ua.toLocaleString('es-AR')} UA` : '—'
+}
+
 // ── Helpers de riesgo ────────────────────────────────────────────────────────
 
 function daysSince(iso: string): number {
@@ -248,21 +253,27 @@ function ClientCard({
           )}
         </p>
         {session ? (
-          <p className="text-[#6b7280]">
-            Última sesión:{' '}
-            <span className="font-medium text-[#374151]">
-              {formatRelativeDate(session.last_logged_at)}
-            </span>
-            {session.last_rpe !== null && (
-              <>
-                {' · '}
-                <span className="font-semibold" style={{ color: rpeColor(session.last_rpe) }}>
-                  RPE {session.last_rpe}
-                </span>
-              </>
-            )}
-            {session.total_sessions > 0 && ` · ${session.total_sessions} ses.`}
-          </p>
+          <>
+            <p className="text-[#6b7280]">
+              Última sesión:{' '}
+              <span className="font-medium text-[#374151]">
+                {formatRelativeDate(session.last_logged_at)}
+              </span>
+              {session.last_rpe !== null && (
+                <>
+                  {' · '}
+                  <span className="font-semibold" style={{ color: rpeColor(session.last_rpe) }}>
+                    RPE {session.last_rpe}
+                  </span>
+                </>
+              )}
+              {session.total_sessions > 0 && ` · ${session.total_sessions} ses.`}
+            </p>
+            <p className="text-[#9ca3af]">
+              Carga semanal:{' '}
+              <span className="font-medium text-[#6b7280]">{formatWeeklyUA(session.weekly_ua)}</span>
+            </p>
+          </>
         ) : (
           <p className="text-[#9ca3af]">Sin sesiones registradas</p>
         )}
@@ -533,7 +544,12 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
             client_id: string
             logged_at: string
             rpe: number | null
+            duration_minutes: number | null
           }
+          // Recién insertada → siempre cae dentro de los últimos 7 días.
+          const ua = row.rpe != null && row.duration_minutes != null && row.duration_minutes > 0
+            ? row.rpe * row.duration_minutes
+            : 0
           setSessionMap((prev) => {
             // Solo actualizar si este cliente pertenece al coach actual
             // (el mapa ya tiene solo clientes del trainer)
@@ -546,6 +562,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                 last_logged_at: row.logged_at,
                 last_rpe: row.rpe,
                 total_sessions: existing.total_sessions + 1,
+                weekly_ua: existing.weekly_ua + ua,
               })
             } else {
               // Primera sesión de este cliente
@@ -554,6 +571,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                 last_logged_at: row.logged_at,
                 last_rpe: row.rpe,
                 total_sessions: 1,
+                weekly_ua: ua,
               })
             }
             return newMap
@@ -893,7 +911,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
           <table className="w-full min-w-[900px] text-left">
             <thead>
               <tr className="border-b border-[#e5e7eb]">
-                {['Atleta', 'Estado', 'Último entrenamiento', 'Sesiones', 'Asignada el', 'Acciones'].map((h) => (
+                {['Atleta', 'Estado', 'Último entrenamiento', 'Carga semanal', 'Sesiones', 'Asignada el', 'Acciones'].map((h) => (
                   <th
                     key={h}
                     className="px-5 py-3 text-[13px] font-medium text-[#6b7280]"
@@ -906,7 +924,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-5 py-10 text-center text-[14px] text-[#9ca3af]">
+                  <td colSpan={7} className="px-5 py-10 text-center text-[14px] text-[#9ca3af]">
                     Ningún atleta coincide con la búsqueda.
                   </td>
                 </tr>
@@ -993,6 +1011,18 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                               </span>
                             )}
                           </div>
+                        )
+                      })()}
+                    </td>
+
+                    {/* Carga semanal (UA = tiempo × RPE, últ. 7 días) */}
+                    <td className="px-5 py-3.5 align-middle">
+                      {(() => {
+                        const s = sessionMap.get(client.id)
+                        return (
+                          <span className="text-[14px] font-medium text-[#0C0E0C]">
+                            {formatWeeklyUA(s?.weekly_ua ?? 0)}
+                          </span>
                         )
                       })()}
                     </td>
