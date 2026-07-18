@@ -939,7 +939,7 @@ function PlayerProfilePanel({
                   )}
                 </div>
                 <div className="flex flex-col gap-2">
-                  {[
+                  {([
                     { label: 'Email',       value: client?.email       ?? playerEmail       ?? '—' },
                     { label: 'WhatsApp',    value: client?.whatsapp    ?? playerWhatsapp    ?? '—' },
                     { label: 'Días/semana', value: `${trainingDays} días` },
@@ -953,61 +953,50 @@ function PlayerProfilePanel({
                     { label: 'Posición',    value: displayPosition || '—' },
                     { label: 'N° camiseta', value: displayJersey != null ? `#${displayJersey}` : '—' },
                     { label: 'Objetivo',    value: playerGoal || '—' },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="flex items-baseline justify-between gap-2 border-b border-[#f5f5f3] py-1.5 last:border-0">
+                    {
+                      label: 'Estado de ficha',
+                      node: (() => {
+                        const cfg = FED_STATUS_CONFIG[displayFederationStatus ?? 'sin_ficha'] ?? FED_STATUS_CONFIG.sin_ficha
+                        return (
+                          <span className="rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ color: cfg!.color, background: cfg!.bg }}>
+                            {cfg!.label}
+                          </span>
+                        )
+                      })(),
+                    },
+                    ...(federationId ? [{ label: 'N° de ficha', value: federationId }] : []),
+                    ...(federationExpiry
+                      ? [{
+                          label: 'Vencimiento de ficha',
+                          value: new Date(federationExpiry).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+                        }]
+                      : []),
+                  ] as { label: string; value?: string; node?: React.ReactNode }[]).map(({ label, value, node }) => (
+                    <div key={label} className="flex items-center justify-between gap-2 border-b border-[#f5f5f3] py-1.5 last:border-0">
                       <span className="shrink-0 text-[12px] text-[#726f6b]">{label}</span>
-                      <span className="truncate text-right text-[13px] font-semibold text-[#302f2b]">{value}</span>
+                      {node ?? (
+                        <span className="truncate text-right text-[13px] font-semibold text-[#302f2b]">{value}</span>
+                      )}
                     </div>
                   ))}
                 </div>
-              </div>
 
-              {/* Ficha / Fichaje */}
-              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
-                <p className="mb-3 text-[13px] font-bold text-[#302f2b]">Ficha</p>
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px] text-[#726f6b]">Estado</span>
-                    {(() => {
-                      const cfg = FED_STATUS_CONFIG[displayFederationStatus ?? 'sin_ficha'] ?? FED_STATUS_CONFIG.sin_ficha
-                      return (
-                        <span className="rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ color: cfg!.color, background: cfg!.bg }}>
-                          {cfg!.label}
-                        </span>
-                      )
-                    })()}
+                {(fedExpired || fedExpiringSoon) && (
+                  <div
+                    className="mt-3 rounded-xl px-3 py-2.5 text-[12px] font-semibold leading-snug"
+                    style={fedExpired
+                      ? { background: '#fef2f2', color: '#991b1b' }
+                      : { background: '#fff8eb', color: '#92400e' }}
+                  >
+                    {fedExpired
+                      ? `⚠️ La ficha venció hace ${Math.abs(fedExpiryDays!)} ${Math.abs(fedExpiryDays!) === 1 ? 'día' : 'días'}.`
+                      : `⏳ La ficha vence en ${fedExpiryDays} ${fedExpiryDays === 1 ? 'día' : 'días'}.`}
                   </div>
-                  {federationId && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-[12px] text-[#726f6b]">N° de ficha</span>
-                      <span className="text-[13px] font-semibold text-[#302f2b]">{federationId}</span>
-                    </div>
-                  )}
-                  {federationExpiry && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-[12px] text-[#726f6b]">Vencimiento</span>
-                      <span className="text-[13px] font-semibold text-[#302f2b]">
-                        {new Date(federationExpiry).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                      </span>
-                    </div>
-                  )}
-                  {(fedExpired || fedExpiringSoon) && (
-                    <div
-                      className="rounded-xl px-3 py-2.5 text-[12px] font-semibold leading-snug"
-                      style={fedExpired
-                        ? { background: '#fef2f2', color: '#991b1b' }
-                        : { background: '#fff8eb', color: '#92400e' }}
-                    >
-                      {fedExpired
-                        ? `⚠️ La ficha venció hace ${Math.abs(fedExpiryDays!)} ${Math.abs(fedExpiryDays!) === 1 ? 'día' : 'días'}.`
-                        : `⏳ La ficha vence en ${fedExpiryDays} ${fedExpiryDays === 1 ? 'día' : 'días'}.`}
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
 
               {/* Notas (editable) — campo libre a disposición del coach */}
-              <div className="rounded-2xl border border-[#edece7] bg-white p-5">
+              <div className="flex flex-col rounded-2xl border border-[#edece7] bg-white p-5">
                 <div className="mb-3 flex items-center justify-between">
                   <p className="text-[13px] font-bold text-[#302f2b]">Notas</p>
                   {notesDraft !== (((client?.notes ?? playerNotes) ?? '') as string) && (
@@ -1027,7 +1016,7 @@ function PlayerProfilePanel({
                   onChange={(e) => setNotesDraft(e.target.value)}
                   rows={4}
                   placeholder="Comentarios del cuerpo técnico. Lo que quieras registrar de este jugador."
-                  className="w-full resize-none rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-3 text-[14px] leading-relaxed text-[#302f2b] outline-none placeholder:text-[#b8b7b2] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+                  className="w-full flex-1 resize-none rounded-xl border border-[#edece7] bg-[#fafaf8] px-4 py-3 text-[14px] leading-relaxed text-[#302f2b] outline-none placeholder:text-[#b8b7b2] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
                 />
               </div>
 
