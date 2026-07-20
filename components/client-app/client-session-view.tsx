@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { IconChevronLeft as ChevronLeft, IconClock as Clock, IconX as X, IconPlayerPlay as Play, IconInfoCircle as Info, IconTrendingUp as TrendingUp, IconCheck as Check, IconRotate as RotateCcw, IconHome as Home } from '@tabler/icons-react'
+import { IconChevronLeft as ChevronLeft, IconClock as Clock, IconX as X, IconPlayerPlay as Play, IconInfoCircle as Info, IconTrendingUp as TrendingUp, IconCheck as Check, IconRotate as RotateCcw } from '@tabler/icons-react'
 import { IconAlertTriangle } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib/supabase/routinesRepo'
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 import { validVideoUrl } from '@/lib/utils'
 import { blockTypeMeta, blockConfigSummary } from '@/lib/blox-admin/block-types'
+import { SessionClose } from '@/components/client-app/session-close'
+import { sessionVolumeKg, type Discovery, type WeekState } from '@/lib/weekly-streak'
 
 type DayWithSections = RoutineDayRow & {
   sections: Array<RoutineSectionRow & { exercises: RoutineExerciseRow[] }>
@@ -377,6 +379,8 @@ export function ClientSessionView({
   const [rpe, setRpe] = useState<number | null>(null)
   const [comments, setComments] = useState('')
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [weekState, setWeekState] = useState<WeekState | null>(null)
+  const [discovery, setDiscovery] = useState<Discovery | null>(null)
 
   // Exercise detail sheet
   const [selectedEx, setSelectedEx] = useState<RoutineExerciseRow | null>(null)
@@ -479,6 +483,11 @@ export function ClientSessionView({
         setPhase('error')
         return
       }
+      // Racha semanal + descubrimiento para el cierre (si el server los mandó).
+      const okBody = await res.json().catch(() => null) as
+        { week_state?: WeekState | null; discovery?: Discovery | null } | null
+      setWeekState(okBody?.week_state ?? null)
+      setDiscovery(okBody?.discovery ?? null)
     } catch (err) {
       console.error('[session] error de red al guardar sesión:', err)
       setSaveError('Sin conexión. Revisá tu internet e intentá de nuevo.')
@@ -646,39 +655,22 @@ export function ClientSessionView({
   // ─── Done ──────────────────────────────────────────────────────────────────
   if (phase === 'done') {
     return (
-      <div
-        className="flex min-h-screen flex-col items-center justify-center px-6 text-center"
-        style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
-      >
-        <div
-          className="mb-4 flex size-20 items-center justify-center rounded-3xl"
-          style={{ background: 'var(--app-accent-soft)' }}
-        >
-          <Check className="size-9 text-(--app-accent-fg)" stroke={2.5} />
-        </div>
-        <p className="text-[24px] font-black text-(color:--app-text)">¡Sesión registrada!</p>
-        <p className="mt-2 text-[14px] text-(color:--app-text-muted)">
-          {formatMmSs(elapsed)} · {allExercises.length} ejercicios
-          {rpe ? ` · RPE ${rpe}/10` : ''}
-        </p>
-        <p className="mt-4 max-w-xs text-[13px] text-(color:--app-text-muted)">
-          Tu entrenador puede ver tu progreso. ¡Buen trabajo!
-        </p>
-        <Link
-          href={`/c/${clientToken}`}
-          className="mt-8 flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg)"
-          style={{ background: 'var(--app-btn)' }}
-        >
-          <Home className="size-4" strokeWidth={2.25} />
-          Volver al inicio
-        </Link>
-        <Link
-          href={`/c/${clientToken}/historial`}
-          className="mt-3 text-[13px] font-semibold text-(color:--app-accent-fg)"
-        >
-          Ver mi historial →
-        </Link>
-      </div>
+      <SessionClose
+        clientToken={clientToken}
+        elapsed={elapsed}
+        exerciseCount={allExercises.length}
+        rpe={rpe}
+        volumeKg={sessionVolumeKg(allExercises.map((ex) => ({
+          exercise_name: ex.name,
+          sets_done: ex.sets ?? 1,
+          reps_done: ex.reps ?? ex.sets_reps_text ?? undefined,
+          weight_used: ex.weight_kg != null ? String(ex.weight_kg) : undefined,
+        })))}
+        dayName={day?.name ?? null}
+        weekIsDeload={weekIsDeload}
+        weekState={weekState}
+        discovery={discovery}
+      />
     )
   }
 

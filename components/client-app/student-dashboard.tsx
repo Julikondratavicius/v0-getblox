@@ -16,6 +16,7 @@ import { MarksHomeCard } from './marks-home-card'
 import { PulseCheckinSlot } from './pulse-checkin-slot'
 import { useFeatures } from '@/hooks/useFeatures'
 import { localDateKey, todayLocalDateKey } from '@/lib/timezone'
+import { computeWeekStateFallback, parseWeekStateRpc, type WeekState } from '@/lib/weekly-streak'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -84,26 +85,6 @@ function getNextDay(
   const idx = routine.days.findIndex((d) => d.id === lastDayId)
   const nextIdx = idx >= 0 ? (idx + 1) % routine.days.length : 0
   return { day: routine.days[nextIdx]!, index: nextIdx }
-}
-
-function calcStreak(sessions: SessionLogRow[]): number {
-  const days = new Set(sessions.map((s) => localDateKey(s.logged_at)))
-  let streak = 0
-  const today = new Date()
-  today.setHours(12, 0, 0, 0)
-  for (let i = 0; i < 100; i++) {
-    const d = new Date(today)
-    d.setDate(d.getDate() - i)
-    const key = localDateKey(d)
-    if (days.has(key)) {
-      streak++
-    } else if (i === 0) {
-      continue
-    } else {
-      break
-    }
-  }
-  return streak
 }
 
 function sessionsThisMonth(sessions: SessionLogRow[]): number {
@@ -376,6 +357,7 @@ export function StudentDashboard({ token }: { token: string }) {
   const [dataLoading, setDataLoading] = useState(false)
   const [dataError, setDataError]     = useState(false)
   const [rpeSubmitted, setRpeSubmitted] = useState(false)
+  const [weekState, setWeekState]     = useState<WeekState | null>(null)
 
   // Crear supabase una sola vez para evitar re-renders innecesarios
   const supabase = useRef(createBrowserSupabase()).current
@@ -434,6 +416,20 @@ export function StudentDashboard({ token }: { token: string }) {
     await supabase.auth.signOut()
     // onAuthStateChange limpia todo el estado.
   }
+
+  // Racha semanal: RPC (protege semanas sin rutina) con fallback local.
+  useEffect(() => {
+    if (!data) { setWeekState(null); return }
+    let cancelled = false
+    void supabase.rpc('get_athlete_week_state', { p_token: token }).then(({ data: raw, error }) => {
+      if (cancelled) return
+      const parsed = error ? null : parseWeekStateRpc(raw)
+      setWeekState(
+        parsed ?? computeWeekStateFallback(data.sessions, parseTrainingDaysPerWeek(data.client.training_days)),
+      )
+    })
+    return () => { cancelled = true }
+  }, [data, supabase, token])
 
   // ── Estados de carga / auth ────────────────────────────────────────────────
 
@@ -584,6 +580,44 @@ export function StudentDashboard({ token }: { token: string }) {
             </div>
           </div>
         </div>
+
+        {/* Racha semanal — solo si el coach fijó una meta */}
+        {weekState?.goal != null && (
+          <div className="mt-2 flex items-center gap-3 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
+            <div
+              className="flex size-9 shrink-0 items-center justify-center rounded-[10px]"
+              style={{ background: 'var(--app-accent-soft)' }}
+            >
+              <IconFlame className="size-4.5 text-(--app-accent-fg)" stroke={1.75} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[14px] font-black leading-none text-(color:--app-text)">
+                {weekState.streakWeeks > 0
+                  ? `${weekState.streakWeeks} ${weekState.streakWeeks === 1 ? 'semana' : 'semanas'} de racha`
+                  : 'Tu racha arranca esta semana'}
+              </p>
+              <p className="mt-1 text-[11px] text-(color:--app-text-muted)">
+                {weekState.weekProtected
+                  ? 'Semana sin plan — tu racha queda protegida'
+                  : weekState.weekDone
+                    ? 'Semana cumplida. Bien ahí.'
+                    : `Cumplí tus ${weekState.goal} días para ${weekState.streakWeeks > 0 ? 'extenderla' : 'encenderla'}`}
+              </p>
+            </div>
+            {/* Segmentos de la semana */}
+            <div className="flex shrink-0 gap-1">
+              {Array.from({ length: weekState.goal }, (_, i) => (
+                <span
+                  key={i}
+                  className="h-5 w-1.5 rounded-full"
+                  style={{
+                    background: i < weekState.weekSessions ? 'var(--app-accent)' : 'var(--app-surface-4)',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── Contenido ────────────────────────────────────────────────────── */}

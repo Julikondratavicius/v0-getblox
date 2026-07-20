@@ -11,7 +11,6 @@
 import * as React from 'react'
 import {
   IconAlertTriangle,
-  IconArrowRight,
   IconCalendarStats,
   IconChevronRight,
   IconClipboardCheck,
@@ -25,6 +24,7 @@ import { daysUntil, statusLabel, verticalFor } from '@/lib/blox-admin/program-te
 import type { ProgramOverview } from '@/lib/supabase/programsRepo'
 import type { TesteoListItem } from '@/lib/supabase/testeosRepo'
 import { Pill, ProgressBar, font, readinessMeta } from './ui'
+import { PlanPathCard, planPathOptions, type PlanPath } from './planificacion-chooser'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Home: cartas por tipo
@@ -34,12 +34,14 @@ export function ProgramasHome({
   programs,
   testeos,
   onCreate,
+  onPickPath,
   onOpenTesteos,
   onOpenProgramas,
 }: {
   programs: ProgramOverview[]
   testeos: TesteoListItem[]
   onCreate: () => void
+  onPickPath: (path: PlanPath) => void
   onOpenTesteos: () => void
   onOpenProgramas: () => void
 }) {
@@ -56,21 +58,23 @@ export function ProgramasHome({
             </span>
           </div>
           <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#667069]">
-            Armás testeos y programas para tus grupos de atletas.
+            Programas y testeos de tus atletas, en un solo lugar.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onCreate}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
-        >
-          <IconPlus className="size-4" strokeWidth={2.5} />
-          Nueva planificación
-        </button>
+        {hasAny && (
+          <button
+            type="button"
+            onClick={onCreate}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
+          >
+            <IconPlus className="size-4" strokeWidth={2.5} />
+            Nueva planificación
+          </button>
+        )}
       </div>
 
       {!hasAny ? (
-        <EmptyState onCreate={onCreate} />
+        <EmptyState onPickPath={onPickPath} />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {testeos.length > 0 && (
@@ -133,24 +137,24 @@ function CategoryCard({
   )
 }
 
-function EmptyState({ onCreate }: { onCreate: () => void }) {
+function EmptyState({ onPickPath }: { onPickPath: (path: PlanPath) => void }) {
   return (
-    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] p-8 text-center">
-      <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
-        <IconSparkles className="size-6" strokeWidth={1.75} />
+    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] p-6 sm:p-8">
+      <div className="text-center">
+        <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
+          <IconSparkles className="size-6" strokeWidth={1.75} />
+        </div>
+        <h2 className="mt-4 text-[18px] font-bold text-[#0C0E0C]">Tu primera planificación</h2>
+        <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#667069]">
+          Elegí cómo empezar: un programa desde cero, una base de Blox AI o un testeo para medir
+          a tu grupo.
+        </p>
       </div>
-      <h2 className="mt-4 text-[18px] font-bold text-[#0C0E0C]">No tenés ninguna planificación</h2>
-      <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#667069]">
-        Armá la tuya: un testeo para medir a tu grupo, o un programa hacia un objetivo.
-      </p>
-      <button
-        type="button"
-        onClick={onCreate}
-        className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
-      >
-        Armar la mía
-        <IconArrowRight className="size-4" strokeWidth={2.5} />
-      </button>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {planPathOptions().map((o) => (
+          <PlanPathCard key={o.key} option={o} onClick={() => onPickPath(o.key)} />
+        ))}
+      </div>
     </div>
   )
 }

@@ -7,8 +7,6 @@ import {
   IconCheck,
   IconClipboardCheck,
   IconDotsVertical,
-  IconExternalLink,
-  IconLink,
   IconLoader2,
   IconPencil,
   IconPlus,
@@ -21,35 +19,33 @@ import {
 
 import { cn } from '@/lib/utils'
 import { Avatar, avatarInitials } from '@/components/shared/avatar'
+import { useCoach } from '@/components/blox-admin/coach-context'
 import {
   dateLabel,
   daysUntil,
-  phaseLabel,
-  sessionTypeLabel,
   statusLabel,
   verticalFor,
   type Phase,
-  type SessionType,
-  type Intensity,
 } from '@/lib/blox-admin/program-templates'
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
-import type { RoutineRow } from '@/lib/supabase/routinesRepo'
+import { getFullRoutine, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import type {
   ProgramDetail,
   ProgramAlertRow,
   ProgramMemberRow,
-  ProgramSessionRow,
   SessionPatch,
 } from '@/lib/supabase/programsRepo'
-import { IntensityDot, Pill, ProgressBar, SessionTypeIcon, font, phaseMeta, readinessMeta } from './ui'
+import { Pill, ProgressBar, font, readinessMeta } from './ui'
+import { ProgramaAgenda, type AgendaSession, type AgendaWeek } from './programa-agenda'
+import { SessionSheet } from './session-sheet'
 
-type Tab = 'atletas' | 'plan' | 'alertas' | 'reporte'
+type Tab = 'agenda' | 'atletas' | 'alertas' | 'reporte'
 
 export type DetailActions = {
   addWeek: () => Promise<void>
   updateWeekFocus: (weekId: string, focus: string) => Promise<void>
   deleteWeek: (weekId: string) => Promise<void>
-  addSession: (weekId: string, orderIndex: number) => Promise<void>
+  addSession: (weekId: string, day: number | null) => Promise<void>
   updateSession: (sessionId: string, patch: SessionPatch) => Promise<void>
   deleteSession: (sessionId: string) => Promise<void>
   linkRoutine: (sessionId: string, routineId: string | null) => Promise<void>
@@ -61,23 +57,11 @@ export type DetailActions = {
 }
 
 const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: number }> }[] = [
+  { id: 'agenda', label: 'Agenda', icon: IconCalendarStats },
   { id: 'atletas', label: 'Atletas', icon: IconUsers },
-  { id: 'plan', label: 'Plan semanal', icon: IconCalendarStats },
   { id: 'alertas', label: 'Alertas', icon: IconAlertTriangle },
   { id: 'reporte', label: 'Reporte', icon: IconClipboardCheck },
 ]
-
-const SESSION_TYPES: SessionType[] = [
-  'strength',
-  'running',
-  'hybrid',
-  'skill',
-  'recovery',
-  'test',
-  'competition',
-  'rest',
-]
-const INTENSITIES: Intensity[] = ['low', 'medium', 'high', 'taper']
 
 export function ProgramaDetalle({
   detail,
@@ -98,8 +82,7 @@ export function ProgramaDetalle({
   onResolveAlert: (alertId: string) => void
   onGenerateReport: () => void
 }) {
-  const [tab, setTab] = React.useState<Tab>('atletas')
-  const [editing, setEditing] = React.useState(false)
+  const [tab, setTab] = React.useState<Tab>('agenda')
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [renaming, setRenaming] = React.useState(false)
   const [renameValue, setRenameValue] = React.useState('')
@@ -250,19 +233,6 @@ export function ProgramaDetalle({
             )
           })}
         </div>
-        {tab === 'plan' && (
-          <button
-            type="button"
-            onClick={() => setEditing((e) => !e)}
-            className={cn(
-              'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition-colors',
-              editing ? 'bg-[#2a6b4a] text-white' : 'border border-[#E7EAE6] bg-white text-[#2a6b4a] hover:bg-[#f0f9f4]',
-            )}
-          >
-            {editing ? <IconCheck className="size-4" strokeWidth={2.5} /> : <IconPencil className="size-4" strokeWidth={2} />}
-            {editing ? 'Listo' : 'Editar'}
-          </button>
-        )}
       </div>
 
       {tab === 'atletas' && (
@@ -273,9 +243,7 @@ export function ProgramaDetalle({
           onRemoveMember={actions.removeMember}
         />
       )}
-      {tab === 'plan' && (
-        <PlanTab detail={detail} editing={editing} routines={routines} actions={actions} />
-      )}
+      {tab === 'agenda' && <AgendaTab detail={detail} routines={routines} actions={actions} />}
       {tab === 'alertas' && <AlertasTab alerts={openAlerts} onResolve={onResolveAlert} />}
       {tab === 'reporte' && (
         <ReporteTab detail={detail} generating={generatingReport} onGenerate={onGenerateReport} />
@@ -489,243 +457,102 @@ function AtletasTab({
   )
 }
 
-// ── Plan semanal ─────────────────────────────────────────────────────────────────
+// ── Agenda semana × día ──────────────────────────────────────────────────────────
 
-function PlanTab({
+function AgendaTab({
   detail,
-  editing,
   routines,
   actions,
 }: {
   detail: ProgramDetail
-  editing: boolean
   routines: RoutineRow[]
   actions: DetailActions
 }) {
-  const sessionsByWeek = React.useMemo(() => {
-    const map = new Map<string, ProgramSessionRow[]>()
-    for (const s of detail.sessions) {
-      if (!s.week_id) continue
-      const arr = map.get(s.week_id) ?? []
-      arr.push(s)
-      map.set(s.week_id, arr)
-    }
-    return map
-  }, [detail.sessions])
+  const { supabase } = useCoach()
+  const [openSessionId, setOpenSessionId] = React.useState<string | null>(null)
 
-  if (detail.weeks.length === 0 && !editing) {
-    return (
-      <EmptyTab text="Este programa arrancó vacío. Tocá “Editar” para armar las semanas y sesiones." />
-    )
-  }
-
-  return (
-    <div className="space-y-2.5">
-      {detail.weeks.map((week) => {
-        const sessions = (sessionsByWeek.get(week.id) ?? []).sort((a, b) => a.order_index - b.order_index)
-        const isCurrent = week.week_index === detail.currentWeek
-        const phase = (week as { metadata?: { phase?: Phase } }).metadata?.phase
-        return (
-          <div
-            key={week.id}
-            className={cn(
-              'rounded-xl border p-3.5',
-              isCurrent ? 'border-[#2a6b4a] bg-[#f0f9f4]' : 'border-[#E7EAE6] bg-white',
-            )}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <p className="text-[14px] font-bold text-[#0C0E0C]">Semana {week.week_index}</p>
-                {isCurrent && (
-                  <span className="rounded-full bg-[#2a6b4a] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                    En curso
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                {phase && (
-                  <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', phaseMeta(phase).className)}>
-                    {phaseLabel(phase)}
-                  </span>
-                )}
-                {editing && (
-                  <button
-                    type="button"
-                    onClick={() => actions.deleteWeek(week.id)}
-                    title="Borrar semana"
-                    className="flex size-7 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
-                  >
-                    <IconTrash className="size-4" strokeWidth={2} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {editing ? (
-              <input
-                key={`focus-${week.id}`}
-                defaultValue={week.focus ?? ''}
-                onBlur={(e) => {
-                  if (e.target.value !== (week.focus ?? '')) actions.updateWeekFocus(week.id, e.target.value)
-                }}
-                placeholder="Foco de la semana…"
-                className="mt-2 h-9 w-full rounded-lg border border-[#E7EAE6] bg-white px-2.5 text-[12px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
-              />
-            ) : (
-              week.focus && <p className="mt-1 text-[12px] text-[#667069]">{week.focus}</p>
-            )}
-
-            <div className="mt-2.5 grid gap-1.5">
-              {sessions.length === 0 && !editing ? (
-                <p className="text-[12px] italic text-[#8A928C]">Sin sesiones.</p>
-              ) : (
-                sessions.map((s) =>
-                  editing ? (
-                    <SessionEditor key={s.id} session={s} routines={routines} actions={actions} />
-                  ) : (
-                    <SessionRow key={s.id} session={s} routines={routines} />
-                  ),
-                )
-              )}
-              {editing && (
-                <button
-                  type="button"
-                  onClick={() => actions.addSession(week.id, sessions.length)}
-                  className="flex items-center gap-1.5 rounded-lg border border-dashed border-[#D5DAD2] px-3 py-2 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]"
-                >
-                  <IconPlus className="size-3.5" strokeWidth={2.5} /> Agregar sesión
-                </button>
-              )}
-            </div>
-          </div>
-        )
-      })}
-
-      {editing && (
-        <button
-          type="button"
-          onClick={() => actions.addWeek()}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#D5DAD2] bg-white p-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]"
-        >
-          <IconPlus className="size-4" strokeWidth={2.5} /> Agregar semana {detail.weeks.length + 1}
-        </button>
-      )}
-    </div>
+  const weeks: AgendaWeek[] = React.useMemo(
+    () =>
+      detail.weeks.map((w) => ({
+        id: w.id,
+        week_index: w.week_index,
+        starts_on: w.starts_on,
+        focus: w.focus,
+        phase: (w as { metadata?: { phase?: Phase } }).metadata?.phase ?? null,
+      })),
+    [detail.weeks],
   )
-}
 
-function routineName(routines: RoutineRow[], id: string | null): string | null {
-  if (!id) return null
-  return routines.find((r) => r.id === id)?.name ?? null
-}
-
-function SessionRow({ session, routines }: { session: ProgramSessionRow; routines: RoutineRow[] }) {
-  const linked = routineName(routines, session.routine_id)
-  return (
-    <div className="flex items-center gap-2.5 rounded-lg bg-[#FAFBF8] px-3 py-2 ring-1 ring-[#E7EAE6]">
-      <SessionTypeIcon type={session.session_type} className="size-4 text-[#2a6b4a]" />
-      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0C0E0C]">{session.title}</span>
-      {linked ? (
-        <a
-          href={`/blox/admin/rutinas/${session.routine_id}`}
-          className="inline-flex items-center gap-1 rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-bold text-[#2a6b4a] hover:underline"
-        >
-          <IconLink className="size-3" strokeWidth={2} />
-          <span className="max-w-[120px] truncate">{linked}</span>
-          <IconExternalLink className="size-3" strokeWidth={2} />
-        </a>
-      ) : (
-        <span className="hidden text-[11px] font-semibold text-[#8A928C] sm:inline">
-          {sessionTypeLabel(session.session_type)}
-        </span>
-      )}
-      <IntensityDot intensity={session.intensity} />
-    </div>
+  const sessions: AgendaSession[] = React.useMemo(
+    () =>
+      detail.sessions
+        .filter((s) => s.week_id)
+        .map((s) => ({
+          id: s.id,
+          week_id: s.week_id as string,
+          title: s.title,
+          session_type: s.session_type,
+          intensity: s.intensity,
+          day_of_week: s.day_of_week ?? null,
+          order_index: s.order_index,
+          routine_id: s.routine_id,
+          notes: s.notes,
+        })),
+    [detail.sessions],
   )
-}
 
-function SessionEditor({
-  session,
-  routines,
-  actions,
-}: {
-  session: ProgramSessionRow
-  routines: RoutineRow[]
-  actions: DetailActions
-}) {
-  const selectCls =
-    'h-8 rounded-lg border border-[#E7EAE6] bg-white px-2 text-[12px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+  const openSession = sessions.find((s) => s.id === openSessionId) ?? null
+  const openSessionWeek = openSession
+    ? weeks.find((w) => w.id === openSession.week_id) ?? null
+    : null
+
+  const callbacks = React.useMemo(
+    () => ({
+      onOpenSession: (s: AgendaSession) => setOpenSessionId(s.id),
+      onAddSession: (weekId: string, day: number) => {
+        void actions.addSession(weekId, day)
+      },
+      onAddWeek: () => {
+        void actions.addWeek()
+      },
+      onDeleteWeek: (weekId: string) => {
+        void actions.deleteWeek(weekId)
+      },
+      onWeekFocus: (weekId: string, focus: string) => {
+        void actions.updateWeekFocus(weekId, focus)
+      },
+    }),
+    [actions],
+  )
+
   return (
-    <div className="rounded-lg border border-[#E7EAE6] bg-white p-2.5">
-      <div className="flex items-center gap-2">
-        <input
-          key={`title-${session.id}`}
-          defaultValue={session.title}
-          onBlur={(e) => {
-            if (e.target.value.trim() && e.target.value !== session.title)
-              actions.updateSession(session.id, { title: e.target.value.trim() })
+    <>
+      {weeks.length === 0 ? (
+        <EmptyTab text="Este programa arranca vacío: agregá la primera semana y armá la agenda." />
+      ) : null}
+      <ProgramaAgenda
+        weeks={weeks}
+        sessions={sessions}
+        currentWeek={detail.currentWeek}
+        routines={routines}
+        callbacks={callbacks}
+      />
+      {openSession && (
+        <SessionSheet
+          session={openSession}
+          week={openSessionWeek}
+          routines={routines}
+          loadFullRoutine={(id) => getFullRoutine(supabase, id)}
+          onClose={() => setOpenSessionId(null)}
+          onPatch={(patch) => void actions.updateSession(openSession.id, patch)}
+          onDelete={() => {
+            setOpenSessionId(null)
+            void actions.deleteSession(openSession.id)
           }}
-          className="h-8 min-w-0 flex-1 rounded-lg border border-[#E7EAE6] bg-white px-2.5 text-[13px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+          onLinkRoutine={(routineId) => void actions.linkRoutine(openSession.id, routineId)}
         />
-        <button
-          type="button"
-          onClick={() => actions.deleteSession(session.id)}
-          title="Borrar sesión"
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
-        >
-          <IconTrash className="size-4" strokeWidth={2} />
-        </button>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <select
-          value={session.session_type}
-          onChange={(e) => actions.updateSession(session.id, { session_type: e.target.value as SessionType })}
-          className={selectCls}
-        >
-          {SESSION_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {sessionTypeLabel(t)}
-            </option>
-          ))}
-        </select>
-        <select
-          value={session.intensity ?? ''}
-          onChange={(e) =>
-            actions.updateSession(session.id, {
-              intensity: (e.target.value || null) as Intensity | null,
-            })
-          }
-          className={selectCls}
-        >
-          <option value="">Intensidad</option>
-          {INTENSITIES.map((i) => (
-            <option key={i} value={i}>
-              {i}
-            </option>
-          ))}
-        </select>
-        <select
-          value={session.routine_id ?? ''}
-          onChange={(e) => actions.linkRoutine(session.id, e.target.value || null)}
-          className={cn(selectCls, 'min-w-0 max-w-[180px]')}
-        >
-          <option value="">Sin rutina</option>
-          {routines.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-        {session.routine_id && (
-          <a
-            href={`/blox/admin/rutinas/${session.routine_id}`}
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2a6b4a] hover:underline"
-          >
-            ver ejercicios <IconExternalLink className="size-3" strokeWidth={2} />
-          </a>
-        )}
-      </div>
-    </div>
+      )}
+    </>
   )
 }
 

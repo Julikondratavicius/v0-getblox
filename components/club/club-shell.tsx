@@ -67,9 +67,12 @@ export function ClubShell(props: {
 }) {
   return (
     <BreadcrumbProvider>
-      <PanelNavProvider prefix="/club">
-        <ClubShellInner {...props} />
-      </PanelNavProvider>
+      {/* Suspense: el nav provider usa useSearchParams */}
+      <React.Suspense fallback={null}>
+        <PanelNavProvider prefix="/club">
+          <ClubShellInner {...props} />
+        </PanelNavProvider>
+      </React.Suspense>
     </BreadcrumbProvider>
   )
 }

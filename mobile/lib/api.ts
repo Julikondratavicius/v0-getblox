@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
-import { toArgentinaDateStr, todayArgStr, subtractDays } from './time'
+import { toArgentinaDateStr, todayArgStr } from './time'
 import type {
   ClientAppData,
   ClientRow,
@@ -14,39 +14,77 @@ import type {
   SessionLogRow,
 } from './supabase'
 
-// ─── Streak + heatmap ────────────────────────────────────────────────────────
+// ─── Racha SEMANAL + heatmap ─────────────────────────────────────────────────
+// Semántica compartida con la web (ver lib/weekly-streak.ts del repo raíz):
+//   · Semana = lunes a domingo. Cumplida = días distintos >= meta del coach.
+//   · Racha = semanas cumplidas consecutivas; la actual suma solo si ya cerró.
+//   · Sin meta cargada → sin racha (streakWeeks = 0, goal = null).
 
 export type StreakInfo = {
-  streak: number
-  weekHeatmap: boolean[] // [lunes … domingo], true = entrenó
+  streakWeeks: number
+  goal: number | null
+  weekSessions: number
+  weekDone: boolean
+  weekHeatmap: boolean[] // [lunes … domingo] de la semana ACTUAL, true = entrenó
 }
 
-export function computeStreakInfo(sessions: SessionLogRow[]): StreakInfo {
-  const trainingDays = new Set(sessions.map((s) => toArgentinaDateStr(s.logged_at)))
+/** Lunes de la semana a la que pertenece una fecha YYYY-MM-DD. */
+function weekStartOf(dateStr: string): string {
+  const d = new Date(dateStr + 'T12:00:00Z')
+  const dow = d.getUTCDay() // 0 = domingo
+  const daysSinceMonday = dow === 0 ? 6 : dow - 1
+  d.setUTCDate(d.getUTCDate() - daysSinceMonday)
+  return d.toISOString().slice(0, 10)
+}
 
-  // Streak: días consecutivos hacia atrás desde hoy (o ayer si hoy no entrenó aún)
-  let streak = 0
-  let cursor = todayArgStr()
-  while (trainingDays.has(cursor)) {
-    streak++
-    cursor = subtractDays(cursor, 1)
+function addDaysStr(dateStr: string, days: number): string {
+  const d = new Date(dateStr + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+export function computeStreakInfo(
+  sessions: SessionLogRow[],
+  goalRaw: string | null = null,
+): StreakInfo {
+  const parsed = goalRaw ? parseInt(goalRaw, 10) : NaN
+  const goal = Number.isFinite(parsed) && parsed >= 1 && parsed <= 7 ? parsed : null
+
+  const trainedByWeek = new Map<string, Set<string>>()
+  for (const s of sessions) {
+    const day = toArgentinaDateStr(s.logged_at)
+    const wk = weekStartOf(day)
+    const set = trainedByWeek.get(wk) ?? new Set<string>()
+    set.add(day)
+    trainedByWeek.set(wk, set)
   }
-  // Si hoy no entrenó pero ayer sí, empezamos desde ayer
-  if (streak === 0) {
-    cursor = subtractDays(todayArgStr(), 1)
-    while (trainingDays.has(cursor)) {
-      streak++
-      cursor = subtractDays(cursor, 1)
+
+  const weekStart = weekStartOf(todayArgStr())
+  const thisWeek = trainedByWeek.get(weekStart) ?? new Set<string>()
+  const weekSessions = thisWeek.size
+  const weekDone = goal !== null && weekSessions >= goal
+
+  let streakWeeks = 0
+  if (goal !== null) {
+    if (weekDone) streakWeeks = 1
+    let wk = addDaysStr(weekStart, -7)
+    for (let i = 0; i < 110; i++) {
+      const days = trainedByWeek.get(wk)
+      if (days && days.size >= goal) {
+        streakWeeks++
+        wk = addDaysStr(wk, -7)
+      } else {
+        break
+      }
     }
   }
 
-  // Heatmap: últimos 7 días (índice 0 = hace 6 días, índice 6 = hoy)
-  const weekHeatmap = Array.from({ length: 7 }, (_, i) => {
-    const d = subtractDays(todayArgStr(), 6 - i)
-    return trainingDays.has(d)
-  })
+  // Heatmap: la semana calendario actual (lunes a domingo)
+  const weekHeatmap = Array.from({ length: 7 }, (_, i) =>
+    thisWeek.has(addDaysStr(weekStart, i)),
+  )
 
-  return { streak, weekHeatmap }
+  return { streakWeeks, goal, weekSessions, weekDone, weekHeatmap }
 }
 
 // ─── Fetch datos del cliente ──────────────────────────────────────────────────
@@ -55,7 +93,7 @@ async function fetchClientAppData(token: string): Promise<ClientAppData> {
   // 1) Cliente
   const { data: client, error: eClient } = await supabase
     .from('clients')
-    .select('id, name, email, client_token')
+    .select('id, name, email, client_token, training_days_per_week')
     .eq('client_token', token)
     .maybeSingle()
 
@@ -144,13 +182,14 @@ async function fetchClientAppData(token: string): Promise<ClientAppData> {
     }
   }
 
-  // 3) Últimas 30 sesiones (para streak + heatmap + historial)
+  // 3) Últimas sesiones (racha semanal + heatmap + historial).
+  // 120 alcanza para reconstruir varias decenas de semanas de racha.
   const { data: sessions } = await supabase
     .from('session_logs')
     .select('*')
     .eq('client_id', clientRow.id)
     .order('logged_at', { ascending: false })
-    .limit(30)
+    .limit(120)
 
   return {
     client: clientRow,

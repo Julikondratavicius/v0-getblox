@@ -21,6 +21,7 @@ export type ClientRow = {
   name: string
   email: string | null
   client_token: string
+  training_days_per_week: string | null
 }
 
 export type RoutineRow = {

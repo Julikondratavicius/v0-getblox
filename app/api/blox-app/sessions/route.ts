@@ -1,7 +1,14 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
-import { logSession, type InsertSessionInput } from '@/lib/supabase/sessionLogsRepo'
+import { logSession, type InsertSessionInput, type SessionLogRow } from '@/lib/supabase/sessionLogsRepo'
+import {
+  computeWeekStateFallback,
+  detectDiscovery,
+  parseWeekStateRpc,
+  type Discovery,
+  type WeekState,
+} from '@/lib/weekly-streak'
 
 // ─── Notificación al coach ────────────────────────────────────────────────────
 
@@ -143,6 +150,79 @@ function buildCoachSessionEmail({
 </html>`
 }
 
+// ─── Racha semanal + descubrimiento (beats 2 y 3 del cierre) ─────────────────
+// Corre DESPUÉS de guardar la sesión. Si algo falla, devuelve nulls: la sesión
+// ya está a salvo y el cierre degrada a un beat solo, sin romper nada.
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function buildSessionCelebration(
+  supabase: any,
+  opts: { clientId: string; clientToken: string; session: SessionLogRow },
+): Promise<{ weekState: WeekState | null; discovery: Discovery | null }> {
+  try {
+    // Historial ANTERIOR a esta sesión (para PRs y volumen) + hitos ya vistos.
+    const [historyRes, milestonesRes, clientRes] = await Promise.all([
+      supabase
+        .from('session_logs')
+        .select('id, client_id, routine_id, routine_day_id, logged_at, rpe, duration_minutes, comments, exercises_completed')
+        .eq('client_id', opts.clientId)
+        .neq('id', opts.session.id)
+        .order('logged_at', { ascending: false })
+        .limit(200),
+      supabase
+        .from('athlete_milestones')
+        .select('milestone_id')
+        .eq('client_id', opts.clientId),
+      supabase
+        .from('clients')
+        .select('training_days_per_week')
+        .eq('id', opts.clientId)
+        .maybeSingle(),
+    ])
+
+    const history = (historyRes.data ?? []) as SessionLogRow[]
+    // Tabla de hitos aún no migrada → seguimos sin hitos, el resto funciona.
+    const seenMilestones = new Set<string>(
+      ((milestonesRes.data ?? []) as { milestone_id: string }[]).map((m) => m.milestone_id),
+    )
+    const goalRaw = (clientRes.data as { training_days_per_week: string | null } | null)?.training_days_per_week ?? null
+    const goal = goalRaw ? parseInt(goalRaw, 10) || null : null
+
+    // Estado semanal: RPC (protege semanas sin rutina) con fallback local.
+    let weekState: WeekState | null = null
+    const { data: rpcData, error: rpcErr } = await supabase.rpc('get_athlete_week_state', {
+      p_token: opts.clientToken,
+    })
+    if (!rpcErr) weekState = parseWeekStateRpc(rpcData)
+    if (!weekState) {
+      weekState = computeWeekStateFallback([opts.session, ...history], goal)
+    }
+
+    const discovery = detectDiscovery({
+      current: opts.session.exercises_completed ?? [],
+      history,
+      totalSessions: history.length + 1,
+      streakWeeks: weekState.streakWeeks,
+      seenMilestones,
+    })
+
+    // Registrar el hito como visto (una celebración por hito, web y mobile).
+    if (discovery?.type === 'milestone' && milestonesRes.error == null) {
+      await supabase
+        .from('athlete_milestones')
+        .upsert(
+          { client_id: opts.clientId, milestone_id: discovery.milestoneId },
+          { onConflict: 'client_id,milestone_id', ignoreDuplicates: true },
+        )
+    }
+
+    return { weekState, discovery }
+  } catch (err) {
+    console.error('[sessions POST] buildSessionCelebration error:', err)
+    return { weekState: null, discovery: null }
+  }
+}
+
 function getServerSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   // Preferir service_role para bypassear RLS; si no está, caer a anon
@@ -211,7 +291,14 @@ export async function POST(request: Request) {
       rpe: body.rpe ?? null,
     })
 
-    return NextResponse.json({ ok: true, data: session })
+    // Racha semanal + descubrimiento para el cierre en 3 beats.
+    const { weekState, discovery } = await buildSessionCelebration(supabase, {
+      clientId: body.client_id,
+      clientToken: body.client_token,
+      session,
+    })
+
+    return NextResponse.json({ ok: true, data: session, week_state: weekState, discovery })
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     console.error('[sessions POST] error al guardar sesión:', msg)

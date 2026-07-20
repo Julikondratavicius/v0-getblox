@@ -251,6 +251,25 @@ export type PlannedSession = {
   session_type: SessionType
   intensity: Intensity
   order_index: number
+  /** Día 1..7 relativo al inicio de la semana del programa. */
+  day_of_week: number
+}
+
+/**
+ * Distribuye N sesiones en la semana (días 1..7) dejando aire entre estímulos:
+ * hasta 5 sesiones queda al menos un día libre hacia el fin de semana.
+ */
+export function spreadDays(count: number): number[] {
+  const presets: Record<number, number[]> = {
+    1: [1],
+    2: [1, 4],
+    3: [1, 3, 5],
+    4: [1, 3, 5, 7],
+    5: [1, 2, 4, 5, 7],
+    6: [1, 2, 3, 4, 5, 6],
+    7: [1, 2, 3, 4, 5, 6, 7],
+  }
+  return presets[Math.min(Math.max(count, 1), 7)] ?? presets[7]!
 }
 
 export type PlannedWeek = {
@@ -320,28 +339,35 @@ function sessionsFor(
       session_type: 'recovery',
       intensity: 'taper',
       order_index: 0,
+      day_of_week: 5,
     }
     const race: PlannedSession = {
       title: hasEvent ? 'Evento' : 'Test de cierre',
       session_type: hasEvent ? 'competition' : 'test',
       intensity: 'high',
       order_index: 1,
+      day_of_week: 6,
     }
     return [activation, race]
   }
 
   // Taper: nos quedamos con las 2-3 sesiones más específicas, intensidad taper.
   if (phase === 'taper') {
-    return def.weeklyPattern
-      .filter((s) => s.session_type !== 'recovery')
-      .slice(0, 3)
-      .map((s, i) => ({ ...s, intensity: 'taper' as Intensity, order_index: i }))
+    const kept = def.weeklyPattern.filter((s) => s.session_type !== 'recovery').slice(0, 3)
+    const days = spreadDays(kept.length)
+    return kept.map((s, i) => ({
+      ...s,
+      intensity: 'taper' as Intensity,
+      order_index: i,
+      day_of_week: days[i]!,
+    }))
   }
 
+  const days = spreadDays(def.weeklyPattern.length)
   return def.weeklyPattern.map((s, i) => {
     let intensity = s.intensity
     // En deload, cualquier estímulo alto baja a medio.
     if (phase === 'deload' && intensity === 'high') intensity = 'medium'
-    return { ...s, intensity, order_index: i }
+    return { ...s, intensity, order_index: i, day_of_week: days[i]! }
   })
 }

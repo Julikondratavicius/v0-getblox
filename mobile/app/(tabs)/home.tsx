@@ -21,7 +21,7 @@ export default function HomeScreen() {
   const milestoneChecked = useRef(false)
 
   const sessions = data?.sessions ?? []
-  const streakInfo = computeStreakInfo(sessions)
+  const streakInfo = computeStreakInfo(sessions, data?.client.training_days_per_week ?? null)
 
   // Chequear milestones una vez por carga exitosa de datos
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function HomeScreen() {
     milestoneChecked.current = true
     void checkMilestones({
       totalSessions: sessions.length,
-      streak: streakInfo.streak,
+      streakWeeks: streakInfo.streakWeeks,
     }).then((m) => {
       if (m) setMilestone(m)
     })

@@ -9,6 +9,7 @@ import {
   type Readiness,
   type SessionType,
   type Intensity,
+  type Phase,
 } from '@/lib/blox-admin/program-templates'
 
 // ── Tipos de fila ─────────────────────────────────────────────────────────────
@@ -77,6 +78,8 @@ export type ProgramSessionRow = {
   order_index: number
   intensity: Intensity | null
   notes: string | null
+  /** Día 1..7 dentro de la semana del programa (null = sin ubicar). */
+  day_of_week: number | null
 }
 
 export type ProgramAlertRow = {
@@ -134,6 +137,24 @@ function isMissingRelation(error: { code?: string; message?: string } | null): b
     error.code === '42P01' ||
     error.code === 'PGRST205' ||
     /relation .* does not exist|could not find the table/i.test(error.message ?? '')
+  )
+}
+
+/** La columna day_of_week todavía no existe (migración 20260719120000 sin correr). */
+function isMissingDayColumn(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false
+  // 42703 = undefined_column. PostgREST devuelve PGRST204 cuando no encuentra la columna.
+  return (
+    (error.code === '42703' || error.code === 'PGRST204') &&
+    /day_of_week/i.test(error.message ?? '')
+  )
+}
+
+/** Orden estable de sesiones dentro de la semana: día primero, luego order_index. */
+export function sortSessions(sessions: ProgramSessionRow[]): ProgramSessionRow[] {
+  return [...sessions].sort(
+    (a, b) =>
+      (a.day_of_week ?? 99) - (b.day_of_week ?? 99) || a.order_index - b.order_index,
   )
 }
 
@@ -290,7 +311,7 @@ export async function getProgramDetail(
     }
   })
 
-  const sessions = (sessionsRes.data ?? []) as ProgramSessionRow[]
+  const sessions = sortSessions((sessionsRes.data ?? []) as ProgramSessionRow[])
   const weeks = (weeksRes.data ?? []) as ProgramWeekRow[]
   const reports = (reportsRes.data ?? []) as { report_type: string }[]
   const openAlerts = alerts.filter((a) => a.status !== 'resolved')
@@ -444,12 +465,105 @@ async function generateSkeleton(
       session_type: s.session_type,
       intensity: s.intensity,
       order_index: s.order_index,
+      day_of_week: s.day_of_week,
     })),
   )
-  if (sessionRows.length > 0) {
-    const { error: sessionErr } = await supabase.from('program_sessions').insert(sessionRows)
-    if (sessionErr) throw new Error(`generateSkeleton(sessions): ${sessionErr.message}`)
+  await insertSessionRows(supabase, sessionRows, 'generateSkeleton(sessions)')
+}
+
+type SessionInsertRow = {
+  program_id: string
+  week_id: string | null
+  title: string
+  session_type: SessionType
+  intensity: Intensity | null
+  order_index: number
+  day_of_week: number | null
+  routine_id?: string | null
+  notes?: string | null
+}
+
+/** Insert masivo de sesiones con fallback si day_of_week todavía no existe en la base. */
+async function insertSessionRows(
+  supabase: SupabaseClient,
+  rows: SessionInsertRow[],
+  label: string,
+): Promise<void> {
+  if (rows.length === 0) return
+  let { error } = await supabase.from('program_sessions').insert(rows)
+  if (error && isMissingDayColumn(error)) {
+    const withoutDay = rows.map(({ day_of_week: _omit, ...rest }) => rest)
+    ;({ error } = await supabase.from('program_sessions').insert(withoutDay))
   }
+  if (error) throw new Error(`${label}: ${error.message}`)
+}
+
+// ── Creación desde el editor (plan armado en memoria) ─────────────────────────
+
+export type PlanSessionInput = {
+  title: string
+  session_type: SessionType
+  intensity?: Intensity | null
+  order_index: number
+  day_of_week?: number | null
+  routine_id?: string | null
+  notes?: string | null
+}
+
+export type PlanWeekInput = {
+  week_index: number
+  phase?: Phase | null
+  focus?: string | null
+  sessions: PlanSessionInput[]
+}
+
+/**
+ * Crea el programa persistiendo el plan tal cual lo armó el coach en el editor
+ * (a diferencia de createProgram + generateSkeleton, acá no se regenera nada).
+ */
+export async function createProgramWithPlan(
+  supabase: SupabaseClient,
+  input: Omit<CreateProgramInput, 'generateSkeleton'>,
+  plan: PlanWeekInput[],
+): Promise<string> {
+  const programId = await createProgram(supabase, { ...input, generateSkeleton: false })
+
+  if (plan.length === 0) return programId
+
+  const weekRows = plan.map((w) => ({
+    program_id: programId,
+    week_index: w.week_index,
+    starts_on: addDaysISO(input.startDate, (w.week_index - 1) * 7),
+    focus: w.focus ?? null,
+    metadata: w.phase ? { phase: w.phase } : {},
+  }))
+
+  const { data: insertedWeeks, error: weekErr } = await supabase
+    .from('program_weeks')
+    .insert(weekRows)
+    .select('id, week_index')
+  if (weekErr) throw new Error(`createProgramWithPlan(weeks): ${weekErr.message}`)
+
+  const weekIdByIndex = new Map(
+    ((insertedWeeks ?? []) as { id: string; week_index: number }[]).map((w) => [w.week_index, w.id]),
+  )
+
+  const sessionRows: SessionInsertRow[] = plan.flatMap((w) =>
+    w.sessions.map((s) => ({
+      program_id: programId,
+      week_id: weekIdByIndex.get(w.week_index) ?? null,
+      title: s.title,
+      session_type: s.session_type,
+      intensity: s.intensity ?? null,
+      order_index: s.order_index,
+      day_of_week: s.day_of_week ?? null,
+      routine_id: s.routine_id ?? null,
+      notes: s.notes ?? null,
+    })),
+  )
+  await insertSessionRows(supabase, sessionRows, 'createProgramWithPlan(sessions)')
+
+  return programId
 }
 
 export type CreateCoachEventInput = {
@@ -554,28 +668,40 @@ export type SessionPatch = {
   intensity?: Intensity | null
   notes?: string | null
   order_index?: number
+  day_of_week?: number | null
 }
 
 export async function addProgramSession(
   supabase: SupabaseClient,
   programId: string,
   weekId: string,
-  session: { title: string; session_type: SessionType; intensity?: Intensity | null; order_index: number },
+  session: {
+    title: string
+    session_type: SessionType
+    intensity?: Intensity | null
+    order_index: number
+    day_of_week?: number | null
+  },
 ): Promise<ProgramSessionRow> {
-  const { data, error } = await supabase
-    .from('program_sessions')
-    .insert({
-      program_id: programId,
-      week_id: weekId,
-      title: session.title,
-      session_type: session.session_type,
-      intensity: session.intensity ?? null,
-      order_index: session.order_index,
-    })
-    .select('*')
-    .single()
+  const row = {
+    program_id: programId,
+    week_id: weekId,
+    title: session.title,
+    session_type: session.session_type,
+    intensity: session.intensity ?? null,
+    order_index: session.order_index,
+    day_of_week: session.day_of_week ?? null,
+  }
+  let { data, error } = await supabase.from('program_sessions').insert(row).select('*').single()
+  if (error && isMissingDayColumn(error)) {
+    // Base sin la migración 20260719120000: creamos sin día (cae en "sin ubicar").
+    const { day_of_week: _omit, ...withoutDay } = row
+    ;({ data, error } = await supabase.from('program_sessions').insert(withoutDay).select('*').single())
+  }
   if (error) throw new Error(`addProgramSession: ${error.message}`)
-  return data as ProgramSessionRow
+  const created = data as ProgramSessionRow
+  if (created.day_of_week === undefined) created.day_of_week = null
+  return created
 }
 
 export async function updateProgramSession(
@@ -583,7 +709,12 @@ export async function updateProgramSession(
   sessionId: string,
   patch: SessionPatch,
 ): Promise<void> {
-  const { error } = await supabase.from('program_sessions').update(patch).eq('id', sessionId)
+  let { error } = await supabase.from('program_sessions').update(patch).eq('id', sessionId)
+  if (error && isMissingDayColumn(error) && 'day_of_week' in patch) {
+    const { day_of_week: _omit, ...rest } = patch
+    if (Object.keys(rest).length === 0) return
+    ;({ error } = await supabase.from('program_sessions').update(rest).eq('id', sessionId))
+  }
   if (error) throw new Error(`updateProgramSession: ${error.message}`)
 }
 

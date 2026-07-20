@@ -28,6 +28,7 @@ import {
 import { todayLocalDateKey } from '@/lib/timezone'
 import { listClientsByClub, listClientsByTrainer } from '@/lib/supabase/clientsRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { BloxAIBadge } from '@/components/blox-admin/blox-ai-badge'
 import { ExcelImportModal } from '@/components/blox-admin/excel-import-modal'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
@@ -284,11 +285,7 @@ function TemplateCard({
           <Calendar className="size-3.5" strokeWidth={1.75} />
           {r.duration_weeks} sem.
         </span>
-        {r.is_global && (
-          <span className="rounded-full bg-[#f0efe9] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#667069]">
-            BLOX
-          </span>
-        )}
+        {r.is_global && <BloxAIBadge />}
         {showCreator && !r.is_global && r.creator_name && (
           <span>Creado por {r.creator_name}</span>
         )}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { IconChevronLeft as ChevronLeft, IconMenu2 as Menu, IconX as X, IconUser as UserRound } from '@tabler/icons-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -103,6 +103,8 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <BreadcrumbProvider>
+    {/* Suspense: el nav provider usa useSearchParams */}
+    <Suspense fallback={null}>
     <BloxAdminNavProvider>
 
       {/* ── DESKTOP (lg+): sidebar fijo + contenido ─────────────────────── */}
@@ -163,6 +165,7 @@ export function BloxAdminShell({ children }: { children: React.ReactNode }) {
       <BloxOnboardingWizard />
 
     </BloxAdminNavProvider>
+    </Suspense>
     </BreadcrumbProvider>
   )
 }

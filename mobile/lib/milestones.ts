@@ -3,8 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 export type MilestoneId =
   | 'first_session'
   | 'sessions_10'
-  | 'streak_7'
-  | 'streak_30'
+  | 'streak_4'
+  | 'streak_12'
 
 export type Milestone = {
   id: MilestoneId
@@ -26,16 +26,16 @@ export const MILESTONES: Record<MilestoneId, Milestone> = {
     subtitle: 'La constancia te está llevando lejos.',
     emoji: '🔟',
   },
-  streak_7: {
-    id: 'streak_7',
-    title: '¡Una semana seguida!',
-    subtitle: '7 días consecutivos. Eso es disciplina.',
+  streak_4: {
+    id: 'streak_4',
+    title: '¡Un mes de racha!',
+    subtitle: '4 semanas cumpliendo tu plan.',
     emoji: '🔥',
   },
-  streak_30: {
-    id: 'streak_30',
-    title: '¡Un mes de racha!',
-    subtitle: '30 días seguidos. Sos imparable.',
+  streak_12: {
+    id: 'streak_12',
+    title: '¡3 meses de racha!',
+    subtitle: 'Un trimestre entero sin fallar.',
     emoji: '🏆',
   },
 }
@@ -61,16 +61,16 @@ async function markShown(id: MilestoneId): Promise<void> {
 /** Evalúa qué milestones nuevos se desbloquean y los marca como mostrados. */
 export async function checkMilestones(params: {
   totalSessions: number
-  streak: number
+  streakWeeks: number
 }): Promise<Milestone | null> {
-  const { totalSessions, streak } = params
+  const { totalSessions, streakWeeks } = params
   const shown = await getShown()
 
   const candidates: MilestoneId[] = []
   if (totalSessions === 1) candidates.push('first_session')
   if (totalSessions >= 10) candidates.push('sessions_10')
-  if (streak >= 7) candidates.push('streak_7')
-  if (streak >= 30) candidates.push('streak_30')
+  if (streakWeeks >= 4) candidates.push('streak_4')
+  if (streakWeeks >= 12) candidates.push('streak_12')
 
   const next = candidates.find((id) => !shown.has(id))
   if (!next) return null

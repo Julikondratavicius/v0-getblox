@@ -109,7 +109,7 @@ export default function ProgresoScreen() {
   }
 
   const sessions = data?.sessions ?? []
-  const { streak } = computeStreakInfo(sessions)
+  const { streakWeeks } = computeStreakInfo(sessions, data?.client.training_days_per_week ?? null)
 
   const withRpe = sessions.filter((s) => s.rpe != null)
   const avgRpe =
@@ -147,8 +147,8 @@ export default function ProgresoScreen() {
             </View>
             <View className="flex-1 items-center rounded-xl border border-border bg-surface py-4">
               <Text className="text-xl">🔥</Text>
-              <Text className="mt-1 text-xl font-bold text-text-title">{streak}</Text>
-              <Text className="text-xs text-text-muted">{streak === 1 ? 'día' : 'días'} racha</Text>
+              <Text className="mt-1 text-xl font-bold text-text-title">{streakWeeks}</Text>
+              <Text className="text-xs text-text-muted">{streakWeeks === 1 ? 'semana' : 'semanas'} racha</Text>
             </View>
             {avgRpe != null && (
               <View className="flex-1 items-center rounded-xl border border-border bg-surface py-4">
