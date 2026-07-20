@@ -187,7 +187,7 @@ export function SessionClose({
           {beats.map((b, i) => (
             <span
               key={b}
-              className="h-1.5 rounded-full transition-all duration-300"
+              className="h-1.5 rounded-full transition-[width,background-color] duration-300"
               style={{
                 width: i === beatIndex ? 20 : 6,
                 background: i <= beatIndex ? 'var(--app-accent)' : 'var(--app-surface-4)',
@@ -298,7 +298,7 @@ export function SessionClose({
           <button
             type="button"
             onClick={share}
-            className="mt-8 flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-6 text-[14px] font-bold text-(color:--app-text) transition-all active:scale-[0.98]"
+            className="mt-8 flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-6 text-[14px] font-bold text-(color:--app-text) transition-transform active:scale-[0.98]"
           >
             <IconShare2 className="size-4.5" stroke={2} />
             Compartir
@@ -312,7 +312,7 @@ export function SessionClose({
           <button
             type="button"
             onClick={() => setBeatIndex((i) => i + 1)}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[16px] font-black text-(color:--app-btn-fg) transition-all active:scale-[0.98]"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[16px] font-black text-(color:--app-btn-fg) transition-transform active:scale-[0.98]"
             style={{ background: 'var(--app-btn)' }}
           >
             Continuar
@@ -321,7 +321,7 @@ export function SessionClose({
           <>
             <Link
               href={`/c/${clientToken}`}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg) transition-all active:scale-[0.98]"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg) transition-transform active:scale-[0.98]"
               style={{ background: 'var(--app-btn)' }}
             >
               <IconHome className="size-4" stroke={2.25} />

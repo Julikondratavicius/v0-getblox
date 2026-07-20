@@ -96,7 +96,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
   // ─── DONE ─────────────────────────────────────────────────────────────────
   if (phase === 'done') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center px-6 py-12 text-center" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif", background: '#FAFBF8' }}>
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center px-6 py-12 text-center" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif", background: '#FAFBF8' }}>
         <div className="text-5xl">🎉</div>
         <h1 className="mt-4 text-2xl font-bold text-[#0C0E0C]">¡Sesión registrada!</h1>
         <p className="mt-2 text-[15px] text-[#667069]">
@@ -120,7 +120,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
   // ─── RPE INPUT ────────────────────────────────────────────────────────────
   if (phase === 'rpe') {
     return (
-      <div className="flex min-h-screen flex-col px-5 py-10" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif", background: '#FAFBF8' }}>
+      <div className="flex min-h-[100dvh] flex-col px-5 py-10" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif", background: '#FAFBF8' }}>
         <h2 className="text-xl font-bold text-[#0C0E0C]">¿Cómo te sentiste?</h2>
         <p className="mt-1 text-sm text-[#667069]">Tiempo total: {formatMmSs(elapsed)}</p>
 
@@ -133,7 +133,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
                 type="button"
                 onClick={() => setRpe(n)}
                 className={cn(
-                  'flex h-12 w-full items-center justify-center rounded-xl border-2 text-lg font-bold transition-all',
+                  'flex h-12 w-full items-center justify-center rounded-xl border-2 text-lg font-bold transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.97]',
                   rpe === n
                     ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
                     : 'border-[#E7EAE6] bg-white text-[#0C0E0C] hover:border-[#2a6b4a]',
@@ -154,7 +154,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
             Comentarios para tu entrenador (opcional)
           </label>
           <textarea
-            className="mt-2 w-full rounded-xl border border-[#E7EAE6] bg-white px-4 py-3 text-[15px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="mt-2 w-full rounded-xl border border-[#E7EAE6] bg-white px-4 py-3 text-[16px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
             rows={3}
             placeholder="Ej: Sentí la rodilla derecha..."
             value={comments}
@@ -173,7 +173,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
         <button
           type="button"
           onClick={() => setPhase('session')}
-          className="mt-3 text-sm text-[#667069]"
+          className="mt-3 inline-flex min-h-11 items-center text-sm text-[#667069]"
         >
           ← Volver a los ejercicios
         </button>
@@ -184,7 +184,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
   // ─── SESSION ──────────────────────────────────────────────────────────────
   if (phase === 'session') {
     return (
-      <div className="min-h-screen px-4 pb-32 pt-5" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif", background: '#FAFBF8' }}>
+      <div className="min-h-[100dvh] px-4 pb-32 pt-5" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif", background: '#FAFBF8' }}>
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold text-[#0C0E0C]">
@@ -249,7 +249,10 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
           })}
         </ul>
 
-        <div className="fixed bottom-0 left-0 right-0 border-t border-[#E7EAE6] bg-white px-4 py-3">
+        <div
+          className="fixed bottom-0 left-0 right-0 border-t border-[#E7EAE6] bg-white px-4 pt-3"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+        >
           <button
             type="button"
             onClick={() => setPhase('rpe')}
@@ -269,7 +272,7 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
 
   // ─── VIEW (rutina completa) ────────────────────────────────────────────────
   return (
-    <div className="min-h-screen pb-8" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif", background: '#FAFBF8' }}>
+    <div className="min-h-[100dvh] pb-8" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif", background: '#FAFBF8' }}>
       {/* Header */}
       <div className="bg-[#2a6b4a] px-5 pb-6 pt-8 text-white">
         <p className="text-[13px] font-medium uppercase tracking-widest opacity-70">Tu rutina</p>
@@ -346,7 +349,10 @@ export function ShareRoutineView({ routine, token }: { routine: FullRoutine; tok
 
       {/* CTA fijo */}
       {day && day.sections.some((s) => s.exercises.length > 0) && (
-        <div className="fixed bottom-0 left-0 right-0 border-t border-[#E7EAE6] bg-white px-4 py-3">
+        <div
+          className="fixed bottom-0 left-0 right-0 border-t border-[#E7EAE6] bg-white px-4 pt-3"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+        >
           <button
             type="button"
             onClick={() => setPhase('session')}

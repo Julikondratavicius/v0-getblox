@@ -138,6 +138,20 @@ body:has(.blox-admin) {
   border-color: var(--primary);
 }
 
+/* Evita el zoom automático de iOS y sostiene targets cómodos en pantallas táctiles. */
+@media (max-width: 1023px) {
+  .blox-admin input,
+  .blox-admin select,
+  .blox-admin textarea {
+    font-size: 16px;
+  }
+
+  .blox-admin .blox-input,
+  .blox-admin .blox-select {
+    min-height: 44px;
+  }
+}
+
 .blox-admin .blox-card {
   border-radius: 12px;
   border: 1px solid var(--border);

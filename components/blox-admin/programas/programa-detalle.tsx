@@ -143,7 +143,7 @@ export function ProgramaDetalle({
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-label="Más acciones"
-                className="flex size-9 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#FAFBFA]"
+                className="flex size-11 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#FAFBFA]"
               >
                 <IconDotsVertical className="size-5" strokeWidth={2} />
               </button>
@@ -158,7 +158,7 @@ export function ProgramaDetalle({
                         setRenameValue(detail.name)
                         setRenaming(true)
                       }}
-                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
+                      className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
                     >
                       <IconPencil className="size-4 text-[#667069]" strokeWidth={2} /> Renombrar
                     </button>
@@ -168,7 +168,7 @@ export function ProgramaDetalle({
                         setMenuOpen(false)
                         void actions.toggleArchive()
                       }}
-                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
+                      className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
                     >
                       <IconClipboardCheck className="size-4 text-[#667069]" strokeWidth={2} />
                       {detail.status === 'archived' ? 'Desarchivar' : 'Archivar'}
@@ -179,7 +179,7 @@ export function ProgramaDetalle({
                         setMenuOpen(false)
                         setConfirmDelete(true)
                       }}
-                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#b91c1c] hover:bg-[#fef2f2]"
+                      className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#b91c1c] hover:bg-[#fef2f2]"
                     >
                       <IconTrash className="size-4" strokeWidth={2} /> Eliminar
                     </button>
@@ -213,7 +213,7 @@ export function ProgramaDetalle({
                 type="button"
                 onClick={() => setTab(id)}
                 className={cn(
-                  'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-[background,color]',
+                  'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-[background,color]',
                   active ? 'bg-[#123528] text-white' : 'bg-[#FAFBF8] text-[#667069] hover:bg-[#eef1ec]',
                 )}
               >
@@ -264,7 +264,7 @@ export function ProgramaDetalle({
               <button
                 type="button"
                 onClick={() => setRenaming(false)}
-                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
               >
                 Cancelar
               </button>
@@ -275,7 +275,7 @@ export function ProgramaDetalle({
                   await actions.rename(renameValue.trim())
                   setRenaming(false)
                 }}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Guardar
               </button>
@@ -298,14 +298,14 @@ export function ProgramaDetalle({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={() => void actions.deleteProgram()}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#b91c1c] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#991b1b]"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#b91c1c] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#991b1b]"
               >
                 <IconTrash className="size-4" strokeWidth={2.25} /> Eliminar
               </button>
@@ -352,7 +352,12 @@ function AtletasTab({
         <div className="rounded-xl border border-[#2a6b4a] bg-[#f0f9f4] p-3">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-[13px] font-bold text-[#0C0E0C]">Sumar atletas de tu cartera</p>
-            <button type="button" onClick={() => setPicking(false)} className="text-[#8A928C] hover:text-[#0C0E0C]">
+            <button
+              type="button"
+              onClick={() => setPicking(false)}
+              aria-label="Cerrar selector de atletas"
+              className="flex size-11 items-center justify-center rounded-xl text-[#8A928C] transition-colors hover:text-[#0C0E0C]"
+            >
               <IconX className="size-4" strokeWidth={2} />
             </button>
           </div>
@@ -370,7 +375,7 @@ function AtletasTab({
                     type="button"
                     onClick={() => setPicked((cur) => (checked ? cur.filter((x) => x !== c.id) : [...cur, c.id]))}
                     className={cn(
-                      'flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-[border-color]',
+                      'flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-[border-color]',
                       checked ? 'border-[#2a6b4a] bg-white' : 'border-[#E7EAE6] bg-white hover:border-[#cfd8cf]',
                     )}
                   >
@@ -394,7 +399,7 @@ function AtletasTab({
                 type="button"
                 disabled={picked.length === 0 || busy}
                 onClick={confirmAdd}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3.5 text-[13px] font-bold text-[var(--admin-btn-fg)] disabled:opacity-40"
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3.5 text-[13px] font-bold text-[var(--admin-btn-fg)] disabled:opacity-40"
               >
                 {busy ? <IconLoader2 className="size-4 animate-spin" /> : <IconPlus className="size-4" strokeWidth={2.5} />}
                 Sumar {picked.length > 0 ? picked.length : ''}
@@ -443,8 +448,8 @@ function AtletasTab({
                 <button
                   type="button"
                   onClick={() => onRemoveMember(m.id)}
-                  title="Sacar del programa"
-                  className="flex size-7 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                  aria-label={`Sacar a ${m.name} del programa`}
+                  className="flex size-11 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
                 >
                   <IconX className="size-4" strokeWidth={2} />
                 </button>
@@ -600,7 +605,7 @@ function AlertasTab({
           <button
             type="button"
             onClick={() => onResolve(a.id)}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#E7EAE6] bg-white px-2.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[#E7EAE6] bg-white px-2.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
           >
             <IconCheck className="size-3.5" strokeWidth={2.5} /> Resolver
           </button>

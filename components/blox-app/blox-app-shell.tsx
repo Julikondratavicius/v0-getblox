@@ -17,16 +17,21 @@ export function BloxAppShell({ children }: { children: React.ReactNode }) {
   const hideNav = pathname.startsWith('/blox/app/sesion')
 
   return (
-    <div className="blox-app relative min-h-screen">
-      <div className={cn('mx-auto min-h-screen w-full max-w-[390px]', !hideNav && 'pb-16')}>{children}</div>
+    <div className="blox-app relative min-h-[100dvh]">
+      <div
+        className="mx-auto min-h-[100dvh] w-full max-w-[390px]"
+        style={!hideNav ? { paddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' } : undefined}
+      >
+        {children}
+      </div>
 
       {!hideNav && (
         <nav
           className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E7EAE6] bg-white"
-          style={{ height: 64 }}
+          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
           aria-label="Navegación principal"
         >
-          <ul className="mx-auto flex h-full max-w-[390px] items-stretch justify-around px-2">
+          <ul className="mx-auto flex h-16 max-w-[390px] items-stretch justify-around px-2">
             {NAV.map(({ href, label, icon: Icon, match }) => {
               const active = match(pathname)
               return (

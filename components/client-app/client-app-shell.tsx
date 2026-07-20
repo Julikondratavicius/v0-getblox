@@ -226,7 +226,7 @@ export function ClientAppShell({
                           <div className="relative">
                             <Icon
                               className={cn(
-                                'size-[21px] transition-all duration-200',
+                                'size-[21px] transition-[color,stroke-width] duration-200',
                                 active ? 'text-(color:--app-accent-fg)' : 'text-(color:--app-text-faint)',
                               )}
                               strokeWidth={active ? 2.4 : 1.7}

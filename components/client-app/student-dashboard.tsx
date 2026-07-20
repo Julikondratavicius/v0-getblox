@@ -741,7 +741,7 @@ export function StudentDashboard({ token }: { token: string }) {
             <div className="flex flex-col gap-2 px-5 py-4">
               <Link
                 href={`/c/${token}/sesion?dia=${nextDayResult.index}`}
-                className="group flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg) transition-all active:scale-[0.98]"
+                className="group flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-lg px-6 text-[15px] font-black text-(color:--app-btn-fg) transition-transform active:scale-[0.98]"
                 style={{ background: 'var(--app-btn)' }}
               >
                 <Play className="size-4 fill-current" strokeWidth={0} />
@@ -777,7 +777,7 @@ export function StudentDashboard({ token }: { token: string }) {
         {features.mensajes && lastCoachMsg && (
           <Link
             href={`/c/${token}/mensajes`}
-            className="group flex items-center gap-3 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-4 transition-all active:scale-[0.98]"
+            className="group flex items-center gap-3 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-4 transition-transform active:scale-[0.98]"
           >
             <div
               className="flex size-10 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-(color:--app-accent-fg)"

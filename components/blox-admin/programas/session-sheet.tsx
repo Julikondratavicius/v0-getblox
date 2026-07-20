@@ -71,19 +71,27 @@ export function SessionSheet({
   const [confirmingDelete, setConfirmingDelete] = React.useState(false)
   const [picking, setPicking] = React.useState(false)
 
+  React.useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
+
   const linked = session.routine_id
     ? routines.find((r) => r.id === session.routine_id) ?? null
     : null
 
   const inputCls =
-    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-white px-3 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-white px-3 text-[16px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a] lg:text-[14px]'
   const selectCls =
-    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-white px-2.5 text-[13px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-white px-2.5 text-[16px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a] lg:text-[13px]'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center overscroll-contain sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white sm:max-w-lg sm:rounded-2xl">
+      <div className="relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white sm:max-w-lg sm:rounded-2xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-[#E7EAE6] px-5 py-4">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -104,7 +112,7 @@ export function SessionSheet({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl text-[#667069] transition-colors hover:bg-[#FAFBF8]"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl text-[#667069] transition-colors hover:bg-[#FAFBF8]"
           >
             <IconX className="size-5" strokeWidth={2} />
           </button>
@@ -220,14 +228,14 @@ export function SessionSheet({
                   <button
                     type="button"
                     onClick={() => setPicking(true)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
+                    className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
                   >
                     <IconLink className="size-4" strokeWidth={2.25} />
                     Vincular rutina
                   </button>
                   <a
                     href="/blox/admin/rutinas/nueva"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                    className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                   >
                     Crear rutina nueva
                   </a>
@@ -238,13 +246,16 @@ export function SessionSheet({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 border-t border-[#E7EAE6] px-5 py-3.5">
+        <div
+          className="flex items-center justify-between gap-2 border-t border-[#E7EAE6] px-5 pt-3.5"
+          style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0px))' }}
+        >
           {confirmingDelete ? (
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={onDelete}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#b91c1c] px-3 text-[13px] font-bold text-white"
+                className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-[#b91c1c] px-3 text-[13px] font-bold text-white"
               >
                 <IconTrash className="size-4" strokeWidth={2.25} />
                 Eliminar sesión
@@ -252,7 +263,7 @@ export function SessionSheet({
               <button
                 type="button"
                 onClick={() => setConfirmingDelete(false)}
-                className="h-9 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#667069]"
+                className="h-11 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#667069]"
               >
                 Cancelar
               </button>
@@ -261,7 +272,7 @@ export function SessionSheet({
             <button
               type="button"
               onClick={() => setConfirmingDelete(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-bold text-[#b91c1c] transition-colors hover:bg-[#fef2f2]"
+              className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2 text-[13px] font-bold text-[#b91c1c] transition-colors hover:bg-[#fef2f2]"
             >
               <IconTrash className="size-4" strokeWidth={2} />
               Eliminar
@@ -270,7 +281,7 @@ export function SessionSheet({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 items-center rounded-xl bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
+            className="inline-flex h-11 items-center rounded-xl bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
           >
             Listo
           </button>
@@ -341,7 +352,7 @@ function LinkedRoutineCard({
       <div className="mt-2.5 flex flex-wrap gap-2">
         <a
           href={`/blox/admin/rutinas/${routine.id}`}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+          className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
         >
           <IconExternalLink className="size-4" strokeWidth={2} />
           Abrir rutina
@@ -349,14 +360,14 @@ function LinkedRoutineCard({
         <button
           type="button"
           onClick={onChange}
-          className="h-9 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#FAFBF8]"
+          className="h-11 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#FAFBF8]"
         >
           Cambiar
         </button>
         <button
           type="button"
           onClick={onUnlink}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-bold text-[#8A928C] transition-colors hover:bg-[#FAFBF8] hover:text-[#0C0E0C]"
+          className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-bold text-[#8A928C] transition-colors hover:bg-[#FAFBF8] hover:text-[#0C0E0C]"
         >
           <IconUnlink className="size-4" strokeWidth={2} />
           Quitar
@@ -396,7 +407,7 @@ function RoutinePicker({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar rutina o plantilla…"
           autoFocus
-          className="h-10 w-full rounded-lg border border-[#E7EAE6] bg-white pl-9 pr-3 text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+          className="h-11 w-full rounded-lg border border-[#E7EAE6] bg-white pl-9 pr-3 text-[16px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a] lg:text-[13px]"
         />
       </div>
       <div className="mt-2 max-h-[220px] space-y-1 overflow-y-auto">
@@ -412,7 +423,7 @@ function RoutinePicker({
                 setBusy(true)
                 onPick(r.id)
               }}
-              className="flex w-full items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5 py-2 text-left transition-[border-color] hover:border-[#2a6b4a] disabled:opacity-50"
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5 py-2 text-left transition-[border-color] hover:border-[#2a6b4a] disabled:opacity-50"
             >
               <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0C0E0C]">
                 {r.name}
@@ -433,7 +444,7 @@ function RoutinePicker({
         <button
           type="button"
           onClick={onCancel}
-          className="h-9 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#667069]"
+          className="h-11 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#667069]"
         >
           Cancelar
         </button>

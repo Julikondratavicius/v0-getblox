@@ -12,6 +12,7 @@ export const viewport: Viewport = {
   themeColor: '#FAFBF8',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 }
 
 /** App del cliente (alumno) en /blox/app — sin admin ni landing. */

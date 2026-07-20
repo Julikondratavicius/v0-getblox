@@ -102,7 +102,7 @@ export function BloxAppSessionClient() {
   // ── RPE Screen ──────────────────────────────────────────────────────────────
   if (phase === 'rpe' || phase === 'saving') {
     return (
-      <div className="flex min-h-screen flex-col px-5 pb-10 pt-6">
+      <div className="flex min-h-[100dvh] flex-col px-5 pb-10 pt-6">
         <h2 className="text-xl font-bold text-[#0C0E0C]">¿Cómo te sentiste?</h2>
         <p className="mt-1 text-sm text-[#667069]">
           Tiempo: {formatMmSs(elapsed)} · {completedCount}/{exercises.length} ejercicios
@@ -117,7 +117,7 @@ export function BloxAppSessionClient() {
                 type="button"
                 onClick={() => setRpe(n)}
                 className={cn(
-                  'flex h-12 w-full items-center justify-center rounded-xl border-2 text-lg font-bold transition-all',
+                  'flex h-12 w-full items-center justify-center rounded-xl border-2 text-lg font-bold transition-[border-color,background-color,color,transform] duration-150 active:scale-[0.97]',
                   rpe === n
                     ? 'border-[#2a6b4a] bg-[#2a6b4a] text-white'
                     : 'border-[#E7EAE6] bg-white text-[#0C0E0C]',
@@ -138,7 +138,7 @@ export function BloxAppSessionClient() {
             Comentario para tu entrenador (opcional)
           </label>
           <textarea
-            className="mt-2 w-full rounded-xl border border-[#E7EAE6] bg-white px-4 py-3 text-[15px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="mt-2 w-full rounded-xl border border-[#E7EAE6] bg-white px-4 py-3 text-[16px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
             rows={3}
             placeholder="Ej: Me cansé más de lo habitual en el press..."
             value={comments}
@@ -157,7 +157,7 @@ export function BloxAppSessionClient() {
         <button
           type="button"
           onClick={() => setPhase('workout')}
-          className="mt-3 text-sm text-[#667069]"
+          className="mt-3 inline-flex min-h-11 items-center text-sm text-[#667069]"
         >
           ← Volver a los ejercicios
         </button>
@@ -168,7 +168,7 @@ export function BloxAppSessionClient() {
   // ── Summary ──────────────────────────────────────────────────────────────
   if (phase === 'summary') {
     return (
-      <div className="flex min-h-screen flex-col px-4 pb-8 pt-6">
+      <div className="flex min-h-[100dvh] flex-col px-4 pb-8 pt-6">
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           <p className="text-4xl">🎉</p>
           <p className="mt-3 text-2xl font-bold text-[#0C0E0C]">¡Sesión registrada!</p>
@@ -191,7 +191,7 @@ export function BloxAppSessionClient() {
   // ── Workout ──────────────────────────────────────────────────────────────
   return (
     <div className="px-4 pb-28 pt-4">
-      <Link href="/blox/app" className="inline-flex items-center gap-1 text-sm font-medium text-[#2a6b4a]">
+      <Link href="/blox/app" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[#2a6b4a]">
         ← Volver
       </Link>
       <header className="mt-3 flex items-center justify-between">
@@ -227,7 +227,10 @@ export function BloxAppSessionClient() {
 
       {/* CTA fijo para terminar antes de completar todo */}
       {completedCount > 0 && !allDone && (
-        <div className="fixed bottom-0 left-0 right-0 border-t border-[#E7EAE6] bg-white px-4 py-3">
+        <div
+          className="fixed bottom-0 left-0 right-0 border-t border-[#E7EAE6] bg-white px-4 pt-3"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+        >
           <button
             type="button"
             onClick={() => setPhase('rpe')}
@@ -293,7 +296,7 @@ function SessionExerciseCard({
           </div>
           <div>
             <label className="text-sm font-medium text-[#0C0E0C]" htmlFor={`w-${ex.id}`}>Peso (kg):</label>
-            <input id={`w-${ex.id}`} type="text" inputMode="decimal" value={weight} onChange={(e) => onWeight(e.target.value)} placeholder="—" className="mt-1 h-10 w-full rounded-[10px] border border-[#E7EAE6] bg-white px-3 text-base text-[#0C0E0C] outline-none focus:border-[#2a6b4a]" />
+            <input id={`w-${ex.id}`} type="text" inputMode="decimal" value={weight} onChange={(e) => onWeight(e.target.value)} placeholder="—" className="mt-1 h-11 w-full rounded-[10px] border border-[#E7EAE6] bg-white px-3 text-base text-[#0C0E0C] outline-none focus:border-[#2a6b4a]" />
           </div>
           {ex.notes && <p className="text-[13px] leading-snug text-[#667069]"><span className="font-semibold text-[#0C0E0C]">Notas: </span>{ex.notes}</p>}
           {ex.restSec > 0 && (
@@ -302,11 +305,14 @@ function SessionExerciseCard({
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-[#2a6b4a]">Descanso: {restLeft}s</p>
                   <div className="h-2 overflow-hidden rounded-full bg-[#E7EAE6]">
-                    <div className="h-full rounded-full bg-[#2a6b4a] transition-all duration-1000 ease-linear" style={{ width: `${restFillPct}%` }} />
+                    <div
+                      className="h-full origin-left rounded-full bg-[#2a6b4a] transition-transform duration-1000 ease-linear"
+                      style={{ transform: `scaleX(${restFillPct / 100})` }}
+                    />
                   </div>
                 </div>
               ) : (
-                <button type="button" onClick={() => setRestLeft(ex.restSec)} className="h-10 w-full rounded-[10px] border border-[#2a6b4a] bg-[#f4f9f4] text-sm font-semibold text-[#2a6b4a] hover:bg-[#e8f0e8]">
+                <button type="button" onClick={() => setRestLeft(ex.restSec)} className="h-11 w-full rounded-[10px] border border-[#2a6b4a] bg-[#f4f9f4] text-sm font-semibold text-[#2a6b4a] hover:bg-[#e8f0e8]">
                   Iniciar descanso ({ex.restSec}s)
                 </button>
               )}

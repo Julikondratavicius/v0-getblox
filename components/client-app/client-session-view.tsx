@@ -525,7 +525,7 @@ export function ClientSessionView({
                 <button
                   type="button"
                   onClick={() => { setActiveDayIndex(i); setPhase('workout') }}
-                  className="flex w-full items-center justify-between rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-5 py-4 text-left transition-all hover:border-(color:--app-accent) active:scale-[0.98]"
+                  className="flex w-full items-center justify-between rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-5 py-4 text-left transition-[border-color,transform] hover:border-(color:--app-accent) active:scale-[0.98]"
                 >
                   <div>
                     <p className="font-bold text-(color:--app-text)">{d.name || `Día ${i + 1}`}</p>
@@ -571,7 +571,7 @@ export function ClientSessionView({
                 key={n}
                 type="button"
                 onClick={() => setRpe(n)}
-                className="flex h-12 w-full items-center justify-center rounded-xl border-2 text-[17px] font-black transition-all active:scale-95"
+                className="flex h-12 w-full items-center justify-center rounded-xl border-2 text-[17px] font-black transition-[border-color,background-color,color,transform] active:scale-95"
                 style={rpe === n
                   ? { borderColor: 'var(--app-btn)', background: 'var(--app-btn)', color: 'var(--app-btn-fg)' }
                   : { borderColor: 'var(--app-border-3)', background: 'var(--app-surface)', color: 'var(--app-text)' }}
@@ -591,7 +591,7 @@ export function ClientSessionView({
             Comentario para tu entrenador
           </label>
           <textarea
-            className="mt-2 w-full rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-4 py-3 text-[15px] text-(color:--app-text) outline-none focus:border-(color:--app-accent)"
+            className="mt-2 w-full rounded-lg border border-(color:--app-border-3) bg-(--app-surface) px-4 py-3 text-[16px] text-(color:--app-text) outline-none focus:border-(color:--app-accent)"
             rows={3}
             placeholder="Ej: Me cansé más de lo habitual en las sentadillas…"
             value={comments}
@@ -604,7 +604,7 @@ export function ClientSessionView({
             type="button"
             onClick={saveSession}
             disabled={phase === 'saving'}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[16px] font-black text-(color:--app-btn-fg) transition-all disabled:opacity-60 active:scale-[0.98]"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-[16px] font-black text-(color:--app-btn-fg) transition-transform disabled:opacity-60 active:scale-[0.98]"
             style={{ background: 'var(--app-btn)' }}
           >
             {phase === 'saving' ? 'Guardando…' : (<><Check className="size-5" strokeWidth={2.5} /> Guardar sesión</>)}

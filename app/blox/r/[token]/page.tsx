@@ -1,8 +1,15 @@
 import { notFound } from 'next/navigation'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { createClient } from '@supabase/supabase-js'
 import { ShareRoutineView } from '@/components/blox-app/share-routine-view'
 import type { FullRoutine } from '@/lib/supabase/routinesRepo'
+
+export const viewport: Viewport = {
+  themeColor: '#FAFBF8',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+}
 
 /** Resuelve una rutina por share_token usando función SECURITY DEFINER (no requiere service_role). */
 async function getRoutineByToken(token: string): Promise<FullRoutine | null> {

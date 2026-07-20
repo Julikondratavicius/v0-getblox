@@ -26,14 +26,16 @@ export function BloxAppRoutineClient() {
       </header>
 
       <div className="-mx-4 mb-6 overflow-x-auto px-4">
-        <div className="flex min-w-min gap-6 border-b border-[#E7EAE6]">
+        <div className="flex min-w-min gap-2 border-b border-[#E7EAE6]" role="tablist" aria-label="Días de la rutina">
           {DEMO_ROUTINE_DAYS.map((d, i) => (
             <button
               key={d.id}
               type="button"
               onClick={() => setActiveIndex(i)}
+              role="tab"
+              aria-selected={i === activeIndex}
               className={cn(
-                'shrink-0 border-b-2 pb-3 text-sm font-semibold transition-colors',
+                'inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 text-sm font-semibold transition-colors',
                 i === activeIndex
                   ? 'border-[#2a6b4a] text-[#2a6b4a]'
                   : 'border-transparent text-[#667069]',
