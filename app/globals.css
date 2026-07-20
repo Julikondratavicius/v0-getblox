@@ -765,12 +765,29 @@ body::after {
     background-color 220ms ease;
 }
 
+.partners-value-card {
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .partners-card:hover {
     transform: translateY(-4px);
     border-color: rgba(90, 228, 147, 0.22);
     background-color: rgba(255, 255, 255, 0.04);
   }
+
+  .partners-value-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(90, 228, 147, 0.24);
+    background-color: rgba(90, 228, 147, 0.045);
+  }
+}
+
+.partners-value-card:active {
+  transform: scale(0.985);
 }
 
 .partners-deck-scroll {
@@ -790,5 +807,10 @@ body::after {
   .teams-marquee-track { animation: none; }
   .partners-orbit { animation: none; }
   .partners-card:hover { transform: none; }
+  .partners-value-card {
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+  .partners-value-card:hover,
+  .partners-value-card:active { transform: none; }
   .partners-deck-scroll { scroll-behavior: auto; }
 }

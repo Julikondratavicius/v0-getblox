@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { PartnersLanding } from '@/components/partners/partners-landing'
+import { AccessRequestProvider } from '@/components/teams/request-access'
 
 const BASE = 'https://www.getblox.io'
 
@@ -59,7 +60,9 @@ export default function PartnersPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
       />
-      <PartnersLanding />
+      <AccessRequestProvider>
+        <PartnersLanding />
+      </AccessRequestProvider>
     </>
   )
 }

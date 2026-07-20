@@ -23,8 +23,8 @@ import {
 } from 'lucide-react'
 import { LandingFooter } from '@/components/landing-footer'
 import { PartnerApplicationForm } from '@/components/partners/partner-application-form'
+import { TeamsNavbar } from '@/components/teams/teams-navbar'
 import { Reveal } from '@/components/teams/ui/reveal'
-import { TeamsLogo } from '@/components/teams/ui/teams-logo'
 
 const CATEGORIES = [
   'Recovery',
@@ -111,7 +111,7 @@ const STEPS = [
 export function PartnersLanding() {
   return (
     <div className="blox-teams relative min-h-screen overflow-x-hidden bg-[var(--blox-deep)]">
-      <PartnersLandingHeader />
+      <TeamsNavbar />
 
       <main>
         <section className="relative flex min-h-[100svh] items-center overflow-hidden border-b border-white/[0.07] px-5 pb-20 pt-28 sm:px-10 lg:px-16">
@@ -170,7 +170,7 @@ export function PartnersLanding() {
                   <SectionEyebrow number="01">La oportunidad</SectionEyebrow>
                   <h2 className="mt-6 max-w-[660px] text-[38px] font-medium leading-[1.02] tracking-[-0.04em] text-white sm:text-[56px]">
                     El atleta necesita más que entrenar.{' '}
-                    <span className="text-white/40">Necesita ser cuidado.</span>
+                    <span className="text-[var(--blox-mint)]">Necesita ser cuidado.</span>
                   </h2>
                 </div>
               </Reveal>
@@ -243,7 +243,7 @@ export function PartnersLanding() {
               <div className="mt-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <h2 className="max-w-[740px] text-[38px] font-medium leading-[1.04] tracking-[-0.04em] text-white sm:text-[58px]">
                   El aporte se diseña alrededor de un{' '}
-                  <span className="text-white/40">momento real.</span>
+                  <span className="text-[var(--blox-mint)]">momento real.</span>
                 </h2>
                 <p className="max-w-[370px] text-[15px] leading-6 text-white/48">
                   Empezamos por lo que tiene valor para el atleta, no por un formato publicitario cerrado.
@@ -282,14 +282,24 @@ export function PartnersLanding() {
               </div>
             </Reveal>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid auto-rows-fr gap-4 sm:grid-cols-2">
               {BRAND_VALUE.map((item, index) => (
-                <Reveal key={item.title} delay={(index % 2) * 0.05}>
-                  <div className="rounded-[22px] border border-white/[0.08] bg-white/[0.025] p-5">
-                    <item.icon className="size-5 text-[var(--blox-mint)]" aria-hidden />
-                    <h3 className="mt-5 text-[16px] font-semibold text-white">{item.title}</h3>
-                    <p className="mt-2 text-[13px] leading-5 text-white/45">{item.text}</p>
-                  </div>
+                <Reveal key={item.title} delay={(index % 2) * 0.05} className="h-full">
+                  <article className="partners-value-card group relative flex h-full min-h-[190px] flex-col overflow-hidden rounded-[24px] border border-white/[0.09] bg-[linear-gradient(145deg,rgba(255,255,255,0.045),rgba(255,255,255,0.015))] p-6 sm:p-7">
+                    <span
+                      className="pointer-events-none absolute right-5 top-3 font-mono text-[42px] font-semibold tracking-[-0.08em] text-white/[0.035]"
+                      aria-hidden
+                    >
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <div className="flex size-10 items-center justify-center rounded-xl border border-[rgba(90,228,147,0.18)] bg-[rgba(90,228,147,0.08)] text-[var(--blox-mint)]">
+                      <item.icon className="size-5" aria-hidden />
+                    </div>
+                    <div className="mt-auto pt-8">
+                      <h3 className="text-[17px] font-semibold tracking-[-0.015em] text-white">{item.title}</h3>
+                      <p className="mt-2 max-w-[30ch] text-[13.5px] leading-6 text-white/52">{item.text}</p>
+                    </div>
+                  </article>
                 </Reveal>
               ))}
             </div>
@@ -302,7 +312,7 @@ export function PartnersLanding() {
               <SectionEyebrow number="05">Activaciones posibles</SectionEyebrow>
               <h2 className="mt-6 text-[38px] font-medium leading-[1.04] tracking-[-0.04em] text-white sm:text-[58px]">
                 Ideas que se viven,{' '}
-                <span className="text-white/40">no solo se publican.</span>
+                <span className="text-[var(--blox-mint)]">no solo se publican.</span>
               </h2>
             </Reveal>
 
@@ -386,32 +396,6 @@ export function PartnersLanding() {
         <LandingFooter forceDark />
       </div>
     </div>
-  )
-}
-
-function PartnersLandingHeader() {
-  return (
-    <header className="fixed left-1/2 top-4 z-50 flex w-[calc(100%-1.5rem)] max-w-[940px] -translate-x-1/2 items-center justify-between rounded-full border border-white/[0.09] bg-[rgba(12,14,11,0.78)] px-4 py-2.5 shadow-[0_16px_60px_rgba(0,0,0,0.2)] backdrop-blur-xl sm:px-5">
-      <div className="flex items-center gap-3">
-        <TeamsLogo widthPx={76} />
-        <span className="h-5 w-px bg-white/10" aria-hidden />
-        <span className="text-[12px] font-semibold text-white/58">Partners</span>
-      </div>
-      <nav className="flex items-center gap-2" aria-label="Partners">
-        <Link
-          href="/partners/deck"
-          className="hidden rounded-full px-3 py-2 text-[12px] font-semibold text-white/58 transition-colors hover:text-white sm:inline-flex"
-        >
-          Ver propuesta
-        </Link>
-        <a
-          href="#sumarte"
-          className="inline-flex rounded-full bg-[var(--blox-mint)] px-4 py-2.5 text-[12px] font-semibold text-[var(--blox-deep)] transition-[background-color,transform] duration-150 hover:bg-[var(--blox-soft-mint)] active:scale-[0.97]"
-        >
-          Quiero ser partner
-        </a>
-      </nav>
-    </header>
   )
 }
 

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Section } from './ui/section'
 import { SectionLabel } from './ui/section-label'
 import { Reveal } from './ui/reveal'
@@ -33,11 +34,27 @@ export function PartnersSection() {
             de cada atleta de tu comunidad, sin que vos tengas que gestionar nada más.
           </span>
         </Reveal>
+        <Reveal delay={0.15}>
+          <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-6">
+            <Link
+              href="/partners/deck"
+              className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--blox-mint)] px-6 py-3 text-[14px] font-semibold text-[var(--blox-deep)] transition-[background-color,transform] duration-150 hover:bg-[var(--blox-soft-mint)] active:scale-[0.97]"
+            >
+              Sumarme como partner
+            </Link>
+            <Link
+              href="/partners"
+              className="px-2 py-2 text-[14px] font-semibold text-white/70 underline decoration-white/20 underline-offset-4 transition-colors duration-150 hover:text-[var(--blox-mint)] hover:decoration-[var(--blox-mint)]"
+            >
+              Conocer más
+            </Link>
+          </div>
+        </Reveal>
       </div>
 
       {/* Marquee de partners (placeholder de logos — reemplazar por reales) */}
-      <Reveal delay={0.16}>
-        <div className="teams-marquee relative mt-12 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+      <Reveal delay={0.18}>
+        <div className="teams-marquee relative mt-14 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
           <div className="teams-marquee-track gap-3 pr-3">
             {[...PARTNERS, ...PARTNERS].map((p, i) => (
               <span
