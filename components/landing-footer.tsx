@@ -5,7 +5,7 @@ const PRODUCT_LINKS = [
   { label: 'Ecosistema',      href: '/#ecosistema' },
   { label: 'Funcionalidades', href: '/funcionalidades' },
   { label: 'Precios',         href: '/precios' },
-  { label: 'Partners',        href: '/#partners' },
+  { label: 'Partners',        href: '/partners' },
   { label: 'Nosotros',        href: '/nosotros' },
 ]
 
@@ -25,9 +25,10 @@ const HYROX_LINKS = [
 ]
 
 const COMPANY_LINKS = [
-  { label: 'Blog',      href: '/blog' },
-  { label: 'Contacto',  href: 'mailto:getbloxapp@gmail.com' },
-  { label: 'Instagram', href: 'https://www.instagram.com/appblox/' },
+  { label: 'Blog',             href: '/blog' },
+  { label: 'Volverse partner', href: '/partners/deck' },
+  { label: 'Contacto',         href: 'mailto:getbloxapp@gmail.com' },
+  { label: 'Instagram',        href: 'https://www.instagram.com/appblox/' },
 ]
 
 const LINK_COLS = [

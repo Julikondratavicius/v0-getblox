@@ -10,7 +10,7 @@ const LINKS = [
   { label: 'Ecosistema', href: '/#ecosistema' },
   { label: 'Funcionalidades', href: '/funcionalidades' },
   { label: 'Precios', href: '/precios' },
-  { label: 'Partners', href: '/#partners' },
+  { label: 'Partners', href: '/partners' },
   { label: 'Nosotros', href: '/nosotros' },
 ] as const
 

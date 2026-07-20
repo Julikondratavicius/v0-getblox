@@ -22,10 +22,10 @@ const SOLUTIONS = [
     desc: 'WODs, rutinas y leaderboard del box',
   },
   {
-    label: 'Marcas',
-    href: '/marcas',
+    label: 'Partners',
+    href: '/partners',
     icon: Tag,
-    desc: 'Llegá a la comunidad fitness de LATAM',
+    desc: 'Marcas que cuidan al atleta',
   },
 ] as const
 

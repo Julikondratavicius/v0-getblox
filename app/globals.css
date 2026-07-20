@@ -749,10 +749,46 @@ body::after {
 }
 .teams-marquee:hover .teams-marquee-track { animation-play-state: paused; }
 
+/* Partners — motion mínimo, con profundidad y feedback precisos. */
+@keyframes partnersOrbit {
+  to { transform: rotate(360deg); }
+}
+
+.partners-orbit {
+  animation: partnersOrbit 42s linear infinite;
+}
+
+.partners-card {
+  transition:
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .partners-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(90, 228, 147, 0.22);
+    background-color: rgba(255, 255, 255, 0.04);
+  }
+}
+
+.partners-deck-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.partners-deck-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .teams-card:hover { transform: none; }
   .teams-glow,
   .teams-float { animation: none; }
   .teams-sweep::after { animation: none; opacity: 0; }
   .teams-marquee-track { animation: none; }
+  .partners-orbit { animation: none; }
+  .partners-card:hover { transform: none; }
+  .partners-deck-scroll { scroll-behavior: auto; }
 }

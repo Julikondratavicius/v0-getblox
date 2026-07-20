@@ -78,6 +78,18 @@ export const analytics = {
     track('contact_click', { contact_source: source })
   },
 
+  /** Propuesta enviada desde Blox Partners */
+  partnerFormSubmit(category: string, contributionType: string, location: 'landing' | 'deck') {
+    track('generate_lead', {
+      form_name: 'partners',
+      form_location: location,
+      partner_category: category,
+      contribution_type: contributionType,
+      currency: 'USD',
+      value: 1,
+    })
+  },
+
   /** Vista de tarjeta de PR generada */
   cardViewed(prId: string, template: 'strength' | 'hyrox') {
     track('card_viewed', { pr_id: prId, template })

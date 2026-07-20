@@ -41,7 +41,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: BASE, lastModified: now, changeFrequency: 'weekly' as const, priority: 1.0 },
     { url: `${BASE}/coaches`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.9 },
     { url: `${BASE}/atletas`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.9 },
-    { url: `${BASE}/marcas`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 },
+    { url: `${BASE}/partners`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.8 },
     { url: `${BASE}/blog`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.9 },
     { url: `${BASE}/ciudades`, lastModified: now, changeFrequency: 'weekly' as const, priority: 0.9 },
     { url: `${BASE}/hyrox`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.8 },
