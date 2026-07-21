@@ -21,6 +21,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/blox/admin/planes':     'Planes de pago',
   '/blox/admin/dashboard':  'Dashboard',
   '/blox/admin/referidos':  'Referidos',
+  '/blox/admin/partners':   'Partners',
   '/blox/admin/rutinas':    'Rutinas',
   '/blox/admin/ejercicios': 'Ejercicios',
   '/blox/admin/perfil':          'Mi perfil',
