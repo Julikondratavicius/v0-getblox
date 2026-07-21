@@ -52,8 +52,7 @@ export const partnerApplicationSchema = z.object({
     .optional()
     .default(''),
   category: z.enum(categoryValues, {
-    required_error: 'Elegí una categoría.',
-    invalid_type_error: 'Elegí una categoría.',
+    errorMap: () => ({ message: 'Ingresá una categoría.' }),
   }),
   description: z
     .string()
@@ -61,8 +60,7 @@ export const partnerApplicationSchema = z.object({
     .min(10, 'Contanos un poco más sobre la marca.')
     .max(140, 'Usá hasta 140 caracteres.'),
   contributionType: z.enum(contributionValues, {
-    required_error: 'Elegí una forma de sumarte.',
-    invalid_type_error: 'Elegí una forma de sumarte.',
+    errorMap: () => ({ message: 'Elegí una forma de sumarte.' }),
   }),
 })
 
