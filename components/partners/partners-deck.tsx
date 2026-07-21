@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
@@ -28,7 +29,7 @@ import {
 import { PartnerApplicationForm } from '@/components/partners/partner-application-form'
 import { TeamsLogo } from '@/components/teams/ui/teams-logo'
 
-const SLIDE_COUNT = 10
+const SLIDE_COUNT = 11
 
 const CATEGORY_LABELS = [
   'Recovery',
@@ -260,7 +261,73 @@ export function PartnersDeck() {
           </div>
         </DeckSlide>
 
-        <DeckSlide number="05" label="Por qué tu marca">
+        <DeckSlide number="05" label="Blox en el terreno">
+          <div className="grid w-full items-center gap-5 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14">
+            <div>
+              <DeckEyebrow>Blox en el terreno</DeckEyebrow>
+              <h2 className="mt-4 max-w-[760px] text-[clamp(32px,4.8vw,68px)] font-medium leading-[0.98] tracking-[-0.05em] sm:mt-5">
+                Más de ocho décadas de club.{' '}
+                <span className="text-[var(--blox-mint)]">Una nueva forma de cuidar lo que sigue.</span>
+              </h2>
+              <p className="mt-4 max-w-[690px] text-[12px] leading-[1.55] text-white/52 sm:mt-5 sm:text-[16px]">
+                Blox ya trabaja junto a Club Los Caranchos, una comunidad deportiva fundada en 1941 que acompaña a atletas desde escuelita hasta sus planteles superiores.
+              </p>
+
+              <dl className="mt-5 grid grid-cols-3 divide-x divide-white/[0.08] rounded-[18px] border border-white/[0.08] bg-white/[0.025] sm:mt-7">
+                {[
+                  ['1941', 'Fundado'],
+                  ['Rugby + hockey', 'Comunidad'],
+                  ['Rosario', 'Santa Fe'],
+                ].map(([value, label]) => (
+                  <div key={value} className="flex min-w-0 flex-col px-2.5 py-3 sm:px-4 sm:py-4">
+                    <dt className="order-2 mt-1 text-[8px] uppercase tracking-[0.14em] text-white/32 sm:text-[9px]">{label}</dt>
+                    <dd className="order-1 text-[12px] font-semibold leading-tight text-white sm:text-[16px]">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-[440px]">
+              <div className="pointer-events-none absolute -inset-3 rounded-[32px] bg-[radial-gradient(circle_at_50%_40%,rgba(90,228,147,0.17),transparent_68%)] blur-xl" aria-hidden />
+              <article className="relative overflow-hidden rounded-[24px] border border-white/75 bg-white p-4 text-[#10130f] shadow-[0_24px_80px_rgba(0,0,0,0.34)] sm:rounded-[28px] sm:p-6 lg:p-7">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#e5f5e8] px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.14em] text-[#235f3f] sm:text-[9px]">
+                    <span className="size-1.5 rounded-full bg-[#3db870]" aria-hidden />
+                    Alianza activa
+                  </div>
+                  <span className="text-[8px] font-semibold uppercase tracking-[0.14em] text-[#10130f]/35 sm:text-[9px]">Rosario, Santa Fe</span>
+                </div>
+
+                <div className="flex items-center justify-center gap-6 py-3 sm:gap-8 sm:py-5 lg:py-7">
+                  <Image
+                    src="/logo-blox.svg"
+                    alt="Blox"
+                    width={135}
+                    height={63}
+                    className="h-auto w-[88px] sm:w-[112px] lg:w-[126px]"
+                  />
+                  <span className="text-[22px] font-light text-[#10130f]/22 sm:text-[28px]" aria-hidden>×</span>
+                  <Image
+                    src="/partners/club-los-caranchos.png"
+                    alt="Escudo de Club Los Caranchos"
+                    width={527}
+                    height={693}
+                    className="h-[78px] w-auto sm:h-[104px] lg:h-[138px]"
+                  />
+                </div>
+
+                <div className="border-t border-[#10130f]/10 pt-3 sm:pt-4">
+                  <p className="text-[12px] font-semibold sm:text-[15px]">Blox × Club Los Caranchos</p>
+                  <p className="mt-1 text-[9px] leading-4 text-[#10130f]/48 sm:text-[11px]">
+                    Tecnología aplicada a una comunidad deportiva real.
+                  </p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </DeckSlide>
+
+        <DeckSlide number="06" label="Por qué tu marca">
           <div className="grid w-full items-center gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
             <div>
               <DeckEyebrow>Por qué tiene sentido</DeckEyebrow>
@@ -288,7 +355,7 @@ export function PartnersDeck() {
           </div>
         </DeckSlide>
 
-        <DeckSlide number="06" label="Formas de sumarse">
+        <DeckSlide number="07" label="Formas de sumarse">
           <div className="w-full">
             <DeckEyebrow>Formas de sumarse</DeckEyebrow>
             <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -314,7 +381,7 @@ export function PartnersDeck() {
           </div>
         </DeckSlide>
 
-        <DeckSlide number="07" label="Qué gana la marca">
+        <DeckSlide number="08" label="Qué gana la marca">
           <div className="w-full">
             <DeckEyebrow>Qué gana la marca</DeckEyebrow>
             <h2 className="mt-5 max-w-[900px] text-[clamp(36px,5.2vw,72px)] font-medium leading-[0.98] tracking-[-0.05em]">
@@ -333,7 +400,7 @@ export function PartnersDeck() {
           </div>
         </DeckSlide>
 
-        <DeckSlide number="08" label="Activaciones">
+        <DeckSlide number="09" label="Activaciones">
           <div className="w-full">
             <DeckEyebrow>Activaciones posibles</DeckEyebrow>
             <h2 className="mt-5 max-w-[900px] text-[clamp(36px,5.2vw,72px)] font-medium leading-[0.98] tracking-[-0.05em]">
@@ -356,7 +423,7 @@ export function PartnersDeck() {
           </div>
         </DeckSlide>
 
-        <DeckSlide number="09" label="Cómo arrancamos">
+        <DeckSlide number="10" label="Cómo arrancamos">
           <div className="w-full">
             <DeckEyebrow>Cómo arrancamos</DeckEyebrow>
             <h2 className="mt-5 text-[clamp(36px,5.4vw,74px)] font-medium leading-[0.98] tracking-[-0.05em]">
@@ -383,7 +450,7 @@ export function PartnersDeck() {
           </div>
         </DeckSlide>
 
-        <DeckSlide number="10" label="Sumate">
+        <DeckSlide number="11" label="Sumate">
           <div className="grid w-full items-start gap-4 lg:grid-cols-[0.7fr_1.3fr] lg:gap-8">
             <div>
               <DeckEyebrow>Próximo paso</DeckEyebrow>
