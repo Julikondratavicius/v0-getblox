@@ -132,9 +132,29 @@ function getSectionAccent(name: string): { color: string; bg: string; Icon: AppI
   return { color: '#34d399', bg: 'rgba(52,211,153,0.12)', Icon }
 }
 
+// Extrae el ID de video de cualquier formato de YouTube (watch, youtu.be, embed,
+// shorts, live, /v/, con o sin www/m/nocookie) y arma un embed sin controles:
+// solo tocar el video reproduce/pausa — nada de barra, compartir, CC ni logo.
 function getYouTubeEmbed(url: string): string | null {
-  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([^&?\s]+)/)
-  return match ? `https://www.youtube.com/embed/${match[1]}?modestbranding=1&rel=0` : null
+  const match = url.match(
+    /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/,
+  )
+  if (!match) return null
+  const params = new URLSearchParams({
+    controls: '0',       // sin barra de controles
+    modestbranding: '1', // sin logo de YouTube
+    rel: '0',            // sin videos relacionados
+    playsinline: '1',    // no abre pantalla completa nativa en iOS
+    iv_load_policy: '3', // sin anotaciones
+    fs: '0',             // sin botón de pantalla completa
+    disablekb: '1',      // sin atajos de teclado
+  })
+  return `https://www.youtube.com/embed/${match[1]}?${params.toString()}`
+}
+
+// Archivo de video directo (mp4/webm/mov…) → lo reproducimos embebido también.
+function isDirectVideoFile(url: string): boolean {
+  return /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(url)
 }
 
 // ─── Video embed ──────────────────────────────────────────────────────────────
@@ -143,23 +163,35 @@ function VideoPlayer({ url }: { url: string }) {
   const embed = getYouTubeEmbed(url)
   if (embed) {
     return (
-      <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
+      <div className="relative aspect-video w-full overflow-hidden bg-black">
         <iframe
           src={embed}
           className="absolute inset-0 h-full w-full"
           allow="autoplay; encrypted-media; picture-in-picture"
-          allowFullScreen
           title="Video del ejercicio"
         />
       </div>
     )
   }
+  if (isDirectVideoFile(url)) {
+    return (
+      <div className="relative aspect-video w-full overflow-hidden bg-black">
+        <video
+          src={url}
+          controls
+          playsInline
+          className="absolute inset-0 h-full w-full"
+        />
+      </div>
+    )
+  }
+  // URL de video no embebible (otro proveedor) → link como último recurso.
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-2 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-4 py-3 text-[14px] font-semibold text-(color:--app-accent-fg)"
+      className="mx-5 flex items-center gap-2 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-4 py-3 text-[14px] font-semibold text-(color:--app-accent-fg)"
     >
       <Play className="size-4 fill-(--app-accent-fg)" strokeWidth={0} />
       Ver video del ejercicio
@@ -203,7 +235,7 @@ function ExerciseSheet({
 
       {/* Sheet */}
       <div
-        className="relative max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-(--app-surface)"
+        className="relative max-h-[94dvh] min-h-[62dvh] overflow-y-auto rounded-t-3xl bg-(--app-surface)"
         style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}
       >
         {/* Handle */}
@@ -253,13 +285,13 @@ function ExerciseSheet({
             </div>
           )}
 
-          {/* Video */}
+          {/* Video — a todo el ancho para darle el mayor tamaño posible */}
           {loading ? (
-            <div className="flex aspect-video items-center justify-center rounded-lg bg-(--app-surface-3)">
+            <div className="-mx-5 mb-4 flex aspect-video items-center justify-center bg-(--app-surface-3)">
               <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-(color:--app-border) border-t-(color:--app-accent)" />
             </div>
           ) : videoUrl ? (
-            <div className="mb-4">
+            <div className="-mx-5 mb-4">
               <VideoPlayer url={videoUrl} />
             </div>
           ) : null}
