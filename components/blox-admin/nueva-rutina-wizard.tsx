@@ -1480,6 +1480,8 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   const { trainerId, supabase } = useCoach()
   const { plantillas: hasPlantillas } = useFeatures()
   const isEditMode = !!routineId
+  // Rutina ya asignada a ≥1 atleta: editar = ACTUALIZAR (silencioso), no reasignar.
+  const hasAssignments = (initialData?.assignedClientIds?.length ?? 0) > 0
   const { setItems } = useBreadcrumb()
   const [clubId, setClubId] = React.useState<string | null>(null)
   const [clubIdError, setClubIdError] = React.useState<string | null>(null)
@@ -1793,7 +1795,9 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
         nextRoutineId = created.id
       }
 
-      if (!redirectTo) {
+      // No mostramos toast cuando vamos a la vista de asignación (el flujo sigue ahí).
+      const goingToAssign = redirectTo?.endsWith('/asignar') ?? false
+      if (!goingToAssign) {
         toast.success(isEditMode ? `Rutina "${n}" actualizada` : `"${n}" creada. Elegí atletas para asignarla`)
       }
       if (!isEditMode) localStorage.removeItem(DRAFT_KEY)
@@ -1840,24 +1844,57 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
               <Archive className="size-4" />
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              if (saving) return
-              if (!name.trim()) { toast.error('Escribí un nombre para el programa'); return }
-              if (isEditMode && routineId) {
-                void saveRoutine(`${basePath}/${routineId}/asignar`)
-              } else {
-                void saveRoutine()
-              }
-            }}
-            disabled={saving}
-            aria-busy={saving}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-all hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
-          >
-            {saving && <Loader2 className="size-4 animate-spin" />}
-            {saving ? 'Continuando…' : 'Continuar y asignar →'}
-          </button>
+          {isEditMode && routineId && hasAssignments ? (
+            // Rutina ya asignada: primario = actualizar contenido en silencio;
+            // secundario = ir a gestionar quién la tiene (ahí se notifica solo a los nuevos).
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  if (saving) return
+                  if (!name.trim()) { toast.error('Escribí un nombre para el programa'); return }
+                  void saveRoutine(`${basePath}/${routineId}/asignar`)
+                }}
+                disabled={saving}
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E7EAE6] px-4 py-2 text-[13px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA] disabled:cursor-wait disabled:opacity-70"
+              >
+                Gestionar atletas
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (saving) return
+                  if (!name.trim()) { toast.error('Escribí un nombre para el programa'); return }
+                  void saveRoutine(basePath)
+                }}
+                disabled={saving}
+                aria-busy={saving}
+                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-all hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
+              >
+                {saving && <Loader2 className="size-4 animate-spin" />}
+                {saving ? 'Guardando…' : 'Actualizar rutina'}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (saving) return
+                if (!name.trim()) { toast.error('Escribí un nombre para el programa'); return }
+                if (isEditMode && routineId) {
+                  void saveRoutine(`${basePath}/${routineId}/asignar`)
+                } else {
+                  void saveRoutine()
+                }
+              }}
+              disabled={saving}
+              aria-busy={saving}
+              className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 py-2 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-all hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:cursor-wait disabled:opacity-70"
+            >
+              {saving && <Loader2 className="size-4 animate-spin" />}
+              {saving ? 'Continuando…' : 'Continuar y asignar →'}
+            </button>
+          )}
         </div>
 
         {/* Estadísticas */}

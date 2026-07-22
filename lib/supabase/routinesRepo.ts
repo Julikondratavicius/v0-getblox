@@ -287,10 +287,15 @@ export async function saveRoutine(
 // ──────────────────────────────────────────────────────────────
 
 /**
- * Actualiza una rutina existente en 5 pasos:
+ * Actualiza una rutina existente (SOLO contenido):
  * 1) Actualiza el row de `routines`
  * 2–4) Borra y re-inserta days/sections/exercises (via CASCADE)
- * 5) Borra y re-inserta assignments
+ *
+ * NO toca `routine_assignments`: editar el contenido de una rutina ya asignada
+ * la actualiza para todos los atletas que la tienen (leen el contenido en vivo
+ * por routine_id) SIN reasignar ni re-notificar. Las asignaciones se gestionan
+ * exclusivamente por `syncRoutineAssignments` (vista de asignación) y la RPC
+ * `assign_routine_to_client` (per-cliente).
  */
 export async function updateRoutine(
   supabase: SupabaseClient,
@@ -393,27 +398,8 @@ export async function updateRoutine(
     }
   }
 
-  // 6) Re-sincronizar assignments: borrar existentes y re-insertar
-  const { error: eDelAssign } = await supabase
-    .from('routine_assignments')
-    .delete()
-    .eq('routine_id', routineId)
-  if (eDelAssign) throw supabaseErr('delete assignments', eDelAssign)
-
-  if (input.assignedClientIds.length > 0) {
-    const startsOn = assignmentStartDate(input.startDateIso)
-    const endDate = computeAssignmentEndDate(input.startDateIso, input.durationWeeks)
-    const assignPayload = input.assignedClientIds.map((clientId) => ({
-      routine_id: routineRow.id,
-      client_id: clientId,
-      starts_on: startsOn,
-      duration_weeks: input.durationWeeks,
-      end_date: endDate,
-    }))
-    const { error: eAssign } = await supabase.from('routine_assignments').insert(assignPayload)
-    if (eAssign) throw supabaseErr('insert assignments', eAssign)
-  }
-
+  // Las asignaciones NO se tocan acá (ver docstring): editar contenido preserva
+  // routine_assignments (y su kickoff_sent_at) para no re-notificar a nadie.
   return routineRow
 }
 
@@ -424,8 +410,9 @@ export async function updateRoutine(
 /**
  * Sincroniza las asignaciones de una rutina sin tocar su estructura
  * (días/secciones/ejercicios). Desacopla "asignar" de "guardar la rutina":
- * la vista de asignación llama a esto y nunca reescribe el programa.
- * Misma lógica que el paso 6 de updateRoutine, aislada y reutilizable.
+ * la vista de asignación llama a esto y nunca reescribe el programa. Es el
+ * ÚNICO dueño de routine_assignments desde el flujo de rutinas (updateRoutine
+ * ya no las toca). Diffea contra el estado activo: solo los nuevos disparan aviso.
  */
 export async function syncRoutineAssignments(
   supabase: SupabaseClient,
@@ -435,32 +422,55 @@ export async function syncRoutineAssignments(
 ): Promise<void> {
   const startsOn = assignmentStartDate(opts.startDateIso)
   const startsImmediately = assignmentIsImmediate(opts.startDateIso)
+  const now = new Date().toISOString()
 
-  const { error: eDel } = await supabase
+  // Diff contra el estado ACTIVO actual: solo tocamos lo que cambió. Así los
+  // atletas que ya tenían la rutina quedan intactos (se preserva su
+  // kickoff_sent_at → el cron routine-kickoff no los re-notifica), y solo los
+  // NUEVOS entran como asignación fresca.
+  const { data: currentRows, error: eCur } = await supabase
     .from('routine_assignments')
-    .delete()
+    .select('client_id')
     .eq('routine_id', routineId)
-  if (eDel) throw supabaseErr('sync assignments: delete', eDel)
+    .is('unassigned_at', null)
+  if (eCur) throw supabaseErr('sync assignments: load current', eCur)
 
-  if (clientIds.length > 0) {
+  const current = new Set(((currentRows ?? []) as { client_id: string }[]).map((r) => r.client_id))
+  const target = new Set(clientIds)
+  const added = clientIds.filter((id) => !current.has(id))
+  const removed = [...current].filter((id) => !target.has(id))
+
+  // Removidos → soft-unassign (preserva historial; no se re-notifica).
+  if (removed.length > 0) {
+    const { error: eRemove } = await supabase
+      .from('routine_assignments')
+      .update({ unassigned_at: now })
+      .eq('routine_id', routineId)
+      .in('client_id', removed)
+      .is('unassigned_at', null)
+    if (eRemove) throw supabaseErr('sync assignments: unassign removed', eRemove)
+  }
+
+  // Nuevos → insert. Solo estos disparan aviso (arranque futuro vía cron).
+  if (added.length > 0) {
     if (startsImmediately) {
       const { error: eUnassignOthers } = await supabase
         .from('routine_assignments')
-        .update({ unassigned_at: new Date().toISOString() })
-        .in('client_id', clientIds)
+        .update({ unassigned_at: now })
+        .in('client_id', added)
         .neq('routine_id', routineId)
         .is('unassigned_at', null)
       if (eUnassignOthers) throw supabaseErr('sync assignments: unassign others', eUnassignOthers)
     }
 
     const endDate = computeAssignmentEndDate(opts.startDateIso, opts.durationWeeks)
-    const payload = clientIds.map((clientId) => ({
+    const payload = added.map((clientId) => ({
       routine_id: routineId,
       client_id: clientId,
       starts_on: startsOn,
       duration_weeks: opts.durationWeeks,
       end_date: endDate,
-      kickoff_sent_at: startsImmediately ? new Date().toISOString() : null,
+      kickoff_sent_at: startsImmediately ? now : null,
     }))
     const { error: eIns } = await supabase.from('routine_assignments').insert(payload)
     if (eIns) throw supabaseErr('sync assignments: insert', eIns)
@@ -469,7 +479,7 @@ export async function syncRoutineAssignments(
       const { data: routine } = await supabase.from('routines').select('name').eq('id', routineId).maybeSingle()
       const routineName = (routine as { name?: string } | null)?.name
       if (routineName) {
-        await supabase.from('clients').update({ current_routine_name: routineName }).in('id', clientIds)
+        await supabase.from('clients').update({ current_routine_name: routineName }).in('id', added)
       }
     }
   }

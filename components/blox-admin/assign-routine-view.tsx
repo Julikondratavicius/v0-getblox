@@ -202,10 +202,17 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     setAssigning(true)
     const opts = { durationWeeks, startDateIso: new Date(startDate + 'T12:00:00').toISOString() }
     const prev = initialAssigned.current
+    const prevSet = new Set(prev)
+    const addedN = [...selected].filter((id) => !prevSet.has(id)).length
+    const successMsg = prev.length > 0
+      ? (addedN > 0 ? `Asignación actualizada · aviso a ${addedN} nuevo${addedN === 1 ? '' : 's'}` : 'Asignación actualizada')
+      : (selected.size === 0
+          ? `"${routineName}" guardada sin asignar`
+          : `"${routineName}" asignada a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`)
     try {
       await syncRoutineAssignments(supabase, routineId, [...selected], opts)
       toast.success(
-        selected.size === 0 ? `"${routineName}" guardada sin asignar` : `"${routineName}" asignada a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`,
+        successMsg,
         {
           action: {
             label: 'Deshacer',
@@ -234,25 +241,47 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     { key: 'Tres cuartos', label: 'Tres cuartos', count: counts['Tres cuartos'], show: hasGroups && counts['Tres cuartos'] > 0 },
   ]
 
-  const assignButtonLabel = selected.size === 0
-    ? 'Guardar sin asignar'
-    : `Asignar a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`
+  // Delta contra el estado previo, para distinguir "asignar por primera vez" de
+  // "actualizar una rutina ya asignada" (solo a los nuevos les llega el aviso).
+  const prior = initialAssigned.current
+  const hasPrior = prior.length > 0
+  const priorSet = new Set(prior)
+  const addedCount = [...selected].filter((id) => !priorSet.has(id)).length
+  const removedCount = prior.filter((id) => !selected.has(id)).length
+  const noChanges = hasPrior && addedCount === 0 && removedCount === 0
+
+  const assignButtonLabel = !hasPrior
+    ? (selected.size === 0
+        ? 'Guardar sin asignar'
+        : `Asignar a ${selected.size} atleta${selected.size === 1 ? '' : 's'}`)
+    : (noChanges ? 'Sin cambios' : 'Guardar asignación')
 
   return (
     <div className="blox-admin flex min-h-[100dvh] w-full flex-col" style={{ fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}>
       <header className="sticky top-0 z-10 border-b border-[#E7EAE6] bg-white px-5 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h1 className="text-[22px] font-black text-[#0C0E0C]">Asignar rutina</h1>
+            <h1 className="text-[22px] font-black text-[#0C0E0C]">
+              {hasPrior ? 'Gestionar atletas' : 'Asignar rutina'}
+            </h1>
             <p className="mt-0.5 text-[14px] text-[#667069]">
-              <span className="font-semibold text-[#2a6b4a]">{routineName || '...'}</span> · elegí a qué atletas asignársela
+              <span className="font-semibold text-[#2a6b4a]">{routineName || '...'}</span>
+              {hasPrior ? ' · agregá o quitá atletas' : ' · elegí a qué atletas asignársela'}
             </p>
+            {hasPrior && !noChanges && (
+              <p className="mt-1 text-[12px] text-[#8A928C]">
+                {addedCount > 0 && `${addedCount} nuevo${addedCount === 1 ? '' : 's'}`}
+                {addedCount > 0 && removedCount > 0 && ' · '}
+                {removedCount > 0 && `${removedCount} quitado${removedCount === 1 ? '' : 's'}`}
+                {addedCount > 0 && ' · solo a los nuevos les llega el aviso'}
+              </p>
+            )}
           </div>
           {!loading && (
-            <button type="button" onClick={() => void assign()} disabled={assigning} aria-busy={assigning}
-              className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-all hover:opacity-95 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:ml-auto">
+            <button type="button" onClick={() => void assign()} disabled={assigning || noChanges} aria-busy={assigning}
+              className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-all hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:ml-auto">
               {assigning ? <Loader2 className="size-4 animate-spin" /> : <BookOpen className="size-4" />}
-              {assigning ? 'Asignando...' : assignButtonLabel}
+              {assigning ? 'Guardando...' : assignButtonLabel}
             </button>
           )}
         </div>
