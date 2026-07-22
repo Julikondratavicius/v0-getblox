@@ -1,7 +1,7 @@
-import { PartnersSuperadminClient } from '@/components/blox-admin/partners-superadmin-client'
+import { PartnersHub } from '@/components/blox-admin/partners-hub'
 
 export const metadata = { title: 'Partners · Blox Superadmin' }
 
 export default function PartnersSuperadminPage() {
-  return <PartnersSuperadminClient />
+  return <PartnersHub />
 }
