@@ -9,6 +9,7 @@
  */
 
 import * as React from 'react'
+import Link from 'next/link'
 import {
   IconAlertTriangle,
   IconCalendarStats,
@@ -24,7 +25,6 @@ import { daysUntil, statusLabel, verticalFor } from '@/lib/blox-admin/program-te
 import type { ProgramOverview } from '@/lib/supabase/programsRepo'
 import type { TesteoListItem } from '@/lib/supabase/testeosRepo'
 import { Pill, ProgressBar, font, readinessMeta } from './ui'
-import { PlanPathCard, planPathOptions, type PlanPath } from './planificacion-chooser'
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Home: cartas por tipo
@@ -33,15 +33,11 @@ import { PlanPathCard, planPathOptions, type PlanPath } from './planificacion-ch
 export function ProgramasHome({
   programs,
   testeos,
-  onCreate,
-  onPickPath,
   onOpenTesteos,
   onOpenProgramas,
 }: {
   programs: ProgramOverview[]
   testeos: TesteoListItem[]
-  onCreate: () => void
-  onPickPath: (path: PlanPath) => void
   onOpenTesteos: () => void
   onOpenProgramas: () => void
 }) {
@@ -62,19 +58,18 @@ export function ProgramasHome({
           </p>
         </div>
         {hasAny && (
-          <button
-            type="button"
-            onClick={onCreate}
+          <Link
+            href="?vista=nueva"
             className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
           >
             <IconPlus className="size-4" strokeWidth={2.5} />
             Nueva planificación
-          </button>
+          </Link>
         )}
       </div>
 
       {!hasAny ? (
-        <EmptyState onPickPath={onPickPath} />
+        <EmptyState />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {testeos.length > 0 && (
@@ -137,23 +132,25 @@ function CategoryCard({
   )
 }
 
-function EmptyState({ onPickPath }: { onPickPath: (path: PlanPath) => void }) {
+function EmptyState() {
   return (
-    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] p-6 sm:p-8">
-      <div className="text-center">
+    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-12 sm:px-8 sm:py-16">
+      <div className="mx-auto max-w-lg text-center">
         <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
           <IconSparkles className="size-6" strokeWidth={1.75} />
         </div>
-        <h2 className="mt-4 text-[18px] font-bold text-[#0C0E0C]">Tu primera planificación</h2>
-        <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[#667069]">
-          Elegí cómo empezar: un programa desde cero, una base de Blox AI o un testeo para medir
-          a tu grupo.
+        <h2 className="mt-4 text-[20px] font-bold text-[#0C0E0C]">Todavía no hay planificaciones</h2>
+        <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
+          Creá una planificación manual, partí de una base de Blox AI o prepará un testeo para tu
+          grupo.
         </p>
-      </div>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {planPathOptions().map((o) => (
-          <PlanPathCard key={o.key} option={o} onClick={() => onPickPath(o.key)} />
-        ))}
+        <Link
+          href="?vista=nueva"
+          className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
+        >
+          <IconPlus className="size-4" strokeWidth={2.5} />
+          Crear planificación
+        </Link>
       </div>
     </div>
   )

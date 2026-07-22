@@ -22,6 +22,7 @@ import {
   IconBarbell,
   IconCalendarEvent,
   IconCheck,
+  IconChevronLeft,
   IconChevronRight,
   IconDatabaseOff,
   IconDotsVertical,
@@ -343,7 +344,7 @@ export function TesteosView({
           await removeTesteoAthlete(supabase, detail.session.id, clientId)
           await reloadDetail(detail.session.id)
         }}
-        onSave={async (clientId, movement, valueRaw, repsRaw, rpeRaw) => {
+        onSave={async (clientId, movement, valueRaw, repsRaw) => {
           if (!detail) return
           const value = parseValue(valueRaw, movement.measurement)
           if (value === null) {
@@ -355,11 +356,9 @@ export function TesteosView({
             toast.error('Reps inválidas')
             return
           }
-          const rpe = rpeRaw.trim() ? Number(rpeRaw.trim()) : null
-          if (rpe !== null && (!Number.isInteger(rpe) || rpe < 1 || rpe > 10)) {
-            toast.error('RPE inválido (1 a 10)')
-            return
-          }
+          const previous = detail.results.find(
+            (result) => result.client_id === clientId && result.movement_id === movement.id,
+          )
           const saved = await saveTesteoResult(supabase, {
             session_id: detail.session.id,
             client_id: clientId,
@@ -367,7 +366,9 @@ export function TesteosView({
             movement_id: movement.id,
             value,
             reps,
-            rpe,
+            // La carga rápida no edita RPE. Si ya existía, lo preservamos para
+            // que una corrección de marca no borre información del detalle.
+            rpe: previous?.rpe ?? null,
             recorded_at: detail.session.scheduled_date,
             entered_by: trainerId,
           })
@@ -378,7 +379,6 @@ export function TesteosView({
             )
             return { ...prev, results: [...others, saved] }
           })
-          toast.success('Guardado')
         }}
       />
     )
@@ -999,7 +999,6 @@ function TesteoDashboard({
     movement: MovementRow,
     valueRaw: string,
     repsRaw: string,
-    rpeRaw: string,
   ) => Promise<void>
 }) {
   const [menuOpen, setMenuOpen] = React.useState(false)
@@ -1018,8 +1017,6 @@ function TesteoDashboard({
   }
 
   const { session, movements, athletes, results } = detail
-  const key = (c: string, m: string) => `${c}:${m}`
-  const resultMap = new Map(results.map((r) => [key(r.client_id, r.movement_id), r]))
   const assigned = new Set(athletes.map((a) => a.id))
   const addable = clients.filter((c) => !assigned.has(c.id))
 
@@ -1086,7 +1083,7 @@ function TesteoDashboard({
         </div>
       </div>
 
-      {/* Tabla */}
+      {/* Carga por estación: un ejercicio a la vez, todos los atletas. */}
       {athletes.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-12 text-center">
           <IconUsers className="mx-auto size-8 text-[#B4BBB2]" strokeWidth={1.5} />
@@ -1103,59 +1100,13 @@ function TesteoDashboard({
           Este testeo no tiene ejercicios.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[#E7EAE6] bg-white">
-          <table className="w-full border-collapse text-left">
-            <thead>
-              <tr className="border-b border-[#E7EAE6] bg-[#FAFBFA]">
-                <th className="sticky left-0 z-10 bg-[#FAFBFA] px-4 py-3 text-[12px] font-bold uppercase tracking-wide text-[#8A928C]">
-                  Atleta
-                </th>
-                {movements.map((m) => (
-                  <th
-                    key={m.id}
-                    className="min-w-[190px] px-4 py-3 text-[12px] font-bold uppercase tracking-wide text-[#8A928C]"
-                  >
-                    {m.name}
-                  </th>
-                ))}
-                <th className="w-12 px-2 py-3" />
-              </tr>
-            </thead>
-            <tbody>
-              {athletes.map((a) => (
-                <tr key={a.id} className="group border-b border-[#F0F2EF] last:border-0">
-                  <td className="sticky left-0 z-10 bg-white px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef7f1] text-[12px] font-bold text-[#2a6b4a]">
-                        {initials(a.name)}
-                      </span>
-                      <span className="truncate text-[14px] font-semibold text-[#0C0E0C]">{a.name}</span>
-                    </div>
-                  </td>
-                  {movements.map((m) => (
-                    <td key={m.id} className="px-4 py-2.5">
-                      <ResultCell
-                        movement={m}
-                        existing={resultMap.get(key(a.id, m.id)) ?? null}
-                        onSave={(v, r, rpe) => onSave(a.id, m, v, r, rpe)}
-                      />
-                    </td>
-                  ))}
-                  <td className="px-2 py-2.5 text-right">
-                    <button
-                      onClick={() => void onRemoveAthlete(a.id)}
-                      aria-label={`Sacar a ${a.name} del testeo`}
-                      title="Sacar del testeo"
-                      className="flex size-8 items-center justify-center rounded-lg text-[#C4CBC2] opacity-0 transition-[color,opacity] hover:bg-[#fef2f2] hover:text-[#b91c1c] focus:opacity-100 group-hover:opacity-100"
-                    >
-                      <IconX className="size-4" strokeWidth={2.5} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ResultsWorkspace
+          movements={movements}
+          athletes={athletes}
+          results={results}
+          onSave={onSave}
+          onRemoveAthlete={onRemoveAthlete}
+        />
       )}
 
       {/* Modal: editar */}
@@ -1343,7 +1294,223 @@ function AddAthletesModal({
   )
 }
 
-// ── Celda de resultado ───────────────────────────────────────────────────────
+// ── Carga de resultados por estación ─────────────────────────────────────────
+
+function ResultsWorkspace({
+  movements,
+  athletes,
+  results,
+  onSave,
+  onRemoveAthlete,
+}: {
+  movements: MovementRow[]
+  athletes: TesteoDetail['athletes']
+  results: TesteoDetail['results']
+  onSave: (
+    clientId: string,
+    movement: MovementRow,
+    valueRaw: string,
+    repsRaw: string,
+  ) => Promise<void>
+  onRemoveAthlete: (clientId: string) => Promise<void>
+}) {
+  const [selectedId, setSelectedId] = React.useState(movements[0]?.id ?? '')
+
+  const selectedIndex = Math.max(
+    0,
+    movements.findIndex((movement) => movement.id === selectedId),
+  )
+  const movement = movements[selectedIndex]
+  if (!movement) return null
+
+  const resultKey = (clientId: string, movementId: string) => `${clientId}:${movementId}`
+  const resultMap = new Map(
+    results.map((result) => [resultKey(result.client_id, result.movement_id), result]),
+  )
+  const completedForMovement = athletes.filter((athlete) =>
+    resultMap.has(resultKey(athlete.id, movement.id)),
+  ).length
+  const assignedIds = new Set(athletes.map((athlete) => athlete.id))
+  const movementIds = new Set(movements.map((item) => item.id))
+  const completedTotal = results.filter(
+    (result) => assignedIds.has(result.client_id) && movementIds.has(result.movement_id),
+  ).length
+  const totalExpected = athletes.length * movements.length
+  const progress = totalExpected > 0 ? Math.min(100, (completedTotal / totalExpected) * 100) : 0
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
+      <div className="border-b border-[#E7EAE6] bg-[#FAFBFA] px-4 py-4 sm:px-5">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#7B857E]">
+              Carga de resultados
+            </p>
+            <p className="mt-1 text-[13px] text-[#667069]">
+              Completá una estación para todos y después avanzá a la siguiente.
+            </p>
+          </div>
+          <p className="shrink-0 text-[12px] font-bold text-[#2a6b4a]">
+            {completedTotal} de {totalExpected}
+          </p>
+        </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E7EAE6]">
+          <div className="h-full rounded-full bg-[#3DB870]" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+
+      <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="border-b border-[#E7EAE6] bg-[#FBFCFB] p-4 lg:border-b-0 lg:border-r">
+          <label className="block lg:hidden">
+            <span className="mb-1.5 block text-[12px] font-bold text-[#0C0E0C]">Ejercicio</span>
+            <select
+              value={movement.id}
+              onChange={(event) => setSelectedId(event.target.value)}
+              className="h-11 w-full rounded-xl border border-[#DDE2DC] bg-white px-3 text-[14px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            >
+              {movements.map((item, index) => (
+                <option key={item.id} value={item.id}>
+                  {index + 1}. {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="hidden lg:block">
+            <p className="px-2 text-[12px] font-bold uppercase tracking-wide text-[#8A928C]">
+              Ejercicios
+            </p>
+            <nav
+              className="mt-2 max-h-[560px] space-y-1 overflow-y-auto pr-1"
+              aria-label="Ejercicios del testeo"
+            >
+              {movements.map((item, index) => {
+                const completed = athletes.filter((athlete) =>
+                  resultMap.has(resultKey(athlete.id, item.id)),
+                ).length
+                const active = item.id === movement.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedId(item.id)}
+                    aria-current={active ? 'step' : undefined}
+                    className={
+                      'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-[background-color,color,transform] active:scale-[0.99] ' +
+                      (active ? 'bg-[#EAF6EE] text-[#174D31]' : 'text-[#4F5A53] hover:bg-white')
+                    }
+                  >
+                    <span
+                      className={
+                        'flex size-7 shrink-0 items-center justify-center rounded-lg text-[12px] font-bold ' +
+                        (completed === athletes.length
+                          ? 'bg-[#DDF3E5] text-[#237A4B]'
+                          : active
+                            ? 'bg-white text-[#2a6b4a]'
+                            : 'bg-[#EFF1EE] text-[#7B857E]')
+                      }
+                    >
+                      {completed === athletes.length ? (
+                        <IconCheck className="size-4" strokeWidth={2.5} />
+                      ) : (
+                        index + 1
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-bold">{item.name}</span>
+                      <span className="mt-0.5 block text-[11px] opacity-70">
+                        {completed}/{athletes.length} atletas
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </nav>
+          </div>
+        </aside>
+
+        <div className="min-w-0">
+          <div className="flex flex-col gap-2 border-b border-[#F0F2EF] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div>
+              <p className="text-[12px] font-bold text-[#2a6b4a]">
+                Ejercicio {selectedIndex + 1} de {movements.length}
+              </p>
+              <h2 className="mt-0.5 text-[20px] font-bold text-[#0C0E0C]">{movement.name}</h2>
+              <p className="mt-1 text-[12px] text-[#8A928C]">
+                {resultFieldLabel(movement.measurement)}
+              </p>
+            </div>
+            <span className="w-fit rounded-full bg-[#F0F7F2] px-3 py-1.5 text-[12px] font-bold text-[#2a6b4a]">
+              {completedForMovement}/{athletes.length} cargados
+            </span>
+          </div>
+
+          <div className="divide-y divide-[#F0F2EF]">
+            {athletes.map((athlete) => (
+              <div key={athlete.id} className="px-4 py-4 sm:px-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#eef7f1] text-[12px] font-bold text-[#2a6b4a]">
+                    {initials(athlete.name)}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-[#0C0E0C]">
+                    {athlete.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void onRemoveAthlete(athlete.id)}
+                    aria-label={`Sacar a ${athlete.name} del testeo`}
+                    title="Sacar del testeo"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#B4BBB2] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                  >
+                    <IconX className="size-4" strokeWidth={2.5} />
+                  </button>
+                </div>
+                <div className="mt-3 sm:ml-[46px]">
+                  <ResultCell
+                    movement={movement}
+                    existing={resultMap.get(resultKey(athlete.id, movement.id)) ?? null}
+                    onSave={(value, reps) => onSave(athlete.id, movement, value, reps)}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-[#E7EAE6] bg-[#FBFCFB] px-4 py-3 sm:px-5">
+            <button
+              type="button"
+              disabled={selectedIndex === 0}
+              onClick={() => setSelectedId(movements[selectedIndex - 1]?.id ?? movement.id)}
+              className="inline-flex h-10 items-center gap-2 rounded-xl px-3 text-[13px] font-bold text-[#4F5A53] transition-colors hover:bg-white disabled:opacity-30"
+            >
+              <IconChevronLeft className="size-4" strokeWidth={2.5} /> Anterior
+            </button>
+            <button
+              type="button"
+              disabled={selectedIndex === movements.length - 1}
+              onClick={() => setSelectedId(movements[selectedIndex + 1]?.id ?? movement.id)}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:opacity-30"
+            >
+              Siguiente <IconChevronRight className="size-4" strokeWidth={2.5} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function resultFieldLabel(measurement: string): string {
+  const labels: Record<string, string> = {
+    weight_kg: 'Carga en kilos y repeticiones',
+    time_seconds: 'Tiempo',
+    reps: 'Repeticiones',
+    cm: 'Altura o distancia en centímetros',
+    level: 'Nivel alcanzado',
+    distance_m: 'Distancia en metros',
+  }
+  return labels[measurement] ?? 'Resultado'
+}
 
 function ResultCell({
   movement,
@@ -1351,73 +1518,75 @@ function ResultCell({
   onSave,
 }: {
   movement: MovementRow
-  existing: { value: number; reps: number | null; rpe: number | null } | null
-  onSave: (valueRaw: string, repsRaw: string, rpeRaw: string) => Promise<void>
+  existing: { value: number; reps: number | null } | null
+  onSave: (valueRaw: string, repsRaw: string) => Promise<void>
 }) {
   const showReps = movement.measurement === 'weight_kg'
   const [value, setValue] = React.useState(existing ? String(existing.value) : '')
   const [reps, setReps] = React.useState(existing?.reps != null ? String(existing.reps) : '')
-  const [rpe, setRpe] = React.useState(existing?.rpe != null ? String(existing.rpe) : '')
   const [saving, setSaving] = React.useState(false)
 
   React.useEffect(() => {
     setValue(existing ? String(existing.value) : '')
     setReps(existing?.reps != null ? String(existing.reps) : '')
-    setRpe(existing?.rpe != null ? String(existing.rpe) : '')
   }, [existing])
 
   const savedValue = existing ? String(existing.value) : ''
   const savedReps = existing?.reps != null ? String(existing.reps) : ''
-  const savedRpe = existing?.rpe != null ? String(existing.rpe) : ''
-  const dirty = value.trim() !== savedValue || reps.trim() !== savedReps || rpe.trim() !== savedRpe
+  const dirty = value.trim() !== savedValue || reps.trim() !== savedReps
   const canSave = value.trim().length > 0 && dirty && !saving
 
   async function save() {
     if (!canSave) return
     setSaving(true)
     try {
-      await onSave(value, reps, rpe)
+      await onSave(value, reps)
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <div className="flex items-center gap-1.5">
-      <input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder={inputHint(movement.measurement)}
-        inputMode="decimal"
-        className="w-[72px] rounded-lg border border-[#E7EAE6] bg-white px-2.5 py-1.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
-      />
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <label className="block min-w-0 flex-1 sm:max-w-56">
+        <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#8A928C]">
+          {showReps ? 'Carga' : 'Resultado'}
+        </span>
+        <input
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') void save()
+          }}
+          placeholder={inputHint(movement.measurement)}
+          inputMode="decimal"
+          className="h-11 w-full rounded-xl border border-[#DDE2DC] bg-white px-3 text-[15px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+        />
+      </label>
       {showReps && (
-        <>
-          <span className="text-[13px] text-[#B4BBB2]">×</span>
+        <label className="block min-w-0 flex-1 sm:max-w-36">
+          <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#8A928C]">
+            Repeticiones
+          </span>
           <input
             value={reps}
-            onChange={(e) => setReps(e.target.value)}
-            placeholder="reps"
+            onChange={(event) => setReps(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void save()
+            }}
+            placeholder="Ej. 3"
             inputMode="numeric"
-            className="w-[58px] rounded-lg border border-[#E7EAE6] bg-white px-2.5 py-1.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="h-11 w-full rounded-xl border border-[#DDE2DC] bg-white px-3 text-[15px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
           />
-        </>
+        </label>
       )}
-      <span className="text-[11px] font-semibold text-[#B4BBB2]">RPE</span>
-      <input
-        value={rpe}
-        onChange={(e) => setRpe(e.target.value)}
-        placeholder="1-10"
-        inputMode="numeric"
-        title="Esfuerzo percibido (1-10, opcional)"
-        className="w-[52px] rounded-lg border border-[#E7EAE6] bg-white px-2.5 py-1.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
-      />
       <button
-        onClick={save}
+        type="button"
+        onClick={() => void save()}
         disabled={!canSave}
-        title="Guardar"
+        aria-label={`Guardar resultado de ${movement.name}`}
         className={
-          'flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors ' +
+          'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-[13px] font-bold transition-[background-color,transform] active:scale-[0.98] ' +
           (canSave
             ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]'
             : existing && !dirty
@@ -1425,7 +1594,12 @@ function ResultCell({
               : 'bg-[#F0F2EF] text-[#B4BBB2]')
         }
       >
-        {saving ? <IconLoader2 className="size-4 animate-spin" /> : <IconCheck className="size-4" strokeWidth={2.5} />}
+        {saving ? (
+          <IconLoader2 className="size-4 animate-spin" />
+        ) : (
+          <IconCheck className="size-4" strokeWidth={2.5} />
+        )}
+        {existing && !dirty ? 'Guardado' : 'Guardar'}
       </button>
     </div>
   )

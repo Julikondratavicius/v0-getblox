@@ -9,8 +9,9 @@
  *
  *   /blox/admin/programas                 → home
  *   ?vista=nueva                          → chooser (blanco / Blox AI / testeo)
+ *   ?vista=manual                         → tipo de planificación manual
  *   ?vista=galeria                        → galería de bases de Blox AI
- *   ?vista=editor[&base=<v>&sem=<n>]      → editor único (blanco o pre-cargado)
+ *   ?vista=editor[&tipo=<v>|base=<v>]     → editor único (blanco o pre-cargado)
  *   ?vista=programas                      → listado de programas
  *   ?vista=testeos[&modo=nuevo]           → testeos
  *   ?programa=<id>                        → detalle
@@ -56,11 +57,12 @@ import { ProgramaEditor, type EditorResult } from '@/components/blox-admin/progr
 import { ProgramasGaleria } from '@/components/blox-admin/programas/programas-galeria'
 import { ProgramaDetalle, type DetailActions } from '@/components/blox-admin/programas/programa-detalle'
 import { TesteosView } from '@/components/blox-admin/programas/testeos/testeos-view'
-import { PlanificacionChooser, type PlanPath } from '@/components/blox-admin/programas/planificacion-chooser'
+import { PlanificacionChooser } from '@/components/blox-admin/programas/planificacion-chooser'
+import { PlanificacionManualTipo } from '@/components/blox-admin/programas/planificacion-manual-tipo'
 import { listTesteos, type TesteoListItem } from '@/lib/supabase/testeosRepo'
 import { font } from '@/components/blox-admin/programas/ui'
 
-type View = 'home' | 'choose' | 'galeria' | 'editor' | 'detail' | 'testeos' | 'programs'
+type View = 'home' | 'choose' | 'manual' | 'galeria' | 'editor' | 'detail' | 'testeos' | 'programs'
 
 function isVertical(value: string | null): value is ProgramVertical {
   return Boolean(value) && VERTICALS.some((v) => v.id === value)
@@ -76,23 +78,27 @@ export function ProgramasPageClient() {
   const vistaParam = searchParams.get('vista')
   const programId = searchParams.get('programa')
   const baseParam = searchParams.get('base')
+  const typeParam = searchParams.get('tipo')
   const semParam = searchParams.get('sem')
 
   const view: View = programId
     ? 'detail'
     : vistaParam === 'nueva'
       ? 'choose'
-      : vistaParam === 'galeria'
-        ? 'galeria'
-        : vistaParam === 'editor'
-          ? 'editor'
-          : vistaParam === 'testeos'
-            ? 'testeos'
-            : vistaParam === 'programas'
-              ? 'programs'
-              : 'home'
+      : vistaParam === 'manual'
+        ? 'manual'
+        : vistaParam === 'galeria'
+          ? 'galeria'
+          : vistaParam === 'editor'
+            ? 'editor'
+            : vistaParam === 'testeos'
+              ? 'testeos'
+              : vistaParam === 'programas'
+                ? 'programs'
+                : 'home'
 
   const editorBase: ProgramVertical | null = isVertical(baseParam) ? baseParam : null
+  const editorType: ProgramVertical | null = isVertical(typeParam) ? typeParam : null
   const editorWeeks = semParam && Number.isFinite(Number(semParam)) ? Number(semParam) : null
 
   const navigate = React.useCallback(
@@ -223,6 +229,7 @@ export function ProgramasPageClient() {
     const base = { label: 'Planificaciones', href: pathname }
     const nueva = { label: 'Nueva planificación', href: `${pathname}?vista=nueva` }
     if (view === 'choose') setBreadcrumb([base, { label: 'Nueva planificación' }])
+    else if (view === 'manual') setBreadcrumb([base, nueva, { label: 'Planificación manual' }])
     else if (view === 'galeria') setBreadcrumb([base, nueva, { label: 'Programas de Blox AI' }])
     else if (view === 'editor') setBreadcrumb([base, nueva, { label: 'Nuevo programa' }])
     else if (view === 'programs') setBreadcrumb([base, { label: 'Programas' }])
@@ -426,12 +433,6 @@ export function ProgramasPageClient() {
     }
   }
 
-  function handlePickPath(path: PlanPath) {
-    if (path === 'testeo') navigate({ vista: 'testeos', modo: 'nuevo' })
-    else if (path === 'blox') navigate({ vista: 'galeria' })
-    else navigate({ vista: 'editor' })
-  }
-
   // ── Gates ────────────────────────────────────────────────────────────────────
 
   if (!is_superadmin) {
@@ -443,6 +444,34 @@ export function ProgramasPageClient() {
           Por ahora solo el superadmin puede probar esta capa antes de abrirla por plan.
         </p>
       </Centered>
+    )
+  }
+
+  // Estas rutas no necesitan datos de Programas. Renderizarlas antes de los
+  // gates de carga evita que `?vista=nueva` quede bloqueada por Supabase.
+  if (view === 'choose') return <PlanificacionChooser />
+
+  if (view === 'manual' || (view === 'editor' && !editorBase && !editorType)) {
+    return <PlanificacionManualTipo />
+  }
+
+  if (view === 'galeria') {
+    return (
+      <ProgramasGaleria
+        onUse={(vertical, weeks) => navigate({ vista: 'editor', base: vertical, sem: String(weeks) })}
+      />
+    )
+  }
+
+  if (view === 'testeos') {
+    return (
+      <TesteosView
+        onExit={() => {
+          void refreshOverview()
+          navigate({})
+        }}
+        initialView={searchParams.get('modo') === 'nuevo' ? 'create' : 'list'}
+      />
     )
   }
 
@@ -473,24 +502,17 @@ export function ProgramasPageClient() {
   if (view === 'editor') {
     return (
       <ProgramaEditor
-        key={`${editorBase ?? 'blanco'}-${editorWeeks ?? 'def'}`}
+        key={`${editorBase ?? editorType ?? 'blanco'}-${editorWeeks ?? 'def'}`}
         base={editorBase}
+        initialVertical={editorType}
         initialWeeks={editorWeeks}
         clients={clients}
         events={events}
         routines={routines}
         submitting={submitting}
         onSubmit={handleCreate}
-        onChangeBase={() => navigate({ vista: 'galeria' })}
+        onChangeBase={() => navigate({ vista: editorBase ? 'galeria' : 'manual' })}
         onClientCreated={handleClientCreated}
-      />
-    )
-  }
-
-  if (view === 'galeria') {
-    return (
-      <ProgramasGaleria
-        onUse={(vertical, weeks) => navigate({ vista: 'editor', base: vertical, sem: String(weeks) })}
       />
     )
   }
@@ -510,22 +532,6 @@ export function ProgramasPageClient() {
     )
   }
 
-  if (view === 'choose') {
-    return <PlanificacionChooser onPick={handlePickPath} />
-  }
-
-  if (view === 'testeos') {
-    return (
-      <TesteosView
-        onExit={() => {
-          void refreshOverview()
-          navigate({})
-        }}
-        initialView={searchParams.get('modo') === 'nuevo' ? 'create' : 'list'}
-      />
-    )
-  }
-
   if (view === 'programs') {
     return <ProgramasListView programs={programs} onOpenProgram={(id) => navigate({ programa: id })} />
   }
@@ -534,8 +540,6 @@ export function ProgramasPageClient() {
     <ProgramasHome
       programs={programs}
       testeos={testeos}
-      onCreate={() => navigate({ vista: 'nueva' })}
-      onPickPath={handlePickPath}
       onOpenTesteos={() => navigate({ vista: 'testeos' })}
       onOpenProgramas={() => navigate({ vista: 'programas' })}
     />

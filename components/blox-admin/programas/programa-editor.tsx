@@ -125,6 +125,7 @@ function emptyWeeks(durationWeeks: number, startDate: string): AgendaWeek[] {
 
 export function ProgramaEditor({
   base,
+  initialVertical,
   initialWeeks,
   clients,
   events,
@@ -136,6 +137,8 @@ export function ProgramaEditor({
 }: {
   /** Vertical de la base de Blox AI, o null si arranca en blanco. */
   base: ProgramVertical | null
+  /** Tipo elegido antes de abrir una planificación manual. No precarga sesiones. */
+  initialVertical: ProgramVertical | null
   initialWeeks: number | null
   clients: ClientRow[]
   events: ProgramEventRow[]
@@ -149,12 +152,17 @@ export function ProgramaEditor({
 }) {
   const { supabase } = useCoach()
 
-  const [vertical, setVertical] = React.useState<ProgramVertical | null>(base)
+  const [vertical, setVertical] = React.useState<ProgramVertical | null>(base ?? initialVertical)
   const [name, setName] = React.useState('')
   const [objective, setObjective] = React.useState('')
   const [startDate, setStartDate] = React.useState(todayISO())
   const [durationWeeks, setDurationWeeks] = React.useState(
-    initialWeeks ?? (base ? verticalFor(base).defaultWeeks : 8),
+    initialWeeks ??
+      (base
+        ? verticalFor(base).defaultWeeks
+        : initialVertical
+          ? verticalFor(initialVertical).defaultWeeks
+          : 8),
   )
   const [mode, setMode] = React.useState<'block' | 'event'>('block')
   const [catalogEventId, setCatalogEventId] = React.useState<string | null>(null)
@@ -171,7 +179,13 @@ export function ProgramaEditor({
   const [{ weeks, sessions }, setAgenda] = React.useState(() =>
     base
       ? planToLocal(base, initialWeeks ?? verticalFor(base).defaultWeeks, todayISO(), false)
-      : { weeks: emptyWeeks(8, todayISO()), sessions: [] as AgendaSession[] },
+      : {
+          weeks: emptyWeeks(
+            initialVertical ? verticalFor(initialVertical).defaultWeeks : 8,
+            todayISO(),
+          ),
+          sessions: [] as AgendaSession[],
+        },
   )
   // Si el coach ya editó la agenda a mano, no la pisamos al cambiar la config.
   const touchedRef = React.useRef(false)
