@@ -8,7 +8,7 @@ const PROOF: { n: string; icon: typeof MapPin; title: string; desc: string }[] =
     n: '01',
     icon: MapPin,
     title: 'En la cancha',
-    desc: 'Los Caranchos RC y más estructuras ya gestionan su día a día con Blox, validando la plataforma en cada entrenamiento real.',
+    desc: 'La plataforma ya acompaña planteles, rutinas y decisiones de staff en entrenamientos reales. El producto aprende donde se usa.',
   },
   {
     n: '02',

@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import {
   Activity,
@@ -25,6 +26,7 @@ import { LandingFooter } from '@/components/landing-footer'
 import { PartnerApplicationForm } from '@/components/partners/partner-application-form'
 import { TeamsNavbar } from '@/components/teams/teams-navbar'
 import { Reveal } from '@/components/teams/ui/reveal'
+import { TeamsLogo } from '@/components/teams/ui/teams-logo'
 
 const CATEGORIES = [
   'Recovery',
@@ -236,10 +238,12 @@ export function PartnersLanding() {
           </div>
         </section>
 
+        <CaranchosAllianceSection />
+
         <section className="border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto max-w-[1180px]">
             <Reveal>
-              <SectionEyebrow number="03">Formas de sumarse</SectionEyebrow>
+              <SectionEyebrow number="04">Formas de sumarse</SectionEyebrow>
               <div className="mt-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
                 <h2 className="max-w-[740px] text-[38px] font-medium leading-[1.04] tracking-[-0.04em] text-white sm:text-[58px]">
                   El aporte se diseña alrededor de un{' '}
@@ -271,7 +275,7 @@ export function PartnersLanding() {
           <div className="mx-auto grid max-w-[1180px] gap-14 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
             <Reveal>
               <div className="lg:sticky lg:top-28">
-                <SectionEyebrow number="04">Valor para tu marca</SectionEyebrow>
+                <SectionEyebrow number="05">Valor para tu marca</SectionEyebrow>
                 <h2 className="mt-6 text-[38px] font-medium leading-[1.04] tracking-[-0.04em] text-white sm:text-[56px]">
                   Más que visibilidad.{' '}
                   <span className="text-[var(--blox-mint)]">Contexto y prueba real.</span>
@@ -309,7 +313,7 @@ export function PartnersLanding() {
         <section className="border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto max-w-[1180px]">
             <Reveal className="max-w-[760px]">
-              <SectionEyebrow number="05">Activaciones posibles</SectionEyebrow>
+              <SectionEyebrow number="06">Activaciones posibles</SectionEyebrow>
               <h2 className="mt-6 text-[38px] font-medium leading-[1.04] tracking-[-0.04em] text-white sm:text-[58px]">
                 Ideas que se viven,{' '}
                 <span className="text-[var(--blox-mint)]">no solo se publican.</span>
@@ -340,7 +344,7 @@ export function PartnersLanding() {
         <section className="border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto max-w-[1180px]">
             <Reveal className="text-center">
-              <SectionEyebrow number="06" centered>Cómo arrancamos</SectionEyebrow>
+              <SectionEyebrow number="07" centered>Cómo arrancamos</SectionEyebrow>
               <h2 className="mt-6 text-[38px] font-medium tracking-[-0.04em] text-white sm:text-[58px]">
                 Empezamos simple. Medimos. Mejoramos.
               </h2>
@@ -367,7 +371,7 @@ export function PartnersLanding() {
           <div className="mx-auto grid max-w-[1180px] gap-12 lg:grid-cols-[0.78fr_1.22fr] lg:items-start">
             <Reveal>
               <div>
-                <SectionEyebrow number="07">Próximo paso</SectionEyebrow>
+                <SectionEyebrow number="08">Próximo paso</SectionEyebrow>
                 <h2 className="mt-6 text-[42px] font-medium leading-[1.02] tracking-[-0.045em] text-white sm:text-[62px]">
                   ¿Listos para cuidar mejor al atleta?
                 </h2>
@@ -396,6 +400,166 @@ export function PartnersLanding() {
         <LandingFooter forceDark />
       </div>
     </div>
+  )
+}
+
+function CaranchosAllianceSection() {
+  const activeAccess = [
+    {
+      icon: UsersRound,
+      title: 'Cuerpo técnico',
+      text: 'Organiza plantel, calendario, rutinas y seguimiento desde una misma consola.',
+    },
+    {
+      icon: Activity,
+      title: 'Jugadores',
+      text: 'Acceden desde el celu y registran disponibilidad, sesión y carga percibida.',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Roles claros',
+      text: 'Cada integrante del staff trabaja con la información que le corresponde.',
+    },
+  ] as const
+
+  return (
+    <section
+      id="alianza-caranchos"
+      className="relative scroll-mt-20 overflow-hidden border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16"
+    >
+      <div className="pointer-events-none absolute left-[-12rem] top-1/2 size-[32rem] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(90,228,147,0.075),transparent_70%)]" aria-hidden />
+      <div className="relative mx-auto max-w-[1180px]">
+        <div className="grid gap-14 lg:grid-cols-[0.94fr_1.06fr] lg:items-center lg:gap-20">
+          <Reveal>
+            <div>
+              <SectionEyebrow number="03">Alianza activa</SectionEyebrow>
+              <h2 className="mt-6 max-w-[690px] text-[40px] font-medium leading-[1.02] tracking-[-0.045em] text-white sm:text-[60px]">
+                Nació para jugar entre amigos. Hoy suma tecnología para{' '}
+                <span className="text-[var(--blox-mint)]">cuidar al plantel.</span>
+              </h2>
+              <p className="mt-7 max-w-[650px] text-[16px] leading-[1.75] text-white/58 sm:text-[17px]">
+                Club Los Caranchos surgió en Rosario en 1941, cuando un grupo de jóvenes se propuso
+                fundar un club para jugar al rugby con sus amigos. Esa cultura de esfuerzo colectivo
+                hoy se conecta con BLOX a través de una alianza activa con su Plantel Superior de Rugby.
+              </p>
+
+              <dl className="mt-9 grid grid-cols-3 divide-x divide-white/[0.09] border-y border-white/[0.09] py-5">
+                {[
+                  ['1941', 'Año de origen'],
+                  ['Rosario', 'Fisherton'],
+                  ['3 divisiones', 'Plantel Superior'],
+                ].map(([value, label]) => (
+                  <div key={value} className="min-w-0 px-3 first:pl-0 sm:px-5 sm:first:pl-0">
+                    <dt className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/30 sm:text-[10px]">
+                      {label}
+                    </dt>
+                    <dd className="mt-2 text-[14px] font-semibold leading-tight text-white sm:text-[18px]">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <a
+                href="https://www.clubloscaranchos.com.ar/institucional.html"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-7 inline-flex items-center gap-2 text-[13px] font-semibold text-white/62 transition-colors duration-150 hover:text-[var(--blox-mint)]"
+              >
+                Conocer la historia del club
+                <ArrowRight className="size-3.5 -rotate-45" aria-hidden />
+              </a>
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.08}>
+            <article className="partners-card relative overflow-hidden rounded-[30px] border border-[rgba(90,228,147,0.18)] bg-[linear-gradient(145deg,rgba(90,228,147,0.07),rgba(255,255,255,0.018)_45%,rgba(6,13,8,0.76))] p-5 shadow-[0_32px_100px_rgba(0,0,0,0.30)] sm:p-7 lg:p-8">
+              <div className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full border border-[rgba(90,228,147,0.09)]" aria-hidden />
+              <div className="relative flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(90,228,147,0.24)] bg-[rgba(90,228,147,0.08)] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--blox-mint)]">
+                  <span className="size-1.5 rounded-full bg-[var(--blox-mint)] shadow-[0_0_14px_rgba(90,228,147,0.8)]" aria-hidden />
+                  En funcionamiento
+                </span>
+                <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/30">
+                  Rugby · Plantel Superior
+                </span>
+              </div>
+
+              <div className="relative my-8 flex items-center justify-center gap-5 sm:gap-8">
+                <TeamsLogo href="/" widthPx={124} />
+                <span className="text-[27px] font-light text-white/18" aria-hidden>×</span>
+                <div className="flex size-[118px] items-center justify-center rounded-[26px] border border-white/10 bg-[#f7f8f3] p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.28)] sm:size-[148px] sm:p-5">
+                  <Image
+                    src="/partners/club-los-caranchos.png"
+                    alt="Escudo de Club Los Caranchos"
+                    width={527}
+                    height={693}
+                    className="h-full w-auto object-contain mix-blend-multiply"
+                  />
+                </div>
+              </div>
+
+              <div className="relative border-t border-white/[0.09] pt-6">
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <p className="text-[19px] font-semibold tracking-[-0.02em] text-white sm:text-[21px]">
+                      Primera · Reserva · Pre-reserva
+                    </p>
+                    <p className="mt-1.5 text-[12px] leading-5 text-white/42">
+                      Un mismo plantel, conectado según el rol de cada persona.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-6 space-y-2.5">
+                  {activeAccess.map(({ icon: Icon, title, text }) => (
+                    <div
+                      key={title}
+                      className="flex gap-3 rounded-2xl border border-white/[0.07] bg-black/10 p-3.5 sm:p-4"
+                    >
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[rgba(90,228,147,0.15)] bg-[rgba(90,228,147,0.07)] text-[var(--blox-mint)]">
+                        <Icon className="size-4" aria-hidden />
+                      </div>
+                      <div>
+                        <p className="text-[13px] font-semibold text-white">{title}</p>
+                        <p className="mt-0.5 text-[11.5px] leading-5 text-white/44">{text}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </article>
+          </Reveal>
+        </div>
+
+        <Reveal delay={0.12}>
+          <div className="mt-14 grid gap-7 rounded-[26px] border border-white/[0.08] bg-white/[0.025] p-6 sm:p-8 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:gap-12">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--blox-mint)]">
+                Qué habilita esta alianza
+              </p>
+              <h3 className="mt-3 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-white sm:text-[30px]">
+                Una comunidad real donde una marca puede aportar con contexto.
+              </h3>
+            </div>
+            <div>
+              <p className="text-[14px] leading-6 text-white/50">
+                La tecnología ordena la operación deportiva y crea puntos de contacto concretos.
+                Sobre esa base, un partner puede sumar beneficios, producto, educación o experiencias
+                en el momento donde de verdad le sirven al atleta.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {['Beneficios segmentados', 'Activaciones en el club', 'Feedback de uso', 'Acciones medibles'].map((item) => (
+                  <span key={item} className="rounded-full border border-white/[0.09] bg-black/10 px-3 py-2 text-[11px] font-semibold text-white/58">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    </section>
   )
 }
 
