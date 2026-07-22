@@ -80,9 +80,10 @@ function formatMmSs(totalSec: number) {
 }
 
 function formatSetsReps(ex: RoutineExerciseRow): string {
+  if (ex.sets && ex.time_seconds) return `${ex.sets} × ${ex.time_seconds}seg`
+  if (ex.time_seconds) return `${ex.time_seconds}seg`
   if (ex.sets_reps_text) return ex.sets_reps_text
   if (ex.sets && ex.reps) return `${ex.sets} × ${ex.reps} reps`
-  if (ex.sets && ex.time_seconds) return `${ex.sets} × ${ex.time_seconds}seg`
   if (ex.sets) return `${ex.sets} series`
   return '—'
 }
@@ -96,6 +97,7 @@ function extractWeight(ex: RoutineExerciseRow): { main: string; sub: string } | 
   if (rmMatch) return { main: `${rmMatch[1]}%`, sub: 'RM' }
   const kgMatch = ex.notes?.match(/^(\d+(?:[.,]\d+)?)\s*kg/i)
   if (kgMatch) return { main: kgMatch[1]!, sub: 'kg' }
+  if (/^BW\b/i.test(ex.notes ?? '')) return { main: 'Peso corporal', sub: '' }
   return null
 }
 
@@ -104,6 +106,7 @@ function cleanNote(ex: RoutineExerciseRow): string {
   return ex.notes
     .replace(/\d+(?:[.,]\d+)?\s*%\s*RM[^·]*/gi, '')
     .replace(/\d+(?:[.,]\d+)?\s*kg\b/gi, '')
+    .replace(/^BW\s*(?:·\s*)?/i, '')
     .replace(/^[\s·]+|[\s·]+$/g, '')
     .trim()
 }
@@ -304,7 +307,7 @@ function ExerciseCard({
   const weight   = extractWeight(ex)
   const note     = cleanNote(ex)
   const subtitle = [setsReps, note].filter(Boolean).join(' · ')
-  const hasDetail = !!(ex.exercise_id || ex.video_url || ex.notes)
+  const hasDetail = !!(ex.exercise_id || ex.video_url || note)
 
   return (
     <button
@@ -328,13 +331,13 @@ function ExerciseCard({
       {/* Peso / % RM */}
       {weight && (
         <div className="shrink-0 text-right">
-          <p className="text-[17px] font-extrabold leading-none text-(color:--app-accent-fg)">
+          <p className={`${weight.sub ? 'text-[17px] leading-none' : 'max-w-16 text-[11px] leading-tight'} font-extrabold text-(color:--app-accent-fg)`}>
             {weight.main}
             <span className="ml-0.5 text-[11px] font-semibold text-(color:--app-text-muted)">
               {weight.sub === 'kg' || weight.sub === 'RM' ? weight.sub : ''}
             </span>
           </p>
-          {weight.sub !== 'kg' && weight.sub !== 'RM' && (
+          {weight.sub && weight.sub !== 'kg' && weight.sub !== 'RM' && (
             <p className="text-[10px] font-semibold text-(color:--app-text-muted)">{weight.sub}</p>
           )}
         </div>

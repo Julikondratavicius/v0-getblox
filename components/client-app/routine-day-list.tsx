@@ -15,17 +15,26 @@ type Exercise = Section['exercises'][number]
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatSetsReps(ex: Exercise): string {
+  if (ex.sets && ex.time_seconds) return `${ex.sets}×${ex.time_seconds}seg`
+  if (ex.time_seconds) return `${ex.time_seconds}seg`
   if (ex.sets_reps_text) return ex.sets_reps_text
   if (ex.sets && ex.reps) return `${ex.sets}×${ex.reps}`
-  if (ex.sets && ex.time_seconds) return `${ex.sets}×${ex.time_seconds}seg`
   if (ex.sets) return `${ex.sets} series`
   return '—'
 }
 
 function formatRest(ex: Exercise): string | null {
-  if (ex.rest_text) return ex.rest_text
+  if (ex.rest_text && !/^\s*0+\s*s(?:eg(?:undos?)?)?\s*$/i.test(ex.rest_text)) return ex.rest_text
   if (ex.rest_seconds) return `${ex.rest_seconds}s descanso`
   return null
+}
+
+function formatNote(ex: Exercise): string | null {
+  if (!ex.notes) return null
+  return ex.notes
+    .replace(/^BW\s*(?:·\s*)?/i, 'Peso corporal · ')
+    .replace(/\s*·\s*$/, '')
+    .trim() || null
 }
 
 function getSectionAccent(name: string): { color: string; bg: string; Icon: AppIcon } {
@@ -52,6 +61,7 @@ function getSectionAccent(name: string): { color: string; bg: string; Icon: AppI
 
 function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last: boolean }) {
   const rest = formatRest(ex)
+  const note = formatNote(ex)
   const setsReps = formatSetsReps(ex)
   const videoUrl = validVideoUrl(ex.video_url)
 
@@ -69,9 +79,9 @@ function ExerciseCard({ ex, accent, last }: { ex: Exercise; accent: string; last
         <p className="text-[14px] font-semibold text-(color:--app-text) leading-snug">
           {ex.name}
         </p>
-        {(rest || ex.notes) && (
+        {(rest || note) && (
           <p className="mt-0.5 text-[12px] text-(color:--app-text-muted) leading-snug">
-            {[rest, ex.notes].filter(Boolean).join(' · ')}
+            {[rest, note].filter(Boolean).join(' · ')}
           </p>
         )}
       </div>

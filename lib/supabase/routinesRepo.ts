@@ -558,6 +558,8 @@ function serializeExercise(
   withSuperset = false,
 ): Record<string, unknown> {
   const isValidUuid = ex.libraryId && UUID_RE.test(ex.libraryId)
+  const isFree = ex.freeText != null
+  const isTime = !isFree && ex.measurementType === 'time'
 
   // Codificamos el tipo de carga en notes con prefijo parseble.
   // Convención compatible con client-session-view.tsx:
@@ -565,12 +567,12 @@ function serializeExercise(
   //   %RM   → "X% RM · notes"  (extractWeight lo lee)
   //   RPE   → "RPE X · notes"
   //   BW    → "BW · notes"
-  const isFree = ex.freeText != null
-
   let notes = ex.notes.trim()
   let weightKg: number | null = null
 
-  if (!isFree) {
+  // El wizard usa `bw` para ocultar la carga en modo tiempo, pero un
+  // isométrico no tiene por eso una carga de peso corporal.
+  if (!isFree && !isTime) {
     if (ex.weightType === 'kg' && ex.weight) {
       weightKg = parseFloat(ex.weight) || null
     } else if (ex.weightType === 'pct_rm' && ex.weight) {
@@ -588,8 +590,13 @@ function serializeExercise(
   const setsNum = isFree ? null : (parseInt(ex.sets, 10) || null)
   const setsRepsText = isFree
     ? (ex.freeText?.trim() || null)
-    : (ex.sets || ex.reps ? `${ex.sets}x${ex.reps}`.replace(/^x|x$/, '') : null)
-  const restSec = parseInt(ex.rest, 10) || null
+    : isTime
+      ? null
+      : (ex.sets || ex.reps ? `${ex.sets}x${ex.reps}`.replace(/^x|x$/, '') : null)
+  const parsedDurationSec = parseInt(ex.durationSeconds ?? '', 10)
+  const durationSec = isTime && parsedDurationSec > 0 ? parsedDurationSec : null
+  const parsedRestSec = parseInt(ex.rest, 10)
+  const restSec = parsedRestSec > 0 ? parsedRestSec : null
 
   return {
     section_id: sectionId,
@@ -597,12 +604,12 @@ function serializeExercise(
     name: ex.name,
     order_index: idx,
     sets_reps_text: setsRepsText,
-    rest_text: ex.rest ? `${ex.rest}s` : null,
+    rest_text: restSec ? `${restSec}s` : null,
     notes,
     sets: setsNum,
-    reps: isFree ? null : (ex.reps || null),
+    reps: isFree || isTime ? null : (ex.reps || null),
     weight_kg: weightKg,
-    time_seconds: null,
+    time_seconds: durationSec,
     distance_m: null,
     rest_seconds: restSec,
     video_url: ex.videoUrl?.trim() || null,
@@ -615,6 +622,32 @@ function serializeExercise(
 
 /** Deserializa una fila de DB a RoutineExercise */
 function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
+  const restTextNumber = parseInt(ex.rest_text?.replace(/[^0-9]/g, '') ?? '', 10)
+  const rest = ex.rest_seconds != null && ex.rest_seconds > 0
+    ? String(ex.rest_seconds)
+    : restTextNumber > 0 ? String(restTextNumber) : ''
+
+  // El tiempo es un dato estructurado propio. Restaurarlo primero evita que
+  // "3 × 30 segundos" vuelva al editor como repeticiones o como BW.
+  if (ex.time_seconds != null) {
+    return {
+      id: ex.id,
+      name: ex.name,
+      sets: ex.sets != null ? String(ex.sets) : '',
+      reps: '',
+      durationSeconds: String(ex.time_seconds),
+      measurementType: 'time',
+      weight: '',
+      weightType: 'bw',
+      rest,
+      notes: (ex.notes ?? '').replace(/^BW\s*(?:·\s*)?/i, '').trim(),
+      libraryId: ex.exercise_id ?? undefined,
+      videoUrl: ex.video_url ?? undefined,
+      progression: ex.progression && ex.progression.weeks?.length ? ex.progression : undefined,
+      supersetGroup: ex.superset_group ?? undefined,
+    }
+  }
+
   // Modo libre: sets_reps_text sin separador "x"/"×" y sin sets/reps estructurados.
   const srt = ex.sets_reps_text?.trim() ?? ''
   if (ex.sets == null && ex.reps == null && srt !== '' && !/[x×]/i.test(srt)) {
@@ -626,7 +659,7 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
       weight: '',
       weightType: 'kg',
       freeText: srt,
-      rest: ex.rest_seconds != null ? String(ex.rest_seconds) : (ex.rest_text?.replace(/[^0-9]/g, '') ?? ''),
+      rest,
       notes: (ex.notes ?? '').trim(),
       libraryId: ex.exercise_id ?? undefined,
       videoUrl: ex.video_url ?? undefined,
@@ -667,11 +700,6 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
     sets = parts[0]?.trim() ?? ''
     reps = parts[1]?.trim() ?? reps
   }
-
-  // Parsear rest desde rest_seconds o rest_text
-  const rest = ex.rest_seconds != null
-    ? String(ex.rest_seconds)
-    : (ex.rest_text?.replace(/[^0-9]/g, '') ?? '')
 
   return {
     id: ex.id,
