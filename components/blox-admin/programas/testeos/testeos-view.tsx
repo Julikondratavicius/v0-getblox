@@ -7,8 +7,8 @@
  * única navegación (useBreadcrumb). Contenedor full-width p-6, como el resto
  * del admin. Botones con los tokens --admin-btn del design system.
  *
- * Alta guiada en 4 pasos (tipo → ejercicios de esa disciplina → atletas por
- * grupo/búsqueda/todos → nombre+fecha). El dashboard permite editar nombre y
+ * Alta guiada en 4 pasos (tipo → ejercicios de esa disciplina → nombre+fecha
+ * → atletas por grupo/búsqueda/todos). El dashboard permite editar nombre y
  * fecha, sumar/sacar atletas y eliminar el testeo. Cada resultado cae en el
  * motor de Marcas (test_results con test_session_id) y el PR se deriva solo.
  */
@@ -350,13 +350,13 @@ export function TesteosView({
             toast.error('Valor inválido')
             return
           }
-          const reps = repsRaw.trim() ? parseInt(repsRaw, 10) : null
-          if (reps !== null && (!Number.isFinite(reps) || reps <= 0)) {
+          const reps = repsRaw.trim() ? Number(repsRaw.trim()) : null
+          if (reps !== null && (!Number.isInteger(reps) || reps <= 0)) {
             toast.error('Reps inválidas')
             return
           }
-          const rpe = rpeRaw.trim() ? parseInt(rpeRaw, 10) : null
-          if (rpe !== null && (!Number.isFinite(rpe) || rpe < 1 || rpe > 10)) {
+          const rpe = rpeRaw.trim() ? Number(rpeRaw.trim()) : null
+          if (rpe !== null && (!Number.isInteger(rpe) || rpe < 1 || rpe > 10)) {
             toast.error('RPE inválido (1 a 10)')
             return
           }
@@ -672,7 +672,15 @@ function TesteoCreate({
   // withAthletes=false → "Guardar sin asignar" (crea la jornada vacía; se asignan
   // atletas después desde el dashboard, igual que se asigna una rutina).
   async function submit(withAthletes: boolean) {
-    if (!discipline) return
+    if (
+      !discipline ||
+      !name.trim() ||
+      !date ||
+      selMovs.size === 0 ||
+      (withAthletes && selClients.size === 0)
+    ) {
+      return
+    }
     setSaving(true)
     try {
       await onCreate({
@@ -828,7 +836,7 @@ function TesteoCreate({
           </div>
           <StepFooter
             hint="Después elegís a quiénes se lo tomás"
-            disabled={!name.trim()}
+            disabled={!name.trim() || !date}
             onNext={() => setStep('athletes')}
           />
         </div>

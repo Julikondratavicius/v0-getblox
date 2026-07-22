@@ -409,9 +409,12 @@ export async function saveTesteoResult(
   // leaderboard_key y el cliente es jugador de un club, la marca aparece en su
   // app validada por coach. Nunca bloquea el guardado del testeo.
   try {
-    await supabase.rpc('sync_testeo_result_to_leaderboard', { p_result_id: saved.id })
-  } catch {
-    /* RPC no desplegada o sin equivalente en el leaderboard: se ignora */
+    const { error } = await supabase.rpc('sync_testeo_result_to_leaderboard', {
+      p_result_id: saved.id,
+    })
+    if (error) console.warn('[testeosRepo:saveTesteoResult:leaderboard]', error)
+  } catch (error) {
+    console.warn('[testeosRepo:saveTesteoResult:leaderboard]', error)
   }
 
   return saved
