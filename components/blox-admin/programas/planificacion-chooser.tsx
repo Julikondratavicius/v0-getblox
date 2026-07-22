@@ -24,20 +24,20 @@ type Option = {
 const OPTIONS: Option[] = [
   {
     key: 'blanco',
-    label: 'Programa en blanco',
+    label: 'Planificación en blanco',
     desc: 'Estructura vacía: definís semanas, sesiones y contenido a tu criterio.',
     icon: IconLayoutList,
   },
   {
     key: 'blox',
-    label: 'Programa de Blox AI',
+    label: 'Planificación de Blox AI',
     desc: 'Bases prearmadas por disciplina, con fases y sesiones sugeridas. Las ajustás antes de crear.',
     icon: IconSparkles,
     ai: true,
   },
   {
     key: 'testeo',
-    label: 'Testeo',
+    label: 'Planificación de testeo',
     desc: 'Jornada de evaluación: registrás las marcas del grupo y actualizás sus perfiles.',
     icon: IconTargetArrow,
   },

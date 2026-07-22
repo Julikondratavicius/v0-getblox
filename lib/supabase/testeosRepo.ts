@@ -39,6 +39,7 @@ export type TesteoResultRow = {
   movement_id: string
   value: number
   reps: number | null
+  rpe: number | null
   recorded_at: string
   verification: 'self_reported' | 'coach_verified' | 'official'
   entered_by_role: 'coach' | 'athlete' | 'import'
@@ -55,7 +56,20 @@ export type TesteoDetail = {
 const SESSION_COLS =
   'id, trainer_id, club_id, name, scheduled_date, status, discipline, note, created_at'
 const RESULT_COLS =
+  'id, client_id, movement_id, value, reps, rpe, recorded_at, verification, entered_by_role, test_session_id'
+const RESULT_COLS_NO_RPE =
   'id, client_id, movement_id, value, reps, recorded_at, verification, entered_by_role, test_session_id'
+
+/** La columna rpe todavía no existe (migración 20260722120000 sin correr). */
+function isMissingRpe(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false
+  return (error.code === '42703' || error.code === 'PGRST204') && /rpe/i.test(error.message ?? '')
+}
+
+/** Normaliza filas que pueden venir sin la columna rpe. */
+function withRpe(row: Record<string, unknown>): TesteoResultRow {
+  return { rpe: null, ...row } as TesteoResultRow
+}
 
 /** Lista los testeos de un coach (o del club si club_id), con cantidad de ejercicios. */
 export async function listTesteos(
@@ -193,22 +207,40 @@ export async function getTesteoDetail(
     .map((l) => l.athlete_movements)
     .filter((m): m is MovementRow => m !== null)
 
-  const [athRes, resultRes] = await Promise.all([
+  // Resultados con degradación si la columna rpe no existe todavía.
+  async function fetchResults(): Promise<TesteoResultRow[]> {
+    const primary = await supabase.from('test_results').select(RESULT_COLS).eq('test_session_id', sessionId)
+    let data: unknown = primary.data
+    if (primary.error) {
+      if (!isMissingRpe(primary.error)) {
+        console.error('[testeosRepo:getTesteoDetail:results]', primary.error)
+        throw new Error(`getTesteoDetail (resultados): ${primary.error.message}`)
+      }
+      const fb = await supabase
+        .from('test_results')
+        .select(RESULT_COLS_NO_RPE)
+        .eq('test_session_id', sessionId)
+      if (fb.error) {
+        console.error('[testeosRepo:getTesteoDetail:results]', fb.error)
+        throw new Error(`getTesteoDetail (resultados): ${fb.error.message}`)
+      }
+      data = fb.data
+    }
+    return ((data ?? []) as Record<string, unknown>[]).map(withRpe)
+  }
+
+  const [athRes, results] = await Promise.all([
     supabase
       .from('test_session_athletes')
       .select('added_at, clients(id, name, avatar_url)')
       .eq('session_id', sessionId)
       .order('added_at', { ascending: true }),
-    supabase.from('test_results').select(RESULT_COLS).eq('test_session_id', sessionId),
+    fetchResults(),
   ])
 
   if (athRes.error) {
     console.error('[testeosRepo:getTesteoDetail:athletes]', athRes.error)
     throw new Error(`getTesteoDetail (atletas): ${athRes.error.message}`)
-  }
-  if (resultRes.error) {
-    console.error('[testeosRepo:getTesteoDetail:results]', resultRes.error)
-    throw new Error(`getTesteoDetail (resultados): ${resultRes.error.message}`)
   }
 
   const athletes = ((athRes.data ?? []) as unknown as { clients: TesteoAthlete | null }[])
@@ -219,7 +251,7 @@ export async function getTesteoDetail(
     session:   sessionData as TesteoRow,
     movements,
     athletes,
-    results:   (resultRes.data ?? []) as TesteoResultRow[],
+    results,
   }
 }
 
@@ -293,6 +325,7 @@ export async function saveTesteoResult(
     movement_id: string
     value: number
     reps: number | null
+    rpe: number | null
     recorded_at: string
     entered_by: string
   },
@@ -310,45 +343,76 @@ export async function saveTesteoResult(
     throw new Error(`saveTesteoResult: ${findErr.message}`)
   }
 
-  if (existing) {
-    const { data, error } = await supabase
-      .from('test_results')
-      .update({
+  // Update/insert con degradación: si la columna rpe no existe, reintenta sin ella.
+  async function writeRow(): Promise<TesteoResultRow> {
+    if (existing) {
+      const id = (existing as { id: string }).id
+      const patch = {
         value:       input.value,
         reps:        input.reps,
+        rpe:         input.rpe,
         recorded_at: input.recorded_at,
         entered_by:  input.entered_by,
-      })
-      .eq('id', (existing as { id: string }).id)
-      .select(RESULT_COLS)
-      .single()
-    if (error) {
-      console.error('[testeosRepo:saveTesteoResult:update]', error)
-      throw new Error(`saveTesteoResult (update): ${error.message}`)
+      }
+      const primary = await supabase.from('test_results').update(patch).eq('id', id).select(RESULT_COLS).single()
+      let data: unknown = primary.data
+      if (primary.error) {
+        if (!isMissingRpe(primary.error)) {
+          console.error('[testeosRepo:saveTesteoResult:update]', primary.error)
+          throw new Error(`saveTesteoResult (update): ${primary.error.message}`)
+        }
+        const { rpe: _drop, ...noRpe } = patch
+        const fb = await supabase.from('test_results').update(noRpe).eq('id', id).select(RESULT_COLS_NO_RPE).single()
+        if (fb.error) {
+          console.error('[testeosRepo:saveTesteoResult:update]', fb.error)
+          throw new Error(`saveTesteoResult (update): ${fb.error.message}`)
+        }
+        data = fb.data
+      }
+      return withRpe(data as Record<string, unknown>)
     }
-    return data as TesteoResultRow
-  }
 
-  const { data, error } = await supabase
-    .from('test_results')
-    .insert({
+    const row = {
       client_id:       input.client_id,
       club_id:         input.club_id ?? null,
       movement_id:     input.movement_id,
       value:           input.value,
       reps:            input.reps,
+      rpe:             input.rpe,
       recorded_at:     input.recorded_at,
       entered_by:      input.entered_by,
       entered_by_role: 'coach',
       verification:    'coach_verified',
       test_session_id: input.session_id,
-    })
-    .select(RESULT_COLS)
-    .single()
-
-  if (error) {
-    console.error('[testeosRepo:saveTesteoResult:insert]', error)
-    throw new Error(`saveTesteoResult (insert): ${error.message}`)
+    }
+    const primary = await supabase.from('test_results').insert(row).select(RESULT_COLS).single()
+    let data: unknown = primary.data
+    if (primary.error) {
+      if (!isMissingRpe(primary.error)) {
+        console.error('[testeosRepo:saveTesteoResult:insert]', primary.error)
+        throw new Error(`saveTesteoResult (insert): ${primary.error.message}`)
+      }
+      const { rpe: _drop, ...noRpe } = row
+      const fb = await supabase.from('test_results').insert(noRpe).select(RESULT_COLS_NO_RPE).single()
+      if (fb.error) {
+        console.error('[testeosRepo:saveTesteoResult:insert]', fb.error)
+        throw new Error(`saveTesteoResult (insert): ${fb.error.message}`)
+      }
+      data = fb.data
+    }
+    return withRpe(data as Record<string, unknown>)
   }
-  return data as TesteoResultRow
+
+  const saved = await writeRow()
+
+  // Puente al leaderboard del atleta (best-effort): si el movimiento tiene
+  // leaderboard_key y el cliente es jugador de un club, la marca aparece en su
+  // app validada por coach. Nunca bloquea el guardado del testeo.
+  try {
+    await supabase.rpc('sync_testeo_result_to_leaderboard', { p_result_id: saved.id })
+  } catch {
+    /* RPC no desplegada o sin equivalente en el leaderboard: se ignora */
+  }
+
+  return saved
 }

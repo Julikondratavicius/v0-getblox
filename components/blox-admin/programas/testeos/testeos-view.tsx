@@ -66,24 +66,60 @@ const BTN_SECONDARY =
   'inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA] disabled:cursor-not-allowed disabled:opacity-40'
 
 // ── Disciplinas (tipo de testeo) ─────────────────────────────────────────────
+// La disciplina = athlete_movements.category. Las conocidas tienen label/ícono
+// lindos; cualquier otra categoría del catálogo cae a un genérico para que el
+// paso "Tipo" nunca quede sin cards (root cause del "no pasa nada").
 
-type Discipline = {
-  key: string // = athlete_movements.category
+type DisciplineMeta = {
   label: string
   desc: string
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
 }
 
-const DISCIPLINES: Discipline[] = [
-  { key: 'strength', label: 'Fuerza', desc: '1RM y levantamientos', icon: IconBarbell },
-  { key: 'benchmark', label: 'CrossFit', desc: 'WODs y benchmarks', icon: IconFlame },
-  { key: 'hyrox', label: 'HYROX', desc: 'Estaciones y tiempos', icon: IconActivity },
-  { key: 'endurance', label: 'Resistencia', desc: 'Distancias y tiempos', icon: IconRun },
-  { key: 'campo', label: 'Físico', desc: 'Sprints, saltos y tests de campo', icon: IconTargetArrow },
-]
+const KNOWN_DISCIPLINES: Record<string, DisciplineMeta> = {
+  strength: { label: 'Fuerza', desc: '1RM y levantamientos', icon: IconBarbell },
+  benchmark: { label: 'CrossFit', desc: 'WODs y benchmarks', icon: IconFlame },
+  hyrox: { label: 'HYROX', desc: 'Estaciones y tiempos', icon: IconActivity },
+  endurance: { label: 'Resistencia', desc: 'Distancias y tiempos', icon: IconRun },
+  campo: { label: 'Físico', desc: 'Sprints, saltos y tests de campo', icon: IconTargetArrow },
+}
+const KNOWN_ORDER = ['strength', 'benchmark', 'hyrox', 'endurance', 'campo']
+
+function prettyCategory(key: string): string {
+  if (!key || key === 'otros') return 'Otros'
+  return key.charAt(0).toUpperCase() + key.slice(1)
+}
+
+function disciplineMeta(key: string): DisciplineMeta {
+  return (
+    KNOWN_DISCIPLINES[key] ?? {
+      label: prettyCategory(key),
+      desc: 'Ejercicios del catálogo',
+      icon: IconTargetArrow,
+    }
+  )
+}
 
 function disciplineLabel(key: string | null): string {
-  return DISCIPLINES.find((d) => d.key === key)?.label ?? 'Testeo'
+  if (!key) return 'Testeo'
+  return disciplineMeta(key).label
+}
+
+/** Categoría de un movimiento, normalizando vacío/null a 'otros'. */
+function movementCategory(m: MovementRow): string {
+  return m.category || 'otros'
+}
+
+/** Disciplinas realmente presentes en el catálogo, conocidas primero. */
+function availableDisciplines(movements: MovementRow[]): { key: string; meta: DisciplineMeta }[] {
+  const cats = Array.from(new Set(movements.map(movementCategory)))
+  cats.sort((a, b) => {
+    const ia = KNOWN_ORDER.indexOf(a)
+    const ib = KNOWN_ORDER.indexOf(b)
+    if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+    return a.localeCompare(b)
+  })
+  return cats.map((key) => ({ key, meta: disciplineMeta(key) }))
 }
 
 // ── Grupos (API existente) ───────────────────────────────────────────────────
@@ -307,7 +343,7 @@ export function TesteosView({
           await removeTesteoAthlete(supabase, detail.session.id, clientId)
           await reloadDetail(detail.session.id)
         }}
-        onSave={async (clientId, movement, valueRaw, repsRaw) => {
+        onSave={async (clientId, movement, valueRaw, repsRaw, rpeRaw) => {
           if (!detail) return
           const value = parseValue(valueRaw, movement.measurement)
           if (value === null) {
@@ -319,6 +355,11 @@ export function TesteosView({
             toast.error('Reps inválidas')
             return
           }
+          const rpe = rpeRaw.trim() ? parseInt(rpeRaw, 10) : null
+          if (rpe !== null && (!Number.isFinite(rpe) || rpe < 1 || rpe > 10)) {
+            toast.error('RPE inválido (1 a 10)')
+            return
+          }
           const saved = await saveTesteoResult(supabase, {
             session_id: detail.session.id,
             client_id: clientId,
@@ -326,6 +367,7 @@ export function TesteosView({
             movement_id: movement.id,
             value,
             reps,
+            rpe,
             recorded_at: detail.session.scheduled_date,
             entered_by: trainerId,
           })
@@ -573,13 +615,15 @@ function AthletePicker({
 // Alta guiada
 // ═══════════════════════════════════════════════════════════════════════════
 
-type Step = 'type' | 'movements' | 'athletes' | 'meta'
-const STEP_ORDER: Step[] = ['type', 'movements', 'athletes', 'meta']
+// Orden del alta: primero se define QUÉ (tipo + ejercicios + datos) y recién al
+// final SE ASIGNA (como en rutinas: primero armás, después asignás).
+type Step = 'type' | 'movements' | 'meta' | 'athletes'
+const STEP_ORDER: Step[] = ['type', 'movements', 'meta', 'athletes']
 const STEP_LABEL: Record<Step, string> = {
   type: 'Tipo',
   movements: 'Ejercicios',
-  athletes: 'Atletas',
-  meta: 'Nombre y fecha',
+  meta: 'Datos',
+  athletes: 'Asignar',
 }
 
 function TesteoCreate({
@@ -609,13 +653,10 @@ function TesteoCreate({
   const [date, setDate] = React.useState(localDateKey(new Date()))
   const [saving, setSaving] = React.useState(false)
 
-  const available = React.useMemo(() => {
-    const cats = new Set(movements.map((m) => m.category))
-    return DISCIPLINES.filter((d) => cats.has(d.key))
-  }, [movements])
+  const available = React.useMemo(() => availableDisciplines(movements), [movements])
 
   const disciplineMovs = React.useMemo(
-    () => movements.filter((m) => m.category === discipline),
+    () => movements.filter((m) => movementCategory(m) === discipline),
     [movements, discipline],
   )
 
@@ -628,7 +669,9 @@ function TesteoCreate({
     setStep('movements')
   }
 
-  async function submit() {
+  // withAthletes=false → "Guardar sin asignar" (crea la jornada vacía; se asignan
+  // atletas después desde el dashboard, igual que se asigna una rutina).
+  async function submit(withAthletes: boolean) {
     if (!discipline) return
     setSaving(true)
     try {
@@ -637,7 +680,7 @@ function TesteoCreate({
         scheduled_date: date,
         discipline,
         movementIds: Array.from(selMovs),
-        clientIds: Array.from(selClients),
+        clientIds: withAthletes ? Array.from(selClients) : [],
       })
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'No se pudo crear el testeo')
@@ -704,24 +747,38 @@ function TesteoCreate({
           <p className="mt-1 text-[14px] text-[#8A928C]">
             Definí la disciplina. Solo vas a ver los ejercicios que corresponden.
           </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {available.map((d) => (
-              <button
-                key={d.key}
-                onClick={() => pickType(d.key)}
-                className="flex items-center gap-4 rounded-xl border border-[#E7EAE6] bg-white p-4 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
-              >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#eef7f1] text-[#2a6b4a]">
-                  <d.icon className="size-6" strokeWidth={2} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-bold text-[#0C0E0C]">{d.label}</p>
-                  <p className="truncate text-[13px] text-[#8A928C]">{d.desc}</p>
-                </div>
-                <IconChevronRight className="size-5 shrink-0 text-[#B4BBB2]" />
-              </button>
-            ))}
-          </div>
+          {available.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-12 text-center">
+              <IconDatabaseOff className="mx-auto size-8 text-[#c2410c]" strokeWidth={1.5} />
+              <p className="mt-3 text-[15px] font-bold text-[#0C0E0C]">
+                No hay ejercicios en el catálogo
+              </p>
+              <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-[#8A928C]">
+                El catálogo de movimientos está vacío. Corré en Supabase el seed del motor de
+                Marcas (<code className="rounded bg-white px-1 py-0.5 text-[12px]">20260713120000</code>)
+                para poder armar testeos.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {available.map((d) => (
+                <button
+                  key={d.key}
+                  onClick={() => pickType(d.key)}
+                  className="flex items-center gap-4 rounded-xl border border-[#E7EAE6] bg-white p-4 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
+                >
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#eef7f1] text-[#2a6b4a]">
+                    <d.meta.icon className="size-6" strokeWidth={2} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-bold text-[#0C0E0C]">{d.meta.label}</p>
+                    <p className="truncate text-[13px] text-[#8A928C]">{d.meta.desc}</p>
+                  </div>
+                  <IconChevronRight className="size-5 shrink-0 text-[#B4BBB2]" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -738,39 +795,16 @@ function TesteoCreate({
               return n
             })
           }
-          onNext={() => setStep('athletes')}
+          onNext={() => setStep('meta')}
         />
       )}
 
-      {/* Paso 3 — Atletas */}
-      {step === 'athletes' && (
-        <div>
-          <h1 className="text-[22px] font-bold text-[#0C0E0C]">¿A quiénes?</h1>
-          <p className="mt-1 text-[14px] text-[#8A928C]">
-            Cargá un grupo entero, buscá de a uno o marcá a todos.
-          </p>
-          <div className="mt-5">
-            <AthletePicker
-              clients={clients}
-              supabase={supabase}
-              selected={selClients}
-              setSelected={setSelClients}
-            />
-          </div>
-          <StepFooter
-            hint={`${selClients.size} ${selClients.size === 1 ? 'atleta' : 'atletas'}`}
-            disabled={selClients.size === 0}
-            onNext={() => setStep('meta')}
-          />
-        </div>
-      )}
-
-      {/* Paso 4 — Nombre + fecha */}
+      {/* Paso 3 — Datos (nombre + fecha) */}
       {step === 'meta' && (
         <div>
           <h1 className="text-[22px] font-bold text-[#0C0E0C]">Nombre y fecha</h1>
           <p className="mt-1 text-[14px] text-[#8A928C]">
-            {disciplineLabel(discipline)} · {selMovs.size} ejercicios · {selClients.size} atletas
+            {disciplineLabel(discipline)} · {selMovs.size} {selMovs.size === 1 ? 'ejercicio' : 'ejercicios'}
           </p>
           <div className="mt-6 grid max-w-2xl gap-4 sm:grid-cols-2">
             <div>
@@ -792,10 +826,48 @@ function TesteoCreate({
               />
             </div>
           </div>
-          <button onClick={submit} disabled={!name.trim() || saving} className={BTN_PRIMARY + ' mt-8'}>
-            {saving ? <IconLoader2 className="size-4 animate-spin" /> : <IconTargetArrow className="size-4" />}
-            Crear testeo
-          </button>
+          <StepFooter
+            hint="Después elegís a quiénes se lo tomás"
+            disabled={!name.trim()}
+            onNext={() => setStep('athletes')}
+          />
+        </div>
+      )}
+
+      {/* Paso 4 — Asignar (última: se puede crear sin asignar) */}
+      {step === 'athletes' && (
+        <div>
+          <h1 className="text-[22px] font-bold text-[#0C0E0C]">¿A quiénes se lo tomás?</h1>
+          <p className="mt-1 text-[14px] text-[#8A928C]">
+            Todo tu grupo, una segmentación o de a uno. También podés crearlo sin asignar y sumar
+            atletas después.
+          </p>
+          <div className="mt-5">
+            <AthletePicker
+              clients={clients}
+              supabase={supabase}
+              selected={selClients}
+              setSelected={setSelClients}
+            />
+          </div>
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0F2EF] pt-5">
+            <span className="text-[13px] font-semibold text-[#8A928C]">
+              {selClients.size} {selClients.size === 1 ? 'atleta seleccionado' : 'atletas seleccionados'}
+            </span>
+            <div className="flex items-center gap-2">
+              <button onClick={() => void submit(false)} disabled={saving} className={BTN_SECONDARY}>
+                Guardar sin asignar
+              </button>
+              <button
+                onClick={() => void submit(true)}
+                disabled={saving || selClients.size === 0}
+                className={BTN_PRIMARY}
+              >
+                {saving ? <IconLoader2 className="size-4 animate-spin" /> : <IconTargetArrow className="size-4" />}
+                Crear testeo
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </Shell>
@@ -914,7 +986,13 @@ function TesteoDashboard({
   onDelete: () => Promise<void>
   onAddAthletes: (clientIds: string[]) => Promise<void>
   onRemoveAthlete: (clientId: string) => Promise<void>
-  onSave: (clientId: string, movement: MovementRow, valueRaw: string, repsRaw: string) => Promise<void>
+  onSave: (
+    clientId: string,
+    movement: MovementRow,
+    valueRaw: string,
+    repsRaw: string,
+    rpeRaw: string,
+  ) => Promise<void>
 }) {
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [editOpen, setEditOpen] = React.useState(false)
@@ -1051,7 +1129,7 @@ function TesteoDashboard({
                       <ResultCell
                         movement={m}
                         existing={resultMap.get(key(a.id, m.id)) ?? null}
-                        onSave={(v, r) => onSave(a.id, m, v, r)}
+                        onSave={(v, r, rpe) => onSave(a.id, m, v, r, rpe)}
                       />
                     </td>
                   ))}
@@ -1265,29 +1343,32 @@ function ResultCell({
   onSave,
 }: {
   movement: MovementRow
-  existing: { value: number; reps: number | null } | null
-  onSave: (valueRaw: string, repsRaw: string) => Promise<void>
+  existing: { value: number; reps: number | null; rpe: number | null } | null
+  onSave: (valueRaw: string, repsRaw: string, rpeRaw: string) => Promise<void>
 }) {
   const showReps = movement.measurement === 'weight_kg'
   const [value, setValue] = React.useState(existing ? String(existing.value) : '')
   const [reps, setReps] = React.useState(existing?.reps != null ? String(existing.reps) : '')
+  const [rpe, setRpe] = React.useState(existing?.rpe != null ? String(existing.rpe) : '')
   const [saving, setSaving] = React.useState(false)
 
   React.useEffect(() => {
     setValue(existing ? String(existing.value) : '')
     setReps(existing?.reps != null ? String(existing.reps) : '')
+    setRpe(existing?.rpe != null ? String(existing.rpe) : '')
   }, [existing])
 
   const savedValue = existing ? String(existing.value) : ''
   const savedReps = existing?.reps != null ? String(existing.reps) : ''
-  const dirty = value.trim() !== savedValue || reps.trim() !== savedReps
+  const savedRpe = existing?.rpe != null ? String(existing.rpe) : ''
+  const dirty = value.trim() !== savedValue || reps.trim() !== savedReps || rpe.trim() !== savedRpe
   const canSave = value.trim().length > 0 && dirty && !saving
 
   async function save() {
     if (!canSave) return
     setSaving(true)
     try {
-      await onSave(value, reps)
+      await onSave(value, reps, rpe)
     } finally {
       setSaving(false)
     }
@@ -1314,6 +1395,15 @@ function ResultCell({
           />
         </>
       )}
+      <span className="text-[11px] font-semibold text-[#B4BBB2]">RPE</span>
+      <input
+        value={rpe}
+        onChange={(e) => setRpe(e.target.value)}
+        placeholder="1-10"
+        inputMode="numeric"
+        title="Esfuerzo percibido (1-10, opcional)"
+        className="w-[52px] rounded-lg border border-[#E7EAE6] bg-white px-2.5 py-1.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+      />
       <button
         onClick={save}
         disabled={!canSave}
