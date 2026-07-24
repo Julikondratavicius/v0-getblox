@@ -15,6 +15,7 @@ import { AssignRoutineModal } from '@/components/blox-admin/assign-routine-modal
 import { duplicateRoutine, listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { localDateKey } from '@/lib/timezone'
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
+import { TrainingLoadPanel } from '@/components/shared/training-load-panel'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -152,7 +153,7 @@ function formatUA(ua: number): string {
 // ── Componente principal ─────────────────────────────────────────────────────
 
 export function ClientePerfilClient({ clientId }: { clientId: string }) {
-  const { supabase, trainerId } = useCoach()
+  const { supabase, trainerId, is_superadmin } = useCoach()
   const router = useRouter()
   const features = useFeatures()
   const { setItems } = useBreadcrumb()
@@ -622,8 +623,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       {tab === 'progreso' && (
       <div className="flex flex-col gap-4">
 
-      {/* 5 métricas clave — tira compacta */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {/* métricas clave — tira compacta (la carga es superadmin-only por ahora) */}
+      <div className={`grid grid-cols-2 gap-3 ${is_superadmin ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-4'}`}>
 
         {/* Adherencia */}
         <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
@@ -678,7 +679,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           <p className="text-[10px] text-[#8A928C]">últ. 10 sesiones</p>
         </div>
 
-        {/* Carga semanal (UA = tiempo × RPE, método sRPE) */}
+        {/* Carga semanal (UA = tiempo × RPE, método sRPE) — superadmin-only por ahora */}
+        {is_superadmin && (
         <div className="col-span-2 flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3 sm:col-span-1">
           <div className="flex items-center gap-1.5">
             <Zap className="size-3.5 shrink-0 text-[#667069]" />
@@ -691,6 +693,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             {weeklySessionsWithUA > 0 ? 'UA · últ. 7 días' : 'sin tiempo+RPE esta semana'}
           </p>
         </div>
+        )}
       </div>
 
       {/* Tendencia de esfuerzo + Rutina actual — vista rápida a dos columnas */}
@@ -777,6 +780,9 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
       </div>
 
+          {/* Evolución de la carga (sRPE) — superadmin-only por ahora */}
+          {is_superadmin && <TrainingLoadPanel sessions={sessions} />}
+
           {/* Heatmap 12 semanas */}
           <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
@@ -850,7 +856,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                             {formatDuration(s.duration_minutes)}
                           </span>
                         )}
-                        {ua != null && (
+                        {is_superadmin && ua != null && (
                           <span
                             className="rounded-full bg-[#FAFBF8] px-2 py-0.5 text-[11px] font-semibold text-[#667069]"
                             title="Carga de la sesión: tiempo × RPE (método sRPE)"

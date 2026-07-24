@@ -404,19 +404,6 @@ function formatDuration(min: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`
 }
 
-/**
- * Carga de la sesión (método sRPE de Foster): tiempo de trabajo × esfuerzo
- * percibido. Null si falta alguno de los dos datos — no hay UA sin ambos.
- */
-function sessionUA(s: { rpe: number | null; duration_minutes: number | null }): number | null {
-  if (s.rpe == null || s.duration_minutes == null || s.duration_minutes <= 0) return null
-  return s.rpe * s.duration_minutes
-}
-
-function formatUA(ua: number): string {
-  return `${ua.toLocaleString('es-AR')} UA`
-}
-
 type PlayerTabKey = 'progreso' | 'datos'
 
 const PLAYER_TABS: { key: PlayerTabKey; label: string }[] = [
@@ -555,11 +542,6 @@ function PlayerProfilePanel({
     ? (sessionsWithRpe.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / sessionsWithRpe.length).toFixed(1)
     : null
 
-  // Carga semanal (UA = tiempo × RPE, método sRPE): suma de los últimos 7 días.
-  const last7Set = new Set(last28.slice(-7))
-  const weeklySessions = sessions.filter((s) => last7Set.has(localDateKey(s.logged_at)))
-  const weeklyUA = weeklySessions.reduce((sum, s) => sum + (sessionUA(s) ?? 0), 0)
-  const weeklySessionsWithUA = weeklySessions.filter((s) => sessionUA(s) != null).length
 
   // Heatmap
   const startDow    = getDow(last84[0])
@@ -795,19 +777,12 @@ function PlayerProfilePanel({
           {tab === 'progreso' && (
           <div className="flex flex-col gap-4">
 
-          {/* 5 métricas — tira compacta */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {/* 4 métricas — tira compacta (la carga/UA es superadmin-only por ahora, no en club) */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <ProfileStat icon={<TrendingUp className="size-4 text-[#726f6b]" />} label="Adherencia" value={adherencia != null ? `${adherencia}%` : '—'} valueColor={adherenciaColor} hint="últimas 4 sem." />
             <ProfileStat icon={<Clock className="size-4 text-[#726f6b]" />} label="Última sesión" value={lastSession ? fmtRelative(lastSession.logged_at) : '—'} hint={lastSession ? fmtDate(lastSession.logged_at) : 'Sin registros'} />
             <ProfileStat icon={<Dumbbell className="size-4 text-[#726f6b]" />} label="Sesiones" value={String(totalSessions)} hint="totales registradas" />
             <ProfileStat icon={<Zap className="size-4 text-[#726f6b]" />} label="RPE prom." value={avgRpe ?? '—'} valueColor={avgRpe ? rpeColor(parseFloat(avgRpe)) : '#8a8985'} hint="últ. 10 sesiones" />
-            <ProfileStat
-              icon={<Zap className="size-4 text-[#726f6b]" />}
-              label="Carga semanal"
-              value={weeklySessionsWithUA > 0 ? weeklyUA.toLocaleString('es-AR') : '—'}
-              hint={weeklySessionsWithUA > 0 ? 'UA · últ. 7 días' : 'sin tiempo+RPE'}
-              className="col-span-2 sm:col-span-1"
-            />
           </div>
 
           {/* Tendencia de esfuerzo + Rutina actual — vista rápida a dos columnas */}
@@ -900,7 +875,6 @@ function PlayerProfilePanel({
                 ) : (
                   <div className="flex flex-col gap-2">
                     {sessions.slice(0, 12).map((s) => {
-                      const ua = sessionUA(s)
                       return (
                       <div key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#f3f4f6] px-4 py-3 transition-colors hover:border-[#e5e5e0]">
                         <div className="min-w-0">
@@ -917,14 +891,6 @@ function PlayerProfilePanel({
                             {s.duration_minutes != null && s.duration_minutes > 0 && (
                               <span className="flex items-center gap-1 text-[11px] text-[#726f6b]">
                                 <Clock className="size-3" strokeWidth={1.75} />{formatDuration(s.duration_minutes)}
-                              </span>
-                            )}
-                            {ua != null && (
-                              <span
-                                className="rounded-full bg-[#fafbf8] px-2 py-0.5 text-[11px] font-semibold text-[#667069]"
-                                title="Carga de la sesión: tiempo × RPE (método sRPE)"
-                              >
-                                {formatUA(ua)}
                               </span>
                             )}
                           </div>
