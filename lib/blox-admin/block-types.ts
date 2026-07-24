@@ -69,6 +69,8 @@ export type BlockConfig = {
   station?: number // 1..8 (hyrox_station)
   division?: HyroxDivision
   tests?: TestBatteryItem[] // bloque 'test': la batería a medir
+  /** Bloque de fuerza/circuito: pausa entre vueltas (s). Con `rounds` = "×N · pausa Ms". */
+  restSec?: number
 }
 
 type TablerIcon = ComponentType<IconProps>
@@ -258,6 +260,14 @@ export function fmtCap(sec: number | null | undefined): string | null {
 export function blockConfigSummary(type: string | null | undefined, config: BlockConfig | null | undefined): string | null {
   if (!config) return null
   const meta = blockTypeMeta(type)
+
+  // Circuito de fuerza: "×5 · pausa 3:00" (series + pausa a nivel bloque).
+  if (!meta.hasFormat && !meta.hasIntervals && !meta.isHyrox && !meta.isTest) {
+    const parts: string[] = []
+    if (config.rounds && config.rounds > 1) parts.push(`×${config.rounds}`)
+    if (config.restSec) parts.push(`pausa ${fmtCap(config.restSec) ?? `${config.restSec}s`}`)
+    return parts.join(' · ') || null
+  }
 
   if (meta.value === 'metcon') {
     const f = metconFormatMeta(config.format)

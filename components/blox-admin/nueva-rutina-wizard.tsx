@@ -24,6 +24,8 @@ import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as 
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
+import { PrescriptionLine } from '@/components/blox-admin/routine-builder/prescription-editor'
+import { BlockControls } from '@/components/blox-admin/routine-builder/block-controls'
 import { useFeatures } from '@/hooks/useFeatures'
 import type {
   LibraryExercise,
@@ -1057,6 +1059,8 @@ function SectionCard({
   const [confirmDuplicate, setConfirmDuplicate] = React.useState(false)
   const [neverAskDuplicate, setNeverAskDuplicate] = React.useState(false)
   const [mounted, setMounted] = React.useState(false)
+  // Builder v2 (primitivo de prescripción + circuito) — gated a superadmin.
+  const { is_superadmin: v2 } = useCoach()
   const accent = sectionAccent(section)
   const cfgSummary = blockConfigSummary(section.type, section.config)
   // Tipo del bloque como badge no editable (viene de una plantilla o rutina guardada).
@@ -1097,7 +1101,7 @@ function SectionCard({
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             {/* Tipo de bloque — badge no editable (viene de plantilla o rutina guardada) */}
-            {typeMeta && (
+            {!v2 && typeMeta && (
               <span
                 className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide"
                 style={{ background: `${typeMeta.color}14`, color: typeMeta.color, border: `1px solid ${typeMeta.color}55` }}
@@ -1157,6 +1161,11 @@ function SectionCard({
           </div>
         </div>
 
+        {/* v2: selector de tipo alcanzable + circuito de bloque (superadmin) */}
+        {v2 && !section.collapsed && section.type !== 'test' && (
+          <BlockControls section={section} onUpdate={onUpdate} />
+        )}
+
         {/* Config específica del tipo de bloque (metcon / intervalos / HYROX) */}
         {!section.collapsed && section.type !== 'test' && (
           <BlockConfigEditor section={section} onUpdate={onUpdate} onAddExercise={onAddExercise} />
@@ -1199,16 +1208,26 @@ function SectionCard({
                 {/* Lista de ejercicios */}
                 {section.exercises.length > 0 && (
                   <div className="border-t border-[#f0efe9]">
-                    {section.exercises.map((ex, exIdx) => (
-                      <ExerciseRow
-                        key={ex.id}
-                        ex={ex}
-                        index={exIdx}
-                        totalWeeks={totalWeeks}
-                        onUpdate={(p) => onUpdateExercise(exIdx, p)}
-                        onRemove={() => onRemoveExercise(exIdx)}
-                      />
-                    ))}
+                    {section.exercises.map((ex, exIdx) =>
+                      v2 ? (
+                        <PrescriptionLine
+                          key={ex.id}
+                          ex={ex}
+                          index={exIdx}
+                          onUpdate={(p) => onUpdateExercise(exIdx, p)}
+                          onRemove={() => onRemoveExercise(exIdx)}
+                        />
+                      ) : (
+                        <ExerciseRow
+                          key={ex.id}
+                          ex={ex}
+                          index={exIdx}
+                          totalWeeks={totalWeeks}
+                          onUpdate={(p) => onUpdateExercise(exIdx, p)}
+                          onRemove={() => onRemoveExercise(exIdx)}
+                        />
+                      ),
+                    )}
                   </div>
                 )}
 

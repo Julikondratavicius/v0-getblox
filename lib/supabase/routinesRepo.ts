@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightType, ExerciseProgression } from '@/lib/blox-admin/types'
+import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightType, ExerciseProgression, SetSpec } from '@/lib/blox-admin/types'
 import type { BlockConfig } from '@/lib/blox-admin/block-types'
+import { collapseSetSpecs } from '@/lib/blox-admin/prescription'
 
 // ──────────────────────────────────────────────────────────────
 // Tipos de fila (espejan las migraciones de Supabase)
@@ -76,6 +77,7 @@ export type RoutineExerciseRow = {
   video_url: string | null
   progression: ExerciseProgression | null
   superset_group: number | null
+  set_specs: SetSpec[] | null
 }
 
 export type RoutineAssignmentRow = {
@@ -242,21 +244,19 @@ export async function saveRoutine(
 
       // 4) Insert routine_exercises (batch, flatten)
       const withSuperset = daysUseSupersets(input.days)
+      const withSetSpecs = daysUseSetSpecs(input.days)
       const exercisesPayload: Array<Record<string, unknown>> = []
       input.days.forEach((d) => {
         d.sections.forEach((s) => {
           const serverSectionId = sectionIdMap.get(s.id)
           if (!serverSectionId) return
           s.exercises.forEach((ex, i) => {
-            exercisesPayload.push(serializeExercise(ex, serverSectionId, i, withSuperset))
+            exercisesPayload.push(serializeExercise(ex, serverSectionId, i, withSuperset, withSetSpecs))
           })
         })
       })
 
-      if (exercisesPayload.length > 0) {
-        const { error: eEx } = await supabase.from('routine_exercises').insert(exercisesPayload)
-        if (eEx) throw supabaseErr('insert exercises', eEx)
-      }
+      await insertExercises(supabase, exercisesPayload)
     }
 
     // 5) Insert assignments (con vencimiento: duración + end_date)
@@ -381,21 +381,19 @@ export async function updateRoutine(
     }
 
     const withSuperset = daysUseSupersets(input.days)
+    const withSetSpecs = daysUseSetSpecs(input.days)
     const exercisesPayload: Array<Record<string, unknown>> = []
     input.days.forEach((d) => {
       d.sections.forEach((s) => {
         const serverSectionId = sectionIdMap.get(s.id)
         if (!serverSectionId) return
         s.exercises.forEach((ex, i) => {
-          exercisesPayload.push(serializeExercise(ex, serverSectionId, i, withSuperset))
+          exercisesPayload.push(serializeExercise(ex, serverSectionId, i, withSuperset, withSetSpecs))
         })
       })
     })
 
-    if (exercisesPayload.length > 0) {
-      const { error: eEx } = await supabase.from('routine_exercises').insert(exercisesPayload)
-      if (eEx) throw supabaseErr('insert exercises', eEx)
-    }
+    await insertExercises(supabase, exercisesPayload)
   }
 
   // Las asignaciones NO se tocan acá (ver docstring): editar contenido preserva
@@ -551,6 +549,30 @@ function daysUseSupersets(days: RoutineDay[]): boolean {
   return days.some((d) => d.sections.some((s) => s.exercises.some((ex) => ex.supersetGroup != null)))
 }
 
+function daysUseSetSpecs(days: RoutineDay[]): boolean {
+  return days.some((d) => d.sections.some((s) => s.exercises.some((ex) => (ex.setSpecs?.length ?? 0) > 0)))
+}
+
+/** La columna set_specs todavía no existe (migración 20260722130000 sin correr). */
+function isMissingSetSpecs(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false
+  return (error.code === '42703' || error.code === 'PGRST204') && /set_specs/i.test(error.message ?? '')
+}
+
+/** Insert de ejercicios con degradación si falta la columna set_specs. */
+async function insertExercises(
+  supabase: SupabaseClient,
+  payload: Record<string, unknown>[],
+): Promise<void> {
+  if (payload.length === 0) return
+  let { error } = await supabase.from('routine_exercises').insert(payload)
+  if (error && isMissingSetSpecs(error)) {
+    const stripped = payload.map(({ set_specs: _omit, ...rest }) => rest)
+    ;({ error } = await supabase.from('routine_exercises').insert(stripped))
+  }
+  if (error) throw supabaseErr('insert exercises', error)
+}
+
 // Un bloque "fuerza" (o sin tipo) se guarda con type/config null → render legacy.
 // `withBlockTypes=false` omite las columnas nuevas por completo (pre-migración).
 function serializeSection(s: RoutineSection, dayId: string, idx: number, withBlockTypes: boolean): SectionInsert {
@@ -562,11 +584,29 @@ function serializeSection(s: RoutineSection, dayId: string, idx: number, withBlo
 }
 
 function serializeExercise(
-  ex: RoutineExercise,
+  exIn: RoutineExercise,
   sectionId: string,
   idx: number,
   withSuperset = false,
+  withSetSpecs = false,
 ): Record<string, unknown> {
+  // Builder v2: si hay setSpecs, son la fuente de verdad. Derivamos las columnas
+  // colapsadas (sets/reps/weight/time) para lectores legacy y guardamos set_specs.
+  const specs = exIn.setSpecs && exIn.setSpecs.length > 0 ? exIn.setSpecs : null
+  const collapsed = specs ? collapseSetSpecs(specs) : null
+  const ex: RoutineExercise = collapsed
+    ? {
+        ...exIn,
+        freeText: undefined,
+        measurementType: collapsed.timeMode ? 'time' : 'reps_weight',
+        sets: collapsed.sets,
+        reps: collapsed.timeMode ? '' : collapsed.reps,
+        weight: collapsed.weight,
+        weightType: collapsed.weightType,
+        durationSeconds: collapsed.durationSeconds,
+      }
+    : exIn
+
   const isValidUuid = ex.libraryId && UUID_RE.test(ex.libraryId)
   const isFree = ex.freeText != null
   const isTime = !isFree && ex.measurementType === 'time'
@@ -627,11 +667,16 @@ function serializeExercise(
     progression: ex.progression?.weeks?.length ? ex.progression : null,
     // superset_group solo se incluye si alguna rutina lo usa (pre-migración safe).
     ...(withSuperset ? { superset_group: ex.supersetGroup ?? null } : {}),
+    // set_specs solo si alguna rutina lo usa (pre-migración safe + degradación en insert).
+    ...(withSetSpecs ? { set_specs: specs } : {}),
   }
 }
 
 /** Deserializa una fila de DB a RoutineExercise */
 function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
+  // Builder v2: si hay set_specs, se adjuntan como fuente de verdad. Las columnas
+  // colapsadas se siguen reconstruyendo para que el builder legacy muestre algo.
+  const setSpecs = Array.isArray(ex.set_specs) && ex.set_specs.length > 0 ? ex.set_specs : undefined
   const restTextNumber = parseInt(ex.rest_text?.replace(/[^0-9]/g, '') ?? '', 10)
   const rest = ex.rest_seconds != null && ex.rest_seconds > 0
     ? String(ex.rest_seconds)
@@ -655,6 +700,7 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
       videoUrl: ex.video_url ?? undefined,
       progression: ex.progression && ex.progression.weeks?.length ? ex.progression : undefined,
       supersetGroup: ex.superset_group ?? undefined,
+      setSpecs,
     }
   }
 
@@ -675,6 +721,7 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
       videoUrl: ex.video_url ?? undefined,
       progression: ex.progression && ex.progression.weeks?.length ? ex.progression : undefined,
       supersetGroup: ex.superset_group ?? undefined,
+      setSpecs,
     }
   }
 

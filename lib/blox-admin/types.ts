@@ -45,6 +45,22 @@ export type LibraryExercise = {
   discipline?: string
 }
 
+/**
+ * Prescripción de UNA serie (builder v2). Una lista de estos reemplaza el par
+ * sets×reps rígido: habilita reps por serie ("3-3-3-3-3"), secuencias de
+ * isometrías, iso con carga, wave/drop sets y por-lado. Cuando todas las series
+ * son iguales, el builder colapsa a la vista simple "N × reps @ carga".
+ */
+export type SetSpec = {
+  reps?: string          // "3" | "8-12" | "AMRAP" (cuando es por reps)
+  timeSec?: string       // sostén/isometría o trabajo por tiempo
+  distanceM?: string     // distancia opcional
+  load?: string          // valor de carga
+  loadType?: WeightType  // kg | pct_rm | rpe | bw
+  perSide?: boolean      // c/l, c/pp
+  note?: string          // cue de esa serie
+}
+
 export type RoutineExercise = {
   id: string
   name: string
@@ -63,6 +79,9 @@ export type RoutineExercise = {
   videoUrl?: string  // URL de video (YouTube, Instagram, etc.)
   progression?: ExerciseProgression  // null/undefined = carga fija todas las semanas
   supersetGroup?: number  // items con el mismo grupo = superset/complex/couplet
+  /** Builder v2: prescripción por serie. Ausente = legacy (usa sets/reps/weight).
+   *  Presente = fuente de verdad; las columnas colapsadas se derivan para compat. */
+  setSpecs?: SetSpec[]
 }
 
 export type RoutineSection = {
