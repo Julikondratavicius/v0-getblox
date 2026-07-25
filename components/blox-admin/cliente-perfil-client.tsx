@@ -15,7 +15,6 @@ import { AssignRoutineModal } from '@/components/blox-admin/assign-routine-modal
 import { duplicateRoutine, listRoutinesByTrainer, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { localDateKey } from '@/lib/timezone'
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
-import { TrainingLoadPanel } from '@/components/shared/training-load-panel'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -623,8 +622,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       {tab === 'progreso' && (
       <div className="flex flex-col gap-4">
 
-      {/* métricas clave — tira compacta (la carga es superadmin-only por ahora) */}
-      <div className={`grid grid-cols-2 gap-3 ${is_superadmin ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-4'}`}>
+      {/* 4 métricas clave — tira compacta */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 
         {/* Adherencia */}
         <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
@@ -679,44 +678,44 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           <p className="text-[10px] text-[#8A928C]">últ. 10 sesiones</p>
         </div>
 
-        {/* Carga semanal (UA = tiempo × RPE, método sRPE) — superadmin-only por ahora */}
-        {is_superadmin && (
-        <div className="col-span-2 flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3 sm:col-span-1">
-          <div className="flex items-center gap-1.5">
-            <Zap className="size-3.5 shrink-0 text-[#667069]" />
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">Carga semanal</span>
-          </div>
-          <p className="text-[22px] font-black leading-none text-[#0C0E0C]">
-            {weeklySessionsWithUA > 0 ? weeklyUA.toLocaleString('es-AR') : '—'}
-          </p>
-          <p className="text-[10px] text-[#8A928C]">
-            {weeklySessionsWithUA > 0 ? 'UA · últ. 7 días' : 'sin tiempo+RPE esta semana'}
-          </p>
-        </div>
-        )}
       </div>
 
       {/* Tendencia de esfuerzo + Rutina actual — vista rápida a dos columnas */}
       <div className="grid gap-4 lg:grid-cols-2">
 
-      {/* Tendencia de esfuerzo (RPE) — filtro semanal/mensual */}
-      {sessions.some((s) => s.rpe != null) ? (
-        <RpeTrendChart
-          sessions={sessions
-            .filter((s) => s.rpe != null)
-            .map((s) => ({ id: s.id, rpe: s.rpe!, logged_at: s.logged_at }))}
-          title="Tendencia de esfuerzo"
-          showFilter
-        />
-      ) : (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-[#E7EAE6] bg-white p-5 text-center">
-          <Zap className="size-8 text-[#8A928C]" strokeWidth={1.5} />
-          <p className="mt-2 text-[13px] font-semibold text-[#0C0E0C]">Sin RPE cargado</p>
-          <p className="mt-1 text-[12px] text-[#667069]">
-            Cuando el atleta registre el esfuerzo de sus sesiones, la tendencia aparece acá.
-          </p>
-        </div>
-      )}
+      {/* Tendencia de esfuerzo (RPE) + carga semanal (UA) — leen juntas */}
+      <div className="flex flex-col gap-3">
+        {sessions.some((s) => s.rpe != null) ? (
+          <RpeTrendChart
+            sessions={sessions
+              .filter((s) => s.rpe != null)
+              .map((s) => ({ id: s.id, rpe: s.rpe!, logged_at: s.logged_at }))}
+            title="Tendencia de esfuerzo"
+            showFilter
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center rounded-lg border border-[#E7EAE6] bg-white p-5 text-center">
+            <Zap className="size-8 text-[#8A928C]" strokeWidth={1.5} />
+            <p className="mt-2 text-[13px] font-semibold text-[#0C0E0C]">Sin RPE cargado</p>
+            <p className="mt-1 text-[12px] text-[#667069]">
+              Cuando el atleta registre el esfuerzo de sus sesiones, la tendencia aparece acá.
+            </p>
+          </div>
+        )}
+
+        {/* Carga semanal (UA = tiempo × RPE) — número simple que acompaña la tendencia */}
+        {is_superadmin && (
+          <div className="flex items-center justify-between rounded-lg border border-[#E7EAE6] bg-white px-4 py-3">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Carga de la semana</p>
+              <p className="text-[10px] text-[#8A928C]">UA = tiempo × RPE · últ. 7 días</p>
+            </div>
+            <p className="text-[20px] font-black leading-none text-[#0C0E0C]">
+              {weeklySessionsWithUA > 0 ? formatUA(weeklyUA) : '—'}
+            </p>
+          </div>
+        )}
+      </div>
 
       {/* Rutina actual */}
       <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
@@ -780,8 +779,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
       </div>
 
-          {/* Evolución de la carga (sRPE) — superadmin-only por ahora */}
-          {is_superadmin && <TrainingLoadPanel sessions={sessions} />}
 
           {/* Heatmap 12 semanas */}
           <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
@@ -838,7 +835,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             ) : (
               <div className="flex flex-col gap-2">
                 {sessions.slice(0, 12).map((s) => {
-                  const ua = sessionUA(s)
                   return (
                   <div
                     key={s.id}
@@ -854,14 +850,6 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                           <span className="flex items-center gap-1 text-[11px] text-[#667069]">
                             <Clock className="size-3" strokeWidth={1.75} />
                             {formatDuration(s.duration_minutes)}
-                          </span>
-                        )}
-                        {is_superadmin && ua != null && (
-                          <span
-                            className="rounded-full bg-[#FAFBF8] px-2 py-0.5 text-[11px] font-semibold text-[#667069]"
-                            title="Carga de la sesión: tiempo × RPE (método sRPE)"
-                          >
-                            {formatUA(ua)}
                           </span>
                         )}
                       </div>
