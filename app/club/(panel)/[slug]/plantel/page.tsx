@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { localDateKey } from '@/lib/timezone'
+import { listLastSessionPerClient } from '@/lib/supabase/sessionLogsRepo'
 import { Avatar } from '@/components/shared/avatar'
 import { ListPagination, usePaginated } from '@/components/shared/list-pagination'
 import { documentKey } from '@/lib/identity/document'
@@ -404,6 +405,20 @@ function formatDuration(min: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`
 }
 
+/**
+ * Carga de la sesión (método sRPE de Foster): tiempo de trabajo × esfuerzo
+ * percibido. Null si falta alguno de los dos datos — no hay UA sin ambos.
+ */
+function sessionUA(s: { rpe: number | null; duration_minutes: number | null }): number | null {
+  if (s.rpe == null || s.duration_minutes == null || s.duration_minutes <= 0) return null
+  return s.rpe * s.duration_minutes
+}
+
+/** Carga semanal (UA): "—" si no hubo sesiones con tiempo+RPE en los últimos 7 días. */
+function formatWeeklyUA(ua: number): string {
+  return ua > 0 ? `${ua.toLocaleString('es-AR')} UA` : '—'
+}
+
 type PlayerTabKey = 'progreso' | 'datos'
 
 const PLAYER_TABS: { key: PlayerTabKey; label: string }[] = [
@@ -541,6 +556,12 @@ function PlayerProfilePanel({
   const avgRpe = sessionsWithRpe.length > 0
     ? (sessionsWithRpe.reduce((sum, s) => sum + (s.rpe ?? 0), 0) / sessionsWithRpe.length).toFixed(1)
     : null
+
+  // Carga semanal (UA = tiempo × RPE, método sRPE): suma de los últimos 7 días.
+  const last7Set = new Set(last28.slice(-7))
+  const weeklyUA = sessions
+    .filter((s) => last7Set.has(s.logged_at.slice(0, 10)))
+    .reduce((sum, s) => sum + (sessionUA(s) ?? 0), 0)
 
 
   // Heatmap
@@ -777,12 +798,23 @@ function PlayerProfilePanel({
           {tab === 'progreso' && (
           <div className="flex flex-col gap-4">
 
-          {/* 4 métricas — tira compacta (la carga/UA es superadmin-only por ahora, no en club) */}
+          {/* 4 métricas — tira compacta */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <ProfileStat icon={<TrendingUp className="size-4 text-[#726f6b]" />} label="Adherencia" value={adherencia != null ? `${adherencia}%` : '—'} valueColor={adherenciaColor} hint="últimas 4 sem." />
             <ProfileStat icon={<Clock className="size-4 text-[#726f6b]" />} label="Última sesión" value={lastSession ? fmtRelative(lastSession.logged_at) : '—'} hint={lastSession ? fmtDate(lastSession.logged_at) : 'Sin registros'} />
             <ProfileStat icon={<Dumbbell className="size-4 text-[#726f6b]" />} label="Sesiones" value={String(totalSessions)} hint="totales registradas" />
             <ProfileStat icon={<Zap className="size-4 text-[#726f6b]" />} label="RPE prom." value={avgRpe ?? '—'} valueColor={avgRpe ? rpeColor(parseFloat(avgRpe)) : '#8a8985'} hint="últ. 10 sesiones" />
+          </div>
+
+          {/* Carga semanal (UA = tiempo × RPE) — número simple que acompaña la tendencia */}
+          <div className="flex items-center justify-between rounded-2xl border border-[#edece7] bg-white px-5 py-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#726f6b]">Carga de la semana</p>
+              <p className="text-[10px] text-[#8a8985]">UA = tiempo × RPE · últ. 7 días</p>
+            </div>
+            <p className="text-[22px] font-black leading-none text-[#302f2b]">
+              {formatWeeklyUA(weeklyUA)}
+            </p>
           </div>
 
           {/* Tendencia de esfuerzo + Rutina actual — vista rápida a dos columnas */}
@@ -2469,6 +2501,8 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
 
   const [clubInfo, setClubInfo] = useState<ClubInfo | null>(null)
   const [roster, setRoster]     = useState<Player[] | null>(null)
+  // Carga semanal (UA = tiempo × RPE, últ. 7 días) por client_id, para la tabla del plantel.
+  const [weeklyLoadByClient, setWeeklyLoadByClient] = useState<Map<string, number>>(new Map())
   const [squads, setSquads]     = useState<Squad[]>([])
   const [search, setSearch]     = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos')
@@ -2501,8 +2535,19 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     ])
 
     setClubInfo((info as ClubInfo | null) ?? { ok: false })
-    setRoster((players as Player[] | null) ?? [])
+    const rosterRows = (players as Player[] | null) ?? []
+    setRoster(rosterRows)
     setSquads(normalizeSquads((squadsData as SquadRpcRow[] | null) ?? null))
+
+    // Carga semanal (UA) por jugador con perfil vinculado — no bloquea el render del roster.
+    const clientIds = rosterRows.map((p) => p.client_id).filter((cid): cid is string => cid != null)
+    if (clientIds.length > 0) {
+      listLastSessionPerClient(supabase, clientIds)
+        .then((rows) => {
+          setWeeklyLoadByClient(new Map(rows.map((r) => [r.client_id, r.weekly_ua])))
+        })
+        .catch(() => { /* la carga es informativa; si falla, la columna muestra "—" */ })
+    }
   }, [supabase, slug])
 
   useEffect(() => { void load() }, [load])
@@ -2765,10 +2810,10 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         ) : (
           <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left">
+              <table className="w-full min-w-[920px] text-left">
                 <thead>
                   <tr className="border-b border-[#e5e7eb] bg-white">
-                    {['Jugador', 'Estado', 'División', 'Posición', 'Ficha', 'Acciones'].map((header) => (
+                    {['Jugador', 'Estado', 'División', 'Posición', 'Carga semanal', 'Ficha', 'Acciones'].map((header) => (
                       <th
                         key={header}
                         className="px-5 py-3.5 text-[13px] font-medium text-[#6b7280]"
@@ -2823,6 +2868,11 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
                       <td className="px-5 py-3.5 align-middle">
                         <span className="text-[14px] text-[#374151]">
                           {p.playing_position || '—'}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 align-middle">
+                        <span className="text-[14px] font-medium text-[#302f2b]">
+                          {formatWeeklyUA(p.client_id ? (weeklyLoadByClient.get(p.client_id) ?? 0) : 0)}
                         </span>
                       </td>
                       <td className="px-5 py-3.5 align-middle">

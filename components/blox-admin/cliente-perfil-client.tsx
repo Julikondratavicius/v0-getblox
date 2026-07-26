@@ -152,7 +152,7 @@ function formatUA(ua: number): string {
 // ── Componente principal ─────────────────────────────────────────────────────
 
 export function ClientePerfilClient({ clientId }: { clientId: string }) {
-  const { supabase, trainerId, is_superadmin } = useCoach()
+  const { supabase, trainerId } = useCoach()
   const router = useRouter()
   const features = useFeatures()
   const { setItems } = useBreadcrumb()
@@ -704,17 +704,15 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         )}
 
         {/* Carga semanal (UA = tiempo × RPE) — número simple que acompaña la tendencia */}
-        {is_superadmin && (
-          <div className="flex items-center justify-between rounded-lg border border-[#E7EAE6] bg-white px-4 py-3">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Carga de la semana</p>
-              <p className="text-[10px] text-[#8A928C]">UA = tiempo × RPE · últ. 7 días</p>
-            </div>
-            <p className="text-[20px] font-black leading-none text-[#0C0E0C]">
-              {weeklySessionsWithUA > 0 ? formatUA(weeklyUA) : '—'}
-            </p>
+        <div className="flex items-center justify-between rounded-lg border border-[#E7EAE6] bg-white px-4 py-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Carga de la semana</p>
+            <p className="text-[10px] text-[#8A928C]">UA = tiempo × RPE · últ. 7 días</p>
           </div>
-        )}
+          <p className="text-[20px] font-black leading-none text-[#0C0E0C]">
+            {weeklySessionsWithUA > 0 ? formatUA(weeklyUA) : '—'}
+          </p>
+        </div>
       </div>
 
       {/* Rutina actual */}

@@ -904,7 +904,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
               ctaState={getClientCTAState(client, assignmentMap.get(client.id), CLIENT_APP_ORIGIN)}
               onOpenMenu={openMenu}
               onAssign={openAssignModal}
-              showLoad={is_superadmin}
+              showLoad
             />
           ))
         )}
@@ -916,7 +916,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
           <table className="w-full min-w-[900px] text-left">
             <thead>
               <tr className="border-b border-[#e5e7eb]">
-                {['Atleta', 'Estado', 'Último entrenamiento', ...(is_superadmin ? ['Carga semanal'] : []), 'Sesiones', 'Asignada el', 'Acciones'].map((h) => (
+                {['Atleta', 'Estado', 'Último entrenamiento', 'Carga semanal', 'Sesiones', 'Asignada el', 'Acciones'].map((h) => (
                   <th
                     key={h}
                     className="px-5 py-3 text-[13px] font-medium text-[#6b7280]"
@@ -929,7 +929,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
             <tbody>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={is_superadmin ? 7 : 6} className="px-5 py-10 text-center text-[14px] text-[#9ca3af]">
+                  <td colSpan={7} className="px-5 py-10 text-center text-[14px] text-[#9ca3af]">
                     Ningún atleta coincide con la búsqueda.
                   </td>
                 </tr>
@@ -1020,8 +1020,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                       })()}
                     </td>
 
-                    {/* Carga semanal (UA = tiempo × RPE, últ. 7 días) — superadmin-only */}
-                    {is_superadmin && (
+                    {/* Carga semanal (UA = tiempo × RPE, últ. 7 días) */}
                     <td className="px-5 py-3.5 align-middle">
                       {(() => {
                         const s = sessionMap.get(client.id)
@@ -1032,7 +1031,6 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                         )
                       })()}
                     </td>
-                    )}
 
                     {/* Sesiones totales */}
                     <td className="px-5 py-3.5 align-middle">
