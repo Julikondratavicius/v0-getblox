@@ -7,7 +7,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconCopy as Copy, IconBarbell as Dumbbell, IconLink as Link2, IconLoader2 as Loader2, IconLock as Lock, IconPlus as Plus, IconSearch as Search, IconSettings as Settings2, IconStopwatch as Timer, IconTrendingUp as TrendingUp, IconTrash as Trash2, IconX as X } from '@tabler/icons-react'
-import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check } from '@tabler/icons-react'
+import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check, IconBolt, IconRun } from '@tabler/icons-react'
 import { computePeriodization } from '@/lib/blox-admin/periodization'
 import { PeriodizationChart } from '@/components/blox-admin/periodization-chart'
 import { ExercisePickerModal } from '@/components/blox-admin/exercise-picker-modal'
@@ -24,11 +24,21 @@ import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as 
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
-import { PrescriptionLine } from '@/components/blox-admin/routine-builder/prescription-editor'
-import { BlockControls } from '@/components/blox-admin/routine-builder/block-controls'
+import { IconMessage2 as MessageSquare } from '@tabler/icons-react'
+import {
+  MEASURE_OPTIONS,
+  LOAD_OPTIONS,
+  WEIGHT_UNIT_OPTIONS,
+  manualPrescription,
+  prescriptionFromLegacy,
+  weightTypeFromUnit,
+} from '@/lib/blox-admin/prescription'
 import { useFeatures } from '@/hooks/useFeatures'
 import type {
   LibraryExercise,
+  LoadType,
+  MeasureType,
+  Prescription,
   RoutineDay,
   RoutineExercise,
   RoutineSection,
@@ -79,12 +89,16 @@ function getSectionAccent(name: string) {
 }
 
 /* ─── Presets de bloques ─── */
+// Los tipos de bloque = lo que elegís al agregar. Name-based (sin BlockType) →
+// siempre una lista simple de ejercicios, sin editores especiales ni trampas.
 const BLOCK_PRESETS = [
   { label: 'Entrada en calor', icon: IconFlame },
-  { label: 'Bloque principal', icon: Dumbbell },
-  { label: 'Cardio', icon: IconHeartbeat },
-  { label: 'Core', icon: IconTarget },
-  { label: 'Estiramiento', icon: IconStretching },
+  { label: 'Fuerza', icon: Dumbbell },
+  { label: 'Accesorio', icon: IconTarget },
+  { label: 'Metcon', icon: IconBolt },
+  { label: 'Carrera', icon: IconRun },
+  { label: 'Core', icon: IconHeartbeat },
+  { label: 'Vuelta a la calma', icon: IconStretching },
 ] as const
 
 const WEIGHT_LABELS: Record<WeightType, string> = {
@@ -129,15 +143,8 @@ function newSection(
   return { id: crypto.randomUUID(), name, collapsed: false, exercises, type, config }
 }
 function newDay(): RoutineDay {
-  return {
-    id: crypto.randomUUID(),
-    name: '',
-    collapsed: false,
-    sections: [
-      newSection('Entrada en calor'),
-      newSection('Bloque principal'),
-    ],
-  }
+  // Arranca vacío: el coach agrega su primer bloque desde el empty state.
+  return { id: crypto.randomUUID(), name: '', collapsed: false, sections: [] }
 }
 
 /* ─── Contadores ─── */
@@ -709,6 +716,249 @@ function ExerciseRow({
   )
 }
 
+/* ─── Fila de ejercicio v2 — prescripción adaptativa (gated superadmin) ─── */
+const SEL_HEADER_CLS =
+  'block cursor-pointer appearance-none bg-transparent pr-4 text-[11px] font-bold text-[#2a6b4a] outline-none'
+const NUM_INPUT_CLS =
+  'rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-2 text-center text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+
+function PrescriptionRow({
+  ex, index, totalWeeks, onUpdate, onRemove, autoFocus,
+}: {
+  ex: RoutineExercise
+  index: number
+  totalWeeks: number
+  onUpdate: (p: Partial<RoutineExercise>) => void
+  onRemove: () => void
+  autoFocus?: boolean
+}) {
+  const p: Prescription = ex.prescription ?? prescriptionFromLegacy(ex)
+  const [showVideo, setShowVideo] = React.useState(!!ex.videoUrl)
+  const [showProgression, setShowProgression] = React.useState(false)
+  const [notesOpen, setNotesOpen] = React.useState(false)
+  const hasProg = !!ex.progression?.weeks?.length
+  const { plantillas: hasPlantillas } = useFeatures()
+
+  // La prescripción es la fuente de verdad; espejamos el peso a ex.weight/weightType
+  // para que el ProgressionEditor existente siga funcionando sin cambios.
+  function updateP(patch: Partial<Prescription>) {
+    const next: Prescription = { ...p, ...patch }
+    const mirror: Partial<RoutineExercise> =
+      next.load === 'weight'
+        ? { weight: next.loadValue ?? '', weightType: weightTypeFromUnit(next.loadUnit) }
+        : { weight: '', weightType: 'bw' }
+    onUpdate({ prescription: next, ...mirror })
+  }
+
+  return (
+    <div className="border-b border-[#f0efe9] last:border-0">
+      {/* Fila 1: nombre + acciones */}
+      <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
+        <span aria-hidden className="w-5 shrink-0 text-center text-[11px] font-bold text-[#8A928C]">{index + 1}</span>
+        <input
+          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#0C0E0C] outline-none placeholder:text-[#8A928C]"
+          value={ex.name}
+          onChange={(e) => onUpdate({ name: e.target.value })}
+          placeholder="Nombre del ejercicio"
+          aria-label={`Ejercicio ${index + 1} — nombre`}
+          autoFocus={autoFocus}
+        />
+        <div className="flex shrink-0 items-center gap-1">
+          {p.load === 'weight' && (
+            <IconTooltip label={hasPlantillas ? (hasProg ? 'Progresión activa' : 'Progresión semanal') : 'Progresión · Plan Coach'}>
+              <button
+                type="button"
+                onClick={() => { if (!hasPlantillas) { toast.error('Progresión semanal disponible en el plan Coach'); return } setShowProgression((v) => !v) }}
+                aria-label="Progresión semanal"
+                className={`cursor-pointer rounded-lg p-2 transition-colors ${!hasPlantillas ? 'text-[#8A928C]' : hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2]'}`}
+              >
+                {hasPlantillas ? <TrendingUp className="size-4" /> : <Lock className="size-4" />}
+              </button>
+            </IconTooltip>
+          )}
+          <IconTooltip label={ex.notes?.trim() ? 'Editar instrucciones' : 'Instrucciones adicionales'}>
+            <button
+              type="button"
+              onClick={() => setNotesOpen(true)}
+              aria-label="Instrucciones adicionales"
+              className={`cursor-pointer rounded-lg p-2 transition-colors ${ex.notes?.trim() ? 'text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2]'}`}
+            >
+              <MessageSquare className="size-4" />
+            </button>
+          </IconTooltip>
+          <IconTooltip label={ex.videoUrl ? 'Editar video' : 'Agregar video'}>
+            <button type="button" onClick={() => setShowVideo((v) => !v)} aria-label="Video"
+              className={`cursor-pointer rounded-lg p-2 transition-colors ${ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2]'}`}>
+              <Link2 className="size-4" />
+            </button>
+          </IconTooltip>
+          <IconTooltip label="Quitar ejercicio">
+            <button type="button" onClick={onRemove} aria-label="Quitar ejercicio"
+              className="cursor-pointer rounded-lg p-2 text-[#d1d0cb] transition-colors hover:bg-[#fff5f5] hover:text-[#f87171]">
+              <Trash2 className="size-4" />
+            </button>
+          </IconTooltip>
+        </div>
+      </div>
+
+      {/* Fila 2: Series + medida (adaptativa) + carga (adaptativa) + descanso */}
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2.5 px-3 pb-3 pl-10">
+        {/* Series */}
+        <label className="shrink-0">
+          <span className={ROW_LABEL_CLS}>Series</span>
+          <input className={NUM_INPUT_CLS + ' w-14'} value={p.series}
+            onChange={(e) => updateP({ series: e.target.value })} placeholder="3" inputMode="numeric" aria-label="Series" />
+        </label>
+
+        {/* Medida */}
+        <div className="shrink-0">
+          <select
+            className={SEL_HEADER_CLS}
+            value={p.measure}
+            onChange={(e) => updateP({ measure: e.target.value as MeasureType, value: '', valueTo: '' })}
+            aria-label="Tipo de medida"
+          >
+            {MEASURE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <div className="mt-1">{measureInput(p, updateP)}</div>
+        </div>
+
+        {/* Carga */}
+        <div className="shrink-0">
+          <select
+            className={SEL_HEADER_CLS}
+            value={p.load}
+            onChange={(e) => updateP({ load: e.target.value as LoadType, loadValue: '' })}
+            aria-label="Tipo de carga"
+          >
+            {LOAD_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <div className="mt-1">{loadInput(p, updateP)}</div>
+        </div>
+
+        {/* Descanso */}
+        <label className="shrink-0">
+          <span className={ROW_LABEL_CLS}>Descanso</span>
+          <div className="flex items-center gap-1">
+            <input className={NUM_INPUT_CLS + ' w-14'} value={ex.rest}
+              onChange={(e) => onUpdate({ rest: e.target.value })} placeholder="90" inputMode="numeric" aria-label="Descanso en segundos" />
+            <span className="text-[11px] text-[#667069]">s</span>
+          </div>
+        </label>
+      </div>
+
+      {/* Video (expandible) */}
+      {showVideo && (
+        <div className="flex items-center gap-1.5 border-t border-[#F3F5F2] bg-[#FAFBF8] px-3 py-2">
+          <Link2 className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden />
+          <input className="min-w-0 flex-1 bg-transparent text-[12px] text-[#667069] outline-none placeholder:text-[#8A928C]"
+            value={ex.videoUrl ?? ''} onChange={(e) => onUpdate({ videoUrl: e.target.value })} placeholder="https://youtu.be/…" aria-label="Link de video" />
+        </div>
+      )}
+
+      {/* Progresión (expandible) */}
+      {showProgression && (
+        <ProgressionEditor ex={ex} totalWeeks={totalWeeks} onUpdate={onUpdate} onClose={() => setShowProgression(false)} />
+      )}
+
+      {/* Modal: instrucciones adicionales */}
+      {notesOpen && createPortal(
+        <div role="presentation" className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}>
+          <div className="absolute inset-0 bg-black/45" onClick={() => setNotesOpen(false)} />
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-5">
+            <h3 className="text-[15px] font-bold text-[#0C0E0C]">Instrucciones adicionales</h3>
+            <textarea
+              autoFocus
+              defaultValue={ex.notes ?? ''}
+              id={`notes-${ex.id}`}
+              rows={4}
+              placeholder="Indicaciones para el alumno: técnica, sensación, advertencias…"
+              className="mt-3 w-full rounded-xl border border-[#E7EAE6] bg-white px-3 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setNotesOpen(false)}
+                className="h-10 rounded-xl border border-[#E7EAE6] bg-white px-4 text-[13px] font-bold text-[#667069]">Cancelar</button>
+              <button type="button"
+                onClick={() => {
+                  const el = document.getElementById(`notes-${ex.id}`) as HTMLTextAreaElement | null
+                  onUpdate({ notes: el?.value.trim() ?? '' })
+                  setNotesOpen(false)
+                }}
+                className="h-10 rounded-xl bg-[var(--admin-btn)] px-5 text-[13px] font-bold text-[var(--admin-btn-fg)]">Confirmar</button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </div>
+  )
+}
+
+/** Input(s) adaptativos según la medida elegida. */
+function measureInput(p: Prescription, updateP: (patch: Partial<Prescription>) => void) {
+  switch (p.measure) {
+    case 'to_failure':
+      return <span className="inline-flex h-[38px] items-center text-[13px] text-[#8A928C]">—</span>
+    case 'rep_range':
+      return (
+        <div className="flex items-center gap-1">
+          <input className={NUM_INPUT_CLS + ' w-12'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="8" inputMode="numeric" aria-label="Reps mínimas" />
+          <span className="text-[12px] text-[#8A928C]">-</span>
+          <input className={NUM_INPUT_CLS + ' w-12'} value={p.valueTo ?? ''} onChange={(e) => updateP({ valueTo: e.target.value })} placeholder="12" inputMode="numeric" aria-label="Reps máximas" />
+        </div>
+      )
+    case 'rpe':
+      return (
+        <select className={NUM_INPUT_CLS + ' w-16 px-1'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} aria-label="RPE">
+          <option value="">—</option>
+          {[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((n) => <option key={n} value={String(n)}>{n}</option>)}
+        </select>
+      )
+    case 'rir':
+      return <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="RIR" inputMode="numeric" aria-label="RIR" />
+    case 'duration':
+      return (
+        <div className="flex items-center gap-1">
+          <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="30" inputMode="numeric" aria-label="Segundos" />
+          <span className="text-[11px] text-[#667069]">seg</span>
+        </div>
+      )
+    case 'distance':
+      return (
+        <div className="flex items-center gap-1">
+          <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="400" inputMode="numeric" aria-label="Metros" />
+          <span className="text-[11px] text-[#667069]">m</span>
+        </div>
+      )
+    case 'free':
+      return <input className="w-44 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] px-2.5 py-2 text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]" value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="Escribí la prescripción…" aria-label="Texto libre" />
+    default: // reps
+      return <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="10" inputMode="numeric" aria-label="Repeticiones" />
+  }
+}
+
+/** Input adaptativo de la carga. */
+function loadInput(p: Prescription, updateP: (patch: Partial<Prescription>) => void) {
+  if (p.load === 'none') return <span className="inline-flex h-[38px] items-center text-[13px] text-[#8A928C]">—</span>
+  if (p.load === 'weight') {
+    return (
+      <div className="flex items-center gap-1">
+        <input className={NUM_INPUT_CLS + ' w-16'} value={p.loadValue ?? ''} onChange={(e) => updateP({ loadValue: e.target.value })} placeholder="0" inputMode="decimal" aria-label="Carga" />
+        <select className="h-[38px] rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] px-1 text-[12px] text-[#667069] outline-none" value={p.loadUnit ?? 'kg'} onChange={(e) => updateP({ loadUnit: e.target.value })} aria-label="Unidad">
+          {WEIGHT_UNIT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </div>
+    )
+  }
+  const unit = p.load === 'duration' ? 's' : p.load === 'pace' ? 'min/km' : p.load === 'speed' ? 'km/h' : '%'
+  return (
+    <div className="flex items-center gap-1">
+      <input className={NUM_INPUT_CLS + ' w-16'} value={p.loadValue ?? ''} onChange={(e) => updateP({ loadValue: e.target.value })} placeholder="0" inputMode="decimal" aria-label="Carga" />
+      <span className="text-[11px] text-[#667069]">{unit}</span>
+    </div>
+  )
+}
+
 
 /* ─── Tarjeta de sección ─── */
 /* ─── Tipos de bloque: acento, chip selector y editor de config ─── */
@@ -1075,7 +1325,8 @@ function SectionCard({
   }
 
   function handleAddManual() {
-    onAddExercise(newExercise())
+    // v2: el ejercicio manual arranca en texto libre (escribís/pegás como quieras).
+    onAddExercise(v2 ? { ...newExercise(), prescription: manualPrescription() } : newExercise())
   }
 
   function handleDuplicateClick() {
@@ -1101,7 +1352,7 @@ function SectionCard({
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             {/* Tipo de bloque — badge no editable (viene de plantilla o rutina guardada) */}
-            {!v2 && typeMeta && (
+            {typeMeta && (
               <span
                 className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide"
                 style={{ background: `${typeMeta.color}14`, color: typeMeta.color, border: `1px solid ${typeMeta.color}55` }}
@@ -1161,11 +1412,6 @@ function SectionCard({
           </div>
         </div>
 
-        {/* v2: selector de tipo alcanzable + circuito de bloque (superadmin) */}
-        {v2 && !section.collapsed && section.type !== 'test' && (
-          <BlockControls section={section} onUpdate={onUpdate} />
-        )}
-
         {/* Config específica del tipo de bloque (metcon / intervalos / HYROX) */}
         {!section.collapsed && section.type !== 'test' && (
           <BlockConfigEditor section={section} onUpdate={onUpdate} onAddExercise={onAddExercise} />
@@ -1210,12 +1456,14 @@ function SectionCard({
                   <div className="border-t border-[#f0efe9]">
                     {section.exercises.map((ex, exIdx) =>
                       v2 ? (
-                        <PrescriptionLine
+                        <PrescriptionRow
                           key={ex.id}
                           ex={ex}
                           index={exIdx}
+                          totalWeeks={totalWeeks}
                           onUpdate={(p) => onUpdateExercise(exIdx, p)}
                           onRemove={() => onRemoveExercise(exIdx)}
+                          autoFocus={ex.name === '' && ex.prescription?.measure === 'free'}
                         />
                       ) : (
                         <ExerciseRow
@@ -1440,30 +1688,41 @@ function DayEditor({
       </div>
 
       {/* Secciones */}
-      <div className="flex flex-col gap-3">
-        {day.sections.map((sec, secIdx) => (
-          <SectionCard
-            key={sec.id}
-            section={sec}
-            dayId={day.id}
-            dayIdx={dayIdx}
-            secIdx={secIdx}
-            exercises={exercises}
-            totalWeeks={totalWeeks}
-            onUpdate={(p) => onUpdateSection(secIdx, p)}
-            onRemoveSection={() => onRemoveSection(secIdx)}
-            onDuplicateSection={() => onDuplicateSection(secIdx)}
-            onToggleCollapse={() => onToggleSectionCollapse(secIdx)}
-            onAddExercise={(ex) => onAddExercise(secIdx, ex)}
-            onUpdateExercise={(exIdx, p) => onUpdateExercise(secIdx, exIdx, p)}
-            onRemoveExercise={(exIdx) => onRemoveExercise(secIdx, exIdx)}
-          />
-        ))}
-      </div>
+      {day.sections.length > 0 && (
+        <div className="flex flex-col gap-3">
+          {day.sections.map((sec, secIdx) => (
+            <SectionCard
+              key={sec.id}
+              section={sec}
+              dayId={day.id}
+              dayIdx={dayIdx}
+              secIdx={secIdx}
+              exercises={exercises}
+              totalWeeks={totalWeeks}
+              onUpdate={(p) => onUpdateSection(secIdx, p)}
+              onRemoveSection={() => onRemoveSection(secIdx)}
+              onDuplicateSection={() => onDuplicateSection(secIdx)}
+              onToggleCollapse={() => onToggleSectionCollapse(secIdx)}
+              onAddExercise={(ex) => onAddExercise(secIdx, ex)}
+              onUpdateExercise={(exIdx, p) => onUpdateExercise(secIdx, exIdx, p)}
+              onRemoveExercise={(exIdx) => onRemoveExercise(secIdx, exIdx)}
+            />
+          ))}
+        </div>
+      )}
 
-      {/* Agregar bloque */}
+      {/* Empty state: sin bloques todavía */}
+      {day.sections.length === 0 && (
+        <div className="rounded-xl border border-dashed border-[#E7EAE6] bg-[#FAFBF8] px-4 py-8 text-center">
+          <Dumbbell className="mx-auto size-7 text-[#d1d0cb]" />
+          <p className="mt-2 text-[14px] font-bold text-[#0C0E0C]">Todavía no tenés bloques</p>
+          <p className="mt-1 text-[12px] text-[#667069]">Agregá tu primer bloque para empezar a armar el entrenamiento.</p>
+        </div>
+      )}
+
+      {/* Agregar bloque — elegís el tipo */}
       <div className="flex flex-wrap gap-2 pt-1">
-        {BLOCK_PRESETS.filter((p) => !day.sections.some((s) => s.name.toLowerCase().includes(p.label.toLowerCase()))).map((p) => (
+        {BLOCK_PRESETS.map((p) => (
           <button
             key={p.label}
             type="button"

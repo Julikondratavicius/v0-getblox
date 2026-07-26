@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightType, ExerciseProgression, SetSpec } from '@/lib/blox-admin/types'
+import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightType, ExerciseProgression, Prescription } from '@/lib/blox-admin/types'
 import type { BlockConfig } from '@/lib/blox-admin/block-types'
-import { collapseSetSpecs } from '@/lib/blox-admin/prescription'
+import { collapsePrescription, isPrescription } from '@/lib/blox-admin/prescription'
 
 // ──────────────────────────────────────────────────────────────
 // Tipos de fila (espejan las migraciones de Supabase)
@@ -77,7 +77,7 @@ export type RoutineExerciseRow = {
   video_url: string | null
   progression: ExerciseProgression | null
   superset_group: number | null
-  set_specs: SetSpec[] | null
+  set_specs: Prescription | null
 }
 
 export type RoutineAssignmentRow = {
@@ -550,7 +550,7 @@ function daysUseSupersets(days: RoutineDay[]): boolean {
 }
 
 function daysUseSetSpecs(days: RoutineDay[]): boolean {
-  return days.some((d) => d.sections.some((s) => s.exercises.some((ex) => (ex.setSpecs?.length ?? 0) > 0)))
+  return days.some((d) => d.sections.some((s) => s.exercises.some((ex) => Boolean(ex.prescription))))
 }
 
 /** La columna set_specs todavía no existe (migración 20260722130000 sin correr). */
@@ -584,28 +584,41 @@ function serializeSection(s: RoutineSection, dayId: string, idx: number, withBlo
 }
 
 function serializeExercise(
-  exIn: RoutineExercise,
+  ex: RoutineExercise,
   sectionId: string,
   idx: number,
   withSuperset = false,
   withSetSpecs = false,
 ): Record<string, unknown> {
-  // Builder v2: si hay setSpecs, son la fuente de verdad. Derivamos las columnas
-  // colapsadas (sets/reps/weight/time) para lectores legacy y guardamos set_specs.
-  const specs = exIn.setSpecs && exIn.setSpecs.length > 0 ? exIn.setSpecs : null
-  const collapsed = specs ? collapseSetSpecs(specs) : null
-  const ex: RoutineExercise = collapsed
-    ? {
-        ...exIn,
-        freeText: undefined,
-        measurementType: collapsed.timeMode ? 'time' : 'reps_weight',
-        sets: collapsed.sets,
-        reps: collapsed.timeMode ? '' : collapsed.reps,
-        weight: collapsed.weight,
-        weightType: collapsed.weightType,
-        durationSeconds: collapsed.durationSeconds,
-      }
-    : exIn
+  const restSecBase = parseInt(ex.rest, 10)
+  const restSecCommon = restSecBase > 0 ? restSecBase : null
+
+  // Builder v2: si hay prescription, es la fuente de verdad. Guardamos el objeto
+  // en set_specs y poblamos las columnas colapsadas para lectores legacy/atleta.
+  if (ex.prescription) {
+    const c = collapsePrescription(ex.prescription)
+    const notes = c.weightNotePrefix + ex.notes.trim()
+    const isValidUuid = ex.libraryId && UUID_RE.test(ex.libraryId)
+    return {
+      section_id: sectionId,
+      exercise_id: isValidUuid ? ex.libraryId : null,
+      name: ex.name,
+      order_index: idx,
+      sets_reps_text: c.setsRepsText,
+      rest_text: restSecCommon ? `${restSecCommon}s` : null,
+      notes: notes.trim() || null,
+      sets: c.sets,
+      reps: c.reps,
+      weight_kg: c.weightKg,
+      time_seconds: c.timeSeconds,
+      distance_m: c.distanceM,
+      rest_seconds: restSecCommon,
+      video_url: ex.videoUrl?.trim() || null,
+      progression: ex.progression?.weeks?.length ? ex.progression : null,
+      ...(withSuperset ? { superset_group: ex.supersetGroup ?? null } : {}),
+      ...(withSetSpecs ? { set_specs: ex.prescription } : {}),
+    }
+  }
 
   const isValidUuid = ex.libraryId && UUID_RE.test(ex.libraryId)
   const isFree = ex.freeText != null
@@ -668,15 +681,15 @@ function serializeExercise(
     // superset_group solo se incluye si alguna rutina lo usa (pre-migración safe).
     ...(withSuperset ? { superset_group: ex.supersetGroup ?? null } : {}),
     // set_specs solo si alguna rutina lo usa (pre-migración safe + degradación en insert).
-    ...(withSetSpecs ? { set_specs: specs } : {}),
+    ...(withSetSpecs ? { set_specs: null } : {}),
   }
 }
 
 /** Deserializa una fila de DB a RoutineExercise */
 function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
-  // Builder v2: si hay set_specs, se adjuntan como fuente de verdad. Las columnas
-  // colapsadas se siguen reconstruyendo para que el builder legacy muestre algo.
-  const setSpecs = Array.isArray(ex.set_specs) && ex.set_specs.length > 0 ? ex.set_specs : undefined
+  // Builder v2: si set_specs es un objeto Prescription, se adjunta como fuente de
+  // verdad. Las columnas colapsadas se siguen reconstruyendo para el builder legacy.
+  const prescription = isPrescription(ex.set_specs) ? ex.set_specs : undefined
   const restTextNumber = parseInt(ex.rest_text?.replace(/[^0-9]/g, '') ?? '', 10)
   const rest = ex.rest_seconds != null && ex.rest_seconds > 0
     ? String(ex.rest_seconds)
@@ -700,7 +713,7 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
       videoUrl: ex.video_url ?? undefined,
       progression: ex.progression && ex.progression.weeks?.length ? ex.progression : undefined,
       supersetGroup: ex.superset_group ?? undefined,
-      setSpecs,
+      prescription,
     }
   }
 
@@ -721,7 +734,7 @@ function deserializeExercise(ex: RoutineExerciseRow): RoutineExercise {
       videoUrl: ex.video_url ?? undefined,
       progression: ex.progression && ex.progression.weeks?.length ? ex.progression : undefined,
       supersetGroup: ex.superset_group ?? undefined,
-      setSpecs,
+      prescription,
     }
   }
 

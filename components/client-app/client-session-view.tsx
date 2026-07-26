@@ -9,7 +9,7 @@ import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 import { validVideoUrl } from '@/lib/utils'
 import { blockTypeMeta, blockConfigSummary } from '@/lib/blox-admin/block-types'
-import { formatSpecs } from '@/lib/blox-admin/prescription'
+import { formatPrescription, isPrescription } from '@/lib/blox-admin/prescription'
 import { SessionClose } from '@/components/client-app/session-close'
 import { sessionVolumeKg, type Discovery, type WeekState } from '@/lib/weekly-streak'
 
@@ -81,8 +81,8 @@ function formatMmSs(totalSec: number) {
 }
 
 function formatSetsReps(ex: RoutineExerciseRow): string {
-  // Builder v2: prescripción por serie (el peso se muestra en su chip aparte).
-  if (ex.set_specs && ex.set_specs.length > 0) return formatSpecs(ex.set_specs, { withLoad: false })
+  // Builder v2: prescripción adaptativa (el peso se muestra en su chip aparte).
+  if (isPrescription(ex.set_specs)) return formatPrescription(ex.set_specs)
   if (ex.sets && ex.time_seconds) return `${ex.sets} × ${ex.time_seconds}seg`
   if (ex.time_seconds) return `${ex.time_seconds}seg`
   if (ex.sets_reps_text) return ex.sets_reps_text
