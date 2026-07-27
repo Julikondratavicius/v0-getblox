@@ -208,6 +208,133 @@ function RutinaCard({
   )
 }
 
+// ── Tabla de rutinas (desktop) ───────────────────────────────────────────────────
+
+function ActionIcon({
+  onClick, href, title, children, danger = false,
+}: {
+  onClick?: () => void
+  href?: string
+  title: string
+  children: React.ReactNode
+  danger?: boolean
+}) {
+  const cls = `flex size-9 items-center justify-center rounded-lg border border-[#E7EAE6] bg-white text-[#667069] transition-colors ${
+    danger ? 'hover:border-[#fecaca] hover:bg-[#fff8f8] hover:text-[#dc2626]' : 'hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+  }`
+  if (href) return <Link href={href} title={title} aria-label={title} className={cls}>{children}</Link>
+  return <button type="button" onClick={onClick} title={title} aria-label={title} className={cls}>{children}</button>
+}
+
+function RutinasTable({
+  rows,
+  basePath,
+  onDuplicate,
+  onSaveAsTemplate,
+  onArchive,
+  onShare,
+  duplicatingId,
+  hasPlantillas,
+  showCreator,
+  assignments,
+}: {
+  rows: RoutineRow[]
+  basePath: string
+  onDuplicate: (id: string) => void
+  onSaveAsTemplate: (r: RoutineRow) => void
+  onArchive: (r: RoutineRow) => void
+  onShare: (r: RoutineRow) => void
+  duplicatingId: string | null
+  hasPlantillas: boolean
+  showCreator: boolean
+  assignments: Record<string, AssignmentMeta>
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#E7EAE6] bg-white">
+      <table className="w-full border-collapse text-left" style={FONT}>
+        <thead>
+          <tr className="border-b border-[#E7EAE6] bg-[#FAFBF8]">
+            <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">Rutina</th>
+            <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">Duración</th>
+            <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">Asignada a</th>
+            <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">Creada</th>
+            <th className="px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const s = statusLabel(r.status)
+            const assignLabel = assignmentLabel(assignments[r.id])
+            return (
+              <tr key={r.id} className="border-b border-[#f3f4f2] transition-colors last:border-0 hover:bg-[#FAFBF8]">
+                {/* Rutina */}
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`${basePath}/${r.id}/editar`}
+                      className="text-[14px] font-bold leading-snug text-[#0C0E0C] transition-colors hover:text-[#2a6b4a]"
+                    >
+                      {r.name}
+                    </Link>
+                    <span
+                      className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                      style={{ background: s.bg, color: s.color }}
+                    >
+                      {s.text}
+                    </span>
+                  </div>
+                  {(r.has_template || (showCreator && r.creator_name)) && (
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#8A928C]">
+                      {r.has_template && (
+                        <span className="flex items-center gap-1 text-[#2a6b4a]">
+                          <BookmarkCheck className="size-3" strokeWidth={2} /> Plantilla
+                        </span>
+                      )}
+                      {showCreator && r.creator_name && <span>por {r.creator_name}</span>}
+                    </div>
+                  )}
+                </td>
+
+                {/* Duración */}
+                <td className="whitespace-nowrap px-4 py-3 text-[13px] text-[#667069]">{r.duration_weeks} sem.</td>
+
+                {/* Asignada a */}
+                <td className="px-4 py-3 text-[13px]">
+                  {assignLabel
+                    ? <span className="font-medium text-[#2a6b4a]">{assignLabel}</span>
+                    : <span className="text-[#a8a7a2]">Sin asignar</span>}
+                </td>
+
+                {/* Creada */}
+                <td className="whitespace-nowrap px-4 py-3 text-[13px] text-[#667069]">
+                  {r.created_at ? format(new Date(r.created_at), 'd MMM yyyy', { locale: es }) : '—'}
+                </td>
+
+                {/* Acciones */}
+                <td className="px-4 py-3">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <ActionIcon href={`${basePath}/${r.id}/editar`} title="Editar"><Pencil className="size-4" /></ActionIcon>
+                    <ActionIcon onClick={() => onDuplicate(r.id)} title="Duplicar">
+                      {duplicatingId === r.id ? <Loader2 className="size-4 animate-spin" /> : <CopyPlus className="size-4" />}
+                    </ActionIcon>
+                    <ActionIcon onClick={() => onShare(r)} title="Compartir por link"><Share className="size-4" /></ActionIcon>
+                    {!r.has_template && (
+                      hasPlantillas
+                        ? <ActionIcon onClick={() => onSaveAsTemplate(r)} title="Guardar como plantilla"><BookmarkPlus className="size-4" /></ActionIcon>
+                        : <ActionIcon onClick={() => toast.error('Plantillas disponibles en el plan Coach')} title="Disponible en plan Coach"><Lock className="size-4" /></ActionIcon>
+                    )}
+                    <ActionIcon onClick={() => onArchive(r)} title="Archivar" danger><Archive className="size-4" /></ActionIcon>
+                  </div>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 // ── Card de plantilla ───────────────────────────────────────────────────────────
 
 function TemplateCard({
@@ -1471,23 +1598,41 @@ export function RutinasListClient({
             </div>
           )}
           {state.kind === 'ready' && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {state.rows.map((r) => (
-                <RutinaCard
-                  key={r.id}
-                  r={r}
+            <>
+              {/* Desktop: tabla */}
+              <div className="hidden md:block">
+                <RutinasTable
+                  rows={state.rows}
                   basePath={basePath}
                   onDuplicate={handleDuplicate}
                   onSaveAsTemplate={setSaveTemplateFor}
                   onArchive={setArchiveTarget}
                   onShare={setShareTarget}
-                  duplicating={duplicatingId === r.id}
+                  duplicatingId={duplicatingId}
                   hasPlantillas={features.plantillas}
                   showCreator={isClubMode}
-                  assignment={assignments[r.id]}
+                  assignments={assignments}
                 />
-              ))}
-            </div>
+              </div>
+              {/* Mobile: cards */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:hidden">
+                {state.rows.map((r) => (
+                  <RutinaCard
+                    key={r.id}
+                    r={r}
+                    basePath={basePath}
+                    onDuplicate={handleDuplicate}
+                    onSaveAsTemplate={setSaveTemplateFor}
+                    onArchive={setArchiveTarget}
+                    onShare={setShareTarget}
+                    duplicating={duplicatingId === r.id}
+                    hasPlantillas={features.plantillas}
+                    showCreator={isClubMode}
+                    assignment={assignments[r.id]}
+                  />
+                ))}
+              </div>
+            </>
           )}
 
           {/* Archivadas toggle */}
