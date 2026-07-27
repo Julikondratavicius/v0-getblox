@@ -20,6 +20,7 @@ import {
   IconCopy as Copy,
   IconLoader2 as Loader2,
   IconAlertTriangle as AlertTriangle,
+  IconChevronDown as ChevronDown,
 } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -44,6 +45,7 @@ export function ShareRoutineModal({
   const [enabled, setEnabled] = React.useState(true)
   const [copied, setCopied] = React.useState(false)
   const [toggling, setToggling] = React.useState(false)
+  const [securityOpen, setSecurityOpen] = React.useState(false)
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -190,29 +192,45 @@ export function ShareRoutineModal({
                 </button>
               </div>
 
-              {/* Revocar */}
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#E7EAE6] px-3.5 py-3">
-                <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[#0C0E0C]">Link activo</p>
-                  <p className="text-[12px] leading-snug text-[#667069]">
-                    Quien lo abra queda con esta rutina y puede empezar a entrenar.
-                  </p>
-                </div>
+              {/* Seguridad del link (colapsable) */}
+              <div className="mt-4 border-t border-[#f3f4f2] pt-3">
                 <button
                   type="button"
-                  role="switch"
-                  aria-checked={enabled}
-                  aria-label="Activar o desactivar el link"
-                  onClick={toggleEnabled}
-                  disabled={toggling}
-                  className="relative h-[26px] w-[46px] shrink-0 rounded-full transition-colors disabled:opacity-60"
-                  style={{ background: enabled ? 'var(--admin-btn)' : '#d1d0cb' }}
+                  onClick={() => setSecurityOpen((o) => !o)}
+                  aria-expanded={securityOpen}
+                  className="flex w-full items-center justify-between text-left"
                 >
-                  <span
-                    className="absolute top-[3px] size-5 rounded-full bg-white shadow-sm transition-[left]"
-                    style={{ left: enabled ? 23 : 3 }}
+                  <span className="text-[13px] font-semibold text-[#0C0E0C]">Seguridad del link</span>
+                  <ChevronDown
+                    className={`size-4 text-[#667069] transition-transform ${securityOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
+
+                {securityOpen && (
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#E7EAE6] px-3.5 py-3">
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-semibold text-[#0C0E0C]">Link activo</p>
+                      <p className="text-[12px] leading-snug text-[#667069]">
+                        Si lo apagás, el link deja de funcionar al instante. Podés reactivarlo cuando quieras.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      aria-label="Activar o desactivar el link"
+                      onClick={toggleEnabled}
+                      disabled={toggling}
+                      className="relative h-[26px] w-[46px] shrink-0 rounded-full transition-colors disabled:opacity-60"
+                      style={{ background: enabled ? 'var(--admin-btn)' : '#d1d0cb' }}
+                    >
+                      <span
+                        className="absolute top-[3px] size-5 rounded-full bg-white shadow-sm transition-[left]"
+                        style={{ left: enabled ? 23 : 3 }}
+                      />
+                    </button>
+                  </div>
+                )}
               </div>
             </>
           )}
