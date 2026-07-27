@@ -15,6 +15,7 @@ import { PlayerWeekAgenda } from './player-week-agenda'
 import { MarksHomeCard } from './marks-home-card'
 import { PulseCheckinSlot } from './pulse-checkin-slot'
 import { useFeatures } from '@/hooks/useFeatures'
+import { usePendingShareClaim } from '@/hooks/usePendingShareClaim'
 import { localDateKey, todayLocalDateKey } from '@/lib/timezone'
 import { computeWeekStateFallback, parseWeekStateRpc, type WeekState } from '@/lib/weekly-streak'
 
@@ -361,6 +362,9 @@ export function StudentDashboard({ token }: { token: string }) {
 
   // Crear supabase una sola vez para evitar re-renders innecesarios
   const supabase = useRef(createBrowserSupabase()).current
+
+  // Si el atleta llegó con un link de rutina compartida pendiente, la toma ahora.
+  usePendingShareClaim()
 
   const loadData = useCallback(
     async (authUser: User) => {

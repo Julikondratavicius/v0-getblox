@@ -22,9 +22,11 @@ import {
   IconLoader2 as Loader2,
   IconUsers as Users,
   IconAlertTriangle as AlertTriangle,
+  IconShare2 as Share,
 } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
+import { ShareRoutineModal } from '@/components/blox-admin/share-routine-modal'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { listClientsByTrainer, listClientsByClub } from '@/lib/supabase/clientsRepo'
 import { syncRoutineAssignments } from '@/lib/supabase/routinesRepo'
@@ -81,6 +83,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
   const [filter, setFilter] = React.useState<Filter>('all')
   const [sort, setSort] = React.useState<Sort>('name')
   const [assigning, setAssigning] = React.useState(false)
+  const [shareOpen, setShareOpen] = React.useState(false)
   // Snapshot de la asignación al abrir — para el "Deshacer".
   const initialAssigned = React.useRef<string[]>([])
 
@@ -278,11 +281,18 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
             )}
           </div>
           {!loading && (
-            <button type="button" onClick={() => void assign()} disabled={assigning || noChanges} aria-busy={assigning}
-              className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-all hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:ml-auto">
-              {assigning ? <Loader2 className="size-4 animate-spin" /> : <BookOpen className="size-4" />}
-              {assigning ? 'Guardando...' : assignButtonLabel}
-            </button>
+            <div className="flex items-center gap-2 sm:ml-auto">
+              <button type="button" onClick={() => setShareOpen(true)}
+                className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]">
+                <Share className="size-4" />
+                <span className="hidden sm:inline">Compartir</span>
+              </button>
+              <button type="button" onClick={() => void assign()} disabled={assigning || noChanges} aria-busy={assigning}
+                className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-6 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-all hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50">
+                {assigning ? <Loader2 className="size-4 animate-spin" /> : <BookOpen className="size-4" />}
+                {assigning ? 'Guardando...' : assignButtonLabel}
+              </button>
+            </div>
           )}
         </div>
       </header>
@@ -400,6 +410,14 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
             )}
           </div>
         </>
+      )}
+
+      {shareOpen && (
+        <ShareRoutineModal
+          routineId={routineId}
+          routineName={routineName || 'Rutina'}
+          onClose={() => setShareOpen(false)}
+        />
       )}
     </div>
   )

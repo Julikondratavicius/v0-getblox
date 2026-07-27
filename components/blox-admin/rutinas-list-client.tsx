@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { IconPencil as Pencil, IconPlus as Plus, IconFileSpreadsheet as FileSpreadsheet, IconCopyPlus as CopyPlus, IconCalendar as Calendar, IconLoader2 as Loader2, IconTemplate as LayoutTemplate, IconBookmarkPlus as BookmarkPlus, IconBookmark as BookmarkCheck, IconArrowRight as ArrowRight, IconX as X, IconCheck as Check, IconArchive as Archive, IconDotsVertical as MoreVertical, IconRotate as RotateCcw, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconLock as Lock, IconInfoCircle as Info, IconListCheck as ListChecks, IconBarbell as Dumbbell, IconTrendingUp as TrendingUp, IconStopwatch as Timer, IconSearch as Search, IconChecks as CheckCheck, IconStack2 as Layers, IconAlertTriangle as AlertTriangle } from '@tabler/icons-react'
+import { IconPencil as Pencil, IconPlus as Plus, IconFileSpreadsheet as FileSpreadsheet, IconCopyPlus as CopyPlus, IconCalendar as Calendar, IconLoader2 as Loader2, IconTemplate as LayoutTemplate, IconBookmarkPlus as BookmarkPlus, IconBookmark as BookmarkCheck, IconArrowRight as ArrowRight, IconX as X, IconCheck as Check, IconArchive as Archive, IconDotsVertical as MoreVertical, IconRotate as RotateCcw, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconLock as Lock, IconInfoCircle as Info, IconListCheck as ListChecks, IconBarbell as Dumbbell, IconTrendingUp as TrendingUp, IconStopwatch as Timer, IconSearch as Search, IconChecks as CheckCheck, IconStack2 as Layers, IconAlertTriangle as AlertTriangle, IconShare2 as Share } from '@tabler/icons-react'
 import { useFeatures } from '@/hooks/useFeatures'
 import { toast } from 'sonner'
 import {
@@ -32,6 +32,7 @@ import { BloxAIBadge } from '@/components/blox-admin/blox-ai-badge'
 import { ExcelImportModal } from '@/components/blox-admin/excel-import-modal'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
+import { ShareRoutineModal } from '@/components/blox-admin/share-routine-modal'
 import type { RoutineDay } from '@/lib/blox-admin/types'
 
 const FONT = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
@@ -79,6 +80,7 @@ function RutinaCard({
   onDuplicate,
   onSaveAsTemplate,
   onArchive,
+  onShare,
   duplicating,
   hasPlantillas,
   showCreator,
@@ -89,6 +91,7 @@ function RutinaCard({
   onDuplicate: (id: string) => void
   onSaveAsTemplate: (r: RoutineRow) => void
   onArchive: (r: RoutineRow) => void
+  onShare: (r: RoutineRow) => void
   duplicating: boolean
   hasPlantillas: boolean
   showCreator: boolean
@@ -159,6 +162,15 @@ function RutinaCard({
           title="Duplicar"
         >
           {duplicating ? <Loader2 className="size-3.5 animate-spin" /> : <CopyPlus className="size-3.5" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onShare(r)}
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-3 py-2 text-[13px] font-semibold text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+          title="Compartir por link"
+        >
+          <Share className="size-3.5" />
         </button>
 
         {!r.has_template && (
@@ -1189,6 +1201,7 @@ export function RutinasListClient({
   const [useTemplate, setUseTemplate] = React.useState<RoutineRow | null>(null)
   const [previewTemplate, setPreviewTemplate] = React.useState<RoutineRow | null>(null)
   const [archiveTarget, setArchiveTarget] = React.useState<RoutineRow | null>(null)
+  const [shareTarget, setShareTarget] = React.useState<RoutineRow | null>(null)
   const [clubId, setClubId] = React.useState<string | null>(null)
   const [clubIdError, setClubIdError] = React.useState<string | null>(null)
   const isClubMode = !!clubSlug
@@ -1467,6 +1480,7 @@ export function RutinasListClient({
                   onDuplicate={handleDuplicate}
                   onSaveAsTemplate={setSaveTemplateFor}
                   onArchive={setArchiveTarget}
+                  onShare={setShareTarget}
                   duplicating={duplicatingId === r.id}
                   hasPlantillas={features.plantillas}
                   showCreator={isClubMode}
@@ -1666,6 +1680,13 @@ export function RutinasListClient({
           onClose={() => setUseTemplate(null)}
           onApplied={(id) => { setUseTemplate(null); router.push(`${basePath}/${id}/editar`) }}
           clubId={clubId}
+        />
+      )}
+      {shareTarget && (
+        <ShareRoutineModal
+          routineId={shareTarget.id}
+          routineName={shareTarget.name}
+          onClose={() => setShareTarget(null)}
         />
       )}
     </div>
