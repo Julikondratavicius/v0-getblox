@@ -7,7 +7,7 @@ import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconCopy as Copy, IconBarbell as Dumbbell, IconLink as Link2, IconLoader2 as Loader2, IconLock as Lock, IconPlus as Plus, IconSearch as Search, IconSettings as Settings2, IconStopwatch as Timer, IconTrendingUp as TrendingUp, IconTrash as Trash2, IconX as X } from '@tabler/icons-react'
-import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check, IconBolt, IconRun } from '@tabler/icons-react'
+import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check, IconBolt, IconRun, IconRepeat, IconClockHour4 } from '@tabler/icons-react'
 import { computePeriodization } from '@/lib/blox-admin/periodization'
 import { PeriodizationChart } from '@/components/blox-admin/periodization-chart'
 import { ExercisePickerModal } from '@/components/blox-admin/exercise-picker-modal'
@@ -100,6 +100,24 @@ const BLOCK_PRESETS = [
   { label: 'Core', icon: IconHeartbeat },
   { label: 'Vuelta a la calma', icon: IconStretching },
 ] as const
+
+// Bloques con formato propio: el atleta los ve nativos y llevan una config chica.
+// format se reusa: amrap/emom del motor metcon; 'rft' = circuito (rondas + descanso).
+const RECOMMENDED_TYPED: { label: string; icon: typeof IconBolt; type: BlockType; config: BlockConfig }[] = [
+  { label: 'AMRAP', icon: IconClockHour4, type: 'metcon', config: { format: 'amrap', timeCapSec: 720 } },
+  { label: 'Circuito', icon: IconRepeat, type: 'metcon', config: { format: 'rft', rounds: 4 } },
+  { label: 'EMOM', icon: IconBolt, type: 'metcon', config: { format: 'emom', rounds: 4 } },
+]
+
+/** Etiqueta corta del bloque: prioriza el formato (AMRAP/EMOM/Circuito) sobre el tipo. */
+function blockKindLabel(section: RoutineSection): string | null {
+  const fmt = section.config?.format
+  if (fmt === 'amrap') return 'AMRAP'
+  if (fmt === 'emom') return 'EMOM'
+  if (fmt === 'rft') return 'Circuito'
+  if (section.type && section.type !== 'strength') return blockTypeMeta(section.type).short
+  return null
+}
 
 const WEIGHT_LABELS: Record<WeightType, string> = {
   kg: 'kg',
@@ -717,10 +735,60 @@ function ExerciseRow({
 }
 
 /* ─── Fila de ejercicio v2 — prescripción adaptativa (gated superadmin) ─── */
-const SEL_HEADER_CLS =
-  'block cursor-pointer appearance-none bg-transparent pr-4 text-[11px] font-bold text-[#2a6b4a] outline-none'
 const NUM_INPUT_CLS =
   'rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-2 text-center text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+
+/**
+ * Dropdown propio (estética Blox, no el nativo del SO). Botón + menú flotante.
+ * `variant='header'` = título verde clickeable (medida/carga); 'input' = campo.
+ */
+function MenuSelect<T extends string>({
+  value, options, onChange, variant = 'input', minW = 120, ariaLabel,
+}: {
+  value: T
+  options: readonly { value: T; label: string }[]
+  onChange: (v: T) => void
+  variant?: 'header' | 'input'
+  minW?: number
+  ariaLabel?: string
+}) {
+  const [open, setOpen] = React.useState(false)
+  const current = options.find((o) => o.value === value)
+  const btnCls =
+    variant === 'header'
+      ? 'flex items-center gap-1 bg-transparent text-[11px] font-bold text-[#2a6b4a] outline-none'
+      : 'flex h-[38px] items-center justify-between gap-1 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] px-2 text-[13px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} className={`cursor-pointer ${btnCls}`} aria-label={ariaLabel} aria-haspopup="listbox">
+        <span className="truncate">{current?.label ?? value}</span>
+        <ChevronDown className="size-3 shrink-0 text-[#8A928C]" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-full z-40 mt-1 max-h-[240px] overflow-auto rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg" style={{ minWidth: minW }}>
+            {options.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                onClick={() => { onChange(o.value); setOpen(false) }}
+                className={`flex w-full items-center px-3 py-2 text-left text-[13px] transition-colors hover:bg-[#FAFBFA] ${
+                  o.value === value ? 'bg-[#f0f9f4] font-bold text-[#2a6b4a]' : 'text-[#0C0E0C]'
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+// Escala RPE 1..10 (entera) para el selector.
+const RPE_OPTIONS = [{ value: '', label: '—' }, ...Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))] as const
 
 function PrescriptionRow({
   ex, index, totalWeeks, onUpdate, onRemove, autoFocus,
@@ -781,9 +849,12 @@ function PrescriptionRow({
               type="button"
               onClick={() => setNotesOpen(true)}
               aria-label="Instrucciones adicionales"
-              className={`cursor-pointer rounded-lg p-2 transition-colors ${ex.notes?.trim() ? 'text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2]'}`}
+              className={`relative cursor-pointer rounded-lg p-2 transition-colors ${ex.notes?.trim() ? 'text-[#2a6b4a]' : 'text-[#8A928C] hover:bg-[#F3F5F2]'}`}
             >
               <MessageSquare className="size-4" />
+              {ex.notes?.trim() && (
+                <span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-[#2a6b4a] text-[9px] font-bold text-white">1</span>
+              )}
             </button>
           </IconTooltip>
           <IconTooltip label={ex.videoUrl ? 'Editar video' : 'Agregar video'}>
@@ -801,8 +872,8 @@ function PrescriptionRow({
         </div>
       </div>
 
-      {/* Fila 2: Series + medida (adaptativa) + carga (adaptativa) + descanso */}
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2.5 px-3 pb-3 pl-10">
+      {/* Fila 2: Series + medida (adaptativa) + carga (adaptativa) + descanso — una línea */}
+      <div className="flex items-start gap-3 overflow-x-auto px-3 pb-3 pl-10">
         {/* Series */}
         <label className="shrink-0">
           <span className={ROW_LABEL_CLS}>Series</span>
@@ -812,27 +883,25 @@ function PrescriptionRow({
 
         {/* Medida */}
         <div className="shrink-0">
-          <select
-            className={SEL_HEADER_CLS}
+          <MenuSelect
+            variant="header"
             value={p.measure}
-            onChange={(e) => updateP({ measure: e.target.value as MeasureType, value: '', valueTo: '' })}
-            aria-label="Tipo de medida"
-          >
-            {MEASURE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+            options={MEASURE_OPTIONS}
+            onChange={(v) => updateP({ measure: v, value: '', valueTo: '' })}
+            ariaLabel="Tipo de medida"
+          />
           <div className="mt-1">{measureInput(p, updateP)}</div>
         </div>
 
         {/* Carga */}
         <div className="shrink-0">
-          <select
-            className={SEL_HEADER_CLS}
+          <MenuSelect
+            variant="header"
             value={p.load}
-            onChange={(e) => updateP({ load: e.target.value as LoadType, loadValue: '' })}
-            aria-label="Tipo de carga"
-          >
-            {LOAD_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+            options={LOAD_OPTIONS}
+            onChange={(v) => updateP({ load: v, loadValue: '' })}
+            ariaLabel="Tipo de carga"
+          />
           <div className="mt-1">{loadInput(p, updateP)}</div>
         </div>
 
@@ -856,9 +925,11 @@ function PrescriptionRow({
         </div>
       )}
 
-      {/* Progresión (expandible) */}
+      {/* Progresión (expandible) — anidada bajo el ejercicio para que se lea como suya */}
       {showProgression && (
-        <ProgressionEditor ex={ex} totalWeeks={totalWeeks} onUpdate={onUpdate} onClose={() => setShowProgression(false)} />
+        <div className="pl-8">
+          <ProgressionEditor ex={ex} totalWeeks={totalWeeks} onUpdate={onUpdate} onClose={() => setShowProgression(false)} />
+        </div>
       )}
 
       {/* Modal: instrucciones adicionales */}
@@ -867,6 +938,7 @@ function PrescriptionRow({
           <div className="absolute inset-0 bg-black/45" onClick={() => setNotesOpen(false)} />
           <div className="relative w-full max-w-md rounded-2xl bg-white p-5">
             <h3 className="text-[15px] font-bold text-[#0C0E0C]">Instrucciones adicionales</h3>
+            <p className="mt-0.5 text-[12px] text-[#8A928C]">{ex.name?.trim() || 'Ejercicio sin nombre'}</p>
             <textarea
               autoFocus
               defaultValue={ex.notes ?? ''}
@@ -881,8 +953,12 @@ function PrescriptionRow({
               <button type="button"
                 onClick={() => {
                   const el = document.getElementById(`notes-${ex.id}`) as HTMLTextAreaElement | null
-                  onUpdate({ notes: el?.value.trim() ?? '' })
+                  const v = el?.value.trim() ?? ''
+                  const had = !!ex.notes?.trim()
+                  onUpdate({ notes: v })
                   setNotesOpen(false)
+                  if (v && !had) toast.success('Comentario agregado')
+                  else if (!v && had) toast('Comentario quitado')
                 }}
                 className="h-10 rounded-xl bg-[var(--admin-btn)] px-5 text-[13px] font-bold text-[var(--admin-btn-fg)]">Confirmar</button>
             </div>
@@ -908,12 +984,8 @@ function measureInput(p: Prescription, updateP: (patch: Partial<Prescription>) =
         </div>
       )
     case 'rpe':
-      return (
-        <select className={NUM_INPUT_CLS + ' w-16 px-1'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} aria-label="RPE">
-          <option value="">—</option>
-          {[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((n) => <option key={n} value={String(n)}>{n}</option>)}
-        </select>
-      )
+      return <MenuSelect value={p.value ?? ''} options={RPE_OPTIONS} onChange={(v) => updateP({ value: v })} minW={72} ariaLabel="RPE" />
+
     case 'rir':
       return <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="RIR" inputMode="numeric" aria-label="RIR" />
     case 'duration':
@@ -931,7 +1003,7 @@ function measureInput(p: Prescription, updateP: (patch: Partial<Prescription>) =
         </div>
       )
     case 'free':
-      return <input className="w-44 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] px-2.5 py-2 text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]" value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="Escribí la prescripción…" aria-label="Texto libre" />
+      return <input className="w-64 max-w-[70vw] rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] px-2.5 py-2 text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]" value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="Escribí el detalle…" aria-label="Texto libre" />
     default: // reps
       return <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="10" inputMode="numeric" aria-label="Repeticiones" />
   }
@@ -944,9 +1016,7 @@ function loadInput(p: Prescription, updateP: (patch: Partial<Prescription>) => v
     return (
       <div className="flex items-center gap-1">
         <input className={NUM_INPUT_CLS + ' w-16'} value={p.loadValue ?? ''} onChange={(e) => updateP({ loadValue: e.target.value })} placeholder="0" inputMode="decimal" aria-label="Carga" />
-        <select className="h-[38px] rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] px-1 text-[12px] text-[#667069] outline-none" value={p.loadUnit ?? 'kg'} onChange={(e) => updateP({ loadUnit: e.target.value })} aria-label="Unidad">
-          {WEIGHT_UNIT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        <MenuSelect value={p.loadUnit ?? 'kg'} options={WEIGHT_UNIT_OPTIONS} onChange={(v) => updateP({ loadUnit: v })} minW={80} ariaLabel="Unidad" />
       </div>
     )
   }
@@ -1039,6 +1109,49 @@ function TestSectionBody({
 
 const CFG_INPUT = 'h-9 w-16 rounded-lg border border-[#E7EAE6] bg-white px-2 text-center text-[13px] font-bold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
 const CFG_LABEL = 'text-[11px] font-semibold uppercase tracking-wide text-[#8A928C]'
+
+// Config inline limpia (v2) para los bloques con formato: AMRAP (tiempo total),
+// EMOM (rondas), Circuito (rondas + descanso al finalizar). El resto no ve nada.
+function BlockConfigInlineV2({
+  section, onUpdate,
+}: {
+  section: RoutineSection
+  onUpdate: (patch: Partial<RoutineSection>) => void
+}) {
+  const cfg: BlockConfig = section.config ?? {}
+  const fmt = cfg.format
+  if (fmt !== 'amrap' && fmt !== 'emom' && fmt !== 'rft') return null
+  const patch = (c: Partial<BlockConfig>) => onUpdate({ config: { ...cfg, ...c } })
+  const numOrUndef = (v: string) => (v ? Math.max(0, parseInt(v, 10) || 0) : undefined)
+
+  return (
+    <div className="flex flex-wrap items-end gap-x-4 gap-y-2 border-t border-[#f0efe9] bg-[#FAFBF8] px-4 py-2.5">
+      {fmt === 'amrap' && (
+        <label className="flex items-center gap-2">
+          <span className={CFG_LABEL}>Tiempo total</span>
+          <input inputMode="numeric" className={CFG_INPUT} value={cfg.timeCapSec ? Math.round(cfg.timeCapSec / 60) : ''}
+            onChange={(e) => patch({ timeCapSec: e.target.value ? (parseInt(e.target.value, 10) || 0) * 60 : undefined })} />
+          <span className="text-[12px] text-[#8A928C]">min</span>
+        </label>
+      )}
+      {(fmt === 'emom' || fmt === 'rft') && (
+        <label className="flex items-center gap-2">
+          <span className={CFG_LABEL}>Rondas</span>
+          <input inputMode="numeric" className={CFG_INPUT} value={cfg.rounds ?? ''}
+            onChange={(e) => patch({ rounds: numOrUndef(e.target.value) })} />
+        </label>
+      )}
+      {fmt === 'rft' && (
+        <label className="flex items-center gap-2">
+          <span className={CFG_LABEL}>Descanso</span>
+          <input inputMode="numeric" className={CFG_INPUT} value={cfg.intervalRestSec ?? ''}
+            onChange={(e) => patch({ intervalRestSec: numOrUndef(e.target.value) })} />
+          <span className="text-[12px] text-[#8A928C]">s al finalizar</span>
+        </label>
+      )}
+    </div>
+  )
+}
 
 // Editor de config específico del tipo de bloque. Sin config visible para
 // fuerza/warmup/accesorio/cooldown → el caso simple no ve nada extra.
@@ -1358,7 +1471,7 @@ function SectionCard({
                 style={{ background: `${typeMeta.color}14`, color: typeMeta.color, border: `1px solid ${typeMeta.color}55` }}
               >
                 <typeMeta.Icon className="size-3.5" stroke={2} />
-                {typeMeta.short}
+                {blockKindLabel(section) ?? typeMeta.short}
               </span>
             )}
 
@@ -1412,9 +1525,11 @@ function SectionCard({
           </div>
         </div>
 
-        {/* Config específica del tipo de bloque (metcon / intervalos / HYROX) */}
+        {/* Config del bloque: v2 usa la config inline limpia; el resto el editor clásico */}
         {!section.collapsed && section.type !== 'test' && (
-          <BlockConfigEditor section={section} onUpdate={onUpdate} onAddExercise={onAddExercise} />
+          v2
+            ? <BlockConfigInlineV2 section={section} onUpdate={onUpdate} />
+            : <BlockConfigEditor section={section} onUpdate={onUpdate} onAddExercise={onAddExercise} />
         )}
 
         {/* Bloque de testeo: batería de tests en vez de ejercicios */}
@@ -1651,7 +1766,7 @@ function DayEditor({
   onUpdateDay: (patch: Partial<RoutineDay>) => void
   onRemoveDay: () => void
   onDuplicateDay: () => void
-  onAddSection: (name: string) => void
+  onAddSection: (name: string, type?: BlockType, config?: BlockConfig) => void
   onUpdateSection: (secIdx: number, patch: Partial<RoutineSection>) => void
   onRemoveSection: (secIdx: number) => void
   onDuplicateSection: (secIdx: number) => void
@@ -1721,26 +1836,40 @@ function DayEditor({
       )}
 
       {/* Agregar bloque — elegís el tipo */}
-      <div className="flex flex-wrap gap-2 pt-1">
-        {BLOCK_PRESETS.map((p) => (
+      <div className="pt-1">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-[#8A928C]">Bloques recomendados</p>
+        <div className="flex flex-wrap gap-2">
+          {BLOCK_PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => onAddSection(p.label)}
+              className="flex items-center gap-1.5 rounded-xl border border-dashed border-[#E7EAE6] px-3 py-1.5 text-[12px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+            >
+              <p.icon className="size-3.5" stroke={1.75} />
+              {p.label}
+            </button>
+          ))}
+          {RECOMMENDED_TYPED.map((b) => (
+            <button
+              key={b.label}
+              type="button"
+              onClick={() => onAddSection(b.label, b.type, b.config)}
+              className="flex items-center gap-1.5 rounded-xl border border-dashed border-[#E7EAE6] px-3 py-1.5 text-[12px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+            >
+              <b.icon className="size-3.5" stroke={1.75} />
+              {b.label}
+            </button>
+          ))}
           <button
-            key={p.label}
             type="button"
-            onClick={() => onAddSection(p.label)}
+            onClick={() => onAddSection('Bloque personalizado')}
             className="flex items-center gap-1.5 rounded-xl border border-dashed border-[#E7EAE6] px-3 py-1.5 text-[12px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
           >
-            <p.icon className="size-3.5" stroke={1.75} />
-            {p.label}
+            <Plus className="size-3.5" />
+            Personalizado
           </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => onAddSection('Bloque personalizado')}
-          className="flex items-center gap-1.5 rounded-xl border border-dashed border-[#E7EAE6] px-3 py-1.5 text-[12px] font-medium text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
-        >
-          <Plus className="size-3.5" />
-          Personalizado
-        </button>
+        </div>
       </div>
     </div>
   )
@@ -1961,8 +2090,8 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   }
 
   /* ─── Operaciones sobre secciones ─── */
-  function addSection(dayIdx: number, name: string) {
-    setDays((p) => p.map((d, i) => i !== dayIdx ? d : { ...d, sections: [...d.sections, newSection(name)] }))
+  function addSection(dayIdx: number, name: string, type?: BlockType, config?: BlockConfig) {
+    setDays((p) => p.map((d, i) => i !== dayIdx ? d : { ...d, sections: [...d.sections, newSection(name, type, config)] }))
   }
 
   function updateSection(dayIdx: number, secIdx: number, patch: Partial<RoutineSection>) {
@@ -2287,7 +2416,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             onUpdateDay={(p) => updateDay(activeDayIdx, p)}
             onRemoveDay={() => removeDay(activeDayIdx)}
             onDuplicateDay={() => duplicateDay(activeDayIdx)}
-            onAddSection={(n) => addSection(activeDayIdx, n)}
+            onAddSection={(n, t, c) => addSection(activeDayIdx, n, t, c)}
             onUpdateSection={(si, p) => updateSection(activeDayIdx, si, p)}
             onRemoveSection={(si) => removeSection(activeDayIdx, si)}
             onDuplicateSection={(si) => duplicateSection(activeDayIdx, si)}
