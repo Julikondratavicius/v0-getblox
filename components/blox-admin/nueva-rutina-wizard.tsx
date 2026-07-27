@@ -739,8 +739,9 @@ const NUM_INPUT_CLS =
   'rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] py-2 text-center text-[13px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
 
 /**
- * Dropdown propio (estética Blox, no el nativo del SO). Botón + menú flotante.
- * `variant='header'` = título verde clickeable (medida/carga); 'input' = campo.
+ * Dropdown propio (estética Blox, no el nativo del SO). El menú se renderiza en
+ * un portal con posición fija para no quedar recortado por el overflow de la
+ * fila (que scrollea en horizontal). `variant='header'` = título verde; 'input' = campo.
  */
 function MenuSelect<T extends string>({
   value, options, onChange, variant = 'input', minW = 120, ariaLabel,
@@ -753,21 +754,49 @@ function MenuSelect<T extends string>({
   ariaLabel?: string
 }) {
   const [open, setOpen] = React.useState(false)
+  const [pos, setPos] = React.useState<{ top: number; left: number; minWidth: number } | null>(null)
+  const btnRef = React.useRef<HTMLButtonElement>(null)
   const current = options.find((o) => o.value === value)
+
+  const place = React.useCallback(() => {
+    const r = btnRef.current?.getBoundingClientRect()
+    if (r) setPos({ top: r.bottom + 4, left: r.left, minWidth: Math.max(minW, r.width) })
+  }, [minW])
+
+  function openMenu() {
+    place()
+    setOpen(true)
+  }
+
+  React.useEffect(() => {
+    if (!open) return
+    const onScroll = () => setOpen(false)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [open])
+
   const btnCls =
     variant === 'header'
       ? 'flex items-center gap-1 bg-transparent text-[11px] font-bold text-[#2a6b4a] outline-none'
       : 'flex h-[38px] items-center justify-between gap-1 rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] px-2 text-[13px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]'
+
   return (
-    <div className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} className={`cursor-pointer ${btnCls}`} aria-label={ariaLabel} aria-haspopup="listbox">
+    <>
+      <button ref={btnRef} type="button" onClick={() => (open ? setOpen(false) : openMenu())} className={`cursor-pointer ${btnCls}`} aria-label={ariaLabel} aria-haspopup="listbox">
         <span className="truncate">{current?.label ?? value}</span>
         <ChevronDown className="size-3 shrink-0 text-[#8A928C]" />
       </button>
-      {open && (
+      {open && pos && createPortal(
         <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full z-40 mt-1 max-h-[240px] overflow-auto rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg" style={{ minWidth: minW }}>
+          <div className="fixed inset-0 z-[80]" onClick={() => setOpen(false)} />
+          <div
+            className="fixed z-[81] max-h-[260px] overflow-auto rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg"
+            style={{ top: pos.top, left: pos.left, minWidth: pos.minWidth }}
+          >
             {options.map((o) => (
               <button
                 key={o.value}
@@ -781,9 +810,10 @@ function MenuSelect<T extends string>({
               </button>
             ))}
           </div>
-        </>
+        </>,
+        document.body,
       )}
-    </div>
+    </>
   )
 }
 
