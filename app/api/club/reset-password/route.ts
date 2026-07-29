@@ -15,6 +15,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { randomInt, createHash } from 'crypto'
+import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/security/rate-limit'
 
 function getAdmin() {
   return createClient(
@@ -34,8 +35,6 @@ function esc(s: string) {
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = getAdmin()
-
     const body = await req.json() as {
       action:       'send' | 'verify'
       email:        string
@@ -47,6 +46,47 @@ export async function POST(req: NextRequest) {
     if (!email) {
       return NextResponse.json({ error: 'Email requerido.' }, { status: 400 })
     }
+
+    // ── Rate limiting ─────────────────────────────────────────────────
+    // Va ANTES de crear el cliente admin y antes de cualquier trabajo: un
+    // request bloqueado no debe costar ni una conexión a Supabase.
+    //
+    // `send`   → 3 por email/hora (un usuario real pide uno, quizás dos) y
+    //            10 por IP/hora, para que nadie queme la cuota de Resend ni
+    //            le bombardee la casilla al dueño de un club.
+    // `verify` → 5 por email cada 15 min (la vida del OTP). ESTE es el que
+    //            importa: el código son 6 dígitos, y sin tope de intentos un
+    //            script recorre el millón de combinaciones dentro de la
+    //            ventana y se queda con la cuenta del club. Con 5 intentos la
+    //            probabilidad pasa a ser 5 en 1.000.000. El tope por IP corta
+    //            el intento de rotar direcciones.
+    const isSend = body.action === 'send'
+
+    const [byEmail, byIp] = await Promise.all([
+      checkRateLimit({
+        scope: isSend ? 'reset-password:send:email' : 'reset-password:verify:email',
+        identifier: email,
+        limit: isSend ? 3 : 5,
+        windowSeconds: isSend ? 3600 : 900,
+      }),
+      checkRateLimit({
+        scope: isSend ? 'reset-password:send:ip' : 'reset-password:verify:ip',
+        identifier: getClientIp(req),
+        limit: isSend ? 10 : 20,
+        windowSeconds: isSend ? 3600 : 900,
+      }),
+    ])
+
+    if (!byEmail.allowed || !byIp.allowed) {
+      return tooManyRequests(
+        byEmail.allowed ? byIp : byEmail,
+        isSend
+          ? 'Pediste demasiados códigos. Esperá unos minutos y volvé a intentar.'
+          : 'Demasiados intentos fallidos. Esperá unos minutos y pedí un código nuevo.',
+      )
+    }
+
+    const supabase = getAdmin()
 
     // ── SEND ──────────────────────────────────────────────────────────
     if (body.action === 'send') {

@@ -1,17 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/security/rate-limit'
 
 export async function POST(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) {
-    return NextResponse.json({ error: 'Config error' }, { status: 500 })
-  }
-
-  const supabase = createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-
   const body = await request.json() as { client_token?: string; password?: string }
   const { client_token, password } = body
 
@@ -24,6 +15,33 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     )
   }
+
+  // Este endpoint crea usuarios de auth a partir de un client_token. Sin tope,
+  // sirve para enumerar tokens válidos a fuerza bruta (la respuesta distingue
+  // "Link inválido" de un token real) y para crear cuentas en masa.
+  // El límite por IP es lo único que frena a un atacante que rota tokens.
+  const [byIp, byToken] = await Promise.all([
+    checkRateLimit({ scope: 'setup-account:ip', identifier: getClientIp(request), limit: 10, windowSeconds: 3600 }),
+    checkRateLimit({ scope: 'setup-account:token', identifier: client_token, limit: 5, windowSeconds: 3600 }),
+  ])
+
+  if (!byIp.allowed || !byToken.allowed) {
+    return tooManyRequests(
+      byIp.allowed ? byToken : byIp,
+      'Demasiados intentos. Esperá unos minutos y volvé a probar.',
+    )
+  }
+
+  // El cliente admin recién acá: un request bloqueado no abre conexión.
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) {
+    return NextResponse.json({ error: 'Config error' }, { status: 500 })
+  }
+
+  const supabase = createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
 
   const { data: client } = await supabase
     .from('clients')
