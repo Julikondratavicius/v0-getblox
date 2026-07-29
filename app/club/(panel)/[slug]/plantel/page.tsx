@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { localDateKey } from '@/lib/timezone'
-import { listLastSessionPerClient } from '@/lib/supabase/sessionLogsRepo'
+import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
 import { Avatar } from '@/components/shared/avatar'
 import { ListPagination, usePaginated } from '@/components/shared/list-pagination'
 import { documentKey } from '@/lib/identity/document'
@@ -560,7 +560,7 @@ function PlayerProfilePanel({
   // Carga semanal (UA = tiempo × RPE, método sRPE): suma de los últimos 7 días.
   const last7Set = new Set(last28.slice(-7))
   const weeklyUA = sessions
-    .filter((s) => last7Set.has(s.logged_at.slice(0, 10)))
+    .filter((s) => last7Set.has(localDateKey(s.logged_at)))
     .reduce((sum, s) => sum + (sessionUA(s) ?? 0), 0)
 
 
@@ -2501,8 +2501,8 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
 
   const [clubInfo, setClubInfo] = useState<ClubInfo | null>(null)
   const [roster, setRoster]     = useState<Player[] | null>(null)
-  // Carga semanal (UA = tiempo × RPE, últ. 7 días) por client_id, para la tabla del plantel.
-  const [weeklyLoadByClient, setWeeklyLoadByClient] = useState<Map<string, number>>(new Map())
+  // Último RPE + carga semanal (UA) por client_id, para la tabla del plantel.
+  const [loadByClient, setLoadByClient] = useState<Map<string, ClientLastSession>>(new Map())
   const [squads, setSquads]     = useState<Squad[]>([])
   const [search, setSearch]     = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos')
@@ -2539,14 +2539,14 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     setRoster(rosterRows)
     setSquads(normalizeSquads((squadsData as SquadRpcRow[] | null) ?? null))
 
-    // Carga semanal (UA) por jugador con perfil vinculado — no bloquea el render del roster.
+    // RPE + carga semanal (UA) por jugador con cliente vinculado — no bloquea el render del roster.
     const clientIds = rosterRows.map((p) => p.client_id).filter((cid): cid is string => cid != null)
     if (clientIds.length > 0) {
       listLastSessionPerClient(supabase, clientIds)
         .then((rows) => {
-          setWeeklyLoadByClient(new Map(rows.map((r) => [r.client_id, r.weekly_ua])))
+          setLoadByClient(new Map(rows.map((r) => [r.client_id, r])))
         })
-        .catch(() => { /* la carga es informativa; si falla, la columna muestra "—" */ })
+        .catch(() => { /* es informativo; si falla, la columna muestra "—" */ })
     }
   }, [supabase, slug])
 
@@ -2810,10 +2810,10 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
         ) : (
           <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[920px] text-left">
+              <table className="w-full min-w-[860px] text-left">
                 <thead>
                   <tr className="border-b border-[#e5e7eb] bg-white">
-                    {['Jugador', 'Estado', 'División', 'Posición', 'Carga semanal', 'Ficha', 'Acciones'].map((header) => (
+                    {['Jugador', 'Estado', 'División y posición', 'RPE y carga semanal', 'Ficha', 'Acciones'].map((header) => (
                       <th
                         key={header}
                         className="px-5 py-3.5 text-[13px] font-medium text-[#6b7280]"
@@ -2851,29 +2851,47 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
                             <p className="truncate text-[15px] font-medium leading-5 text-[#111827]">
                               {p.full_name}
                             </p>
-                            <p className="text-[13px] leading-5 text-[#9ca3af]">
-                              {p.client_id ? 'Perfil vinculado' : 'Sin perfil vinculado'}
-                            </p>
                           </div>
                         </div>
                       </td>
                       <td className="px-5 py-3.5 align-middle">
                         <StatusBadge status={p.player_status} />
                       </td>
+                      {/* División y posición — unificadas para que entre todo a lo ancho */}
                       <td className="px-5 py-3.5 align-middle">
-                        <span className="text-[14px] font-medium text-[#302f2b]">
+                        <p className="text-[14px] font-medium leading-5 text-[#302f2b]">
                           {p.current_squad_name || '—'}
-                        </span>
+                        </p>
+                        <p className="text-[13px] leading-5 text-[#9ca3af]">
+                          {p.playing_position || 'Sin posición'}
+                        </p>
                       </td>
+
+                      {/* RPE del último entreno + carga semanal (UA = tiempo × RPE, últ. 7 días) */}
                       <td className="px-5 py-3.5 align-middle">
-                        <span className="text-[14px] text-[#374151]">
-                          {p.playing_position || '—'}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5 align-middle">
-                        <span className="text-[14px] font-medium text-[#302f2b]">
-                          {formatWeeklyUA(p.client_id ? (weeklyLoadByClient.get(p.client_id) ?? 0) : 0)}
-                        </span>
+                        {(() => {
+                          const s = p.client_id ? loadByClient.get(p.client_id) : undefined
+                          const rpe = s?.last_rpe ?? null
+                          const ua = s?.weekly_ua ?? 0
+                          if (rpe == null && ua <= 0) {
+                            return <span className="text-[14px] text-[#9ca3af]">—</span>
+                          }
+                          return (
+                            <div className="flex items-center gap-2">
+                              {rpe != null && (
+                                <span
+                                  className="shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold"
+                                  style={{ background: rpeBg(rpe), color: rpeColor(rpe) }}
+                                >
+                                  RPE {rpe}
+                                </span>
+                              )}
+                              <span className="text-[14px] font-medium text-[#302f2b]">
+                                {formatWeeklyUA(ua)}
+                              </span>
+                            </div>
+                          )
+                        })()}
                       </td>
                       <td className="px-5 py-3.5 align-middle">
                         {p.federation_status === 'vigente' ? (
