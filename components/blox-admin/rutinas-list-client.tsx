@@ -249,6 +249,8 @@ function RutinasTable({
   showCreator: boolean
   assignments: Record<string, AssignmentMeta>
 }) {
+  const router = useRouter()
+
   return (
     <div className="overflow-hidden rounded-xl border border-[#E7EAE6] bg-white">
       <table className="w-full border-collapse text-left" style={FONT}>
@@ -266,7 +268,16 @@ function RutinasTable({
             const s = statusLabel(r.status)
             const assignLabel = assignmentLabel(assignments[r.id])
             return (
-              <tr key={r.id} className="border-b border-[#f3f4f2] transition-colors last:border-0 hover:bg-[#FAFBF8]">
+              <tr
+                key={r.id}
+                onClick={(e) => {
+                  // Los links y botones de la fila manejan su propio click
+                  // (y así ctrl+click / abrir en pestaña nueva siguen andando).
+                  if ((e.target as HTMLElement).closest('a, button')) return
+                  router.push(`${basePath}/${r.id}/editar`)
+                }}
+                className="cursor-pointer border-b border-[#f3f4f2] transition-colors last:border-0 hover:bg-[#FAFBF8]"
+              >
                 {/* Rutina */}
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
