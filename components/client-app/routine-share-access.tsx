@@ -82,7 +82,16 @@ export function RoutineShareAccess({ token }: { token: string }) {
         setTimeout(() => { window.location.replace(`/c/${data.client_token}/rutina`) }, 900)
         return
       }
-      if (data.reason === 'out_of_scope' || data.reason === 'is_coach' || data.reason === 'no_ficha') {
+      if (data.reason === 'no_ficha') {
+        // Sesión sin identidad en BLOX (p. ej. Google de alguien no cargado en
+        // ningún club): la cerramos para no dejar una sesión huérfana colgada.
+        try { await createBrowserSupabase().auth.signOut() } catch { /* ignore */ }
+        try { localStorage.removeItem(PENDING_SHARE_KEY) } catch { /* ignore */ }
+        setScope({ coach: data.coach_name ?? null, club: data.club_name ?? null })
+        setPhase('no_ficha')
+        return
+      }
+      if (data.reason === 'out_of_scope' || data.reason === 'is_coach') {
         setScope({ coach: data.coach_name ?? null, club: data.club_name ?? null })
         setPhase(data.reason)
         return
@@ -181,10 +190,18 @@ export function RoutineShareAccess({ token }: { token: string }) {
         {hero && <HeroCard hero={hero} />}
         <Centered
           icon={<AlertCircle className="size-7 text-[#d4a024]" />}
-          title="Con esta cuenta no podés abrir la rutina"
-          subtitle={`Es de ${who}. Pedile que te sume al plantel con tu documento y volvé a abrir el link.`}
+          title="No pudimos identificarte"
+          subtitle={`Si ${who} te cargó, entrá con tu documento. Si no estás en el plantel, pedile que te sume.`}
           tone="warn"
         />
+        <button
+          type="button"
+          onClick={() => setPhase('auth')}
+          className="mt-5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-bold text-(color:--app-btn-fg) transition-transform active:scale-[0.98]"
+          style={{ background: 'var(--app-btn)' }}
+        >
+          Entrar con mi documento <ArrowRight className="size-4" />
+        </button>
       </Screen>
     )
   }

@@ -63,7 +63,34 @@ export async function POST(req: NextRequest) {
     .select('id, client_token, trainer_id')
     .eq('user_id', user.id)
 
-  const fichas = (clients ?? []) as { id: string; client_token: string; trainer_id: string }[]
+  let fichas = (clients ?? []) as { id: string; client_token: string; trainer_id: string }[]
+
+  // Sin ficha por user_id (típico: primer login por Google, que no pasa por el
+  // gate del documento). Intentar vincular por EMAIL: solo una ficha YA CARGADA
+  // por un coach/club (email cargado, sin cuenta). El email de Google está
+  // verificado por Google, así que no se puede suplantar. Si no matchea, el que
+  // entra no está cargado en ningún lado → queda sin ficha → bloqueado.
+  if (fichas.length === 0 && user.email) {
+    const { data: byEmail } = await supabase
+      .from('clients')
+      .select('id, client_token, trainer_id, user_id')
+      .ilike('email', user.email.trim())
+    const claimable = (byEmail ?? []).find((c) => !(c as { user_id: string | null }).user_id) as
+      | { id: string; client_token: string; trainer_id: string }
+      | undefined
+    if (claimable) {
+      // Guard: no pisar si otro reclamó entre medio.
+      const { error: linkErr } = await supabase
+        .from('clients')
+        .update({ user_id: user.id })
+        .eq('id', claimable.id)
+        .is('user_id', null)
+      if (!linkErr) {
+        await supabase.from('players').update({ user_id: user.id }).eq('client_id', claimable.id)
+        fichas = [{ id: claimable.id, client_token: claimable.client_token, trainer_id: claimable.trainer_id }]
+      }
+    }
+  }
 
   // Elegir la ficha de atleta que corresponde al dueño de la rutina.
   let target: { id: string; client_token: string } | null = null
