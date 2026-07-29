@@ -64,32 +64,41 @@ export async function POST(req: NextRequest) {
     .eq('user_id', user.id)
 
   const fichas = (clients ?? []) as { id: string; client_token: string; trainer_id: string }[]
-  if (fichas.length === 0) return NextResponse.json({ ok: false, reason: 'no_ficha' })
 
-  // Elegir la ficha que corresponde al dueño de la rutina.
+  // Elegir la ficha de atleta que corresponde al dueño de la rutina.
   let target: { id: string; client_token: string } | null = null
-  if (routine.club_id) {
-    const ids = fichas.map((f) => f.id)
-    const { data: players } = await supabase
-      .from('players')
-      .select('client_id')
-      .eq('club_id', routine.club_id)
-      .in('client_id', ids)
-    const inClub = new Set((players ?? []).map((p) => (p as { client_id: string }).client_id))
-    target = fichas.find((f) => inClub.has(f.id)) ?? null
-  } else {
-    target = fichas.find((f) => f.trainer_id === routine.trainer_id) ?? null
+  if (fichas.length > 0) {
+    if (routine.club_id) {
+      const ids = fichas.map((f) => f.id)
+      const { data: players } = await supabase
+        .from('players')
+        .select('client_id')
+        .eq('club_id', routine.club_id)
+        .in('client_id', ids)
+      const inClub = new Set((players ?? []).map((p) => (p as { client_id: string }).client_id))
+      target = fichas.find((f) => inClub.has(f.id)) ?? null
+    } else {
+      target = fichas.find((f) => f.trainer_id === routine.trainer_id) ?? null
+    }
   }
 
   if (!target) {
-    // Fuera de alcance: devolvemos nombres para el mensaje "pedile acceso".
-    let coachName: string | null = null
-    let clubName: string | null = null
+    // Nombres para el mensaje (pedir acceso / preview del coach).
     const { data: t } = await supabase.from('trainers').select('name').eq('id', routine.trainer_id).maybeSingle()
-    coachName = (t as { name?: string } | null)?.name ?? null
+    const coachName = (t as { name?: string } | null)?.name ?? null
+    let clubName: string | null = null
     if (routine.club_id) {
       const { data: c } = await supabase.from('clubs').select('name').eq('id', routine.club_id).maybeSingle()
       clubName = (c as { name?: string } | null)?.name ?? null
+    }
+
+    // ¿Es un coach/staff abriendo su propio link? → preview, no error.
+    const { data: isTrainer } = await supabase.from('trainers').select('id').eq('id', user.id).maybeSingle()
+    if (isTrainer) {
+      return NextResponse.json({ ok: false, reason: 'is_coach', coach_name: coachName, club_name: clubName })
+    }
+    if (fichas.length === 0) {
+      return NextResponse.json({ ok: false, reason: 'no_ficha', coach_name: coachName, club_name: clubName })
     }
     return NextResponse.json({ ok: false, reason: 'out_of_scope', coach_name: coachName, club_name: clubName })
   }

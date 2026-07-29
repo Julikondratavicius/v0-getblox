@@ -9,6 +9,7 @@ import {
   IconCheck as Check,
   IconAlertCircle as AlertCircle,
   IconArrowRight as ArrowRight,
+  IconEye as Eye,
 } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { StudentAuthScreen } from '@/components/client-app/student-auth-screen'
@@ -26,7 +27,7 @@ type Hero = {
   club_name: string | null
 }
 
-type Phase = 'resolving' | 'hero' | 'auth' | 'claiming' | 'done' | 'out_of_scope' | 'unavailable' | 'error'
+type Phase = 'resolving' | 'hero' | 'auth' | 'claiming' | 'done' | 'out_of_scope' | 'is_coach' | 'no_ficha' | 'unavailable' | 'error'
 
 export function RoutineShareAccess({ token }: { token: string }) {
   const [hero, setHero] = useState<Hero | null>(null)
@@ -81,9 +82,9 @@ export function RoutineShareAccess({ token }: { token: string }) {
         setTimeout(() => { window.location.replace(`/c/${data.client_token}/rutina`) }, 900)
         return
       }
-      if (data.reason === 'out_of_scope') {
+      if (data.reason === 'out_of_scope' || data.reason === 'is_coach' || data.reason === 'no_ficha') {
         setScope({ coach: data.coach_name ?? null, club: data.club_name ?? null })
-        setPhase('out_of_scope')
+        setPhase(data.reason)
         return
       }
       if (data.reason === 'unavailable') { setPhase('unavailable'); return }
@@ -153,6 +154,35 @@ export function RoutineShareAccess({ token }: { token: string }) {
           icon={<AlertCircle className="size-7 text-[#d4a024]" />}
           title="Esta rutina no es para tu cuenta"
           subtitle={`Es de ${who}. Si entrenás ahí, pedile que te sume con tu documento y volvé a abrir el link.`}
+          tone="warn"
+        />
+      </Screen>
+    )
+  }
+
+  if (phase === 'is_coach') {
+    return (
+      <Screen>
+        {hero && <HeroCard hero={hero} />}
+        <Centered
+          icon={<Eye className="size-7 text-[#2a6b4a]" />}
+          title="Sos el coach de esta rutina"
+          subtitle="Así la ven tus atletas cuando abren el link. Compartilo en tu grupo para que la tomen y empiecen a entrenar."
+          tone="ok"
+        />
+      </Screen>
+    )
+  }
+
+  if (phase === 'no_ficha') {
+    const who = scope.club ?? scope.coach ?? 'tu coach'
+    return (
+      <Screen>
+        {hero && <HeroCard hero={hero} />}
+        <Centered
+          icon={<AlertCircle className="size-7 text-[#d4a024]" />}
+          title="Con esta cuenta no podés abrir la rutina"
+          subtitle={`Es de ${who}. Pedile que te sume al plantel con tu documento y volvé a abrir el link.`}
           tone="warn"
         />
       </Screen>
