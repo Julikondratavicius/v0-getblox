@@ -133,6 +133,120 @@ export function prescriptionFromLegacy(ex: RoutineExercise): Prescription {
   return { series, measure: 'reps', value: ex.reps ?? '', load, loadUnit, loadValue: ex.weight }
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// Lectura de una fila de routine_exercises (app del atleta + listas del admin)
+//
+// Fuente única: antes había tres copias de este formateo (client-session-view,
+// routine-day-list y rutinas-list-client) y podían divergir. Además la copia
+// vieja chequeaba sets_reps_text ANTES que los campos estructurados, así que un
+// ejercicio con sets=2 y sets_reps_text="2" se mostraba como un "2" pelado en
+// vez de "2 series".
+// ════════════════════════════════════════════════════════════════════════════
+
+/** Lo mínimo que necesitamos de una fila para formatearla. */
+export type PrescribableRow = {
+  sets: number | null
+  reps: string | null
+  time_seconds: number | null
+  distance_m?: number | null
+  sets_reps_text: string | null
+  set_specs?: unknown
+}
+
+/**
+ * Un tramo de la prescripción: el número va fuerte, la unidad atenuada.
+ * `unit` ausente = texto que no supimos descomponer (se muestra tal cual).
+ */
+export type PrescriptionPart = { value: string; unit?: string }
+
+/** ¿El texto es solo un número? Entonces no aporta nada por sí solo. */
+function isBareNumber(text: string): boolean {
+  return /^\d+$/.test(text.trim())
+}
+
+function seriesPart(sets: number): PrescriptionPart {
+  return { value: String(sets), unit: sets === 1 ? 'serie' : 'series' }
+}
+
+/**
+ * Prescripción de una fila, en tramos listos para renderizar.
+ * Orden de preferencia: prescripción v2 → campos estructurados → texto libre.
+ */
+export function prescriptionParts(ex: PrescribableRow): PrescriptionPart[] {
+  // 1) Builder v2: la prescripción manda.
+  if (isPrescription(ex.set_specs)) {
+    const text = formatPrescription(ex.set_specs)
+    return text && text !== '—' ? [{ value: text }] : []
+  }
+
+  const parts: PrescriptionPart[] = []
+
+  // 2) Estructurado: tiempo, reps o distancia — siempre con su etiqueta.
+  if (ex.time_seconds != null) {
+    if (ex.sets != null) parts.push(seriesPart(ex.sets))
+    parts.push({ value: String(ex.time_seconds), unit: 'seg' })
+    return parts
+  }
+
+  if (ex.distance_m != null) {
+    if (ex.sets != null) parts.push(seriesPart(ex.sets))
+    parts.push({ value: String(ex.distance_m), unit: 'm' })
+    return parts
+  }
+
+  if (ex.sets != null && ex.reps) {
+    parts.push(seriesPart(ex.sets))
+    parts.push({ value: ex.reps, unit: 'reps' })
+    return parts
+  }
+
+  // 3) Texto libre: solo si aporta algo más que un número suelto.
+  const free = ex.sets_reps_text?.trim() ?? ''
+  if (free && !isBareNumber(free)) return [{ value: free }]
+
+  // 4) Último recurso: las series solas, pero dichas con todas las letras.
+  if (ex.sets != null) return [seriesPart(ex.sets)]
+
+  return []
+}
+
+/** Versión en texto plano (listas del admin, resúmenes). */
+export function formatExercisePrescription(ex: PrescribableRow): string {
+  const parts = prescriptionParts(ex)
+  if (parts.length === 0) return '—'
+  return parts.map((p) => (p.unit ? `${p.value} ${p.unit}` : p.value)).join(' · ')
+}
+
+/**
+ * Cuántas series representa la fila — para el contador del encabezado.
+ *
+ * El texto libre del coach codifica las series con guiones ("3-3-3" = 3 series
+ * de 3 reps) o con "+" ("10\" + 10\"" = 2 isometrías). Sin esto, todo ejercicio
+ * de texto libre contaba 0 y el total quedaba muy por debajo del real.
+ */
+export function seriesCount(ex: PrescribableRow): number {
+  if (isPrescription(ex.set_specs)) {
+    const n = parseInt((ex.set_specs.series ?? '').trim(), 10)
+    return Number.isFinite(n) && n > 0 ? n : 1
+  }
+
+  if (ex.sets != null && ex.sets > 0) return ex.sets
+
+  const free = ex.sets_reps_text?.trim() ?? ''
+  if (free) {
+    // "3-3-3 rep c/pp" → 3   ·   "5-5 rep" → 2
+    const dash = /^\d+(?:\s*-\s*\d+)+/.exec(free)
+    if (dash) return dash[0].split('-').length
+
+    // '10" + 10"' → 2
+    const plus = /^\d+\s*"?\s*(?:\+\s*\d+\s*"?\s*)+/.exec(free)
+    if (plus) return plus[0].split('+').length
+  }
+
+  // Algo hay que hacer, aunque no sepamos cuántas veces.
+  return 1
+}
+
 // ── Colapso a columnas legacy (para serializeExercise + fallback del atleta) ──
 
 export type CollapsedPrescription = {

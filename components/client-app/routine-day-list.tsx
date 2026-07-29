@@ -7,7 +7,7 @@ import type { ClientAppRoutine } from '@/lib/supabase/clientAppRepo'
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 import { validVideoUrl } from '@/lib/utils'
 import { blockTypeMeta, blockConfigSummary } from '@/lib/blox-admin/block-types'
-import { formatPrescription, isPrescription } from '@/lib/blox-admin/prescription'
+import { formatExercisePrescription } from '@/lib/blox-admin/prescription'
 
 type Day = ClientAppRoutine['days'][number]
 type Section = Day['sections'][number]
@@ -15,15 +15,9 @@ type Exercise = Section['exercises'][number]
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+// Fuente única en lib/blox-admin/prescription.ts (ver client-session-view).
 function formatSetsReps(ex: Exercise): string {
-  // Builder v2: prescripción adaptativa (reps/rango/al fallo/rpe/duración/…).
-  if (isPrescription(ex.set_specs)) return formatPrescription(ex.set_specs)
-  if (ex.sets && ex.time_seconds) return `${ex.sets}×${ex.time_seconds}seg`
-  if (ex.time_seconds) return `${ex.time_seconds}seg`
-  if (ex.sets_reps_text) return ex.sets_reps_text
-  if (ex.sets && ex.reps) return `${ex.sets}×${ex.reps}`
-  if (ex.sets) return `${ex.sets} series`
-  return '—'
+  return formatExercisePrescription(ex)
 }
 
 function formatRest(ex: Exercise): string | null {

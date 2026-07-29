@@ -9,7 +9,7 @@ import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 import { validVideoUrl } from '@/lib/utils'
 import { blockTypeMeta, blockConfigSummary } from '@/lib/blox-admin/block-types'
-import { formatPrescription, isPrescription } from '@/lib/blox-admin/prescription'
+import { formatExercisePrescription, prescriptionParts, seriesCount } from '@/lib/blox-admin/prescription'
 import { SessionClose } from '@/components/client-app/session-close'
 import { sessionVolumeKg, type Discovery, type WeekState } from '@/lib/weekly-streak'
 
@@ -80,15 +80,10 @@ function formatMmSs(totalSec: number) {
   return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
 }
 
+// El formateo vive en lib/blox-admin/prescription.ts — compartido con la lista
+// de días y con el admin, para que los tres digan exactamente lo mismo.
 function formatSetsReps(ex: RoutineExerciseRow): string {
-  // Builder v2: prescripción adaptativa (el peso se muestra en su chip aparte).
-  if (isPrescription(ex.set_specs)) return formatPrescription(ex.set_specs)
-  if (ex.sets && ex.time_seconds) return `${ex.sets} × ${ex.time_seconds}seg`
-  if (ex.time_seconds) return `${ex.time_seconds}seg`
-  if (ex.sets_reps_text) return ex.sets_reps_text
-  if (ex.sets && ex.reps) return `${ex.sets} × ${ex.reps} reps`
-  if (ex.sets) return `${ex.sets} series`
-  return '—'
+  return formatExercisePrescription(ex)
 }
 
 function extractWeight(ex: RoutineExerciseRow): { main: string; sub: string } | null {
@@ -338,10 +333,9 @@ function ExerciseCard({
   index: number
   onTap: () => void
 }) {
-  const setsReps = formatSetsReps(ex)
+  const parts    = prescriptionParts(ex)
   const weight   = extractWeight(ex)
   const note     = cleanNote(ex)
-  const subtitle = [setsReps, note].filter(Boolean).join(' · ')
   const hasDetail = !!(ex.exercise_id || ex.video_url || note)
 
   return (
@@ -355,11 +349,29 @@ function ExerciseCard({
         {index}
       </div>
 
-      {/* Nombre + subtítulo */}
+      {/* Nombre + prescripción + nota.
+          La prescripción va con el número fuerte y la unidad atenuada: de un
+          vistazo se distingue qué son series y qué reps. La nota baja a su
+          propia línea para que no compita con lo que hay que hacer. */}
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-bold leading-snug text-(color:--app-text)">{ex.name}</p>
-        {subtitle && (
-          <p className="mt-0.5 text-[12px] leading-snug text-(color:--app-text-muted)">{subtitle}</p>
+
+        {parts.length > 0 && (
+          <p className="mt-1 text-[13px] leading-snug">
+            {parts.map((p, i) => (
+              <span key={i}>
+                {i > 0 && <span className="mx-1.5 text-(color:--app-text-faint)">·</span>}
+                <span className="font-bold text-(color:--app-text)">{p.value}</span>
+                {p.unit && (
+                  <span className="ml-1 text-[11px] font-semibold text-(color:--app-text-muted)">{p.unit}</span>
+                )}
+              </span>
+            ))}
+          </p>
+        )}
+
+        {note && (
+          <p className="mt-1 text-[11px] leading-snug text-(color:--app-text-faint)">{note}</p>
         )}
       </div>
 
@@ -451,7 +463,9 @@ export function ClientSessionView({
   const showWeekBadge = totalWeeks > 1
 
   const allExercises = day ? day.sections.flatMap((s) => s.exercises) : []
-  const totalSeries  = allExercises.reduce((n, ex) => n + (ex.sets ?? 0), 0)
+  // seriesCount entiende la notación del coach ("3-3-3" = 3 series); sumar
+  // ex.sets dejaba en cero a todo ejercicio de texto libre.
+  const totalSeries  = allExercises.reduce((n, ex) => n + seriesCount(ex), 0)
 
   // Timer
   useEffect(() => {

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { IconPencil as Pencil, IconPlus as Plus, IconFileSpreadsheet as FileSpreadsheet, IconCopyPlus as CopyPlus, IconCalendar as Calendar, IconLoader2 as Loader2, IconTemplate as LayoutTemplate, IconBookmarkPlus as BookmarkPlus, IconBookmark as BookmarkCheck, IconArrowRight as ArrowRight, IconX as X, IconCheck as Check, IconArchive as Archive, IconDotsVertical as MoreVertical, IconRotate as RotateCcw, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconLock as Lock, IconInfoCircle as Info, IconListCheck as ListChecks, IconBarbell as Dumbbell, IconTrendingUp as TrendingUp, IconStopwatch as Timer, IconSearch as Search, IconChecks as CheckCheck, IconStack2 as Layers, IconAlertTriangle as AlertTriangle, IconShare2 as Share } from '@tabler/icons-react'
+import { formatExercisePrescription } from '@/lib/blox-admin/prescription'
 import { useFeatures } from '@/hooks/useFeatures'
 import { toast } from 'sonner'
 import {
@@ -862,12 +863,10 @@ function TemplateDetailModal({
 
 // ── Mapa de la rutina: día → bloques → ejercicios ────────────────────────────────
 
+// Fuente única en lib/blox-admin/prescription.ts: el coach ve en el mapa de la
+// rutina exactamente lo mismo que el atleta ve en su app.
 function exSetsReps(ex: RoutineExerciseRow): string {
-  if (ex.sets_reps_text) return ex.sets_reps_text
-  const s = ex.sets != null ? String(ex.sets) : ''
-  const r = ex.reps ?? ''
-  if (s && r) return `${s}×${r}`
-  return r || s || '—'
+  return formatExercisePrescription(ex)
 }
 
 function exRest(ex: RoutineExerciseRow): string | null {
