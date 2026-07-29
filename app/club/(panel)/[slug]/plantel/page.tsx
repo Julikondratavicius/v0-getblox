@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { localDateKey } from '@/lib/timezone'
-import { listLastSessionPerClient, type ClientLastSession } from '@/lib/supabase/sessionLogsRepo'
+import type { RosterLoadPlayer } from '@/app/api/club/roster-load/route'
 import { Avatar } from '@/components/shared/avatar'
 import { ListPagination, usePaginated } from '@/components/shared/list-pagination'
 import { documentKey } from '@/lib/identity/document'
@@ -2501,8 +2501,8 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
 
   const [clubInfo, setClubInfo] = useState<ClubInfo | null>(null)
   const [roster, setRoster]     = useState<Player[] | null>(null)
-  // Último RPE + carga semanal (UA) por client_id, para la tabla del plantel.
-  const [loadByClient, setLoadByClient] = useState<Map<string, ClientLastSession>>(new Map())
+  // Último RPE + sesiones recientes por player_id, para la tabla del plantel.
+  const [loadByPlayer, setLoadByPlayer] = useState<Record<string, RosterLoadPlayer>>({})
   const [squads, setSquads]     = useState<Squad[]>([])
   const [search, setSearch]     = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('todos')
@@ -2539,16 +2539,19 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
     setRoster(rosterRows)
     setSquads(normalizeSquads((squadsData as SquadRpcRow[] | null) ?? null))
 
-    // RPE + carga semanal (UA) por jugador con cliente vinculado — no bloquea el render del roster.
-    const clientIds = rosterRows.map((p) => p.client_id).filter((cid): cid is string => cid != null)
-    if (clientIds.length > 0) {
-      listLastSessionPerClient(supabase, clientIds)
-        .then((rows) => {
-          setLoadByClient(new Map(rows.map((r) => [r.client_id, r])))
-        })
-        .catch(() => { /* es informativo; si falla, la columna muestra "—" */ })
-    }
-  }, [supabase, slug])
+    // RPE + carga semanal (UA) del plantel. Va por API server-side porque
+    // session_logs tiene RLS scopeada al coach dueño: desde el browser de un
+    // usuario de club la consulta directa devuelve cero filas.
+    // No bloquea el render del roster.
+    void fetch(`/api/club/roster-load?club_id=${id}`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: { load?: Record<string, RosterLoadPlayer> } | null) => {
+        setLoadByPlayer(json?.load ?? {})
+      })
+      .catch(() => { /* es informativo; si falla, la columna muestra "—" */ })
+  }, [supabase, slug, session.access_token])
 
   useEffect(() => { void load() }, [load])
 
@@ -2596,6 +2599,9 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
   }, [roster])
 
   const rosterSquads = useMemo(() => assignableSquads(squads), [squads])
+
+  // Últimos 7 días en fecha local — la ventana de la carga semanal (UA).
+  const weekKeys = useMemo(() => new Set(lastNDays(7)), [])
 
   const canEdit = !!clubInfo?.staff?.can_edit_roster
     || ROLES_WITH_EDIT_ROSTER.includes(clubInfo?.membership?.role ?? '')
@@ -2870,9 +2876,12 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
                       {/* RPE del último entreno + carga semanal (UA = tiempo × RPE, últ. 7 días) */}
                       <td className="px-5 py-3.5 align-middle">
                         {(() => {
-                          const s = p.client_id ? loadByClient.get(p.client_id) : undefined
+                          const s = loadByPlayer[p.player_id]
                           const rpe = s?.last_rpe ?? null
-                          const ua = s?.weekly_ua ?? 0
+                          // Misma ventana y misma fórmula que el perfil del jugador.
+                          const ua = (s?.entries ?? [])
+                            .filter((e) => weekKeys.has(localDateKey(e.logged_at)))
+                            .reduce((sum, e) => sum + (sessionUA(e) ?? 0), 0)
                           if (rpe == null && ua <= 0) {
                             return <span className="text-[14px] text-[#9ca3af]">—</span>
                           }
