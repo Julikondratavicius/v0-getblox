@@ -34,9 +34,51 @@ import { listLastSessionPerClient } from '@/lib/supabase/sessionLogsRepo'
 import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
 
 type PosGroup = 'Forwards' | 'Tres cuartos'
-type Athlete = { id: string; name: string; currentRoutineName: string | null; group: PosGroup | null }
-type Filter = 'all' | 'no-routine' | 'this-routine' | PosGroup
+
+/**
+ * Estado del jugador (players.player_status). Es lo que decide qué rutina le
+ * toca: el viernes con partido hay una sesión para los que juegan y otra para
+ * los que no, y los lesionados no hacen ninguna de las dos.
+ */
+type PlayerStatus =
+  | 'disponible'
+  | 'disponible_restriccion'
+  | 'lesionado'
+  | 'recuperacion'
+  | 'suspendido'
+  | 'ausente'
+  | 'no_seleccionado'
+
+const STATUS_LABELS: Record<PlayerStatus, string> = {
+  disponible:             'Disponibles',
+  disponible_restriccion: 'Con restricción',
+  recuperacion:           'En recuperación',
+  no_seleccionado:        'No seleccionados',
+  lesionado:              'Lesionados',
+  suspendido:             'Suspendidos',
+  ausente:                'Ausentes',
+}
+
+// Orden de los chips: primero los que más se usan para repartir la sesión.
+const STATUS_ORDER: PlayerStatus[] = [
+  'disponible', 'recuperacion', 'no_seleccionado',
+  'disponible_restriccion', 'lesionado', 'suspendido', 'ausente',
+]
+
+type Athlete = {
+  id: string
+  name: string
+  currentRoutineName: string | null
+  group: PosGroup | null
+  status: PlayerStatus | null
+}
+type Filter = 'all' | 'no-routine' | 'this-routine' | PosGroup | PlayerStatus
 type Sort = 'name' | 'activity' | 'no-routine-first'
+
+function statusFrom(value: string | null | undefined): PlayerStatus | null {
+  if (!value) return null
+  return (value in STATUS_LABELS) ? (value as PlayerStatus) : null
+}
 
 function initials(name: string): string {
   return name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
@@ -115,16 +157,22 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
         setSelected(new Set(assignedIds))
 
         let posMap = new Map<string, PosGroup | null>()
+        let statusMap = new Map<string, PlayerStatus | null>()
         if (routine.club_id) {
           const { data: pos } = await supabase
-            .from('players').select('client_id, playing_position').eq('club_id', routine.club_id).not('client_id', 'is', null)
-          if (pos) posMap = new Map((pos as { client_id: string; playing_position: string | null }[]).map((p) => [p.client_id, posGroupFrom(p.playing_position)] as const))
+            .from('players').select('client_id, playing_position, player_status').eq('club_id', routine.club_id).not('client_id', 'is', null)
+          if (pos) {
+            const rowsPos = pos as { client_id: string; playing_position: string | null; player_status: string | null }[]
+            posMap = new Map(rowsPos.map((p) => [p.client_id, posGroupFrom(p.playing_position)] as const))
+            statusMap = new Map(rowsPos.map((p) => [p.client_id, statusFrom(p.player_status)] as const))
+          }
         }
 
         const rows = routine.club_id ? await listClientsByClub(supabase, routine.club_id) : await listClientsByTrainer(supabase, trainerId)
         if (cancelled) return
         const list: Athlete[] = rows.map((r) => ({
-          id: r.id, name: r.name, currentRoutineName: r.current_routine_name ?? null, group: posMap.get(r.id) ?? null,
+          id: r.id, name: r.name, currentRoutineName: r.current_routine_name ?? null,
+          group: posMap.get(r.id) ?? null, status: statusMap.get(r.id) ?? null,
         }))
         setAthletes(list)
 
@@ -144,6 +192,13 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
 
   const hasGroups = React.useMemo(() => athletes.some((a) => a.group !== null), [athletes])
 
+  const statusCounts = React.useMemo(() => {
+    const m = {} as Record<PlayerStatus, number>
+    for (const s of STATUS_ORDER) m[s] = 0
+    for (const a of athletes) if (a.status) m[a.status] += 1
+    return m
+  }, [athletes])
+
   const counts = React.useMemo(() => ({
     all: athletes.length,
     'no-routine': athletes.filter((a) => !a.currentRoutineName).length,
@@ -159,6 +214,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
       if (filter === 'no-routine') return !a.currentRoutineName
       if (filter === 'this-routine') return a.currentRoutineName === routineName
       if (filter === 'Forwards' || filter === 'Tres cuartos') return a.group === filter
+      if (filter in STATUS_LABELS) return a.status === filter
       return true
     })
   }, [athletes, query, filter, routineName])
@@ -242,6 +298,15 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     { key: 'this-routine', label: 'Con esta rutina', count: counts['this-routine'], show: counts['this-routine'] > 0 },
     { key: 'Forwards', label: 'Forwards', count: counts.Forwards, show: hasGroups && counts.Forwards > 0 },
     { key: 'Tres cuartos', label: 'Tres cuartos', count: counts['Tres cuartos'], show: hasGroups && counts['Tres cuartos'] > 0 },
+    // Estado del jugador: solo aparece el que tiene gente. La selección se
+    // mantiene al cambiar de chip, así se pueden sumar dos estados a la misma
+    // rutina (ej. "En recuperación" + "No seleccionados").
+    ...STATUS_ORDER.map((s) => ({
+      key: s as Filter,
+      label: STATUS_LABELS[s],
+      count: statusCounts[s],
+      show: statusCounts[s] > 0,
+    })),
   ]
 
   // Delta contra el estado previo, para distinguir "asignar por primera vez" de

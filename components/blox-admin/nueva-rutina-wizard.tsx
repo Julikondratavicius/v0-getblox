@@ -547,15 +547,15 @@ function ExerciseRow({
       {/* ── Fila 2: parámetros — cada input con su label arriba para lectura y click claros ── */}
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 px-3 pb-3 pl-10">
         {isFree ? (
-          /* Prescripción libre — HYROX/CrossFit: distancias, AMRAP, máx reps… */
+          /* Detalle libre — HYROX/CrossFit: distancias, AMRAP, máx reps… */
           <label className="min-w-0 flex-1">
-            <span className={ROW_LABEL_CLS + ' text-[#a98a3a]'}>Prescripción</span>
+            <span className={ROW_LABEL_CLS + ' text-[#a98a3a]'}>Detalle</span>
             <input
               className="w-full rounded-lg border border-[#caa300]/50 bg-[#fffbeb] px-2.5 py-2 text-[13px] text-[#0C0E0C] outline-none focus:border-[#caa300] placeholder:text-[#a98a3a]"
               value={ex.freeText ?? ''}
               onChange={(e) => onUpdate({ freeText: e.target.value })}
               placeholder="Ej: 1000m · AMRAP 10 · máx reps · 50m sled push…"
-              aria-label="Prescripción libre"
+              aria-label="Detalle libre"
             />
           </label>
         ) : (
@@ -668,7 +668,7 @@ function ExerciseRow({
             <button
               type="button"
               onClick={toggleFreeMode}
-              aria-label={isFree ? 'Volver a series y repeticiones' : 'Prescripción en texto libre'}
+              aria-label={isFree ? 'Volver a series y repeticiones' : 'Detalle en texto libre'}
               className={`cursor-pointer rounded-lg px-2.5 py-2 text-[11px] font-bold transition-colors ${
                 isFree ? 'bg-[#fffbeb] text-[#a98a3a]' : 'text-[#8A928C] hover:bg-[#F3F5F2] hover:text-[#667069]'
               }`}
