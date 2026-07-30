@@ -5,7 +5,7 @@
  *
  * Genera (o reusa) el link compartible de una rutina para copiarlo y pegarlo en
  * el grupo. Quien lo abra cae en el embudo /r/[token]: se identifica y la rutina
- * se le asigna sola. El coach puede revocar el link con el toggle.
+ * se le asigna sola.
  *
  * Nota: los botones NO usan la clase `bg-[var(--admin-btn)]` porque una regla
  * global de .blox-admin le fuerza min-height/padding de CTA. Usamos el token por
@@ -20,7 +20,6 @@ import {
   IconCopy as Copy,
   IconLoader2 as Loader2,
   IconAlertTriangle as AlertTriangle,
-  IconChevronDown as ChevronDown,
 } from '@tabler/icons-react'
 import { toast } from 'sonner'
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -42,10 +41,7 @@ export function ShareRoutineModal({
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [shareToken, setShareToken] = React.useState<string | null>(null)
-  const [enabled, setEnabled] = React.useState(true)
   const [copied, setCopied] = React.useState(false)
-  const [toggling, setToggling] = React.useState(false)
-  const [securityOpen, setSecurityOpen] = React.useState(false)
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -68,11 +64,10 @@ export function ShareRoutineModal({
           headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
           body: JSON.stringify({ routine_id: routineId }),
         })
-        const data = await res.json() as { share_token?: string; share_enabled?: boolean; error?: string }
+        const data = await res.json() as { share_token?: string; error?: string }
         if (cancelled) return
         if (!res.ok || !data.share_token) { setError(data.error ?? 'No se pudo generar el link'); return }
         setShareToken(data.share_token)
-        setEnabled(data.share_enabled ?? true)
       } catch {
         if (!cancelled) setError('Sin conexión. Probá de nuevo.')
       } finally {
@@ -93,27 +88,6 @@ export function ShareRoutineModal({
       setTimeout(() => setCopied(false), 2000)
     } catch {
       toast.error('No se pudo copiar. Copialo a mano.')
-    }
-  }
-
-  async function toggleEnabled() {
-    if (toggling) return
-    const next = !enabled
-    setToggling(true)
-    setEnabled(next) // optimista
-    try {
-      const res = await fetch('/api/routine/share-link', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
-        body: JSON.stringify({ routine_id: routineId, enabled: next }),
-      })
-      if (!res.ok) throw new Error()
-      toast.success(next ? 'Link activado' : 'Link desactivado')
-    } catch {
-      setEnabled(!next) // revertir
-      toast.error('No se pudo actualizar el link')
-    } finally {
-      setToggling(false)
     }
   }
 
@@ -192,45 +166,27 @@ export function ShareRoutineModal({
                 </button>
               </div>
 
-              {/* Seguridad del link (colapsable) */}
-              <div className="mt-4 border-t border-[#f3f4f2] pt-3">
-                <button
-                  type="button"
-                  onClick={() => setSecurityOpen((o) => !o)}
-                  aria-expanded={securityOpen}
-                  className="flex w-full items-center justify-between text-left"
-                >
-                  <span className="text-[13px] font-semibold text-[#0C0E0C]">Seguridad del link</span>
-                  <ChevronDown
-                    className={`size-4 text-[#667069] transition-transform ${securityOpen ? 'rotate-180' : ''}`}
-                  />
-                </button>
-
-                {securityOpen && (
-                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#E7EAE6] px-3.5 py-3">
-                    <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-[#0C0E0C]">Link activo</p>
-                      <p className="text-[12px] leading-snug text-[#667069]">
-                        Si lo apagás, el link deja de funcionar al instante. Podés reactivarlo cuando quieras.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={enabled}
-                      aria-label="Activar o desactivar el link"
-                      onClick={toggleEnabled}
-                      disabled={toggling}
-                      className="relative h-[26px] w-[46px] shrink-0 rounded-full transition-colors disabled:opacity-60"
-                      style={{ background: enabled ? 'var(--admin-btn)' : '#d1d0cb' }}
-                    >
-                      <span
-                        className="absolute top-[3px] size-5 rounded-full bg-white shadow-sm transition-[left]"
-                        style={{ left: enabled ? 23 : 3 }}
-                      />
-                    </button>
-                  </div>
-                )}
+              {/* Qué pasa cuando lo abren. Ocupa el lugar del viejo panel de
+                  seguridad para que el modal no se achique, y de paso le dice
+                  al coach que no tiene que hacer nada más después de pegarlo. */}
+              <div className="mt-4 rounded-xl bg-[#FAFBF8] px-4 py-3.5">
+                <p className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#8A928C]">
+                  Cuando lo abren
+                </p>
+                <ol className="flex flex-col gap-2.5">
+                  {[
+                    'Se identifican con su documento, o entran si ya tienen cuenta.',
+                    'La rutina les queda asignada sola.',
+                    'La ven en su app, sin que tengas que hacer nada más.',
+                  ].map((step, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className="mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[#eaf5ef] text-[10px] font-bold text-[#2a6b4a]">
+                        {i + 1}
+                      </span>
+                      <span className="text-[12px] leading-snug text-[#667069]">{step}</span>
+                    </li>
+                  ))}
+                </ol>
               </div>
             </>
           )}

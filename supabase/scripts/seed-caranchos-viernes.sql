@@ -10,10 +10,9 @@
 --
 -- Cada una se crea DOS veces: como rutina y como plantilla del club.
 --
--- ⚠ La #2 REEMPLAZA a la rutina "Activación D-1" que se cargó antes: el PDF (1)
---   es una revisión con otros números (arranque 40%→50%, swing 4→5 rep,
---   compensador x2→x3 series con sus reps ajustadas). Por eso el borrado
---   contempla el nombre viejo además del nuevo.
+-- Cada bloque toca ÚNICAMENTE la rutina que él mismo crea (borra por su propio
+-- nombre exacto, para poder re-correrlo). No modifica ninguna otra rutina ni
+-- plantilla del club.
 --
 -- Convenciones (mismas que los seeds anteriores de Caranchos):
 --   · texto libre → sets_reps_text, sets/reps en null
@@ -44,9 +43,6 @@ DECLARE
   v_club_id uuid; v_trainer_id uuid; v_routine_id uuid;
   v_day_id uuid; v_sec_id uuid; v_is_tpl boolean; v_main_id uuid;
   v_name text := '¿No jugás? · Hacé esta rutina';
-  -- Nombres con los que pudo haberse cargado antes: se limpian para no dejar
-  -- duplicados de la misma sesión conviviendo en la lista del club.
-  v_old  text[] := ARRAY['Viernes para los que no juegan'];
 BEGIN
   SELECT id INTO v_club_id FROM public.clubs
   WHERE slug IN ('clubloscaranchos', 'loscaranchos')
@@ -75,12 +71,12 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.routine_assignments ra
     JOIN public.routines r ON r.id = ra.routine_id
-    WHERE r.club_id = v_club_id AND (r.name = v_name OR r.name = ANY(v_old)) AND ra.unassigned_at IS NULL
+    WHERE r.club_id = v_club_id AND r.name = v_name AND ra.unassigned_at IS NULL
   ) THEN
-    RAISE EXCEPTION 'Ya existe "%" (o un nombre anterior) con atletas asignados. Archivala antes de re-correr.', v_name;
+    RAISE EXCEPTION 'Ya existe "%" con atletas asignados. Archivala antes de re-correr.', v_name;
   END IF;
 
-  DELETE FROM public.routines WHERE club_id = v_club_id AND (name = v_name OR name = ANY(v_old));
+  DELETE FROM public.routines WHERE club_id = v_club_id AND name = v_name;
 
   FOREACH v_is_tpl IN ARRAY ARRAY[false, true]
   LOOP
@@ -210,7 +206,7 @@ END $$;
 
 
 -- ╔═════════════════════════════════════════════════════════════════════════╗
--- ║ 2 · VIERNES PARA LOS QUE JUEGAN   (reemplaza a "Activación D-1")        ║
+-- ║ 2 · VIERNES PARA LOS QUE JUEGAN                                         ║
 -- ╚═════════════════════════════════════════════════════════════════════════╝
 
 DO $$
@@ -218,8 +214,6 @@ DECLARE
   v_club_id uuid; v_trainer_id uuid; v_routine_id uuid;
   v_day_id uuid; v_sec_id uuid; v_is_tpl boolean; v_main_id uuid;
   v_name text := '¿Jugás el sábado? · Hacé esta rutina';
-  -- Nombres anteriores de esta misma sesión (se reemplazan, no se duplican).
-  v_old  text[] := ARRAY['Viernes para los que juegan', 'Activación D-1'];
 BEGIN
   SELECT id INTO v_club_id FROM public.clubs
   WHERE slug IN ('clubloscaranchos', 'loscaranchos')
@@ -249,12 +243,12 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.routine_assignments ra
     JOIN public.routines r ON r.id = ra.routine_id
-    WHERE r.club_id = v_club_id AND (r.name = v_name OR r.name = ANY(v_old)) AND ra.unassigned_at IS NULL
+    WHERE r.club_id = v_club_id AND r.name = v_name AND ra.unassigned_at IS NULL
   ) THEN
-    RAISE EXCEPTION 'Ya existe "%" (o un nombre anterior) con atletas asignados. Archivala antes de re-correr.', v_name;
+    RAISE EXCEPTION 'Ya existe "%" con atletas asignados. Archivala antes de re-correr.', v_name;
   END IF;
 
-  DELETE FROM public.routines WHERE club_id = v_club_id AND (name = v_name OR name = ANY(v_old));
+  DELETE FROM public.routines WHERE club_id = v_club_id AND name = v_name;
 
   FOREACH v_is_tpl IN ARRAY ARRAY[false, true]
   LOOP
@@ -358,7 +352,7 @@ BEGIN
   END LOOP;
 
   UPDATE public.routines SET has_template = true WHERE id = v_main_id;
-  RAISE NOTICE 'OK · "%" creada (rutina + plantilla). Reemplaza a: %', v_name, array_to_string(v_old, ', ');
+  RAISE NOTICE 'OK · "%" creada (rutina + plantilla).', v_name;
 END $$;
 
 NOTIFY pgrst, 'reload schema';
