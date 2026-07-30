@@ -51,12 +51,25 @@ const LIBRARY_SECTIONS: Section[] = [
   { key: 'ejercicios', label: 'Ejercicios', icon: Dumbbell },
 ]
 
-const SECTIONS: Section[] = [...MAIN_SECTIONS, ...LIBRARY_SECTIONS]
+/**
+ * Mobile: la barra de abajo se banca 4 items, no 7. Usuarios se va al menú de
+ * perfil del topbar y la Biblioteca (rutinas + plantillas + ejercicios) entra
+ * por una pantalla intermedia con cards.
+ */
+const MOBILE_SECTIONS: Section[] = [
+  { key: 'dashboard',  label: 'Dashboard',  icon: LayoutDashboard },
+  { key: 'plantel',    label: 'Plantel',    icon: Users },
+  { key: 'calendario', label: 'Calendario', icon: CalendarDays },
+  { key: 'biblioteca', label: 'Biblioteca', icon: LayoutTemplate },
+]
+
+const LIBRARY_KEYS = new Set(LIBRARY_SECTIONS.map((s) => s.key))
 
 // Secciones que se detectan para el breadcrumb pero no aparecen en la nav
 const ALL_SECTIONS: Section[] = [
   ...MAIN_SECTIONS,
   ...LIBRARY_SECTIONS,
+  { key: 'biblioteca', label: 'Biblioteca', icon: LayoutTemplate },
   { key: 'perfil', label: 'Mi perfil', icon: UserCircle2 },
 ]
 
@@ -193,8 +206,13 @@ function ClubShellInner({
           className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-[#E7EAE6] bg-white"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          {SECTIONS.map((s) => {
-            const active = current?.key === s.key
+          {MOBILE_SECTIONS.map((s) => {
+            // Estando adentro de rutinas/plantillas/ejercicios el tab que queda
+            // encendido es Biblioteca, que es la puerta por la que se entró.
+            const active =
+              s.key === 'biblioteca'
+                ? current?.key === 'biblioteca' || (!!current && LIBRARY_KEYS.has(current.key))
+                : current?.key === s.key
             const Icon = s.icon
             return (
               <Link

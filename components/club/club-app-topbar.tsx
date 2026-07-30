@@ -3,8 +3,9 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useParams } from 'next/navigation'
-import { IconChevronLeft as ChevronLeft, IconUser as UserRound, IconLogout as LogOut, IconUser as User, IconBriefcase as Briefcase } from '@tabler/icons-react'
+import { IconChevronLeft as ChevronLeft, IconChevronDown as ChevronDown, IconUser as UserRound, IconLogout as LogOut, IconUser as User, IconBriefcase as Briefcase, IconUsers as Users } from '@tabler/icons-react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { cn } from '@/lib/utils'
 import { PanelTopbar } from '@/components/shared/panel-topbar'
 import { LogoutConfirmDialog } from '@/components/shared/logout-confirm-dialog'
 import { ClubNotificationsDropdown } from '@/components/club/club-notifications-dropdown'
@@ -104,6 +105,7 @@ export function ClubMobileTopbar({
   const { items } = useBreadcrumb()
   const user = useClubUser(session)
   const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const [dropdownOpen, setDropdownOpen] = React.useState(false)
 
   const parentHref = items.length > 1 ? (items[items.length - 2]?.href ?? null) : null
   const title = items.length > 0 ? items[items.length - 1]!.label : 'Club'
@@ -143,24 +145,27 @@ export function ClubMobileTopbar({
 
           <div className="flex items-center gap-1">
           <ClubNotificationsSlot supabase={supabase} slug={slug} />
-          <DropdownMenu>
+          <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex size-9 items-center justify-center overflow-hidden rounded-full transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
+                className="flex items-center justify-center gap-1 rounded-full transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
                 aria-label="Menú de perfil"
               >
-                {user.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={user.avatarUrl} alt={user.displayName} className="size-9 rounded-full object-cover" />
-                ) : (
-                  <span
-                    className="flex size-9 items-center justify-center rounded-full text-[#2a6b4a]"
-                    style={{ background: '#f4f9f4' }}
-                  >
-                    <UserRound className="size-5" strokeWidth={1.75} aria-hidden />
-                  </span>
-                )}
+                <div className="flex size-9 items-center justify-center overflow-hidden rounded-full">
+                  {user.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={user.avatarUrl} alt={user.displayName} className="size-9 rounded-full object-cover" />
+                  ) : (
+                    <span
+                      className="flex size-9 items-center justify-center rounded-full text-[#2a6b4a]"
+                      style={{ background: '#f4f9f4' }}
+                    >
+                      <UserRound className="size-5" strokeWidth={1.75} aria-hidden />
+                    </span>
+                  )}
+                </div>
+                <ChevronDown className={cn("size-4 text-[#8A928C] transition-transform", dropdownOpen && "rotate-180")} strokeWidth={2} aria-hidden />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -196,6 +201,15 @@ export function ClubMobileTopbar({
                     <Link href={`/club/${slug}/perfil`}>
                       <User className="size-5 shrink-0" strokeWidth={2} aria-hidden />
                       Perfil
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    asChild
+                    className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
+                  >
+                    <Link href={`/club/${slug}/usuarios`}>
+                      <Users className="size-5 shrink-0" strokeWidth={2} aria-hidden />
+                      Usuarios
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="my-0 bg-[#E7EAE6]" />
