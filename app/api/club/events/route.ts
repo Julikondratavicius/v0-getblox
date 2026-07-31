@@ -381,12 +381,6 @@ async function notifyEventAvailability(
   }
 }
 
-async function isSuperadmin(supabase: ReturnType<typeof getAdmin>, userId: string) {
-  const { data } = await supabase
-    .from('trainers').select('is_superadmin').eq('id', userId).maybeSingle()
-  return data?.is_superadmin === true
-}
-
 async function checkStaffPermission(
   supabase: ReturnType<typeof getAdmin>,
   userId: string,
@@ -653,9 +647,8 @@ export async function POST(req: NextRequest) {
           { status: 400 },
         )
       }
-      if (!(await isSuperadmin(supabase, user.id))) {
-        return NextResponse.json({ error: 'Sin permiso' }, { status: 403 })
-      }
+      // El permiso ya se validó arriba con checkStaffPermission('partido'): quien
+      // puede crear partidos puede crearlos con varias categorías.
       matchCategories = normalizeMatchCategories(body.match_categories)
       if (!matchCategories) {
         return NextResponse.json(
@@ -735,6 +728,14 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       console.error('[club/events POST]', error)
+      // Error típico de base sin migrar: el mensaje crudo de Postgres no le dice
+      // nada al coach, así que se traduce a la acción concreta que falta.
+      if (/match_group_id/.test(error.message)) {
+        return NextResponse.json(
+          { error: 'Falta correr la migración 20260731120000_partido_multicategoria.sql en Supabase.' },
+          { status: 500 },
+        )
+      }
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 

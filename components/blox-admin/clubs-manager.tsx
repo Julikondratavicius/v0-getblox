@@ -235,12 +235,14 @@ function ClubRow({
           : <ChevronDown className="size-4 shrink-0 text-[#8A928C]" />}
       </button>
 
+      {/* Entrar al panel del club — siempre visible, sin tener que desplegar. */}
+      <div className="border-t border-[#f5f4f0] px-5 py-3">
+        <ClubPanelLinks slug={club.slug} />
+      </div>
+
       {/* Expanded */}
       {isExpanded && (
         <div className="border-t border-[#f5f4f0] px-5 pb-5 pt-4">
-
-          {/* Entrar al panel del club */}
-          <ClubPanelLinks slug={club.slug} />
 
           {/* Invitaciones existentes */}
           <div className="mt-4">

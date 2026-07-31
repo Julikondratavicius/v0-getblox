@@ -399,10 +399,17 @@ export function EventEditorView({
   const targetSquads = divisionSquads.length > 0 ? divisionSquads : squads
   const selectedProgramEvent = programEvents.find((event) => event.id === form.programEventId) ?? null
   const selectedProgram = programs.find((program) => program.id === form.programId) ?? null
-  // Partido depurado + multi-categoría. Gateado a superadmin mientras se testea:
-  // el resto del staff sigue viendo el formulario de siempre.
-  const matchV2 = form.type === 'partido' && isSuperadmin
-  const multiCategory = matchV2 && !editing
+  // El partido tiene su propio formulario, depurado, para todo el staff del club:
+  // sin agenda, sin recurrencia, sin mensaje libre y sin los textos largos. Eso no
+  // se gatea por rol — es la forma del partido. Los demás tipos no cambian.
+  //
+  // Vive solo acá, en el panel de club: el admin del coach (planes free/pro) no
+  // tiene calendario ni partidos.
+  const matchV2 = form.type === 'partido'
+  // Multi-categoría solo al crear y si el club tiene categorías cargadas. Sin
+  // categorías no habría a quién asignarle el horario, así que cae al formulario
+  // clásico de un solo evento.
+  const multiCategory = matchV2 && !editing && targetSquads.length > 0
   const supportsAgenda = form.type !== 'institucional' && !matchV2
   const supportsOperationalLinks = (isSuperadmin || features.programas) && !matchV2
   const backHref = `/club/${slug}/calendario`
@@ -875,11 +882,6 @@ export function EventEditorView({
                     )
                   })}
                 </ul>
-                {targetSquads.length === 0 && (
-                  <p className="mt-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
-                    Este club todavía no tiene categorías cargadas.
-                  </p>
-                )}
               </div>
             )}
 
