@@ -11,8 +11,9 @@
  */
 
 import * as React from 'react'
-import { IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconLoader2 as Loader2, IconPlus as Plus, IconSend as Send, IconCheck as Check, IconX as X, IconUsers as Users, IconShieldCheck as ShieldCheck, IconBuilding as Building2, IconCopy as Copy, IconChecks as CheckCheck, IconPencil as Pencil, IconTrash as Trash2, IconAlertTriangle as AlertTriangle } from '@tabler/icons-react'
+import { IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconLoader2 as Loader2, IconPlus as Plus, IconSend as Send, IconCheck as Check, IconX as X, IconUsers as Users, IconShieldCheck as ShieldCheck, IconBuilding as Building2, IconCopy as Copy, IconChecks as CheckCheck, IconPencil as Pencil, IconTrash as Trash2, IconAlertTriangle as AlertTriangle, IconLayoutDashboard as LayoutDashboard, IconCalendarMonth as CalendarDays } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { clubPanelHref } from '@/lib/club/panel-href'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -238,8 +239,8 @@ function ClubRow({
       {isExpanded && (
         <div className="border-t border-[#f5f4f0] px-5 pb-5 pt-4">
 
-          {/* URL del panel */}
-          <ClubUrlChip slug={club.slug} />
+          {/* Entrar al panel del club */}
+          <ClubPanelLinks slug={club.slug} />
 
           {/* Invitaciones existentes */}
           <div className="mt-4">
@@ -304,9 +305,14 @@ function ClubRow({
   )
 }
 
-// ── Chip de URL del panel ────────────────────────────────────────────────────
+// ── Entrada al panel del club ────────────────────────────────────────────────
 
-function ClubUrlChip({ slug }: { slug: string }) {
+/**
+ * El superadmin necesita poder ENTRAR al panel de cada club, no solo copiar su
+ * URL: el calendario, las convocatorias y el plantel viven ahí adentro. Los links
+ * salen de clubPanelHref, que resuelve el subdominio en prod y la ruta en local.
+ */
+function ClubPanelLinks({ slug }: { slug: string }) {
   const url = `https://club.getblox.io/${slug}/plantel`
   const [copied, setCopied] = React.useState(false)
 
@@ -316,15 +322,35 @@ function ClubUrlChip({ slug }: { slug: string }) {
     setTimeout(() => setCopied(false), 1500)
   }
 
+  const sections: { key: string; label: string; icon: typeof Building2 }[] = [
+    { key: 'dashboard',  label: 'Dashboard',  icon: LayoutDashboard },
+    { key: 'plantel',    label: 'Plantel',    icon: Users },
+    { key: 'calendario', label: 'Calendario', icon: CalendarDays },
+  ]
+
   return (
-    <button
-      onClick={copy}
-      title="Copiar link del panel"
-      className="flex w-full items-center gap-2 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] px-4 py-2.5 text-left text-[12px] font-mono text-[#2a6b4a] hover:bg-[#e8f5ee] transition-colors"
-    >
-      {copied ? <CheckCheck className="size-3.5 shrink-0 text-[#2a6b4a]" /> : <Copy className="size-3.5 shrink-0 text-[#72e0a0]" />}
-      <span className="flex-1 truncate">{url}</span>
-    </button>
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-3 gap-2">
+        {sections.map(({ key, label, icon: Icon }) => (
+          <a
+            key={key}
+            href={clubPanelHref(slug, key)}
+            className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] px-3 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#e8f5ee]"
+          >
+            <Icon className="size-3.5 shrink-0" />
+            {label}
+          </a>
+        ))}
+      </div>
+      <button
+        onClick={copy}
+        title="Copiar link del panel"
+        className="flex w-full items-center gap-2 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 py-2 text-left text-[11px] font-mono text-[#667069] transition-colors hover:bg-[#f0efea]"
+      >
+        {copied ? <CheckCheck className="size-3.5 shrink-0 text-[#2a6b4a]" /> : <Copy className="size-3.5 shrink-0 text-[#8A928C]" />}
+        <span className="flex-1 truncate">{url}</span>
+      </button>
+    </div>
   )
 }
 

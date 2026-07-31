@@ -6,6 +6,7 @@ import { IconBuilding as Building2, IconBuildingStore as BuildingStore, IconCale
 import { type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { WorkspaceSwitchCard } from '@/components/shared/workspace-switch-card'
+import { clubPanelHref, clubPickerHref } from '@/lib/club/panel-href'
 import { cn } from '@/lib/utils'
 import { useFeatures } from '@/hooks/useFeatures'
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -41,20 +42,9 @@ function lockPlanLabel(key: keyof FeatureFlags): string {
   return p ? PLAN_META[p].label : 'Pro'
 }
 
-/**
- * URL del panel de club para el coach. El admin del coach vive en
- * coach.getblox.io y el panel de club en club.getblox.io (subdominios
- * distintos), así que en prod hace falta un link absoluto. En local/preview
- * (mismo host, sin subdominios) alcanza con la ruta relativa /club.
- *
- * Con 1 solo club vamos directo al plantel; con varios, a /club (selector).
- */
-function clubPanelHref(clubs: { slug: string }[]): string {
-  const path = clubs.length === 1 ? `/${clubs[0].slug}/dashboard` : ''
-  if (typeof window !== 'undefined' && window.location.host === 'coach.getblox.io') {
-    return `https://club.getblox.io${path || '/'}`
-  }
-  return `/club${path}`
+/** Con 1 solo club vamos directo al dashboard; con varios, al selector. */
+function coachClubsHref(clubs: { slug: string }[]): string {
+  return clubs.length === 1 ? clubPanelHref(clubs[0]!.slug) : clubPickerHref()
 }
 
 export function BloxAdminSidebar({
@@ -215,7 +205,7 @@ export function BloxAdminSidebar({
           {/* Panel de club si el coach es parte del cuerpo técnico de uno */}
           {clubs.length > 0 && (
             <WorkspaceSwitchCard
-              href={clubPanelHref(clubs)}
+              href={coachClubsHref(clubs)}
               onClick={onLinkClick}
               emblem={
                 clubs.length === 1

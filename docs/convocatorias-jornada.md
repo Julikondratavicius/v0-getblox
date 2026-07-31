@@ -3,9 +3,13 @@
 > Revisión 2 (31/07/2026), después de la corrección del founder.
 > La convocatoria **no** es una sección aparte: vive dentro del evento tipo `partido`, en Calendario.
 >
-> **Estado:** F1 y F2 implementadas y **gateadas a superadmin** para testeo (ver §7). El resto del
-> staff sigue viendo el formulario de siempre. Migración `20260731120000_partido_multicategoria.sql`
-> **pendiente de correr a mano** en Supabase.
+> **Estado:** F0, F1 y F2 implementadas y **gateadas para testeo** (ver §7): en el panel por
+> `is_superadmin`, en la app del atleta y en SQL por `match_group_id`, así los eventos que ya están
+> en producción no cambian de comportamiento. Faltan F3 (armar convocatoria), F4 (imagen y link) y
+> F5 (modo formación).
+>
+> **Dos migraciones pendientes de correr a mano** en Supabase:
+> `20260731120000_partido_multicategoria.sql` y `20260731130000_player_calendar_convocatoria.sql`.
 
 ---
 
@@ -295,14 +299,13 @@ Y dos correcciones de funciones existentes:
 
 ## 7. Fases
 
-**F0 — Destrabar lo que ya existe** *(pendiente)*
-1. ⬜ Sacar el candado del "próximo evento" en `player-agenda-client.tsx` y en `availability/route.ts`.
-   Regla nueva: se puede responder cualquier evento con la ventana abierta que no haya pasado.
+**F0 — Destrabar lo que ya existe** *(hecho)*
+1. ✅ Candado del "próximo evento" levantado en `player-agenda-client.tsx` y en
+   `availability/route.ts` para los partidos con `match_group_id`.
 2. ✅ Sacar el filtro `player_status = 'disponible'` de `sync_event_availability_callups`
-   — hecho **solo para partidos con `match_group_id`**, así producción no cambia hasta soltarlo.
-3. ⬜ Reemplazar las 3 opciones legacy por disponibilidad + condición, y capturar la nota.
-   Las columnas ya existen (`availability_condition`, `availability_reason`); falta la UI.
-4. ⬜ Mostrar condición y nota en el builder actual.
+   — también solo para partidos con `match_group_id`.
+3. ✅ Pregunta en beats: disponibilidad → condición (si viene) o motivo (si falta) → nota libre.
+4. ✅ El builder muestra el chip de "viene tocado", el motivo y la nota del jugador.
 
 **F1 — El partido depurado** *(hecho, gateado a superadmin)*
 5. ✅ Formulario condicional: en `partido` se ocultan Agenda, Recurrencia, Mensaje para compartir,
