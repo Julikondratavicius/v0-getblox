@@ -3,13 +3,14 @@
 > Revisión 2 (31/07/2026), después de la corrección del founder.
 > La convocatoria **no** es una sección aparte: vive dentro del evento tipo `partido`, en Calendario.
 >
-> **Estado:** F0, F1 y F2 implementadas y **gateadas para testeo** (ver §7): en el panel por
+> **Estado:** F0 a F3 implementadas y **gateadas para testeo** (ver §7): en el panel por
 > `is_superadmin`, en la app del atleta y en SQL por `match_group_id`, así los eventos que ya están
-> en producción no cambian de comportamiento. Faltan F3 (armar convocatoria), F4 (imagen y link) y
-> F5 (modo formación).
+> en producción no cambian de comportamiento. Faltan F4 (imagen y link de compartir) y F5 (modo
+> formación).
 >
-> **Dos migraciones pendientes de correr a mano** en Supabase:
-> `20260731120000_partido_multicategoria.sql` y `20260731130000_player_calendar_convocatoria.sql`.
+> **Tres migraciones pendientes de correr a mano** en Supabase:
+> `20260731120000_partido_multicategoria.sql`, `20260731130000_player_calendar_convocatoria.sql` y
+> `20260731140000_callup_realtime.sql`.
 
 ---
 
@@ -319,15 +320,20 @@ Y dos correcciones de funciones existentes:
 9. ⬜ Card agrupada en el calendario del coach + edición en cascada de los campos compartidos.
    Hoy los N partidos se ven como N cards sueltas (igual que antes, sin regresión).
 
-**F3 — Armar convocatoria**
-10. Pantalla de respuestas con contadores, filtros, agrupado por categoría y realtime.
-11. Reparto por tap entre categorías + alertas en vivo.
-12. Recordatorio a los que no respondieron.
+**F3 — Armar convocatoria** *(hecho)*
+10. ✅ Pantalla `/club/[slug]/calendario/[eventId]/convocatoria`: contadores que filtran, búsqueda,
+    % de respuesta y Realtime sobre `event_call_ups` (nunca pisa lo que el coach tiene sin guardar).
+11. ✅ Reparto por tap: pool único de disponibles → N categorías, titulares/suplentes, chips de
+    "sube de categoría", baja del roster y "viene con molestia". La API rechaza que un jugador
+    quede convocado en dos categorías del mismo partido.
+12. ✅ Recordatorio por WhatsApp a los que no respondieron.
+13. ⬜ El partido de una sola categoría sigue usando el modal viejo: la pantalla nueva se abre
+    desde la card agrupada (≥2 categorías).
 
 **F4 — El entregable**
-13. Imagen por categoría (1080×1350).
-14. `share_token` + `/cv/[token]` + copiar link + texto.
-15. Compartir individual por WhatsApp.
+14. ⬜ Imagen por categoría (1080×1350). Hoy solo hay texto plano de WhatsApp por categoría.
+15. ⬜ `share_token` + `/cv/[token]` + copiar link.
+16. ⬜ Compartir individual por WhatsApp + push al publicar.
 
 **F5 — Modo formación (rugby)**
 16. 15 slots numerados por posición + 8 suplentes, banco filtrado por posición.
