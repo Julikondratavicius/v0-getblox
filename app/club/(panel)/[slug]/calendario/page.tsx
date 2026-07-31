@@ -13,6 +13,7 @@ import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { EventCard } from '@/components/club/event-card'
+import { MatchGroupCard } from '@/components/club/match-group-card'
 import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
 import { localDateKey } from '@/lib/timezone'
 
@@ -207,6 +208,37 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
       { label: 'Calendario' },
     ])
   }, [clubInfo?.club?.name, slug, setItems])
+
+  /**
+   * Dentro de un día, junta los partidos que se crearon como un solo partido
+   * multi-categoría. Un match_group_id con un solo evento no arma bloque: se
+   * muestra como card suelta, igual que cualquier otro evento.
+   */
+  function groupMatches(items: EventWithCallUp[]) {
+    const entries: { key: string; items: EventWithCallUp[] }[] = []
+    const groupIndex = new Map<string, number>()
+
+    for (const item of items) {
+      const groupId = item.event.match_group_id
+      if (!groupId) {
+        entries.push({ key: item.event.id, items: [item] })
+        continue
+      }
+      const existing = groupIndex.get(groupId)
+      if (existing == null) {
+        groupIndex.set(groupId, entries.length)
+        entries.push({ key: `group:${groupId}`, items: [item] })
+      } else {
+        entries[existing]!.items.push(item)
+      }
+    }
+
+    return entries.map((entry) => (
+      entry.key.startsWith('group:') && entry.items.length === 1
+        ? { key: entry.items[0]!.event.id, items: entry.items }
+        : entry
+    ))
+  }
 
   const grouped = useMemo(() => {
     const map = new Map<string, EventWithCallUp[]>()
@@ -433,29 +465,40 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
                     </span>
                   </div>
                   <div className="flex flex-col gap-3">
-                    {items.map(({ event, callUp, state }) => (
-                      <EventCard
-                        key={event.id}
-                        event={event}
-                        callUp={callUp}
-                        state={state}
-                        isStaff={isStaff}
-                        isPast={past}
-                        playerId={myPlayerId ?? undefined}
-                        token={session.access_token}
-                        onCallUpChange={handleCallUpChange}
-                        canManage={canManageEvent(event)}
-                        clubId={clubInfo.club?.id}
-                        slug={slug}
-                        clubName={clubInfo.club?.name}
-                        onConvocatoriaSaved={handleConvocatoriaSaved}
-                        onEdit={(selected) => router.push(`/club/${slug}/calendario/${selected.id}/editar`)}
-                        onDelete={(selected) => {
-                          setDeleteError('')
-                          setDeletingEvent(selected)
-                        }}
-                      />
-                    ))}
+                    {groupMatches(items).map((entry) => {
+                      const cards = entry.items.map(({ event, callUp, state }) => (
+                        <EventCard
+                          key={event.id}
+                          event={event}
+                          callUp={callUp}
+                          state={state}
+                          isStaff={isStaff}
+                          isPast={past}
+                          playerId={myPlayerId ?? undefined}
+                          token={session.access_token}
+                          onCallUpChange={handleCallUpChange}
+                          canManage={canManageEvent(event)}
+                          clubId={clubInfo.club?.id}
+                          slug={slug}
+                          clubName={clubInfo.club?.name}
+                          onConvocatoriaSaved={handleConvocatoriaSaved}
+                          onEdit={(selected) => router.push(`/club/${slug}/calendario/${selected.id}/editar`)}
+                          onDelete={(selected) => {
+                            setDeleteError('')
+                            setDeletingEvent(selected)
+                          }}
+                        />
+                      ))
+
+                      if (entry.key.startsWith('group:')) {
+                        return (
+                          <MatchGroupCard key={entry.key} events={entry.items.map((item) => item.event)}>
+                            {cards}
+                          </MatchGroupCard>
+                        )
+                      }
+                      return cards
+                    })}
                   </div>
                 </section>
               )
