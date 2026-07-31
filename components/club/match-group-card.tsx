@@ -7,14 +7,19 @@
  * categoría conserva su convocatoria, su edición y su compartir.
  */
 
-import { IconTrophy as Trophy, IconMapPin as MapPin, IconHome as Home, IconPlane as Plane } from '@tabler/icons-react'
+import Link from 'next/link'
+import { IconTrophy as Trophy, IconMapPin as MapPin, IconHome as Home, IconPlane as Plane, IconClipboardList as ClipboardList } from '@tabler/icons-react'
 import type { ClubEvent } from '@/lib/club/calendar-types'
 
 export function MatchGroupCard({
   events,
+  slug,
+  canManage = false,
   children,
 }: {
   events: ClubEvent[]
+  slug?: string
+  canManage?: boolean
   children: React.ReactNode
 }) {
   const first = events[0]
@@ -42,6 +47,15 @@ export function MatchGroupCard({
           <span className="flex w-full items-center gap-1 text-[12px] text-[#667069]">
             <MapPin className="size-3 shrink-0" /> {venue}
           </span>
+        )}
+        {/* La convocatoria es de la jornada entera: se arma una vez para las N categorías. */}
+        {canManage && slug && (
+          <Link
+            href={`/club/${slug}/calendario/${first.id}/convocatoria`}
+            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.99]"
+          >
+            <ClipboardList className="size-4" /> Armar convocatoria de la jornada
+          </Link>
         )}
       </div>
       <div className="flex flex-col gap-3 p-3">{children}</div>

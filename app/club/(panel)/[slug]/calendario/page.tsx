@@ -492,7 +492,12 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
 
                       if (entry.key.startsWith('group:')) {
                         return (
-                          <MatchGroupCard key={entry.key} events={entry.items.map((item) => item.event)}>
+                          <MatchGroupCard
+                            key={entry.key}
+                            events={entry.items.map((item) => item.event)}
+                            slug={slug}
+                            canManage={entry.items.some((item) => canManageEvent(item.event))}
+                          >
                             {cards}
                           </MatchGroupCard>
                         )

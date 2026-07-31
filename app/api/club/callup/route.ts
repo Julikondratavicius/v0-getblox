@@ -54,6 +54,20 @@ async function isStaffForClub(
   return (data as { squads: { club_id: string } } | null)?.squads?.club_id === clubId
 }
 
+/** Forma completa de una call-up con los datos del jugador. */
+const CALL_UP_SELECT = `
+  id, event_id, player_id,
+  availability_declared, availability_declared_at, availability_note,
+  availability_condition, availability_reason,
+  call_up_status, call_up_decided_at, role,
+  status, responded_at,
+  players (
+    id, full_name, jersey_number, playing_position, player_status,
+    current_squad_id,
+    client:clients ( avatar_url )
+  )
+`
+
 // ── GET ─────────────────────────────────────────────────────────────────────
 export async function GET(req: NextRequest) {
   try {
@@ -65,6 +79,57 @@ export async function GET(req: NextRequest) {
     if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const eventId = req.nextUrl.searchParams.get('event_id')
+    // Jornada completa: todas las categorías que juegan el mismo partido. Se pide
+    // por cualquier evento del grupo y devuelve los N eventos con sus call-ups.
+    const groupOf = req.nextUrl.searchParams.get('group_of')
+
+    if (groupOf) {
+      const { data: seed } = await supabase
+        .from('club_events')
+        .select('id, club_id, match_group_id')
+        .eq('id', groupOf)
+        .maybeSingle()
+      if (!seed) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
+
+      const isStaffOfGroup = await isStaffForClub(supabase, user.id, seed.club_id as string)
+      if (!isStaffOfGroup) return NextResponse.json({ error: 'Sin acceso' }, { status: 403 })
+
+      const groupQuery = supabase
+        .from('club_events')
+        .select('id, squad_id, title, starts_at, ends_at, location, meeting_point, opponent, is_home, match_group_id, availability_window_opened, availability_opens_at')
+        .eq('club_id', seed.club_id as string)
+        .order('starts_at', { ascending: true })
+
+      const { data: events } = seed.match_group_id
+        ? await groupQuery.eq('match_group_id', seed.match_group_id as string)
+        : await groupQuery.eq('id', seed.id as string)
+
+      const eventIds = (events ?? []).map((e) => e.id as string)
+      if (eventIds.length === 0) {
+        return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
+      }
+
+      const { data: rows, error: rowsError } = await supabase
+        .from('event_call_ups')
+        .select(CALL_UP_SELECT)
+        .in('event_id', eventIds)
+        .order('created_at', { ascending: true })
+
+      if (rowsError) return NextResponse.json({ error: rowsError.message }, { status: 500 })
+
+      const { data: squads } = await supabase
+        .from('squads')
+        .select('id, name')
+        .eq('club_id', seed.club_id as string)
+
+      return NextResponse.json({
+        club_id:  seed.club_id,
+        events:   events ?? [],
+        squads:   squads ?? [],
+        call_ups: rows ?? [],
+      })
+    }
+
     if (!eventId) return NextResponse.json({ error: 'event_id requerido' }, { status: 400 })
 
     const { data: event } = await supabase
@@ -168,6 +233,85 @@ export async function POST(req: NextRequest) {
   }
 }
 
+/**
+ * Guarda las decisiones de una jornada completa. Valida que todos los eventos
+ * sean del mismo club y que ningún jugador quede convocado en dos categorías del
+ * mismo partido, que es el error que arruina una convocatoria.
+ */
+async function saveAssignments(
+  supabase: ReturnType<typeof getAdmin>,
+  userId: string,
+  assignments: {
+    event_id: string
+    player_id: string
+    call_up_status: 'convocado' | 'no_convocado' | 'pendiente'
+    role?: string | null
+  }[],
+) {
+  const valid = ['convocado', 'no_convocado', 'pendiente']
+  const clean = assignments.filter((a) =>
+    a.event_id && a.player_id && valid.includes(a.call_up_status))
+
+  if (clean.length === 0) {
+    return NextResponse.json({ error: 'Nada que guardar' }, { status: 400 })
+  }
+
+  const eventIds = Array.from(new Set(clean.map((a) => a.event_id)))
+  const { data: events } = await supabase
+    .from('club_events')
+    .select('id, club_id')
+    .in('id', eventIds)
+
+  if ((events ?? []).length !== eventIds.length) {
+    return NextResponse.json({ error: 'Algún evento no existe' }, { status: 404 })
+  }
+
+  const clubIds = new Set((events ?? []).map((e) => e.club_id as string))
+  if (clubIds.size !== 1) {
+    return NextResponse.json({ error: 'Los eventos no son del mismo club' }, { status: 400 })
+  }
+
+  const clubId = Array.from(clubIds)[0]!
+  const isStaff = await isStaffForClub(supabase, userId, clubId)
+  if (!isStaff) return NextResponse.json({ error: 'Sin permiso para convocar' }, { status: 403 })
+
+  const convocadosByPlayer = new Map<string, number>()
+  for (const a of clean) {
+    if (a.call_up_status !== 'convocado') continue
+    convocadosByPlayer.set(a.player_id, (convocadosByPlayer.get(a.player_id) ?? 0) + 1)
+  }
+  const duplicated = Array.from(convocadosByPlayer.entries()).filter(([, count]) => count > 1)
+  if (duplicated.length > 0) {
+    return NextResponse.json(
+      { error: 'Hay jugadores convocados en dos categorías del mismo partido.' },
+      { status: 400 },
+    )
+  }
+
+  const now = new Date().toISOString()
+  const { error } = await supabase
+    .from('event_call_ups')
+    .upsert(
+      clean.map((a) => ({
+        event_id:           a.event_id,
+        player_id:          a.player_id,
+        call_up_status:     a.call_up_status,
+        role:               a.call_up_status === 'convocado' ? (a.role ?? 'titular') : null,
+        call_up_decided_at: now,
+        call_up_decided_by: userId,
+      })),
+      { onConflict: 'event_id,player_id' },
+    )
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  return NextResponse.json({
+    ok: true,
+    saved: clean.length,
+    convocados: convocadosByPlayer.size,
+  })
+}
+
 // ── PUT: guardado en bloque de la convocatoria (Fase 2) ──────────────────────
 export async function PUT(req: NextRequest) {
   try {
@@ -179,9 +323,22 @@ export async function PUT(req: NextRequest) {
     if (authErr || !user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const body = await req.json() as {
-      event_id: string
-      decisions: { player_id: string; call_up_status: 'convocado' | 'no_convocado' | 'pendiente' }[]
+      event_id?: string
+      decisions?: { player_id: string; call_up_status: 'convocado' | 'no_convocado' | 'pendiente'; role?: string | null }[]
+      // Jornada completa: un jugador puede moverse de categoría, así que las
+      // decisiones cruzan varios eventos y se guardan de una.
+      assignments?: {
+        event_id: string
+        player_id: string
+        call_up_status: 'convocado' | 'no_convocado' | 'pendiente'
+        role?: string | null
+      }[]
     }
+
+    if (Array.isArray(body.assignments)) {
+      return await saveAssignments(supabase, user.id, body.assignments)
+    }
+
     if (!body.event_id || !Array.isArray(body.decisions)) {
       return NextResponse.json({ error: 'event_id y decisions requeridos' }, { status: 400 })
     }
