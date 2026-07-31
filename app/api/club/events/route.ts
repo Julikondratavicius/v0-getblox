@@ -286,6 +286,107 @@ function normalizeDateTime(value: unknown, offsetMinutes?: unknown): string | nu
   return date.toISOString()
 }
 
+/**
+ * Categorías de un partido multi-categoría: el coach carga rival, cancha y fecha
+ * una vez y define el horario de cada categoría. Devuelve null si el payload es
+ * inválido — el caller decide el mensaje de error.
+ */
+type MatchCategory = { squad_id: string; starts_at: string; ends_at: string | null }
+
+function normalizeMatchCategories(value: unknown): MatchCategory[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 8) return null
+
+  const seen = new Set<string>()
+  const categories: MatchCategory[] = []
+
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') return null
+    const row = raw as Record<string, unknown>
+
+    const squadId = normalizeUuid(row.squad_id)
+    if (!squadId || seen.has(squadId)) return null
+    seen.add(squadId)
+
+    const startsAt = normalizeDateTime(row.starts_at, row.starts_at_offset_minutes)
+    if (!startsAt) return null
+
+    const endsAt = normalizeDateTime(row.ends_at, row.ends_at_offset_minutes)
+    if (row.ends_at && !endsAt) return null
+    if (endsAt && new Date(endsAt).getTime() < new Date(startsAt).getTime()) return null
+
+    categories.push({ squad_id: squadId, starts_at: startsAt, ends_at: endsAt })
+  }
+
+  return categories
+}
+
+/**
+ * Push de "abrimos la disponibilidad" a los jugadores con fila en event_call_ups.
+ * Best-effort: cualquier fallo se loguea y no interrumpe la creación del evento.
+ */
+async function notifyEventAvailability(
+  supabase: ReturnType<typeof getAdmin>,
+  event: { id: string; opponent?: string | null },
+  type: string,
+) {
+  try {
+    const { data: callUps } = await supabase
+      .from('event_call_ups')
+      .select('players!inner(user_id, client_id)')
+      .eq('event_id', event.id)
+
+    const rows = (callUps ?? []) as unknown as {
+      players: { user_id: string | null; client_id: string | null } | null
+    }[]
+    const directUserIds = rows.map((r) => r.players?.user_id).filter(Boolean) as string[]
+    const clientIds = Array.from(new Set(rows
+      .filter((r) => !r.players?.user_id && r.players?.client_id)
+      .map((r) => r.players!.client_id!)))
+
+    let linkedUserIds: string[] = []
+    if (clientIds.length > 0) {
+      const { data: clients } = await supabase
+        .from('clients')
+        .select('user_id')
+        .in('id', clientIds)
+      linkedUserIds = ((clients ?? []) as { user_id: string | null }[])
+        .map((c) => c.user_id)
+        .filter(Boolean) as string[]
+    }
+
+    const userIds = Array.from(new Set([...directUserIds, ...linkedUserIds]))
+    if (userIds.length === 0) return
+
+    const title = type === 'partido'
+      ? `⚽ Nuevo partido${event.opponent ? ` vs ${event.opponent}` : ''}`
+      : '🏋️ Nuevo entrenamiento'
+    const push = await sendPushToUsers(userIds, {
+      title,
+      body: '¿Vas a estar? Tocá para responder tu disponibilidad.',
+      url:  `/e/${event.id}`,
+      tag:  `event-${event.id}`,
+    })
+    if (push.sentUserIds.length > 0) {
+      await supabase.from('event_notifications_sent').upsert(
+        push.sentUserIds.map((uid) => ({
+          event_id: event.id,
+          user_id: uid,
+          notification_type: 'disponibilidad_abierta',
+        })),
+        { onConflict: 'event_id,user_id,notification_type' },
+      )
+    }
+  } catch (e) {
+    console.error('[club/events POST] push notify:', e)
+  }
+}
+
+async function isSuperadmin(supabase: ReturnType<typeof getAdmin>, userId: string) {
+  const { data } = await supabase
+    .from('trainers').select('is_superadmin').eq('id', userId).maybeSingle()
+  return data?.is_superadmin === true
+}
+
 async function checkStaffPermission(
   supabase: ReturnType<typeof getAdmin>,
   userId: string,
@@ -516,6 +617,8 @@ export async function POST(req: NextRequest) {
       plan_items?: unknown
       // disponibilidad
       availability_window_days?: number
+      // partido multi-categoría (un formulario → N eventos con el mismo match_group_id)
+      match_categories?: unknown
     }
 
     const { club_id, type, title, starts_at } = body
@@ -540,8 +643,44 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Sin permiso para crear este tipo de evento' }, { status: 403 })
     }
 
+    // ── Partido multi-categoría ──────────────────────────────────────────────
+    // Gateado a superadmin mientras se testea el flujo nuevo.
+    let matchCategories: MatchCategory[] | null = null
+    if (body.match_categories != null) {
+      if (type !== 'partido') {
+        return NextResponse.json(
+          { error: 'Solo los partidos pueden tener varias categorías' },
+          { status: 400 },
+        )
+      }
+      if (!(await isSuperadmin(supabase, user.id))) {
+        return NextResponse.json({ error: 'Sin permiso' }, { status: 403 })
+      }
+      matchCategories = normalizeMatchCategories(body.match_categories)
+      if (!matchCategories) {
+        return NextResponse.json(
+          { error: 'Revisá las categorías y los horarios del partido.' },
+          { status: 400 },
+        )
+      }
+
+      const { data: ownedSquads } = await supabase
+        .from('squads')
+        .select('id')
+        .eq('club_id', club_id)
+        .in('id', matchCategories.map((category) => category.squad_id))
+
+      if ((ownedSquads ?? []).length !== matchCategories.length) {
+        return NextResponse.json(
+          { error: 'Alguna categoría no pertenece a este club.' },
+          { status: 400 },
+        )
+      }
+    }
+
     const supportsOperationalLinks = await canUseOperationalLinks(supabase, user.id, club_id)
-    const recurrenceRule = normalizeRecurrenceRule(body.recurrence_rule)
+    // Un partido multi-categoría no se repite: cada fecha se carga aparte.
+    const recurrenceRule = matchCategories ? EMPTY_RECURRENCE : normalizeRecurrenceRule(body.recurrence_rule)
     const occurrences = buildOccurrences(normalizedStartsAt, normalizedEndsAt, recurrenceRule)
     const recurrenceSeriesId = recurrenceRule.frequency === 'none' ? null : crypto.randomUUID()
     const baseInsert = {
@@ -571,11 +710,22 @@ export async function POST(req: NextRequest) {
       created_by: user.id,
     }
 
-    const rowsToInsert = occurrences.map((occurrence) => ({
-      ...baseInsert,
-      starts_at: occurrence.starts_at,
-      ends_at: occurrence.ends_at,
-    }))
+    // Multi-categoría: una fila por categoría, todas con el mismo match_group_id.
+    // Si no, el comportamiento de siempre (una fila por ocurrencia de la recurrencia).
+    const matchGroupId = matchCategories ? crypto.randomUUID() : null
+    const rowsToInsert = matchCategories
+      ? matchCategories.map((category) => ({
+          ...baseInsert,
+          squad_id: category.squad_id,
+          starts_at: category.starts_at,
+          ends_at: category.ends_at,
+          match_group_id: matchGroupId,
+        }))
+      : occurrences.map((occurrence) => ({
+          ...baseInsert,
+          starts_at: occurrence.starts_at,
+          ends_at: occurrence.ends_at,
+        }))
 
     const { data: insertedEvents, error } = await supabase
       .from('club_events')
@@ -600,57 +750,12 @@ export async function POST(req: NextRequest) {
     }
 
     // Aviso push al plantel (best-effort — no bloquea la creación del evento).
+    // En multi-categoría avisa a cada categoría por separado: cada jugador recibe
+    // el push de SU partido, con su horario.
     if (type === 'partido' || type === 'entrenamiento') {
-      try {
-        const { data: callUps } = await supabase
-          .from('event_call_ups')
-          .select('players!inner(user_id, client_id)')
-          .eq('event_id', event.id)
-
-        const rows = (callUps ?? []) as unknown as {
-          players: { user_id: string | null; client_id: string | null } | null
-        }[]
-        const directUserIds = rows.map((r) => r.players?.user_id).filter(Boolean) as string[]
-        const clientIds = Array.from(new Set(rows
-          .filter((r) => !r.players?.user_id && r.players?.client_id)
-          .map((r) => r.players!.client_id!)))
-
-        let linkedUserIds: string[] = []
-        if (clientIds.length > 0) {
-          const { data: clients } = await supabase
-            .from('clients')
-            .select('user_id')
-            .in('id', clientIds)
-          linkedUserIds = ((clients ?? []) as { user_id: string | null }[])
-            .map((c) => c.user_id)
-            .filter(Boolean) as string[]
-        }
-
-        const userIds = Array.from(new Set([...directUserIds, ...linkedUserIds]))
-
-        if (userIds.length > 0) {
-          const title = type === 'partido'
-            ? `⚽ Nuevo partido${event.opponent ? ` vs ${event.opponent}` : ''}`
-            : '🏋️ Nuevo entrenamiento'
-          const push = await sendPushToUsers(userIds, {
-            title,
-            body: '¿Vas a estar? Tocá para responder tu disponibilidad.',
-            url:  `/e/${event.id}`,
-            tag:  `event-${event.id}`,
-          })
-          if (push.sentUserIds.length > 0) {
-            await supabase.from('event_notifications_sent').upsert(
-              push.sentUserIds.map((uid) => ({
-                event_id: event.id,
-                user_id: uid,
-                notification_type: 'disponibilidad_abierta',
-              })),
-              { onConflict: 'event_id,user_id,notification_type' },
-            )
-          }
-        }
-      } catch (e) {
-        console.error('[club/events POST] push notify:', e)
+      const toNotify = matchCategories ? events : [event]
+      for (const target of toNotify) {
+        await notifyEventAvailability(supabase, target, type)
       }
     }
 

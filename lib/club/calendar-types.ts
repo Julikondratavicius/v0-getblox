@@ -24,6 +24,8 @@ export interface ClubEvent {
   linked_routine_id: string | null
   recurrence_series_id: string | null
   recurrence_rule: Record<string, unknown>
+  // Agrupa los partidos creados juntos (N categorías, un solo formulario).
+  match_group_id: string | null
   // partido
   opponent:       string | null
   is_home:        boolean | null
@@ -66,6 +68,37 @@ export interface EventPlanItem {
   video_url?: string
 }
 
+/** Cómo llega físicamente el que dijo que sí. */
+export type AvailabilityCondition = 'pleno' | 'molestia' | 'volviendo'
+
+/** Por qué no viene el que dijo que no o que duda. */
+export type AvailabilityReason = 'trabajo' | 'viaje' | 'lesion' | 'familiar' | 'otro'
+
+export const AVAILABILITY_CONDITION_LABEL: Record<AvailabilityCondition, string> = {
+  pleno:     'Pleno',
+  molestia:  'Con una molestia',
+  volviendo: 'Volviendo de una lesión',
+}
+
+export const AVAILABILITY_REASON_LABEL: Record<AvailabilityReason, string> = {
+  trabajo:  'Trabajo',
+  viaje:    'Viaje',
+  lesion:   'Lesión',
+  familiar: 'Familiar',
+  otro:     'Otro',
+}
+
+/**
+ * Una categoría que juega dentro de un mismo partido. El coach carga rival, cancha
+ * y fecha una sola vez y define el horario de cada categoría; se crea un evento por
+ * cada una, todos con el mismo match_group_id.
+ */
+export interface MatchCategoryInput {
+  squad_id:  string
+  starts_at: string
+  ends_at?:  string | null
+}
+
 export interface CallUp {
   id:         string
   event_id:   string
@@ -74,9 +107,14 @@ export interface CallUp {
   availability_declared:    'disponible' | 'no_disponible' | 'duda' | null
   availability_declared_at: string | null
   availability_note:        string | null
+  // Fase 1 bis — la condición física es otra pregunta, no otro valor de la primera.
+  availability_condition:   AvailabilityCondition | null
+  availability_reason:      AvailabilityReason | null
   // Fase 2
   call_up_status:     'pendiente' | 'convocado' | 'no_convocado'
   call_up_decided_at: string | null
+  role:       'titular' | 'suplente' | null
+  sort_order: number | null
   // Fase 3
   status:       'confirmado' | 'rechazado' | null
   responded_at: string | null
