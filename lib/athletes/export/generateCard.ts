@@ -19,11 +19,17 @@ export async function captureCardAsPng(element: HTMLElement): Promise<string> {
  * Genera PNG de alta resolución con capa de ruido adicional para evitar
  * banding de gradientes al comprimir en Instagram.
  * Retorna un Blob listo para Web Share API o descarga directa.
+ *
+ * El tamaño por defecto es el story vertical (1080×1920). La convocatoria usa
+ * 1080×1350, que entra completa en la preview de WhatsApp.
  */
-export async function generateCardPng(element: HTMLElement): Promise<Blob> {
+export async function generateCardPng(
+  element: HTMLElement,
+  size: { width?: number; height?: number } = {},
+): Promise<Blob> {
   const dataUrl = await toPng(element, {
-    width: 1080,
-    height: 1920,
+    width: size.width ?? 1080,
+    height: size.height ?? 1920,
     pixelRatio: 2,
     cacheBust: true,
     style: {

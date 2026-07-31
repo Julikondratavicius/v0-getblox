@@ -11,7 +11,7 @@
  * lento, y esta pantalla se usa desde el celular al costado de la cancha.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -20,7 +20,9 @@ import {
   IconAlertTriangle as AlertTriangle,
   IconArrowUpRight as ArrowUpRight,
   IconCheck as Check,
+  IconLink as Link2,
   IconLoader2 as Loader2,
+  IconPhoto as Photo,
   IconSearch as Search,
   IconSend as Send,
   IconUsers as Users,
@@ -36,6 +38,8 @@ import {
   type AvailabilityCondition,
   type AvailabilityReason,
 } from '@/lib/club/calendar-types'
+import { ConvocatoriaShareCard } from '@/components/club/convocatoria-share-card'
+import { downloadBlob, generateCardPng } from '@/lib/athletes/export/generateCard'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -70,7 +74,7 @@ interface ApiCallUp {
     playing_position: string | null
     player_status: string | null
     current_squad_id: string | null
-    client: { avatar_url: string | null } | null
+    client: { avatar_url: string | null; whatsapp: string | null } | null
   } | null
 }
 
@@ -83,6 +87,7 @@ interface PoolPlayer {
   player_status:    string | null
   current_squad_id: string | null
   avatar_url:       string | null
+  whatsapp:         string | null
   availability_declared:  string | null
   availability_note:      string | null
   availability_condition: AvailabilityCondition | null
@@ -91,7 +96,7 @@ interface PoolPlayer {
 
 type Assignment = { event_id: string; role: Role }
 
-type Tab = 'respuestas' | 'reparto'
+type Tab = 'respuestas' | 'reparto' | 'compartir'
 type FilterKey = 'todos' | 'si' | 'duda' | 'no' | 'sin_responder'
 
 const SI_VALUES   = ['disponible', 'disponible_restriccion']
@@ -139,6 +144,8 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   const [activeEventId, setActiveEventId] = useState<string | null>(null)
   const [moving, setMoving] = useState<string | null>(null)
   const [dirty, setDirty]   = useState(false)
+  const [generating, setGenerating] = useState<string | null>(null)
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
   // ── Carga ───────────────────────────────────────────────────────────────────
   const load = useCallback(async () => {
@@ -180,6 +187,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
           player_status:    p.player_status,
           current_squad_id: p.current_squad_id,
           avatar_url:       p.client?.avatar_url ?? null,
+          whatsapp:         p.client?.whatsapp ?? null,
           availability_declared:  row.availability_declared,
           availability_note:      row.availability_note,
           availability_condition: row.availability_condition,
@@ -363,6 +371,57 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
     }
   }
 
+  async function downloadImage(event: GroupEvent) {
+    const node = cardRefs.current[event.id]
+    if (!node || generating) return
+    setGenerating(event.id)
+    try {
+      const blob = await generateCardPng(node, { width: 1080, height: 1350 })
+      const name = `convocatoria-${squadLabel(event)}-${format(new Date(event.starts_at), 'yyyy-MM-dd')}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+      downloadBlob(blob, `${name}.png`)
+      toast.success('Imagen descargada')
+    } catch (e) {
+      console.error('[convocatoria share]', e)
+      toast.error('No pudimos generar la imagen')
+    } finally {
+      setGenerating(null)
+    }
+  }
+
+  async function copyLink(event: GroupEvent) {
+    const url = eventPublicUrl(event.id)
+    try {
+      await navigator.clipboard.writeText(url)
+      toast.success('Link copiado')
+    } catch {
+      toast.error('No pudimos copiar el link')
+    }
+  }
+
+  /** Mensaje individual: el jugador recibe su categoría y si es titular o suplente. */
+  function shareIndividual(event: GroupEvent, player: PoolPlayer, role: Role) {
+    const when = cap(format(new Date(event.starts_at), "EEEE d 'de' MMMM · HH:mm 'hs'", { locale: es }))
+    const lines = [
+      `Hola ${player.full_name.split(' ')[0]}, estás convocado para ${squadLabel(event)}.`,
+      event.opponent ? `vs ${event.opponent}${event.is_home === false ? ' (visitante)' : ' (local)'}` : null,
+      when,
+      role === 'titular' ? 'Vas de titular.' : 'Vas al banco.',
+      event.meeting_point ? `Citación: ${event.meeting_point}` : null,
+      event.location ? `Cancha: ${event.location}` : null,
+      '',
+      `Confirmá acá 👉 ${eventPublicUrl(event.id)}`,
+    ].filter(Boolean)
+
+    const phone = (player.whatsapp ?? '').replace(/\D/g, '')
+    const base = phone ? `https://wa.me/${phone}` : 'https://wa.me/'
+    window.open(`${base}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener')
+  }
+
   function remindPending() {
     const pending = sortedPool.filter((p) => !p.availability_declared)
     if (pending.length === 0) {
@@ -379,7 +438,18 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
     window.open(`https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener')
   }
 
-  function shareCategory(event: GroupEvent) {
+  function eventPublicUrl(targetEventId: string) {
+    if (typeof window === 'undefined') return `/e/${targetEventId}`
+    // El staff está en club.getblox.io; el link va a la app del jugador, que vive
+    // en el dominio principal.
+    const host = window.location.host
+    const origin = host.startsWith('club.')
+      ? `${window.location.protocol}//${host.slice(5)}`
+      : window.location.origin
+    return `${origin}/e/${targetEventId}`
+  }
+
+  function buildShareText(event: GroupEvent) {
     const titulares = assignedTo(event.id, 'titular')
     const suplentes = assignedTo(event.id, 'suplente')
     const when = cap(format(new Date(event.starts_at), "EEEE d 'de' MMMM · HH:mm 'hs'", { locale: es }))
@@ -400,9 +470,13 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
       suplentes.forEach((p) => lines.push(`• ${p.full_name}`))
     }
     lines.push('')
+    lines.push(`Confirmá tu asistencia 👉 ${eventPublicUrl(event.id)}`)
     lines.push(`— ${clubName || 'El club'} · vía BLOX`)
+    return lines.join('\n')
+  }
 
-    window.open(`https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener')
+  function shareCategory(event: GroupEvent) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(buildShareText(event))}`, '_blank', 'noopener')
   }
 
   // ── Render ──────────────────────────────────────────────────────────────────
@@ -509,6 +583,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
           {([
             { key: 'respuestas', label: 'Respuestas' },
             { key: 'reparto',    label: `Reparto · ${Object.keys(assignments).length}` },
+            { key: 'compartir',  label: 'Compartir' },
           ] as { key: Tab; label: string }[]).map((item) => (
             <button
               key={item.key}
@@ -525,7 +600,90 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
           ))}
         </div>
 
-        {tab === 'respuestas' ? (
+        {tab === 'compartir' ? (
+          <div className="flex flex-col gap-3">
+            {dirty && (
+              <div className="rounded-lg border border-[#F7D69A] bg-[#FFF4DE] px-4 py-3 text-[13px] font-semibold text-[#B76A00]">
+                Tenés cambios sin guardar. Guardá antes de compartir para que la imagen coincida con
+                lo que ven los jugadores.
+              </div>
+            )}
+            {events.map((event) => {
+              const titulares = assignedTo(event.id, 'titular')
+              const suplentes = assignedTo(event.id, 'suplente')
+              const convocados = [...titulares, ...suplentes]
+              return (
+                <section key={event.id} className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-[15px] font-black text-[#0C0E0C]">{squadLabel(event)}</p>
+                    <p className="text-[12px] text-[#667069]">
+                      {format(new Date(event.starts_at), 'HH:mm')} hs · {convocados.length} convocados
+                    </p>
+                  </div>
+
+                  {convocados.length === 0 ? (
+                    <p className="mt-3 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
+                      Todavía no hay nadie convocado en esta categoría.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { void downloadImage(event) }}
+                          disabled={generating === event.id}
+                          className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:opacity-60"
+                        >
+                          {generating === event.id
+                            ? <Loader2 className="size-4 animate-spin" />
+                            : <><Photo className="size-4" /> Imagen</>}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => shareCategory(event)}
+                          className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[#22c55e] px-3 text-[13px] font-bold text-white transition-[background-color,transform] hover:bg-[#1ea950] active:scale-[0.98]"
+                        >
+                          <Send className="size-4" /> Texto
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { void copyLink(event) }}
+                          className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[#E7EAE6] px-3 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#f0efea]"
+                        >
+                          <Link2 className="size-4" /> Link
+                        </button>
+                      </div>
+
+                      <details className="mt-3">
+                        <summary className="cursor-pointer text-[12px] font-bold text-[#2a6b4a]">
+                          Avisar uno por uno ({convocados.length})
+                        </summary>
+                        <ul className="mt-2 flex flex-col gap-1.5">
+                          {titulares.map((p) => (
+                            <IndividualRow
+                              key={p.player_id}
+                              player={p}
+                              role="titular"
+                              onSend={() => shareIndividual(event, p, 'titular')}
+                            />
+                          ))}
+                          {suplentes.map((p) => (
+                            <IndividualRow
+                              key={p.player_id}
+                              player={p}
+                              role="suplente"
+                              onSend={() => shareIndividual(event, p, 'suplente')}
+                            />
+                          ))}
+                        </ul>
+                      </details>
+                    </>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+        ) : tab === 'respuestas' ? (
           <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
             <div className="flex items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5">
               <Search className="size-4 shrink-0 text-[#b8b7b2]" />
@@ -685,7 +843,70 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
           Volver al calendario
         </button>
       </div>
+
+      {/*
+        Las imágenes se arman fuera de pantalla, a tamaño real. No se puede usar
+        display:none — html-to-image necesita que el nodo tenga layout para
+        medirlo, así que se saca del viewport con position absolute.
+      */}
+      <div aria-hidden style={{ position: 'absolute', top: 0, left: -99999, pointerEvents: 'none' }}>
+        {events.map((event) => (
+          <div key={event.id} ref={(node) => { cardRefs.current[event.id] = node }}>
+            <ConvocatoriaShareCard
+              data={{
+                categoryName: squadLabel(event),
+                opponent:     event.opponent,
+                isHome:       event.is_home,
+                startsAt:     event.starts_at,
+                location:     event.location,
+                meetingPoint: event.meeting_point,
+                clubName:     clubName || 'El club',
+                titulares:    assignedTo(event.id, 'titular').map(toShareCardPlayer),
+                suplentes:    assignedTo(event.id, 'suplente').map(toShareCardPlayer),
+              }}
+            />
+          </div>
+        ))}
+      </div>
     </>
+  )
+}
+
+function toShareCardPlayer(player: PoolPlayer) {
+  return { full_name: player.full_name, jersey_number: player.jersey_number }
+}
+
+// ── Fila de aviso individual ──────────────────────────────────────────────────
+
+function IndividualRow({
+  player,
+  role,
+  onSend,
+}: {
+  player: PoolPlayer
+  role: Role
+  onSend: () => void
+}) {
+  return (
+    <li className="flex items-center gap-3 rounded-xl border border-[#E7EAE6] bg-white px-3 py-2">
+      <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-[#0C0E0C]">
+        {player.jersey_number != null && (
+          <span className="mr-1.5 tabular-nums text-[#8A928C]">{player.jersey_number}</span>
+        )}
+        {player.full_name}
+      </span>
+      <span className="shrink-0 text-[11px] font-semibold text-[#667069]">
+        {role === 'titular' ? 'Titular' : 'Suplente'}
+      </span>
+      <button
+        type="button"
+        onClick={onSend}
+        title={player.whatsapp ? `Enviar a ${player.whatsapp}` : 'Sin teléfono cargado: abre WhatsApp para elegir el contacto'}
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#22c55e] text-white transition-[background-color,transform] hover:bg-[#1ea950] active:scale-[0.97]"
+      >
+        <Send className="size-3.5" />
+      </button>
+    </li>
   )
 }
 

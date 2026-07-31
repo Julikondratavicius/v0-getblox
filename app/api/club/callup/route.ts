@@ -11,9 +11,16 @@
  *     (caso "subir un jugador de Reserva a Primera").
  *   Body: { event_id: string, player_id: string }
  *
+ * GET  /api/club/callup?group_of=xxx
+ *   La jornada completa: los N eventos del mismo match_group_id con sus call-ups,
+ *   para armar la convocatoria de todas las categorías de una.
+ *
  * PUT /api/club/callup
  *   Guarda en bloque la convocatoria armada por el Head Coach (Fase 2).
  *   Body: { event_id: string, decisions: { player_id: string, call_up_status: 'convocado' | 'no_convocado' | 'pendiente' }[] }
+ *   — o, para una jornada completa, decisiones que cruzan varios eventos:
+ *   Body: { assignments: { event_id, player_id, call_up_status, role }[] }
+ *   Avisa por push a los que pasan a convocado en este guardado.
  *
  * PATCH /api/club/callup?call_up_id=xxx
  *   Head Coach decide la convocatoria formal (Fase 2).
@@ -26,6 +33,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { sendPushToUsers } from '@/lib/push/webpush'
 
 function getAdmin() {
   return createClient(
@@ -64,7 +72,7 @@ const CALL_UP_SELECT = `
   players (
     id, full_name, jersey_number, playing_position, player_status,
     current_squad_id,
-    client:clients ( avatar_url )
+    client:clients ( avatar_url, whatsapp )
   )
 `
 
@@ -288,6 +296,19 @@ async function saveAssignments(
     )
   }
 
+  // Estado previo: solo se avisa a los que pasan a convocado ahora, para no
+  // volver a notificar al plantel cada vez que el coach retoca la lista.
+  const { data: before } = await supabase
+    .from('event_call_ups')
+    .select('event_id, player_id, call_up_status')
+    .in('event_id', eventIds)
+
+  const wasConvocado = new Set(
+    ((before ?? []) as { event_id: string; player_id: string; call_up_status: string }[])
+      .filter((r) => r.call_up_status === 'convocado')
+      .map((r) => `${r.event_id}:${r.player_id}`),
+  )
+
   const now = new Date().toISOString()
   const { error } = await supabase
     .from('event_call_ups')
@@ -305,11 +326,98 @@ async function saveAssignments(
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
+  const newlyCalled = clean.filter((a) =>
+    a.call_up_status === 'convocado' && !wasConvocado.has(`${a.event_id}:${a.player_id}`))
+
+  const notified = await notifyCallUpPublished(supabase, newlyCalled)
+
   return NextResponse.json({
     ok: true,
     saved: clean.length,
     convocados: convocadosByPlayer.size,
+    notified,
   })
+}
+
+/**
+ * Push a los recién convocados. Best-effort: si falla, la convocatoria ya quedó
+ * guardada igual. El dedup por (evento, usuario, tipo) evita el doble aviso.
+ */
+async function notifyCallUpPublished(
+  supabase: ReturnType<typeof getAdmin>,
+  newlyCalled: { event_id: string; player_id: string }[],
+) {
+  if (newlyCalled.length === 0) return 0
+
+  try {
+    const { data: players } = await supabase
+      .from('players')
+      .select('id, user_id, client_id')
+      .in('id', Array.from(new Set(newlyCalled.map((a) => a.player_id))))
+
+    const rows = (players ?? []) as { id: string; user_id: string | null; client_id: string | null }[]
+
+    const clientIds = rows.filter((p) => !p.user_id && p.client_id).map((p) => p.client_id!)
+    const clientUserId = new Map<string, string>()
+    if (clientIds.length > 0) {
+      const { data: clients } = await supabase
+        .from('clients')
+        .select('id, user_id')
+        .in('id', Array.from(new Set(clientIds)))
+      for (const c of (clients ?? []) as { id: string; user_id: string | null }[]) {
+        if (c.user_id) clientUserId.set(c.id, c.user_id)
+      }
+    }
+
+    const userIdOfPlayer = new Map<string, string>()
+    for (const p of rows) {
+      const uid = p.user_id ?? (p.client_id ? clientUserId.get(p.client_id) : null)
+      if (uid) userIdOfPlayer.set(p.id, uid)
+    }
+
+    // Un push por evento: cada jugador recibe el de SU categoría, con su link.
+    const byEvent = new Map<string, string[]>()
+    for (const a of newlyCalled) {
+      const uid = userIdOfPlayer.get(a.player_id)
+      if (!uid) continue
+      const list = byEvent.get(a.event_id)
+      if (list) list.push(uid)
+      else byEvent.set(a.event_id, [uid])
+    }
+
+    let total = 0
+    for (const [eventId, userIds] of byEvent) {
+      const { data: event } = await supabase
+        .from('club_events')
+        .select('opponent, starts_at')
+        .eq('id', eventId)
+        .maybeSingle()
+
+      const push = await sendPushToUsers(Array.from(new Set(userIds)), {
+        title: `📋 Estás convocado${event?.opponent ? ` vs ${event.opponent}` : ''}`,
+        body:  'Mirá los detalles y confirmá tu asistencia.',
+        url:   `/e/${eventId}`,
+        tag:   `callup-${eventId}`,
+      })
+
+      if (push.sentUserIds.length > 0) {
+        total += push.sentUserIds.length
+        await supabase.from('event_notifications_sent').upsert(
+          push.sentUserIds.map((uid) => ({
+            event_id: eventId,
+            user_id: uid,
+            notification_type: 'convocatoria_publicada',
+          })),
+          { onConflict: 'event_id,user_id,notification_type' },
+        )
+      }
+    }
+
+    return total
+  } catch (e) {
+    console.error('[club/callup] push convocatoria:', e)
+    return 0
+  }
 }
 
 // ── PUT: guardado en bloque de la convocatoria (Fase 2) ──────────────────────

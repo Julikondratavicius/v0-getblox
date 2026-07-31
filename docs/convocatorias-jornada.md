@@ -3,10 +3,9 @@
 > Revisión 2 (31/07/2026), después de la corrección del founder.
 > La convocatoria **no** es una sección aparte: vive dentro del evento tipo `partido`, en Calendario.
 >
-> **Estado:** F0 a F3 implementadas y **gateadas para testeo** (ver §7): en el panel por
+> **Estado:** F0 a F4 implementadas y **gateadas para testeo** (ver §7): en el panel por
 > `is_superadmin`, en la app del atleta y en SQL por `match_group_id`, así los eventos que ya están
-> en producción no cambian de comportamiento. Faltan F4 (imagen y link de compartir) y F5 (modo
-> formación).
+> en producción no cambian de comportamiento. Falta F5 (modo formación).
 >
 > **Tres migraciones pendientes de correr a mano** en Supabase:
 > `20260731120000_partido_multicategoria.sql`, `20260731130000_player_calendar_convocatoria.sql` y
@@ -330,10 +329,17 @@ Y dos correcciones de funciones existentes:
 13. ⬜ El partido de una sola categoría sigue usando el modal viejo: la pantalla nueva se abre
     desde la card agrupada (≥2 categorías).
 
-**F4 — El entregable**
-14. ⬜ Imagen por categoría (1080×1350). Hoy solo hay texto plano de WhatsApp por categoría.
-15. ⬜ `share_token` + `/cv/[token]` + copiar link.
-16. ⬜ Compartir individual por WhatsApp + push al publicar.
+**F4 — El entregable** *(hecho)*
+14. ✅ Imagen por categoría 1080×1350 (`convocatoria-share-card.tsx`), con el gradiente del brand,
+    titulares numerados y suplentes. Verificada sin recorte con 23 convocados y rival de nombre
+    largo: el bloque comprime tipografía y pasa a dos columnas en vez de desbordar.
+15. ✅ Copiar link y texto de WhatsApp por categoría.
+    ⬜ **`share_token` + `/cv/[token]` descartado por ahora**: `/e/[eventId]` ya resuelve identidad,
+    email de respaldo y deep-link a la agenda. El token solo agregaba opacidad al uuid, que no es
+    un secreto — ya se comparte en WhatsApp hoy. Una segunda ruta pública con su propia resolución
+    de identidad era superficie nueva sin función nueva.
+16. ✅ Compartir individual por WhatsApp (usa `clients.whatsapp` si está cargado) + push automático
+    a los que pasan a convocado en ese guardado, con dedup por `event_notifications_sent`.
 
 **F5 — Modo formación (rugby)**
 16. 15 slots numerados por posición + 8 suplentes, banco filtrado por posición.
