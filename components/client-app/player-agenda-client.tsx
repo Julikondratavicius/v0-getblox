@@ -158,15 +158,39 @@ export function PlayerAgendaClient({ token }: { token: string }) {
   }, [token, monthDate])
 
   // Deep-link: si vino /agenda?event=[id], abrir el detalle de ese partido.
+  //
+  // El coach comparte UN link para toda la jornada, así que el evento del link
+  // puede ser el de otra categoría. En ese caso se resuelve el grupo del partido
+  // y se abre el que le toca a este jugador.
   useEffect(() => {
     if (deepLinkHandled || !events) return
     const evId = new URLSearchParams(window.location.search).get('event')
     if (!evId) { setDeepLinkHandled(true); return }
-    const match = events.find((e) => e.id === evId)
-    if (match) {
-      setSelectedEvent(match)
+
+    const own = events.find((e) => e.id === evId)
+    if (own) {
+      setSelectedEvent(own)
       setDeepLinkHandled(true)
+      return
     }
+
+    let active = true
+    void (async () => {
+      try {
+        const res = await fetch(`/api/club/event-public?event_id=${evId}`)
+        const data = await res.json() as { event?: { match_group_id: string | null } }
+        const groupId = data.event?.match_group_id
+        if (active && groupId) {
+          const mine = events.find((e) => e.match_group_id === groupId)
+          if (mine) setSelectedEvent(mine)
+        }
+      } catch {
+        // Sin conexión: el jugador ve su agenda igual, solo no se abre el detalle.
+      } finally {
+        if (active) setDeepLinkHandled(true)
+      }
+    })()
+    return () => { active = false }
   }, [events, deepLinkHandled])
 
   const grouped = useMemo(() => (events ? groupByDay(events) : []), [events])

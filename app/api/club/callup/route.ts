@@ -72,7 +72,7 @@ const CALL_UP_SELECT = `
   players (
     id, full_name, jersey_number, playing_position, player_status,
     current_squad_id,
-    client:clients ( avatar_url, whatsapp )
+    client:clients ( avatar_url )
   )
 `
 

@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
 
     const { data: event } = await supabase
       .from('club_events')
-      .select('id, club_id, type, title, starts_at, ends_at, location, opponent, is_home')
+      .select('id, club_id, type, title, starts_at, ends_at, location, opponent, is_home, match_group_id')
       .eq('id', eventId)
       .maybeSingle()
 
@@ -44,6 +44,9 @@ export async function GET(req: NextRequest) {
         location:    event.location,
         opponent:    event.opponent,
         is_home:     event.is_home,
+        // Permite que un link único de la jornada resuelva al partido de la
+        // categoría de cada jugador.
+        match_group_id: event.match_group_id ?? null,
         club_name:   club?.name ?? null,
         club_slug:   club?.slug ?? null,
       },
