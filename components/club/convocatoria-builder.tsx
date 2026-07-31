@@ -6,7 +6,12 @@ import { es } from 'date-fns/locale'
 import { IconX as X, IconLoader2 as Loader2, IconCheck as Check, IconAlertCircle as AlertCircle, IconSearch as Search, IconPlus as Plus, IconSend as Send, IconUsers as Users, IconArrowUpRight as ArrowUpRight } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { Avatar, avatarInitials } from '@/components/shared/avatar'
-import type { ClubEvent } from '@/lib/club/calendar-types'
+import {
+  AVAILABILITY_REASON_LABEL,
+  type AvailabilityCondition,
+  type AvailabilityReason,
+  type ClubEvent,
+} from '@/lib/club/calendar-types'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -16,6 +21,9 @@ interface CallUpRow {
   id:        string
   player_id: string
   availability_declared: string | null
+  availability_note:      string | null
+  availability_condition: AvailabilityCondition | null
+  availability_reason:    AvailabilityReason | null
   call_up_status: 'pendiente' | 'convocado' | 'no_convocado'
   players: {
     id: string
@@ -46,6 +54,9 @@ interface BuilderPlayer {
   playing_position: string | null
   player_status: string | null
   availability_declared: string | null
+  availability_note:      string | null
+  availability_condition: AvailabilityCondition | null
+  availability_reason:    AvailabilityReason | null
   squad_name: string | null
   is_other_squad: boolean
   avatar_url: string | null
@@ -139,6 +150,9 @@ export function ConvocatoriaBuilder({
         playing_position:      cu.players?.playing_position ?? null,
         player_status:         cu.players?.player_status ?? null,
         availability_declared: cu.availability_declared,
+        availability_note:      cu.availability_note ?? null,
+        availability_condition: cu.availability_condition ?? null,
+        availability_reason:    cu.availability_reason ?? null,
         squad_name:            null,
         // Solo tiene sentido marcar "otra categoría" cuando el evento está atado a
         // un squad. Si es para todo el club (squad_id null), nadie es de otra cat.
@@ -203,6 +217,9 @@ export function ConvocatoriaBuilder({
         playing_position:      r.playing_position,
         player_status:         r.player_status,
         availability_declared: null,
+        availability_note:      null,
+        availability_condition: null,
+        availability_reason:    null,
         squad_name:            r.current_squad_name,
         is_other_squad:        event.squad_id != null,
         avatar_url:            r.avatar_url ?? null,
@@ -520,9 +537,25 @@ export function ConvocatoriaBuilder({
                                 <ArrowUpRight className="size-2.5" />{p.squad_name ?? 'Otra cat.'}
                               </span>
                             )}
+                            {/* Viene tocado: es lo primero que el coach necesita ver. */}
+                            {p.availability_condition && p.availability_condition !== 'pleno' && (
+                              <span className="inline-flex shrink-0 items-center rounded-full bg-[#FFF4DE] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#B76A00]">
+                                {p.availability_condition === 'molestia' ? 'Molestia' : 'Volviendo'}
+                              </span>
+                            )}
                           </p>
-                          {p.playing_position && (
-                            <p className="mt-0.5 truncate text-[11px] text-[#667069]">{p.playing_position}</p>
+                          {(p.playing_position || p.availability_reason) && (
+                            <p className="mt-0.5 truncate text-[11px] text-[#667069]">
+                              {[
+                                p.playing_position,
+                                p.availability_reason ? AVAILABILITY_REASON_LABEL[p.availability_reason] : null,
+                              ].filter(Boolean).join(' · ')}
+                            </p>
+                          )}
+                          {p.availability_note && (
+                            <p className="mt-0.5 truncate text-[11px] italic text-[#8A928C]" title={p.availability_note}>
+                              “{p.availability_note}”
+                            </p>
                           )}
                         </div>
                         <span

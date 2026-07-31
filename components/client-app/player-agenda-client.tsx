@@ -6,6 +6,12 @@ import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { validVideoUrl } from '@/lib/utils'
 import { PushActivation } from '@/components/client-app/push-activation'
 import {
+  AVAILABILITY_CONDITION_LABEL,
+  AVAILABILITY_REASON_LABEL,
+  type AvailabilityCondition,
+  type AvailabilityReason,
+} from '@/lib/club/calendar-types'
+import {
   type PlayerEvent,
   EVENT_TYPE_ICON,
   EVENT_TYPE_LABEL,
@@ -19,11 +25,39 @@ const DAY_FULL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes
 const MONTHS   = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 type AvailabilityValue = 'disponible' | 'no_disponible' | 'duda'
 
+/** Segunda pregunta: cómo llega el que viene / por qué falta el que no. */
+type AvailabilityExtra = {
+  condition?: AvailabilityCondition | null
+  reason?:    AvailabilityReason | null
+  note?:      string | null
+}
+
 const AVAILABILITY_LABEL: Record<AvailabilityValue, string> = {
   disponible: 'Disponible',
   no_disponible: 'No puedo',
   duda: 'Duda',
 }
+
+/** Beat 1: la única pregunta obligatoria. */
+const AVAILABILITY_CHOICES: { value: AvailabilityValue; label: string }[] = [
+  { value: 'disponible',    label: 'Sí' },
+  { value: 'duda',          label: 'Duda' },
+  { value: 'no_disponible', label: 'No' },
+]
+
+const CONDITION_CHOICES: { value: AvailabilityCondition; label: string }[] = [
+  { value: 'pleno',     label: 'Pleno' },
+  { value: 'molestia',  label: 'Con una molestia' },
+  { value: 'volviendo', label: 'Volviendo de una lesión' },
+]
+
+const REASON_CHOICES: { value: AvailabilityReason; label: string }[] = [
+  { value: 'trabajo',  label: 'Trabajo' },
+  { value: 'viaje',    label: 'Viaje' },
+  { value: 'lesion',   label: 'Lesión' },
+  { value: 'familiar', label: 'Familiar' },
+  { value: 'otro',     label: 'Otro' },
+]
 
 function availabilityWindowIsOpen(event: PlayerEvent) {
   if (event.type !== 'partido' && event.type !== 'entrenamiento') return false
@@ -39,6 +73,8 @@ function mergeCallUp(event: PlayerEvent, callUp: Partial<PlayerEvent> & { id?: s
     availability_declared: callUp.availability_declared ?? event.availability_declared,
     availability_declared_at: callUp.availability_declared_at ?? event.availability_declared_at,
     availability_note: callUp.availability_note ?? event.availability_note,
+    availability_condition: callUp.availability_condition ?? event.availability_condition,
+    availability_reason: callUp.availability_reason ?? event.availability_reason,
     call_up_status: callUp.call_up_status ?? event.call_up_status,
     call_up_decided_at: callUp.call_up_decided_at ?? event.call_up_decided_at,
     status: callUp.status ?? event.status,
@@ -63,6 +99,9 @@ function canAskAvailability(event: PlayerEvent, activeAvailabilityDayKey: string
   if (event.call_up_status === 'no_convocado') return false
   if (isPastEvent(event)) return false
   if (!availabilityWindowIsOpen(event)) return false
+  // Los partidos del flujo nuevo se pueden responder apenas abre su ventana, sin
+  // esperar a que pasen los eventos que tengan antes en el calendario.
+  if (event.match_group_id) return true
   return activeAvailabilityDayKey === startOfLocalDay(new Date(event.starts_at)).toString()
 }
 
@@ -140,6 +179,9 @@ export function PlayerAgendaClient({ token }: { token: string }) {
         && event.call_up_status !== 'no_convocado'
         && !isPastEvent(event)
         && availabilityWindowIsOpen(event)
+        // Los partidos del flujo nuevo no compiten por ser "el próximo": se
+        // responden aparte, así que no deben mover este día de referencia.
+        && !event.match_group_id
       ))
       .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0]
 
@@ -149,7 +191,11 @@ export function PlayerAgendaClient({ token }: { token: string }) {
   const goPrev = () => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))
   const goNext = () => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))
 
-  async function declareAvailability(event: PlayerEvent, value: AvailabilityValue) {
+  async function declareAvailability(
+    event: PlayerEvent,
+    value: AvailabilityValue,
+    extra?: AvailabilityExtra,
+  ) {
     if (!event.player_id || savingAvailabilityId) return
     if (!canAskAvailability(event, activeAvailabilityDayKey)) return
     setSavingAvailabilityId(event.id)
@@ -160,6 +206,9 @@ export function PlayerAgendaClient({ token }: { token: string }) {
         body: JSON.stringify({
           client_token: token,
           availability_declared: value,
+          availability_condition: extra?.condition ?? null,
+          availability_reason: extra?.reason ?? null,
+          availability_note: extra?.note ?? null,
         }),
       })
       const data = await res.json() as { call_up?: Partial<PlayerEvent> & { id?: string }; error?: string }
@@ -311,7 +360,7 @@ function DayGroup({
   iso: string
   events: PlayerEvent[]
   onSelect: (event: PlayerEvent) => void
-  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue) => Promise<void>
+  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue, extra?: AvailabilityExtra) => Promise<void>
   savingAvailabilityId: string | null
   activeAvailabilityDayKey: string | null
 }) {
@@ -367,7 +416,7 @@ function AgendaEventCard({
 }: {
   event: PlayerEvent
   onSelect: (event: PlayerEvent) => void
-  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue) => Promise<void>
+  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue, extra?: AvailabilityExtra) => Promise<void>
   saving: boolean
   showAvailability: boolean
 }) {
@@ -464,46 +513,140 @@ function AvailabilityPrompt({
   event: PlayerEvent
   variant: 'dark' | 'light'
   saving: boolean
-  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue) => Promise<void>
+  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue, extra?: AvailabilityExtra) => Promise<void>
   show: boolean
 }) {
+  // Beat 2 y 3: qué se está preguntando después del sí/no y qué escribió.
+  const [pending, setPending] = useState<AvailabilityValue | null>(null)
+  const [note, setNote] = useState('')
+
   if (!show) return null
 
   const dark = variant === 'dark'
   const selected = event.availability_declared
-  // La pregunta se adapta al tipo de evento (solo partido/entrenamiento llegan acá).
+  // El flujo de convocatoria pregunta en beats; el resto queda con la pregunta simple.
+  const richFlow = Boolean(event.match_group_id)
   const noun = event.type === 'partido' ? 'partido' : 'entrenamiento'
   const title = selected
     ? `Respondido: ${AVAILABILITY_LABEL[selected]}`
-    : `¿Estás disponible para este ${noun}?`
+    : `¿Estás para este ${noun}?`
+
+  const choices = richFlow
+    ? AVAILABILITY_CHOICES
+    : (['disponible', 'no_disponible', 'duda'] as AvailabilityValue[])
+        .map((value) => ({ value, label: AVAILABILITY_LABEL[value] }))
+
+  function chipClass(active: boolean) {
+    if (dark) {
+      return active
+        ? 'bg-[#72e0a0] text-[#0c1e14]'
+        : 'bg-white/10 text-white ring-1 ring-white/10'
+    }
+    return active
+      ? 'bg-(--app-accent) text-(--app-on-accent)'
+      : 'bg-(--app-surface) text-(color:--app-accent-fg) ring-1 ring-[#c8ecd8]'
+  }
+
+  async function answer(value: AvailabilityValue, extra?: AvailabilityExtra) {
+    await onDeclareAvailability(event, value, extra)
+    setPending(null)
+    setNote('')
+  }
+
+  // Beat 2: al que dice que sí se le pregunta cómo llega; al resto, por qué falta.
+  const followUp = pending === 'disponible'
+    ? { question: '¿Cómo llegás?', options: CONDITION_CHOICES, kind: 'condition' as const }
+    : pending
+      ? { question: '¿Por qué?', options: REASON_CHOICES, kind: 'reason' as const }
+      : null
 
   return (
     <div className={dark ? 'border-t border-white/10 px-4 pb-4 pt-3' : 'mt-5 rounded-lg border border-(color:--app-accent-soft-2) bg-(--app-accent-soft) p-4'}>
-      <p className={`text-[12px] font-black ${dark ? 'text-white' : 'text-(color:--app-text)'}`}>{title}</p>
-      <div className="mt-2 grid grid-cols-3 gap-2">
-        {(['disponible', 'no_disponible', 'duda'] as AvailabilityValue[]).map((value) => {
-          const active = selected === value
-          return (
+      <p className={`text-[12px] font-black ${dark ? 'text-white' : 'text-(color:--app-text)'}`}>
+        {followUp ? followUp.question : title}
+      </p>
+
+      {followUp ? (
+        <>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {followUp.options.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  void answer(pending!, followUp.kind === 'condition'
+                    ? { condition: option.value as AvailabilityCondition, note: note.trim() || null }
+                    : { reason: option.value as AvailabilityReason, note: note.trim() || null })
+                }}
+                className={`min-h-10 rounded-xl px-3 text-[12px] font-black transition-transform active:scale-[0.97] disabled:opacity-60 ${chipClass(false)}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="¿Algo que tenga que saber el coach?"
+            maxLength={140}
+            className={`mt-2.5 min-h-10 w-full rounded-xl px-3 text-[12px] outline-none ${
+              dark
+                ? 'bg-white/10 text-white placeholder:text-white/40'
+                : 'bg-(--app-surface) text-(color:--app-text) ring-1 ring-[#c8ecd8] placeholder:text-(color:--app-text-faint)'
+            }`}
+          />
+          <div className="mt-2 flex items-center gap-3">
             <button
-              key={value}
               type="button"
               disabled={saving}
-              onClick={() => { void onDeclareAvailability(event, value) }}
-              className={`min-h-10 rounded-xl px-2 text-[12px] font-black transition-transform active:scale-[0.97] disabled:opacity-60 ${
-                dark
-                  ? active
-                    ? 'bg-[#72e0a0] text-[#0c1e14]'
-                    : 'bg-white/10 text-white ring-1 ring-white/10'
-                  : active
-                    ? 'bg-(--app-accent) text-(--app-on-accent)'
-                    : 'bg-(--app-surface) text-(color:--app-accent-fg) ring-1 ring-[#c8ecd8]'
-              }`}
+              onClick={() => { void answer(pending!, { note: note.trim() || null }) }}
+              className={`text-[12px] font-bold underline-offset-2 hover:underline disabled:opacity-60 ${dark ? 'text-white/70' : 'text-(color:--app-text-faint)'}`}
             >
-              {AVAILABILITY_LABEL[value]}
+              Prefiero no decir
             </button>
-          )
-        })}
-      </div>
+            <button
+              type="button"
+              onClick={() => { setPending(null); setNote('') }}
+              className={`text-[12px] font-bold underline-offset-2 hover:underline ${dark ? 'text-white/70' : 'text-(color:--app-text-faint)'}`}
+            >
+              Volver
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {choices.map((choice) => {
+              const active = selected === choice.value
+              return (
+                <button
+                  key={choice.value}
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    if (richFlow) setPending(choice.value)
+                    else void answer(choice.value)
+                  }}
+                  className={`min-h-10 rounded-xl px-2 text-[12px] font-black transition-transform active:scale-[0.97] disabled:opacity-60 ${chipClass(active)}`}
+                >
+                  {choice.label}
+                </button>
+              )
+            })}
+          </div>
+          {richFlow && event.availability_condition && (
+            <p className={`mt-2 text-[11px] font-semibold ${dark ? 'text-white/60' : 'text-(color:--app-text-faint)'}`}>
+              {AVAILABILITY_CONDITION_LABEL[event.availability_condition]}
+            </p>
+          )}
+          {richFlow && event.availability_reason && (
+            <p className={`mt-2 text-[11px] font-semibold ${dark ? 'text-white/60' : 'text-(color:--app-text-faint)'}`}>
+              Motivo: {AVAILABILITY_REASON_LABEL[event.availability_reason]}
+            </p>
+          )}
+        </>
+      )}
     </div>
   )
 }
@@ -517,7 +660,7 @@ function EventDetailSheet({
 }: {
   event: PlayerEvent
   onClose: () => void
-  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue) => Promise<void>
+  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue, extra?: AvailabilityExtra) => Promise<void>
   saving: boolean
   showAvailability: boolean
 }) {

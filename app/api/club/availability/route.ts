@@ -19,12 +19,52 @@ type AvailabilityValue =
   | 'no_disponible'
   | 'duda'
 
+const CONDITIONS = ['pleno', 'molestia', 'volviendo']
+const REASONS    = ['trabajo', 'viaje', 'lesion', 'familiar', 'otro']
+
 function getAdmin() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } },
   )
+}
+
+/** Guarda la respuesta del atleta. Única escritura del endpoint. */
+async function saveAvailability(
+  supabase: ReturnType<typeof getAdmin>,
+  eventId: string,
+  playerId: string,
+  answer: {
+    declared: AvailabilityValue
+    note: string | null
+    condition: string | null
+    reason: string | null
+  },
+) {
+  const { data: callUp, error } = await supabase
+    .from('event_call_ups')
+    .upsert(
+      {
+        event_id: eventId,
+        player_id: playerId,
+        availability_declared: answer.declared,
+        availability_declared_at: new Date().toISOString(),
+        availability_note: answer.note,
+        availability_condition: answer.condition,
+        availability_reason: answer.reason,
+      },
+      { onConflict: 'event_id,player_id', ignoreDuplicates: false },
+    )
+    .select()
+    .single()
+
+  if (error) {
+    console.error('[club/availability PATCH]', error)
+    return NextResponse.json({ error: error.message }, { status: 500 })
+  }
+
+  return NextResponse.json({ ok: true, call_up: callUp })
 }
 
 function eventEndTime(event: { starts_at: string; ends_at: string | null }) {
@@ -54,6 +94,8 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json() as {
       availability_declared: AvailabilityValue
       availability_note?: string
+      availability_condition?: string | null
+      availability_reason?: string | null
       client_token?: string
     }
 
@@ -65,6 +107,17 @@ export async function PATCH(req: NextRequest) {
     ]
     if (!valid.includes(body.availability_declared)) {
       return NextResponse.json({ error: 'availability_declared invalido' }, { status: 400 })
+    }
+
+    // Segunda dimensión de la respuesta: cómo llega el que viene, por qué falta el
+    // que no viene. Opcionales — el atleta puede contestar solo la primera pregunta.
+    const condition = body.availability_condition ?? null
+    if (condition !== null && !CONDITIONS.includes(condition)) {
+      return NextResponse.json({ error: 'availability_condition invalido' }, { status: 400 })
+    }
+    const reason = body.availability_reason ?? null
+    if (reason !== null && !REASONS.includes(reason)) {
+      return NextResponse.json({ error: 'availability_reason invalido' }, { status: 400 })
     }
 
     const { data: player } = await supabase
@@ -109,7 +162,7 @@ export async function PATCH(req: NextRequest) {
 
     const { data: event } = await supabase
       .from('club_events')
-      .select('id, club_id, squad_id, type, starts_at, ends_at, availability_opens_at, availability_window_opened')
+      .select('id, club_id, squad_id, type, starts_at, ends_at, availability_opens_at, availability_window_opened, match_group_id')
       .eq('id', eventId)
       .maybeSingle()
 
@@ -153,6 +206,20 @@ export async function PATCH(req: NextRequest) {
       if (!existingCallUp) {
         return NextResponse.json({ error: 'Sin permiso' }, { status: 403 })
       }
+    }
+
+    // Candado legacy: solo se podía responder el evento del día del próximo evento
+    // accionable. Con un partido cuya ventana abre 2 días antes, cualquier
+    // entrenamiento en el medio dejaba la pregunta del partido invisible.
+    // En el flujo nuevo (match_group_id) se puede responder cualquier evento con la
+    // ventana abierta que no haya pasado. Los eventos viejos conservan el candado.
+    if (event.match_group_id) {
+      return await saveAvailability(supabase, eventId, playerId, {
+        declared: body.availability_declared,
+        note: body.availability_note ?? null,
+        condition,
+        reason,
+      })
     }
 
     const lookback = new Date(Date.now() - 36 * 60 * 60 * 1000)
@@ -201,27 +268,12 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'La disponibilidad todavia no esta habilitada para este evento' }, { status: 403 })
     }
 
-    const { data: callUp, error } = await supabase
-      .from('event_call_ups')
-      .upsert(
-        {
-          event_id: eventId,
-          player_id: playerId,
-          availability_declared: body.availability_declared,
-          availability_declared_at: new Date().toISOString(),
-          availability_note: body.availability_note ?? null,
-        },
-        { onConflict: 'event_id,player_id', ignoreDuplicates: false },
-      )
-      .select()
-      .single()
-
-    if (error) {
-      console.error('[club/availability PATCH]', error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
-    return NextResponse.json({ ok: true, call_up: callUp })
+    return await saveAvailability(supabase, eventId, playerId, {
+      declared: body.availability_declared,
+      note: body.availability_note ?? null,
+      condition,
+      reason,
+    })
   } catch (err) {
     console.error('[club/availability PATCH]', err)
     return NextResponse.json({ error: 'Error interno' }, { status: 500 })

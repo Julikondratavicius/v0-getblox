@@ -14,7 +14,6 @@ interface PublicEvent {
   location:    string | null
   opponent:    string | null
   is_home:     boolean | null
-  competition: string | null
   club_name:   string | null
   club_slug:   string | null
 }

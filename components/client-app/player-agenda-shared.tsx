@@ -8,7 +8,14 @@
 
 import { IconBarbell as Dumbbell, IconTrophy as Trophy, IconBolt as Zap, IconStethoscope as Stethoscope, IconPlane as Plane, IconBuilding as Building2 } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
-import { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR, type EventPlanItem, type EventType } from '@/lib/club/calendar-types'
+import {
+  EVENT_TYPE_LABEL,
+  EVENT_TYPE_COLOR,
+  type AvailabilityCondition,
+  type AvailabilityReason,
+  type EventPlanItem,
+  type EventType,
+} from '@/lib/club/calendar-types'
 import { localDateKey } from '@/lib/timezone'
 
 export { EVENT_TYPE_LABEL, EVENT_TYPE_COLOR }
@@ -24,7 +31,8 @@ export interface PlayerEvent {
   description: string | null
   starts_at:   string
   ends_at:     string | null
-  location:    string | null
+  location:      string | null
+  meeting_point: string | null
   opponent:    string | null
   is_home:     boolean | null
   competition: string | null
@@ -32,6 +40,8 @@ export interface PlayerEvent {
   squad_name:  string | null
   plan_items:  EventPlanItem[]
   player_id:   string | null
+  /** Presente solo en los partidos del flujo de convocatoria nuevo. */
+  match_group_id: string | null
   availability_window_days:   number | null
   availability_opens_at:      string | null
   availability_window_opened: boolean | null
@@ -39,8 +49,11 @@ export interface PlayerEvent {
   availability_declared:    'disponible' | 'no_disponible' | 'duda' | null
   availability_declared_at: string | null
   availability_note:        string | null
+  availability_condition:   AvailabilityCondition | null
+  availability_reason:      AvailabilityReason | null
   call_up_status:           'pendiente' | 'convocado' | 'no_convocado' | null
   call_up_decided_at:       string | null
+  role:                     'titular' | 'suplente' | null
   status:                   'confirmado' | 'rechazado' | null
   responded_at:             string | null
 }

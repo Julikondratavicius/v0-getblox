@@ -79,7 +79,8 @@ export async function GET(req: NextRequest) {
       .select(`
         id, event_id, player_id,
         availability_declared, availability_declared_at, availability_note,
-        call_up_status, call_up_decided_at,
+        availability_condition, availability_reason,
+        call_up_status, call_up_decided_at, role,
         status, responded_at,
         players (
           id, full_name, jersey_number, playing_position, player_status,

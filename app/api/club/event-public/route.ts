@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
 
     const { data: event } = await supabase
       .from('club_events')
-      .select('id, club_id, type, title, starts_at, ends_at, location, opponent, is_home, competition')
+      .select('id, club_id, type, title, starts_at, ends_at, location, opponent, is_home')
       .eq('id', eventId)
       .maybeSingle()
 
@@ -44,7 +44,6 @@ export async function GET(req: NextRequest) {
         location:    event.location,
         opponent:    event.opponent,
         is_home:     event.is_home,
-        competition: event.competition,
         club_name:   club?.name ?? null,
         club_slug:   club?.slug ?? null,
       },
