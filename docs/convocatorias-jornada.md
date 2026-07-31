@@ -3,9 +3,13 @@
 > Revisión 2 (31/07/2026), después de la corrección del founder.
 > La convocatoria **no** es una sección aparte: vive dentro del evento tipo `partido`, en Calendario.
 >
-> **Estado:** F0 a F4 implementadas y **gateadas para testeo** (ver §7): en el panel por
-> `is_superadmin`, en la app del atleta y en SQL por `match_group_id`, así los eventos que ya están
-> en producción no cambian de comportamiento. Falta F5 (modo formación).
+> **Estado:** F0 a F4 implementadas. Falta F5 (modo formación).
+>
+> **Dónde vive y para quién:** el partido depurado y la convocatoria son del **panel de club**, para
+> todo el staff con permiso de crear partidos. No se gatean por rol ni por plan — el calendario no
+> existe en el admin del coach, así que un coach free nunca los ve. El único gate que queda es por
+> `match_group_id`, y no es de permisos: hace que los eventos **ya creados** conserven el
+> comportamiento anterior en la app del atleta y en SQL, donde no se puede leer el rol.
 >
 > **Tres migraciones pendientes de correr a mano** en Supabase:
 > `20260731120000_partido_multicategoria.sql`, `20260731130000_player_calendar_convocatoria.sql` y
