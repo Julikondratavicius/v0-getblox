@@ -33,7 +33,9 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
     let stored: string | null = null
     try { stored = localStorage.getItem(CLIENT_TOKEN_KEY) } catch { stored = null }
     if (stored) {
-      window.location.replace(`/c/${stored}/agenda?event=${eventId}`)
+      // Directo a responder ESTE partido. Antes caía en la agenda completa y el
+      // jugador tenía que buscar solo cuál era el partido del link.
+      window.location.replace(`/c/${stored}/convocatoria/${eventId}`)
       return
     }
     void (async () => {

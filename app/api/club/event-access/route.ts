@@ -4,7 +4,7 @@
  *
  * El jugador que abrió /e/[eventId] en un device sin su app pone su email.
  * Buscamos al jugador en el club del evento por email y le enviamos a SU correo
- * su link personal de acceso (/c/[token]/agenda?event=...). El token nunca se
+ * su link personal de acceso (/c/[token]/convocatoria/[eventId]). El token nunca se
  * devuelve al navegador: solo viaja al email verificado del jugador.
  *
  * Para un jugador nuevo (sin contraseña creada) ese link lo lleva a su app
@@ -71,7 +71,8 @@ export async function POST(req: NextRequest) {
     }
 
     const playerOrigin = process.env.NEXT_PUBLIC_PLAYER_ORIGIN ?? 'https://getblox.io'
-    const link = `${playerOrigin}/c/${clientToken}/agenda?event=${eventId}`
+    // Cae directo en la pantalla de respuesta de ese partido, no en la agenda.
+    const link = `${playerOrigin}/c/${clientToken}/convocatoria/${eventId}`
     const isNew = !player.user_id
 
     const { data: club } = await supabase

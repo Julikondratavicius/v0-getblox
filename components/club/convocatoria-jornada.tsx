@@ -280,11 +280,23 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
     })
   }, [sortedPool, search, filter])
 
-  /** Los que dijeron que sí y todavía no están en ninguna categoría. */
+  /**
+   * Todos los que todavía no están en ninguna categoría, no solo los que dijeron
+   * que sí. La disponibilidad **informa**, no habilita: el coach convoca a quien
+   * quiere y la respuesta es un dato al lado del nombre. Si filtráramos por el sí,
+   * un plantel que no contesta dejaría al coach sin poder armar nada.
+   *
+   * Orden: primero los que están, después las dudas, después los que no
+   * respondieron, y último los que dijeron que no.
+   */
+  const BUCKET_ORDER: Record<string, number> = { si: 0, duda: 1, sin_responder: 2, no: 3 }
   const bench = useMemo(() => (
-    sortedPool.filter((p) => (
-      !assignments[p.player_id] && SI_VALUES.includes(p.availability_declared ?? '')
-    ))
+    sortedPool
+      .filter((p) => !assignments[p.player_id])
+      .sort((a, b) => (
+        BUCKET_ORDER[bucketOf(a.availability_declared)]!
+        - BUCKET_ORDER[bucketOf(b.availability_declared)]!
+      ))
   ), [sortedPool, assignments])
 
   const squadLabel = useCallback((event: GroupEvent) => (
@@ -710,6 +722,14 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 </div>
               )}
 
+              {/* Qué es esta pantalla, en una línea. Sin esto los tres bloques
+                  vacíos en cero no le dicen nada a nadie. */}
+              <p className="mt-3 rounded-lg bg-[#FAFBF8] px-3 py-2.5 text-[12px] leading-5 text-[#667069]">
+                Elegí quién juega en {squadLabel(activeEvent)}. Abajo está el plantel:
+                tocá un jugador y entra como titular. Tocá uno ya elegido para pasarlo al
+                banco, moverlo a otra categoría o sacarlo.
+              </p>
+
               {(['titular', 'suplente'] as Role[]).map((role) => {
                 const list = assignedTo(activeEvent.id, role)
                 return (
@@ -720,7 +740,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                     {list.length === 0 ? (
                       <p className="mt-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
                         {role === 'titular'
-                          ? 'Todavía no hay titulares. Tocá un jugador del banco de abajo.'
+                          ? 'Nadie elegido todavía.'
                           : 'Sin suplentes.'}
                       </p>
                     ) : (
@@ -752,15 +772,19 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 )
               })}
 
-              {/* Banco de disponibles */}
+              {/* El plantel para elegir */}
               <div className="mt-5 border-t border-[#E7EAE6] pt-4">
                 <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
-                  Disponibles sin asignar · {bench.length}
+                  Plantel · {bench.length} sin elegir
+                </p>
+                <p className="mt-1 text-[11px] text-[#8A928C]">
+                  Los que dijeron que sí van primero. Podés convocar igual a quien no
+                  respondió: la respuesta es información, no un permiso.
                 </p>
                 {bench.length === 0 ? (
                   <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
                     <Users className="size-4 shrink-0" />
-                    No queda nadie disponible sin categoría.
+                    Ya repartiste a todo el plantel.
                   </p>
                 ) : (
                   <ul className="mt-2 flex flex-col gap-1.5">
