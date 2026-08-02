@@ -289,6 +289,7 @@ export function EventEditorView({
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState('')
+  const [createdMatchId, setCreatedMatchId] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     let alive = true
@@ -466,7 +467,11 @@ export function EventEditorView({
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify(body),
       })
-      const payload = await res.json().catch(() => ({})) as { error?: string; events?: unknown[] }
+      const payload = await res.json().catch(() => ({})) as {
+        error?: string
+        event?: { id?: string }
+        events?: { id?: string }[]
+      }
       if (!res.ok) {
         setError(payload.error ?? 'No pudimos guardar el evento.')
         return
@@ -479,6 +484,16 @@ export function EventEditorView({
             ? `Partido creado · ${created} categorías`
             : 'Evento creado',
       )
+
+      // Recién creado el partido, lo siguiente que hace el coach es pedirle al
+      // plantel que responda. Se lo damos acá, en el momento, en vez de obligarlo
+      // a buscar el link después.
+      const firstEvent = (payload.events?.[0] ?? payload.event) as { id?: string } | undefined
+      if (!editing && form.type === 'partido' && firstEvent?.id) {
+        setCreatedMatchId(firstEvent.id)
+        return
+      }
+
       router.push(backHref)
       router.refresh()
     } catch {
@@ -617,6 +632,73 @@ export function EventEditorView({
       is_home: form.type === 'partido' ? form.isHome : null,
       availability_window_days: form.availabilityWindowDays,
     })
+  }
+
+  /** Link a la app del jugador. El staff está en club.*, el jugador en el dominio principal. */
+  function playerLink(matchId: string) {
+    if (typeof window === 'undefined') return `/e/${matchId}`
+    const host = window.location.host
+    const origin = host.startsWith('club.')
+      ? `${window.location.protocol}//${host.slice(5)}`
+      : window.location.origin
+    return `${origin}/e/${matchId}`
+  }
+
+  if (createdMatchId) {
+    const link = playerLink(createdMatchId)
+    return (
+      <>
+        <ClubPageHeader title="Partido creado" />
+        <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-10">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
+              <Check className="size-7" strokeWidth={2.5} />
+            </span>
+            <div>
+              <p className="text-[17px] font-black text-[#0C0E0C]">Ya está el partido</p>
+              <p className="mt-1 text-[13px] leading-5 text-[#667069]">
+                Pasale este link al plantel para que respondan si están. Cada jugador
+                entra a la app y contesta por su categoría.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <code className="truncate rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] px-3 py-2.5 text-[12px] text-[#667069]">
+              {link}
+            </code>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(link)
+                  .then(() => toast.success('Link copiado'))
+                  .catch(() => toast.error('No pudimos copiar el link'))
+              }}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
+            >
+              <Link2 className="size-4" /> Copiar link
+            </button>
+          </div>
+
+          <div className="mt-2 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => router.push(`/club/${slug}/calendario/${createdMatchId}/convocatoria`)}
+              className="min-h-11 rounded-lg border border-[#E7EAE6] text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#f0efea]"
+            >
+              Ir a la convocatoria
+            </button>
+            <button
+              type="button"
+              onClick={() => { router.push(backHref); router.refresh() }}
+              className="text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
+            >
+              Volver al calendario
+            </button>
+          </div>
+        </div>
+      </>
+    )
   }
 
   if (loading) {

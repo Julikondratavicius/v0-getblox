@@ -254,6 +254,7 @@ async function saveAssignments(
     player_id: string
     call_up_status: 'convocado' | 'no_convocado' | 'pendiente'
     role?: string | null
+    sort_order?: number | null
   }[],
 ) {
   const valid = ['convocado', 'no_convocado', 'pendiente']
@@ -318,6 +319,8 @@ async function saveAssignments(
         player_id:          a.player_id,
         call_up_status:     a.call_up_status,
         role:               a.call_up_status === 'convocado' ? (a.role ?? 'titular') : null,
+        // Orden en la lista de convocados, no número de camiseta.
+        sort_order:         a.call_up_status === 'convocado' ? (a.sort_order ?? null) : null,
         call_up_decided_at: now,
         call_up_decided_by: userId,
       })),
@@ -440,6 +443,7 @@ export async function PUT(req: NextRequest) {
         player_id: string
         call_up_status: 'convocado' | 'no_convocado' | 'pendiente'
         role?: string | null
+        sort_order?: number | null
       }[]
     }
 

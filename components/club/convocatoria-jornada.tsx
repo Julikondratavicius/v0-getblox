@@ -67,6 +67,7 @@ interface ApiCallUp {
   availability_reason:    AvailabilityReason | null
   call_up_status: 'pendiente' | 'convocado' | 'no_convocado'
   role: Role | null
+  sort_order: number | null
   players: {
     id: string
     full_name: string
@@ -93,7 +94,12 @@ interface PoolPlayer {
   availability_reason:    AvailabilityReason | null
 }
 
-type Assignment = { event_id: string; role: Role }
+/**
+ * `order` es la posición en la lista de convocados, no el número de camiseta. El
+ * coach arma un orden (1, 2, 3…) y ese es el que sale en la imagen y en el texto:
+ * el 1 es el primero de la lista, tenga la camiseta que tenga.
+ */
+type Assignment = { event_id: string; role: Role; order: number }
 
 type Tab = 'respuestas' | 'reparto'
 type FilterKey = 'todos' | 'si' | 'duda' | 'no' | 'sin_responder'
@@ -197,10 +203,19 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
       // Si el estado guardado tiene a alguien convocado en dos categorías, gana la
       // primera: el guardado posterior corrige la inconsistencia.
       const nextAssignments: Record<string, Assignment> = {}
+      const nextOrder = new Map<string, number>()
       for (const row of rows) {
         if (row.call_up_status !== 'convocado') continue
         if (nextAssignments[row.player_id]) continue
-        nextAssignments[row.player_id] = { event_id: row.event_id, role: row.role ?? 'titular' }
+        const role = row.role ?? 'titular'
+        const bucket = `${row.event_id}:${role}`
+        const fallback = (nextOrder.get(bucket) ?? 0) + 1
+        nextOrder.set(bucket, fallback)
+        nextAssignments[row.player_id] = {
+          event_id: row.event_id,
+          role,
+          order: row.sort_order ?? fallback,
+        }
       }
       setAssignments(nextAssignments)
     } catch (e) {
@@ -303,17 +318,26 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
     (event.squad_id ? squadNames[event.squad_id] : null) ?? event.title
   ), [squadNames])
 
+  /** Convocados de una categoría, en el orden en que los puso el coach. */
   function assignedTo(eventIdToCheck: string, role: Role) {
-    return sortedPool.filter((p) => {
-      const a = assignments[p.player_id]
-      return a?.event_id === eventIdToCheck && a.role === role
-    })
+    return sortedPool
+      .filter((p) => {
+        const a = assignments[p.player_id]
+        return a?.event_id === eventIdToCheck && a.role === role
+      })
+      .sort((a, b) => (assignments[a.player_id]!.order - assignments[b.player_id]!.order))
   }
 
   // ── Acciones ────────────────────────────────────────────────────────────────
 
   function assign(playerId: string, targetEventId: string, role: Role = 'titular') {
-    setAssignments((cur) => ({ ...cur, [playerId]: { event_id: targetEventId, role } }))
+    setAssignments((cur) => {
+      // Entra al final de su bloque: el orden lo define el coach, no la camiseta.
+      const last = Object.entries(cur)
+        .filter(([id, a]) => id !== playerId && a.event_id === targetEventId && a.role === role)
+        .reduce((max, [, a]) => Math.max(max, a.order), 0)
+      return { ...cur, [playerId]: { event_id: targetEventId, role, order: last + 1 } }
+    })
     setDirty(true)
     setMoving(null)
   }
@@ -342,6 +366,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         player_id: string
         call_up_status: 'convocado' | 'no_convocado'
         role: Role | null
+        sort_order: number | null
       }[] = []
 
       const push = (targetEventId: string, playerId: string) => {
@@ -355,6 +380,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
           player_id:      playerId,
           call_up_status: convocado ? 'convocado' : 'no_convocado',
           role:           convocado ? a.role : null,
+          sort_order:     convocado ? a.order : null,
         })
       }
 
@@ -413,21 +439,6 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
     }
   }
 
-  async function copyRecordatorio() {
-    const pending = sortedPool.filter((p) => !p.availability_declared)
-    if (pending.length === 0) {
-      toast.success('Ya respondieron todos.')
-      return
-    }
-    const lines = [
-      `Faltan responder${first?.opponent ? ` para el partido vs ${first.opponent}` : ''}:`,
-      '',
-      ...pending.map((p) => `• ${p.full_name}`),
-      '',
-      `Respondé acá: ${convocatoriaUrl()}`,
-    ]
-    await copy(lines.join('\n'), 'Recordatorio copiado')
-  }
 
   /**
    * El link de la convocatoria. Es UNO solo para toda la jornada: cada jugador
@@ -461,7 +472,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
     if (event.meeting_point) lines.push(`Citación: ${event.meeting_point}`)
     lines.push('')
     lines.push(`*TITULARES (${titulares.length}):*`)
-    titulares.forEach((p, i) => lines.push(`${p.jersey_number ?? i + 1}. ${p.full_name}`))
+    titulares.forEach((p, i) => lines.push(`${i + 1}. ${p.full_name}`))
     if (suplentes.length > 0) {
       lines.push('')
       lines.push(`*SUPLENTES (${suplentes.length}):*`)
@@ -508,15 +519,25 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         title="Convocatoria"
         subtitle={`${first.opponent ? `vs ${first.opponent} · ` : ''}${cap(format(new Date(first.starts_at), "EEEE d 'de' MMMM", { locale: es }))}`}
         action={
-          <button
-            type="button"
-            onClick={() => { void save() }}
-            disabled={saving || !dirty}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-            Guardar
-          </button>
+          <div className="flex items-center gap-2">
+            {/* El link es chico y está siempre a mano, sin ocupar media pantalla. */}
+            <button
+              type="button"
+              onClick={() => { void copy(convocatoriaUrl(), 'Link copiado') }}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E7EAE6] px-3 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#f0efea]"
+            >
+              <Link2 className="size-4" /> Copiar link
+            </button>
+            <button
+              type="button"
+              onClick={() => { void save() }}
+              disabled={saving || !dirty}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-40"
+            >
+              {saving ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+              {dirty ? 'Guardar cambios' : 'Guardado'}
+            </button>
+          </div>
         }
       />
 
@@ -526,30 +547,6 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
             {error}
           </div>
         )}
-
-        {/*
-          El link va primero: es lo que el coach necesita apenas crea el partido,
-          antes de que exista una sola respuesta. Uno solo para toda la jornada —
-          cada jugador cae en el partido de su categoría.
-        */}
-        <section className="rounded-lg border border-[#c8ecd8] bg-[#f0f9f4] p-4 sm:p-5">
-          <p className="text-[14px] font-black text-[#0C0E0C]">Pedile al plantel que responda</p>
-          <p className="mt-1 text-[12px] text-[#2a6b4a]">
-            Pasales este link. Cada jugador entra a la app y responde si está para su partido.
-          </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <code className="min-w-0 flex-1 truncate rounded-lg border border-[#c8ecd8] bg-white px-3 py-2.5 text-[12px] text-[#2a6b4a]">
-              {convocatoriaUrl()}
-            </code>
-            <button
-              type="button"
-              onClick={() => { void copy(convocatoriaUrl(), 'Link copiado') }}
-              className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] px-5 text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
-            >
-              <Link2 className="size-4" /> Copiar link
-            </button>
-          </div>
-        </section>
 
         {/* Pulso de la jornada */}
         <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
@@ -584,20 +581,15 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 <span className="ml-2 font-bold text-[#B76A00]">· {counts.molestia} con molestia</span>
               )}
             </p>
-            {counts.sin_responder > 0 && (
-              <button
-                type="button"
-                onClick={() => { void copyRecordatorio() }}
-                className="rounded-full bg-[#f0f9f4] px-3 py-1.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#e5f6ec]"
-              >
-                Copiar recordatorio para los {counts.sin_responder} que faltan
-              </button>
-            )}
           </div>
         </section>
 
-        {/* Pestañas */}
-        <div className="flex gap-1.5">
+        {/* Segmented control: dos vistas del mismo trabajo, no dos secciones. */}
+        <div
+          role="tablist"
+          aria-label="Vista de la convocatoria"
+          className="inline-flex w-full max-w-sm rounded-lg bg-[#f0efea] p-1"
+        >
           {([
             { key: 'respuestas', label: 'Respuestas' },
             { key: 'reparto',    label: `Reparto · ${Object.keys(assignments).length}` },
@@ -605,11 +597,13 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
             <button
               key={item.key}
               type="button"
+              role="tab"
+              aria-selected={tab === item.key}
               onClick={() => setTab(item.key)}
-              className={`min-h-10 rounded-lg px-4 text-[13px] font-bold transition-colors ${
+              className={`h-9 flex-1 rounded-md text-[13px] font-bold transition-colors ${
                 tab === item.key
-                  ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
-                  : 'bg-white text-[#667069] hover:bg-[#f0efea]'
+                  ? 'bg-white text-[#0C0E0C]'
+                  : 'text-[#667069] hover:text-[#0C0E0C]'
               }`}
             >
               {item.label}
@@ -641,7 +635,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                   : 'Nadie coincide con la búsqueda o el filtro.'}
               </p>
             ) : (
-              <ul className="mt-3 flex flex-col gap-1.5">
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {visiblePool.map((p) => (
                   <li key={p.player_id}>
                     <PlayerRow
@@ -744,13 +738,14 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                           : 'Sin suplentes.'}
                       </p>
                     ) : (
-                      <ul className="mt-2 flex flex-col gap-1.5">
-                        {list.map((p) => (
+                      <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                        {list.map((p, index) => (
                           <li key={p.player_id}>
                             <PlayerRow
                               player={p}
                               squadName={p.current_squad_id ? squadNames[p.current_squad_id] : null}
                               isOtherSquad={activeEvent.squad_id != null && p.current_squad_id !== activeEvent.squad_id}
+                              position={index + 1}
                               onClick={() => setMoving(p.player_id)}
                             />
                             {moving === p.player_id && (
@@ -787,7 +782,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                     Ya repartiste a todo el plantel.
                   </p>
                 ) : (
-                  <ul className="mt-2 flex flex-col gap-1.5">
+                  <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                     {bench.map((p) => (
                       <li key={p.player_id}>
                         <PlayerRow
@@ -844,7 +839,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
 }
 
 function toShareCardPlayer(player: PoolPlayer) {
-  return { full_name: player.full_name, jersey_number: player.jersey_number }
+  return { full_name: player.full_name }
 }
 
 
@@ -856,6 +851,7 @@ function PlayerRow({
   isOtherSquad = false,
   assignedLabel = null,
   action,
+  position,
   onClick,
 }: {
   player: PoolPlayer
@@ -863,6 +859,8 @@ function PlayerRow({
   isOtherSquad?: boolean
   assignedLabel?: string | null
   action?: 'add'
+  /** Posición en la lista de convocados. No es el número de camiseta. */
+  position?: number
   onClick?: () => void
 }) {
   const bucket = bucketOf(player.availability_declared)
@@ -871,18 +869,23 @@ function PlayerRow({
 
   const content = (
     <>
-      <Avatar
-        src={player.avatar_url}
-        alt={player.full_name}
-        className="size-9 shrink-0 rounded-full bg-[#E7EAE6] text-[12px] font-black tracking-tight text-[#667069]"
-      >
-        {avatarInitials(player.full_name)}
-      </Avatar>
+      {/* La posición en la lista reemplaza al avatar en los convocados: es el dato
+          que el coach está manejando y el que sale en la imagen. */}
+      {position != null ? (
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--admin-btn)] text-[13px] font-black tabular-nums text-[var(--admin-btn-fg)]">
+          {position}
+        </span>
+      ) : (
+        <Avatar
+          src={player.avatar_url}
+          alt={player.full_name}
+          className="size-9 shrink-0 rounded-full bg-[#E7EAE6] text-[12px] font-black tracking-tight text-[#667069]"
+        >
+          {avatarInitials(player.full_name)}
+        </Avatar>
+      )}
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-1.5 text-[14px] font-bold text-[#0C0E0C]">
-          {player.jersey_number != null && (
-            <span className="tabular-nums text-[#8A928C]">{player.jersey_number}</span>
-          )}
           <span className="truncate">{player.full_name}</span>
           {isOtherSquad && squadName && (
             <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#ede9fe] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#5b21b6]">

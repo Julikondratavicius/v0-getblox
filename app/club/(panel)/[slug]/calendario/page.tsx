@@ -92,6 +92,25 @@ function computeState(
   return 'pending_availability'
 }
 
+/**
+ * Última carga buena por club+mes. La página es un client component y se
+ * desmonta al navegar, así que sin esto cada vuelta al calendario arrancaba de
+ * cero con el spinner a pantalla completa, aunque los datos fueran los mismos de
+ * hace cinco segundos. Vive en el módulo a propósito: se limpia sola al recargar.
+ */
+type CalendarSnapshot = {
+  clubInfo: ClubInfo
+  squads: Squad[]
+  events: ClubEvent[]
+  callUps: CallUp[]
+  myPlayerId: string | null
+}
+const calendarCache = new Map<string, CalendarSnapshot>()
+
+function cacheKey(slug: string, month: Date) {
+  return `${slug}:${month.getFullYear()}-${month.getMonth()}`
+}
+
 function normalizeSquads(data: SquadRpcRow[] | null): Squad[] {
   return (data ?? []).map((row) => ({
     id: row.squad_id,
@@ -133,7 +152,20 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   const isSuperadmin = !!clubInfo?.is_superadmin
 
   const load = useCallback(async () => {
-    setLoading(true)
+    // Con datos ya en pantalla se revalida en silencio: el spinner completo solo
+    // tiene sentido la primera vez. Al volver al calendario desde otra sección se
+    // ve lo último que había mientras llega lo nuevo.
+    const cached = calendarCache.get(cacheKey(slug, currentMonth))
+    if (cached) {
+      setClubInfo(cached.clubInfo)
+      setSquads(cached.squads)
+      setEvents(cached.events)
+      setCallUps(cached.callUps)
+      setMyPlayerId(cached.myPlayerId)
+      setLoading(false)
+    } else {
+      setLoading(true)
+    }
     setEventsError('')
     try {
       // Resolver slug→id vía RPC SECURITY DEFINER (no depende de RLS).
@@ -169,9 +201,11 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
       setClubInfo(info)
       setSquads(normalizeSquads(squadsData))
 
+      let loadedEvents: ClubEvent[] = []
       if (eventsResult.ok) {
         const evData = await eventsResult.json() as { events: ClubEvent[] }
-        setEvents(evData.events ?? [])
+        loadedEvents = evData.events ?? []
+        setEvents(loadedEvents)
       } else {
         const data = await eventsResult.json().catch(() => ({})) as { error?: string }
         setEvents([])
@@ -181,12 +215,22 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
       const pid = myPlayer?.id ?? null
       setMyPlayerId(pid)
 
+      let loadedCallUps: CallUp[] = []
       if (pid && !info.staff) {
         const { data: cuData } = await supabase
           .from('event_call_ups').select('*').eq('player_id', pid)
-        setCallUps((cuData as CallUp[] | null) ?? [])
-      } else {
-        setCallUps([])
+        loadedCallUps = (cuData as CallUp[] | null) ?? []
+      }
+      setCallUps(loadedCallUps)
+
+      if (eventsResult.ok) {
+        calendarCache.set(cacheKey(slug, currentMonth), {
+          clubInfo: info,
+          squads: normalizeSquads(squadsData),
+          events: loadedEvents,
+          callUps: loadedCallUps,
+          myPlayerId: pid,
+        })
       }
     } catch {
       setEvents([])
@@ -210,35 +254,37 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   }, [clubInfo?.club?.name, slug, setItems])
 
   /**
-   * Dentro de un día, junta los partidos que se crearon como un solo partido
-   * multi-categoría. Un match_group_id con un solo evento no arma bloque: se
-   * muestra como card suelta, igual que cualquier otro evento.
+   * Dentro de un día, junta las categorías de un mismo partido en una sola
+   * entrada. Un partido suelto también arma grupo (de una categoría): así el
+   * staff siempre ve la misma card y la convocatoria se arma siempre del mismo
+   * lugar, tenga el partido una categoría o cuatro.
    */
   function groupMatches(items: EventWithCallUp[]) {
-    const entries: { key: string; items: EventWithCallUp[] }[] = []
+    const entries: { key: string; isMatch: boolean; items: EventWithCallUp[] }[] = []
     const groupIndex = new Map<string, number>()
 
     for (const item of items) {
-      const groupId = item.event.match_group_id
-      if (!groupId) {
-        entries.push({ key: item.event.id, items: [item] })
+      if (item.event.type !== 'partido') {
+        entries.push({ key: item.event.id, isMatch: false, items: [item] })
         continue
       }
+      const groupId = item.event.match_group_id ?? item.event.id
       const existing = groupIndex.get(groupId)
       if (existing == null) {
         groupIndex.set(groupId, entries.length)
-        entries.push({ key: `group:${groupId}`, items: [item] })
+        entries.push({ key: `match:${groupId}`, isMatch: true, items: [item] })
       } else {
         entries[existing]!.items.push(item)
       }
     }
 
-    return entries.map((entry) => (
-      entry.key.startsWith('group:') && entry.items.length === 1
-        ? { key: entry.items[0]!.event.id, items: entry.items }
-        : entry
-    ))
+    return entries
   }
+
+  const squadNameById = useMemo(
+    () => Object.fromEntries(squads.map((squad) => [squad.id, squad.name])),
+    [squads],
+  )
 
   const grouped = useMemo(() => {
     const map = new Map<string, EventWithCallUp[]>()
@@ -466,7 +512,28 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
                   </div>
                   <div className="flex flex-col gap-3">
                     {groupMatches(items).map((entry) => {
-                      const cards = entry.items.map(({ event, callUp, state }) => (
+                      // El staff ve el partido como una card con una fila por
+                      // categoría. El jugador sigue viendo su card de siempre,
+                      // que es donde responde y confirma.
+                      if (entry.isMatch && isStaff) {
+                        return (
+                          <MatchGroupCard
+                            key={entry.key}
+                            events={entry.items.map((item) => item.event)}
+                            squadNames={squadNameById}
+                            slug={slug}
+                            canManage={entry.items.some((item) => canManageEvent(item.event))}
+                            isPast={past}
+                            onEdit={(selected) => router.push(`/club/${slug}/calendario/${selected.id}/editar`)}
+                            onDelete={(selected) => {
+                              setDeleteError('')
+                              setDeletingEvent(selected)
+                            }}
+                          />
+                        )
+                      }
+
+                      return entry.items.map(({ event, callUp, state }) => (
                         <EventCard
                           key={event.id}
                           event={event}
@@ -489,20 +556,6 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
                           }}
                         />
                       ))
-
-                      if (entry.key.startsWith('group:')) {
-                        return (
-                          <MatchGroupCard
-                            key={entry.key}
-                            events={entry.items.map((item) => item.event)}
-                            slug={slug}
-                            canManage={entry.items.some((item) => canManageEvent(item.event))}
-                          >
-                            {cards}
-                          </MatchGroupCard>
-                        )
-                      }
-                      return cards
                     })}
                   </div>
                 </section>

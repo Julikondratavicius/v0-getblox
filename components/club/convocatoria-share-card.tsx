@@ -16,8 +16,7 @@ import { es } from 'date-fns/locale'
 import { PARTIDO_GRADIENT } from '@/lib/club/calendar-types'
 
 export interface ShareCardPlayer {
-  full_name:     string
-  jersey_number: number | null
+  full_name: string
 }
 
 export interface ShareCardData {
@@ -154,6 +153,8 @@ export const ConvocatoriaShareCard = forwardRef<HTMLDivElement, { data: ShareCar
           >
             {data.titulares.map((player, index) => (
               <div key={`${player.full_name}-${index}`} style={{ display: 'flex', alignItems: 'baseline', gap: 16 }}>
+                {/* El número es la posición en la lista que armó el coach, no la
+                    camiseta del jugador. */}
                 <span
                   style={{
                     fontSize: nameSize - 4,
@@ -163,7 +164,7 @@ export const ConvocatoriaShareCard = forwardRef<HTMLDivElement, { data: ShareCar
                     textAlign: 'right',
                   }}
                 >
-                  {player.jersey_number ?? index + 1}
+                  {index + 1}
                 </span>
                 <span style={{ fontSize: nameSize, fontWeight: 600, color: '#fff' }}>
                   {player.full_name}

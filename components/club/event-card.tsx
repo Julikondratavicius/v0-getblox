@@ -110,7 +110,8 @@ export function EventCard({
   const [expanded, setExpanded] = useState(false)
   const [showConvocatoria, setShowConvocatoria] = useState(false)
 
-  const canBuildCallUp = isStaff && canManage && event.type === 'partido' && !!clubId && !!slug
+  // El modal solo se usa para VER respuestas de un entrenamiento. La convocatoria
+  // de un partido se arma en su propia pantalla, desde la card del partido.
   // En entrenamiento el staff ve las respuestas de disponibilidad (solo lectura).
   const canSeeResponses = isStaff && event.type === 'entrenamiento' && !!clubId && !!slug
 
@@ -286,17 +287,12 @@ export function EventCard({
             </div>
           )}
 
-          {/* Armar / editar convocatoria — solo staff */}
-          {canBuildCallUp && (
-            <button
-              type="button"
-              onClick={() => setShowConvocatoria(true)}
-              className="inline-flex h-9 w-fit items-center gap-1.5 rounded-lg bg-[#72e0a0] px-3 text-[13px] font-bold text-[#0c1e14] transition-colors hover:bg-[#5fd690]"
-            >
-              <ClipboardList className="size-3.5" />
-              {event.call_up_summary && event.call_up_summary.convocados > 0 ? 'Editar convocatoria' : 'Armar convocatoria'}
-            </button>
-          )}
+          {/*
+            La convocatoria NO se arma desde acá. Se arma desde el botón del
+            partido, arriba a la derecha, porque es de la jornada entera: dos
+            entradas para lo mismo (una por card y una por partido) hacían pensar
+            que eran cosas distintas.
+          */}
 
           {/* Resumen de Pulse — solo staff */}
           {isStaff && event.checkin_summary && (
@@ -342,16 +338,6 @@ export function EventCard({
         </div>
       </motion.div>
 
-      {showConvocatoria && clubId && slug && (
-        <ConvocatoriaBuilder
-          event={event}
-          clubId={clubId}
-          slug={slug}
-          clubName={clubName ?? 'tu club'}
-          onClose={() => setShowConvocatoria(false)}
-          onSaved={onConvocatoriaSaved}
-        />
-      )}
       {isStaff && canManage && (
         <HiddenEventShareCard refEl={shareRef} event={event} clubName={clubName} />
       )}
