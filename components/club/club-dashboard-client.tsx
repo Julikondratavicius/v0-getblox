@@ -20,7 +20,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { format, isToday, isTomorrow, differenceInHours, differenceInMinutes } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { IconAlertTriangle as AlertTriangle, IconCalendarMonth as CalendarDays, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconClock as Clock, IconMapPin as MapPin, IconShield as Shield, IconUsers as Users, IconBolt as Zap, IconTrendingUp as TrendingUp, IconCircle as Circle, IconLoader2 as Loader2, IconRefresh as RefreshCw, IconShieldExclamation as ShieldAlert, IconUserX as UserX, IconFileAlert as FileWarning, IconX as X } from '@tabler/icons-react'
+import { IconAlertTriangle as AlertTriangle, IconCalendarMonth as CalendarDays, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconClock as Clock, IconMapPin as MapPin, IconShield as Shield, IconUsers as Users, IconBolt as Zap, IconTrendingUp as TrendingUp, IconCircle as Circle, IconLoader2 as Loader2, IconRefresh as RefreshCw, IconShieldExclamation as ShieldAlert, IconUserX as UserX, IconFileAlert as FileWarning, IconX as X, IconClipboardList as ClipboardList } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { STATUS_CONFIG, FED_STATUS_CONFIG, AVAILABILITY_OPTIONS } from '@/components/club/brand'
@@ -978,9 +978,24 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
               </p>
             </div>
           </div>
-          <Link href={`/club/${slug}/calendario`} className="text-[12px] font-semibold text-[#2a6b4a] hover:underline">
-            Ver evento →
-          </Link>
+          {/* En el partido lo que el coach quiere hacer desde acá es armar la
+              convocatoria, no mirar el evento: va como acción principal. */}
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href={`/club/${slug}/calendario`}
+              className="text-[12px] font-semibold text-[#667069] hover:underline"
+            >
+              Ver evento
+            </Link>
+            {isPartido && (
+              <Link
+                href={`/club/${slug}/calendario/${event.id}/convocatoria`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[12px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
+              >
+                <ClipboardList className="size-3.5" /> Armar convocatoria
+              </Link>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-0 sm:grid-cols-2">

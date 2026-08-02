@@ -41,6 +41,7 @@ import {
 import { ConvocatoriaShareCard } from '@/components/club/convocatoria-share-card'
 import { downloadBlob, generateCardPng } from '@/lib/athletes/export/generateCard'
 import { useUnsavedChanges, UnsavedChangesDialog } from '@/components/shared/unsaved-changes'
+import { POS_GROUP_LABEL, posGroupRank, positionNumber } from '@/lib/club/positions'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -150,6 +151,8 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   const [activeEventId, setActiveEventId] = useState<string | null>(null)
   const [moving, setMoving] = useState<string | null>(null)
   const [dirty, setDirty]   = useState(false)
+  const [benchSearch, setBenchSearch]   = useState('')
+  const [onlyOwnSquad, setOnlyOwnSquad] = useState(true)
   const [generating, setGenerating] = useState<string | null>(null)
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
@@ -308,19 +311,50 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
    * Orden: primero los que están, después las dudas, después los que no
    * respondieron, y último los que dijeron que no.
    */
-  const BUCKET_ORDER: Record<string, number> = { si: 0, duda: 1, sin_responder: 2, no: 3 }
   const bench = useMemo(() => (
-    sortedPool
-      .filter((p) => !assignments[p.player_id])
-      .sort((a, b) => (
-        BUCKET_ORDER[bucketOf(a.availability_declared)]!
-        - BUCKET_ORDER[bucketOf(b.availability_declared)]!
-      ))
+    sortedPool.filter((p) => !assignments[p.player_id])
   ), [sortedPool, assignments])
 
   const squadLabel = useCallback((event: GroupEvent) => (
     (event.squad_id ? squadNames[event.squad_id] : null) ?? event.title
   ), [squadNames])
+
+  const activeEventForBench = events.find((e) => e.id === activeEventId) ?? events[0] ?? null
+
+  /**
+   * A quién puedo poner en la categoría que estoy armando. Por defecto solo los
+   * de esa categoría —que es el 90% de los casos— con un switch para ver todo el
+   * club cuando hay que subir a alguien de la Pre.
+   */
+  const benchForActive = useMemo(() => {
+    const q = benchSearch.trim().toLowerCase()
+    return bench.filter((p) => {
+      if (onlyOwnSquad && activeEventForBench?.squad_id && p.current_squad_id !== activeEventForBench.squad_id) {
+        return false
+      }
+      return !q || p.full_name.toLowerCase().includes(q)
+    })
+  }, [bench, benchSearch, onlyOwnSquad, activeEventForBench])
+
+  /** Primero los forwards, después los tres cuartos, al final el resto. */
+  const benchGroups = useMemo(() => {
+    const buckets = new Map<number, PoolPlayer[]>()
+    for (const p of benchForActive) {
+      const rank = posGroupRank(p.playing_position)
+      const list = buckets.get(rank)
+      if (list) list.push(p)
+      else buckets.set(rank, [p])
+    }
+    return Array.from(buckets.entries())
+      .sort(([a], [b]) => a - b)
+      .map(([rank, players]) => ({
+        label: POS_GROUP_LABEL[rank] ?? 'Sin puesto',
+        players: players.sort((a, b) => (
+          positionNumber(a.playing_position) - positionNumber(b.playing_position)
+          || a.full_name.localeCompare(b.full_name)
+        )),
+      }))
+  }, [benchForActive])
 
   /** Convocados de una categoría, en el orden en que los puso el coach. */
   function assignedTo(eventIdToCheck: string, role: Role) {
@@ -596,7 +630,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         >
           {([
             { key: 'respuestas', label: 'Respuestas' },
-            { key: 'reparto',    label: `Reparto · ${Object.keys(assignments).length}` },
+            { key: 'reparto',    label: `Armar equipos · ${Object.keys(assignments).length}` },
           ] as { key: Tab; label: string }[]).map((item) => (
             <button
               key={item.key}
@@ -639,7 +673,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                   : 'Nadie coincide con la búsqueda o el filtro.'}
               </p>
             ) : (
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="mt-3 flex flex-col gap-1.5">
                 {visiblePool.map((p) => (
                   <li key={p.player_id}>
                     <PlayerRow
@@ -720,86 +754,126 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 </div>
               )}
 
-              {/* Qué es esta pantalla, en una línea. Sin esto los tres bloques
-                  vacíos en cero no le dicen nada a nadie. */}
-              <p className="mt-3 rounded-lg bg-[#FAFBF8] px-3 py-2.5 text-[12px] leading-5 text-[#667069]">
-                Elegí quién juega en {squadLabel(activeEvent)}. Abajo está el plantel:
-                tocá un jugador y entra como titular. Tocá uno ya elegido para pasarlo al
-                banco, moverlo a otra categoría o sacarlo.
-              </p>
+              {/*
+                Dos columnas: a la izquierda el equipo que se está armando, a la
+                derecha los jugadores para elegir. Antes era todo una sola lista
+                vertical y había que scrollear para ver a quién ya habías puesto.
+              */}
+              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                {/* Izquierda: el equipo */}
+                <div className="flex flex-col gap-4">
+                  {(['titular', 'suplente'] as Role[]).map((role) => {
+                    const list = assignedTo(activeEvent.id, role)
+                    return (
+                      <div key={role}>
+                        <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
+                          {role === 'titular' ? 'Titulares' : 'Suplentes'} · {list.length}
+                        </p>
+                        {list.length === 0 ? (
+                          <p className="mt-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
+                            {role === 'titular'
+                              ? 'Tocá un jugador de la derecha y entra acá, en orden.'
+                              : 'Sin suplentes.'}
+                          </p>
+                        ) : (
+                          <ul className="mt-2 flex flex-col gap-1.5">
+                            {list.map((p, index) => (
+                              <li key={p.player_id}>
+                                <PlayerRow
+                                  player={p}
+                                  squadName={p.current_squad_id ? squadNames[p.current_squad_id] : null}
+                                  isOtherSquad={activeEvent.squad_id != null && p.current_squad_id !== activeEvent.squad_id}
+                                  position={index + 1}
+                                  onClick={() => setMoving(p.player_id)}
+                                />
+                                {moving === p.player_id && (
+                                  <MoveMenu
+                                    events={events}
+                                    squadLabel={squadLabel}
+                                    currentEventId={activeEvent.id}
+                                    currentRole={role}
+                                    onAssign={(targetEventId, targetRole) => assign(p.player_id, targetEventId, targetRole)}
+                                    onRemove={() => unassign(p.player_id)}
+                                    onClose={() => setMoving(null)}
+                                  />
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
 
-              {(['titular', 'suplente'] as Role[]).map((role) => {
-                const list = assignedTo(activeEvent.id, role)
-                return (
-                  <div key={role} className="mt-4">
+                {/* Derecha: a quién puedo poner */}
+                <div className="lg:border-l lg:border-[#E7EAE6] lg:pl-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
-                      {role === 'titular' ? 'Titulares' : 'Suplentes'} · {list.length}
+                      Jugadores · {benchForActive.length}
                     </p>
-                    {list.length === 0 ? (
-                      <p className="mt-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
-                        {role === 'titular'
-                          ? 'Nadie elegido todavía.'
-                          : 'Sin suplentes.'}
-                      </p>
-                    ) : (
-                      <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                        {list.map((p, index) => (
-                          <li key={p.player_id}>
-                            <PlayerRow
-                              player={p}
-                              squadName={p.current_squad_id ? squadNames[p.current_squad_id] : null}
-                              isOtherSquad={activeEvent.squad_id != null && p.current_squad_id !== activeEvent.squad_id}
-                              position={index + 1}
-                              onClick={() => setMoving(p.player_id)}
-                            />
-                            {moving === p.player_id && (
-                              <MoveMenu
-                                events={events}
-                                squadLabel={squadLabel}
-                                currentEventId={activeEvent.id}
-                                currentRole={role}
-                                onAssign={(targetEventId, targetRole) => assign(p.player_id, targetEventId, targetRole)}
-                                onRemove={() => unassign(p.player_id)}
-                                onClose={() => setMoving(null)}
-                              />
-                            )}
-                          </li>
-                        ))}
-                      </ul>
+                    {/* Por defecto solo la categoría que se está armando; el switch
+                        es lo que permite subir a alguien de otra. */}
+                    <button
+                      type="button"
+                      onClick={() => setOnlyOwnSquad((v) => !v)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        onlyOwnSquad
+                          ? 'bg-[#f0f9f4] text-[#2a6b4a]'
+                          : 'bg-[#ede9fe] text-[#5b21b6]'
+                      }`}
+                    >
+                      {onlyOwnSquad ? `Solo ${squadLabel(activeEvent)}` : 'Todo el club'}
+                    </button>
+                  </div>
+
+                  <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5">
+                    <Search className="size-4 shrink-0 text-[#b8b7b2]" />
+                    <input
+                      value={benchSearch}
+                      onChange={(e) => setBenchSearch(e.target.value)}
+                      placeholder="Buscar jugador…"
+                      className="min-h-10 w-full bg-transparent text-[14px] text-[#0C0E0C] outline-none placeholder:text-[#b8b7b2]"
+                    />
+                    {benchSearch && (
+                      <button type="button" onClick={() => setBenchSearch('')} aria-label="Limpiar" className="text-[#b8b7b2]">
+                        <X className="size-4" />
+                      </button>
                     )}
                   </div>
-                )
-              })}
 
-              {/* El plantel para elegir */}
-              <div className="mt-5 border-t border-[#E7EAE6] pt-4">
-                <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
-                  Plantel · {bench.length} sin elegir
-                </p>
-                <p className="mt-1 text-[11px] text-[#8A928C]">
-                  Los que dijeron que sí van primero. Podés convocar igual a quien no
-                  respondió: la respuesta es información, no un permiso.
-                </p>
-                {bench.length === 0 ? (
-                  <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
-                    <Users className="size-4 shrink-0" />
-                    Ya repartiste a todo el plantel.
-                  </p>
-                ) : (
-                  <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                    {bench.map((p) => (
-                      <li key={p.player_id}>
-                        <PlayerRow
-                          player={p}
-                          squadName={p.current_squad_id ? squadNames[p.current_squad_id] : null}
-                          isOtherSquad={activeEvent.squad_id != null && p.current_squad_id !== activeEvent.squad_id}
-                          action="add"
-                          onClick={() => assign(p.player_id, activeEvent.id, 'titular')}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                  {benchForActive.length === 0 ? (
+                    <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
+                      <Users className="size-4 shrink-0" />
+                      {onlyOwnSquad
+                        ? `No queda nadie de ${squadLabel(activeEvent)} sin elegir. Cambiá a "Todo el club" para subir a alguien.`
+                        : 'Ya repartiste a todo el plantel.'}
+                    </p>
+                  ) : (
+                    <div className="mt-2 flex flex-col gap-3">
+                      {benchGroups.map((group) => (
+                        <div key={group.label}>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-[#b8b7b2]">
+                            {group.label}
+                          </p>
+                          <ul className="mt-1.5 flex flex-col gap-1.5">
+                            {group.players.map((p) => (
+                              <li key={p.player_id}>
+                                <PlayerRow
+                                  player={p}
+                                  squadName={p.current_squad_id ? squadNames[p.current_squad_id] : null}
+                                  isOtherSquad={activeEvent.squad_id != null && p.current_squad_id !== activeEvent.squad_id}
+                                  action="add"
+                                  onClick={() => assign(p.player_id, activeEvent.id, 'titular')}
+                                />
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </section>
           </>
