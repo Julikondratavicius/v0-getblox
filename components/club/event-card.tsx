@@ -291,9 +291,9 @@ export function EventCard({
             <button
               type="button"
               onClick={() => setShowConvocatoria(true)}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#72e0a0] px-4 text-[14px] font-bold text-[#0c1e14] transition-[background-color,transform] hover:bg-[#5fd690] active:scale-[0.98]"
+              className="inline-flex h-9 w-fit items-center gap-1.5 rounded-lg bg-[#72e0a0] px-3 text-[13px] font-bold text-[#0c1e14] transition-colors hover:bg-[#5fd690]"
             >
-              <ClipboardList className="size-4" />
+              <ClipboardList className="size-3.5" />
               {event.call_up_summary && event.call_up_summary.convocados > 0 ? 'Editar convocatoria' : 'Armar convocatoria'}
             </button>
           )}
@@ -433,9 +433,9 @@ export function EventCard({
         <button
           type="button"
           onClick={() => setShowConvocatoria(true)}
-          className="mt-3 flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl bg-[#f0f9f4] text-[13px] font-bold text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#e5f6ec] active:scale-[0.99]"
+          className="mt-3 inline-flex h-8 w-fit items-center gap-1.5 rounded-lg bg-[#f0f9f4] px-3 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#e5f6ec]"
         >
-          <ClipboardList className="size-4" /> Ver respuestas
+          <ClipboardList className="size-3.5" /> Ver respuestas
         </button>
       )}
     </motion.div>

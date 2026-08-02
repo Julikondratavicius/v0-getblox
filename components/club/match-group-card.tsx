@@ -43,19 +43,19 @@ export function MatchGroupCard({
         <span className="shrink-0 rounded-full bg-[#E7EAE6] px-2 py-0.5 text-[11px] font-bold text-[#667069]">
           {events.length} categorías
         </span>
-        {venue && (
-          <span className="flex w-full items-center gap-1 text-[12px] text-[#667069]">
-            <MapPin className="size-3 shrink-0" /> {venue}
-          </span>
-        )}
         {/* La convocatoria es de la jornada entera: se arma una vez para las N categorías. */}
         {canManage && slug && (
           <Link
             href={`/club/${slug}/calendario/${first.id}/convocatoria`}
-            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.99]"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[12px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
           >
-            <ClipboardList className="size-4" /> Armar convocatoria de la jornada
+            <ClipboardList className="size-3.5" /> Armar convocatoria
           </Link>
+        )}
+        {venue && (
+          <span className="flex w-full items-center gap-1 text-[12px] text-[#667069]">
+            <MapPin className="size-3 shrink-0" /> {venue}
+          </span>
         )}
       </div>
       <div className="flex flex-col gap-3 p-3">{children}</div>

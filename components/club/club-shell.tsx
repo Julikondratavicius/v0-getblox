@@ -281,8 +281,11 @@ export function ClubPageHeader({
   back?: { href: string; label: string }
   action?: React.ReactNode
 }) {
+  // Sticky: el título y su acción principal son parte del chrome, no del
+  // contenido. Si no, al scrollear hasta fin de mes "Nuevo evento" queda fuera de
+  // pantalla y hay que volver arriba para crear algo.
   return (
-    <div className="border-b border-[#E7EAE6] px-5 py-4 md:px-6">
+    <div className="sticky top-0 z-20 border-b border-[#E7EAE6] bg-white px-5 py-4 md:px-6">
       {back && (
         <Link
           href={back.href}
