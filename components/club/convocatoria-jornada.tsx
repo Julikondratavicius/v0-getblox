@@ -40,6 +40,7 @@ import {
 } from '@/lib/club/calendar-types'
 import { ConvocatoriaShareCard } from '@/components/club/convocatoria-share-card'
 import { downloadBlob, generateCardPng } from '@/lib/athletes/export/generateCard'
+import { useUnsavedChanges, UnsavedChangesDialog } from '@/components/shared/unsaved-changes'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -151,6 +152,9 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   const [dirty, setDirty]   = useState(false)
   const [generating, setGenerating] = useState<string | null>(null)
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
+
+  // Irse con el reparto a medio armar pierde el trabajo: se pregunta antes.
+  const unsaved = useUnsavedChanges(dirty)
 
   // ── Carga ───────────────────────────────────────────────────────────────────
   const load = useCallback(async () => {
@@ -803,12 +807,20 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
 
         <button
           type="button"
-          onClick={() => router.push(`/club/${slug}/calendario`)}
+          onClick={() => unsaved.guard(() => router.push(`/club/${slug}/calendario`))}
           className="self-start text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
         >
           Volver al calendario
         </button>
       </div>
+
+      <UnsavedChangesDialog
+        open={unsaved.blocked}
+        title="Te queda la convocatoria a medio armar"
+        message="Moviste jugadores y todavía no guardaste. Si salís ahora se pierde el reparto y el plantel queda como estaba."
+        onKeepEditing={unsaved.keepEditing}
+        onDiscard={unsaved.discard}
+      />
 
       {/*
         Las imágenes se arman fuera de pantalla, a tamaño real. No se puede usar
