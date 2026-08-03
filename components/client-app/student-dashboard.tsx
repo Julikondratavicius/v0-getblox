@@ -12,7 +12,6 @@ import { IconLink, IconFlame } from '@tabler/icons-react'
 import { RpeQuickCard } from './rpe-quick-card'
 import { PwaInstallPrompt } from './pwa-install-prompt'
 import { PlayerWeekAgenda } from './player-week-agenda'
-import { MarksHomeCard } from './marks-home-card'
 import { PulseCheckinSlot } from './pulse-checkin-slot'
 import { useFeatures } from '@/hooks/useFeatures'
 import { usePendingShareClaim } from '@/hooks/usePendingShareClaim'
@@ -636,9 +635,6 @@ export function StudentDashboard({ token }: { token: string }) {
         {/* Esta semana — agenda del plantel (solo jugadores de club; se auto-oculta si no hay) */}
         <PlayerWeekAgenda token={token} />
 
-        {/* Marcas del plantel — ranking + validación (solo jugadores de club) */}
-        <MarksHomeCard token={token} />
-
         {/* RPE pendiente */}
         {pendingRpeSession && (
           <RpeQuickCard
@@ -803,21 +799,6 @@ export function StudentDashboard({ token }: { token: string }) {
               <MessageCircle className="size-4 text-white" strokeWidth={1.75} />
             </div>
           </Link>
-        )}
-
-        {/* ── Motivación ────────────────────────────────────────────────── */}
-        {!pendingRpeSession && sessions.length > 0 && (!features.mensajes || !lastCoachMsg) && (
-          <div
-            className="flex items-center gap-3 rounded-lg px-4 py-3.5"
-            style={{ background: 'var(--app-accent-soft)', border: '1px solid #c8eeda' }}
-          >
-            <IconFlame className="size-6 shrink-0 text-(color:--app-accent-strong-text)" stroke={1.75} />
-            <p className="text-[13px] font-semibold text-(color:--app-accent-strong-text)">
-              {monthSessions > 0
-                ? `${monthSessions} sesión${monthSessions > 1 ? 'es' : ''} este mes. ¡Seguí así!`
-                : 'Empezá el mes con todo. Tu entrenamiento te espera.'}
-            </p>
-          </div>
         )}
 
       </div>
