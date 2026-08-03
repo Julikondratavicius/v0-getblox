@@ -12,6 +12,7 @@ import { IconLink, IconFlame } from '@tabler/icons-react'
 import { RpeQuickCard } from './rpe-quick-card'
 import { PwaInstallPrompt } from './pwa-install-prompt'
 import { PlayerWeekAgenda } from './player-week-agenda'
+import { PlayerWeekStrip } from './player-week-strip'
 import { PulseCheckinSlot } from './pulse-checkin-slot'
 import { useFeatures } from '@/hooks/useFeatures'
 import { usePendingShareClaim } from '@/hooks/usePendingShareClaim'
@@ -358,6 +359,9 @@ export function StudentDashboard({ token }: { token: string }) {
   const [dataError, setDataError]     = useState(false)
   const [rpeSubmitted, setRpeSubmitted] = useState(false)
   const [weekState, setWeekState]     = useState<WeekState | null>(null)
+  // ¿Jugador de club? Su semana la fija el calendario del club, no una meta de
+  // días por semana: la Home cambia de racha/meta a "Mi semana".
+  const [isClubPlayer, setIsClubPlayer] = useState(false)
 
   // Crear supabase una sola vez para evitar re-renders innecesarios
   const supabase = useRef(createBrowserSupabase()).current
@@ -420,9 +424,19 @@ export function StudentDashboard({ token }: { token: string }) {
     // onAuthStateChange limpia todo el estado.
   }
 
-  // Racha semanal: RPC (protege semanas sin rutina) con fallback local.
   useEffect(() => {
-    if (!data) { setWeekState(null); return }
+    if (!data) { setIsClubPlayer(false); return }
+    let cancelled = false
+    void supabase.rpc('player_has_club', { p_token: token }).then(({ data: hasClub }) => {
+      if (!cancelled) setIsClubPlayer(hasClub === true)
+    })
+    return () => { cancelled = true }
+  }, [data, supabase, token])
+
+  // Racha semanal: RPC (protege semanas sin rutina) con fallback local.
+  // Solo para atletas sin club — en club no hay meta de días que cumplir.
+  useEffect(() => {
+    if (!data || isClubPlayer) { setWeekState(null); return }
     let cancelled = false
     void supabase.rpc('get_athlete_week_state', { p_token: token }).then(({ data: raw, error }) => {
       if (cancelled) return
@@ -432,7 +446,7 @@ export function StudentDashboard({ token }: { token: string }) {
       )
     })
     return () => { cancelled = true }
-  }, [data, supabase, token])
+  }, [data, isClubPlayer, supabase, token])
 
   // ── Estados de carga / auth ────────────────────────────────────────────────
 
@@ -562,7 +576,16 @@ export function StudentDashboard({ token }: { token: string }) {
           )}
         </div>
 
+        {/* Jugador de club: su semana la fija el calendario, no una meta propia.
+            Va "Mi semana" en lugar de los chips de sesiones y de la racha. */}
+        {isClubPlayer && (
+          <div className="mt-5">
+            <PlayerWeekStrip token={token} sessions={sessions} />
+          </div>
+        )}
+
         {/* Stats chips */}
+        {!isClubPlayer && (
         <div className="mt-5 grid grid-cols-2 gap-2">
           <div className="flex items-center gap-2.5 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
             <Dumbbell className="size-4 shrink-0 text-(color:--app-accent-fg)" />
@@ -583,9 +606,10 @@ export function StudentDashboard({ token }: { token: string }) {
             </div>
           </div>
         </div>
+        )}
 
         {/* Racha semanal — solo si el coach fijó una meta */}
-        {weekState?.goal != null && (
+        {!isClubPlayer && weekState?.goal != null && (
           <div className="mt-2 flex items-center gap-3 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3">
             <div
               className="flex size-9 shrink-0 items-center justify-center rounded-[10px]"

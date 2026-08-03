@@ -78,7 +78,6 @@ type AddForm = {
   email: string
   country_code: string
   phone: string
-  training_days: number
   goal: string
   notes: string
   document_type: string
@@ -123,14 +122,11 @@ const RUGBY_POSITIONS = [
   },
 ]
 
-const TRAINING_DAYS = [1, 2, 3, 4, 5, 6, 7]
-
 const DEFAULT_FORM: AddForm = {
   full_name: '',
   email: '',
   country_code: '+54',
   phone: '',
-  training_days: 3,
   goal: '',
   notes: '',
   document_type: 'DNI',
@@ -330,7 +326,6 @@ type PersonalForm = {
   full_name: string
   email: string
   whatsapp: string
-  training_days_per_week: string
   document_type: string
   document_number: string
   jersey_number: string
@@ -351,7 +346,6 @@ function buildPersonalForm(data: NonNullable<ProfileData>, fallback: Player): Pe
     full_name:              p.full_name ?? fallback.full_name,
     email:                  c?.email ?? p.email ?? '',
     whatsapp:               c?.whatsapp ?? p.whatsapp ?? '',
-    training_days_per_week: String(c?.training_days_per_week ?? p.training_days_per_week ?? 3),
     document_type:          p.document_type ?? 'DNI',
     document_number:        p.document_number ?? '',
     jersey_number:          p.jersey_number != null ? String(p.jersey_number) : '',
@@ -521,7 +515,6 @@ function PlayerProfilePanel({
   const playerWhatsapp = profilePlayer?.whatsapp ?? null
   const playerNotes    = profilePlayer?.notes    ?? null
   const playerGoal     = profilePlayer?.goal     ?? null
-  const trainingDays   = client?.training_days_per_week ?? profilePlayer?.training_days_per_week ?? 3
 
   // Ficha / fichaje
   const federationId     = profilePlayer?.federation_id ?? null
@@ -541,16 +534,9 @@ function PlayerProfilePanel({
   const last84      = lastNDays(84)
   const sessionDays = new Set(sessions.map((s) => s.logged_at.slice(0, 10)))
 
+  // Días entrenados en las últimas 4 semanas. Sin meta de días por semana no
+  // hay porcentaje de adherencia honesto: el número solo, que sí es real.
   const sessionsIn28  = last28.filter((d) => sessionDays.has(d)).length
-  const expected28    = trainingDays * 4
-  const adherencia    = client && expected28 > 0
-    ? Math.min(100, Math.round((sessionsIn28 / expected28) * 100))
-    : null
-  const adherenciaColor =
-    adherencia == null ? '#726f6b'
-    : adherencia >= 80 ? '#2a6b4a'
-    : adherencia >= 50 ? '#d97706'
-    : '#dc2626'
   const lastSession = sessions[0] ?? null
   const sessionsWithRpe = sessions.filter((s) => s.rpe != null).slice(0, 10)
   const avgRpe = sessionsWithRpe.length > 0
@@ -601,7 +587,6 @@ function PlayerProfilePanel({
           profile: {
             // Nombre, email, whatsapp y documento no se envían: son solo vista
             // para el club y los edita el atleta desde su app.
-            training_days_per_week: Number(personalForm.training_days_per_week) || null,
             jersey_number:          personalForm.jersey_number ? Number(personalForm.jersey_number) : null,
             playing_position:       personalForm.playing_position.trim() || null,
             current_squad_id:       personalForm.current_squad_id || null,
@@ -742,9 +727,6 @@ function PlayerProfilePanel({
                         <Phone className="size-3.5" />{client?.whatsapp ?? playerWhatsapp}
                       </span>
                     )}
-                    <span className="inline-flex items-center gap-1.5">
-                      <Dumbbell className="size-3.5" />{trainingDays} días/semana
-                    </span>
                     {client?.created_at && (
                       <span className="inline-flex items-center gap-1.5">
                         <Calendar className="size-3.5" />Desde {fmtDate(client.created_at)}
@@ -800,7 +782,7 @@ function PlayerProfilePanel({
 
           {/* 4 métricas — tira compacta */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <ProfileStat icon={<TrendingUp className="size-4 text-[#726f6b]" />} label="Adherencia" value={adherencia != null ? `${adherencia}%` : '—'} valueColor={adherenciaColor} hint="últimas 4 sem." />
+            <ProfileStat icon={<TrendingUp className="size-4 text-[#726f6b]" />} label="Días entrenados" value={String(sessionsIn28)} hint="últimas 4 sem." />
             <ProfileStat icon={<Clock className="size-4 text-[#726f6b]" />} label="Última sesión" value={lastSession ? fmtRelative(lastSession.logged_at) : '—'} hint={lastSession ? fmtDate(lastSession.logged_at) : 'Sin registros'} />
             <ProfileStat icon={<Dumbbell className="size-4 text-[#726f6b]" />} label="Sesiones" value={String(totalSessions)} hint="totales registradas" />
             <ProfileStat icon={<Zap className="size-4 text-[#726f6b]" />} label="RPE prom." value={avgRpe ?? '—'} valueColor={avgRpe ? rpeColor(parseFloat(avgRpe)) : '#8a8985'} hint="últ. 10 sesiones" />
@@ -971,7 +953,6 @@ function PlayerProfilePanel({
                   {([
                     { label: 'Email',       value: client?.email       ?? playerEmail       ?? '—' },
                     { label: 'WhatsApp',    value: client?.whatsapp    ?? playerWhatsapp    ?? '—' },
-                    { label: 'Días/semana', value: `${trainingDays} días` },
                     {
                       label: 'Documento',
                       value: profilePlayer?.document_number
@@ -1143,19 +1124,6 @@ function PlayerProfilePanel({
                     dato, se lo pedimos ahí.
                   </p>
                 </div>
-
-                <label>
-                  <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">Días por semana</span>
-                  <select
-                    value={personalForm.training_days_per_week}
-                    onChange={(e) => updatePersonal('training_days_per_week', e.target.value)}
-                    className="h-12 w-full rounded-xl border border-[#d1d5db] bg-white px-4 text-[16px] text-[#111827] outline-none focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]"
-                  >
-                    {TRAINING_DAYS.map((day) => (
-                      <option key={day} value={String(day)}>{day} {day === 1 ? 'día' : 'días'}</option>
-                    ))}
-                  </select>
-                </label>
 
                 <label>
                   <span className="mb-1.5 block text-[12px] font-bold uppercase tracking-wider text-[#374151]">N° camiseta</span>
@@ -1408,7 +1376,6 @@ type ImportColMap = {
   squad: string
   jersey_number: string
   playing_position: string
-  training_days: string
   goal: string
   notes: string
 }
@@ -1425,7 +1392,6 @@ type ImportPlayer = {
   current_squad_name: string
   jersey_number: number | null
   playing_position: string | null
-  training_days: number
   goal: string | null
   notes: string | null
   errors: string[]
@@ -1442,7 +1408,6 @@ const IMPORT_FIELDS: { key: keyof ImportColMap; label: string; required?: boolea
   { key: 'squad', label: 'División' },
   { key: 'jersey_number', label: 'N° camiseta' },
   { key: 'playing_position', label: 'Posición' },
-  { key: 'training_days', label: 'Días/semana' },
   { key: 'goal', label: 'Objetivo' },
   { key: 'notes', label: 'Notas' },
 ]
@@ -1457,7 +1422,6 @@ const EMPTY_IMPORT_MAP: ImportColMap = {
   squad: '',
   jersey_number: '',
   playing_position: '',
-  training_days: '',
   goal: '',
   notes: '',
 }
@@ -1472,7 +1436,6 @@ const IMPORT_HEADER_ALIASES: Record<keyof ImportColMap, string[]> = {
   squad: ['division', 'división', 'plantel', 'categoria', 'categoría', 'equipo'],
   jersey_number: ['camiseta', 'numero camiseta', 'n camiseta', 'dorsal'],
   playing_position: ['posicion', 'posición', 'puesto'],
-  training_days: ['dias', 'dias semana', 'dias por semana', 'entrenamientos semana'],
   goal: ['objetivo', 'objetivo principal'],
   notes: ['notas', 'observaciones', 'comentarios'],
 }
@@ -1514,12 +1477,6 @@ function findSquadByName(squads: Squad[], name: string) {
   const normalized = normalizeImportText(name)
   if (!normalized) return null
   return squads.find((squad) => normalizeImportText(squad.name) === normalized) ?? null
-}
-
-function parseTrainingDays(value: string) {
-  const n = Number(value.replace(',', '.'))
-  if (!Number.isFinite(n)) return 3
-  return Math.min(7, Math.max(1, Math.round(n)))
 }
 
 function parseJerseyNumber(value: string) {
@@ -1605,7 +1562,6 @@ function buildImportPlayers(
       current_squad_name: squad?.name ?? '',
       jersey_number: parseJerseyNumber(cellText(row, colMap.jersey_number)),
       playing_position: cellText(row, colMap.playing_position) || null,
-      training_days: parseTrainingDays(cellText(row, colMap.training_days)),
       goal: cellText(row, colMap.goal) || null,
       notes: cellText(row, colMap.notes) || null,
       errors,
@@ -1762,7 +1718,6 @@ function ImportPlayerRosterModal({
           full_name: player.full_name,
           email: player.email,
           whatsapp: player.phone,
-          training_days_per_week: player.training_days,
           goal: player.goal,
           notes: player.notes,
           identification_number: player.identification_number,
@@ -2118,7 +2073,6 @@ function AddPlayerDrawer({
         full_name:              form.full_name,
         email:                  form.email || null,
         whatsapp:               whatsapp || null,
-        training_days_per_week: form.training_days,
         goal:                   form.goal || null,
         notes:                  form.notes || null,
         identification_number:  form.document_number ? `${form.document_type} ${form.document_number}`.trim() : null,
@@ -2235,29 +2189,6 @@ function AddPlayerDrawer({
                   placeholder="Número sin código"
                   className="h-11 flex-1 rounded-xl border border-[#d1d5db] bg-white px-4 text-[15px] text-[#111827] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
                 />
-              </div>
-            </div>
-
-            {/* Días de entrenamiento */}
-            <div className="flex flex-col gap-2">
-              <label className="text-[12px] font-semibold uppercase tracking-wider text-[#374151]">
-                Días de entrenamiento por semana
-              </label>
-              <div className="flex gap-2">
-                {TRAINING_DAYS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => upd('training_days', d)}
-                    className={`h-10 w-10 rounded-lg text-[15px] font-semibold transition-colors ${
-                      form.training_days === d
-                        ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] shadow-sm'
-                        : 'border border-[#d1d5db] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
-                    }`}
-                  >
-                    {d}
-                  </button>
-                ))}
               </div>
             </div>
 

@@ -561,7 +561,8 @@ export async function PATCH(req: NextRequest) {
       // Los datos personales (nombre, email, whatsapp, documento) son solo
       // vista para el staff del club: una vez cargados, únicamente el atleta
       // los edita desde su app. Ignoramos lo que llegue en esos campos.
-      const trainingDays = cleanSmallInt(profile.training_days_per_week)
+      // training_days_per_week ya no se toca desde el club: los días de
+      // entrenamiento los fija el calendario, no un número por jugador.
       const jerseyNumber = cleanSmallInt(profile.jersey_number)
       const playingPosition = cleanText(profile.playing_position)
       const notes = cleanText(profile.notes)
@@ -588,7 +589,6 @@ export async function PATCH(req: NextRequest) {
         : null
 
       const playerPatch: Record<string, unknown> = {
-        training_days_per_week: trainingDays,
         notes,
         goal,
         jersey_number:          jerseyNumber,
@@ -618,11 +618,7 @@ export async function PATCH(req: NextRequest) {
 
       const { error: clientUpdateErr } = await supabase
         .from('clients')
-        .update({
-          training_days_per_week: trainingDays,
-          training_days:          trainingDays != null ? String(trainingDays) : null,
-          notes,
-        })
+        .update({ notes })
         .eq('id', clientId)
 
       if (clientUpdateErr) {
