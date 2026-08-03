@@ -288,13 +288,12 @@ export async function getClientEventRoutineData(
 
   const { data: event } = await supabase
     .from('club_events')
-    .select('id, starts_at, linked_routine_id')
+    .select('id, starts_at')
     .eq('id', eventId)
     .maybeSingle()
 
-  const linkedRoutineId = event?.linked_routine_id as string | null | undefined
   const startsAt = event?.starts_at as string | undefined
-  if (!linkedRoutineId || !startsAt) return null
+  if (!startsAt) return null
 
   // El service role puede leer todo, por eso la autorización real se hace con
   // el mismo RPC que arma el calendario del jugador.
@@ -306,8 +305,10 @@ export async function getClientEventRoutineData(
     p_to: eventEnd.toISOString(),
   })
   if (visibleError) return null
-  const canOpen = ((visibleEvents ?? []) as { id: string }[]).some((item) => item.id === eventId)
-  if (!canOpen) return null
+  const visibleEvent = ((visibleEvents ?? []) as { id: string; linked_routine_id: string | null }[])
+    .find((item) => item.id === eventId)
+  const linkedRoutineId = visibleEvent?.linked_routine_id
+  if (!linkedRoutineId) return null
 
   const full = await getFullRoutine(supabase, linkedRoutineId)
   if (!full || full.routine.status === 'archived') return null

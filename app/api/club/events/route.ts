@@ -126,27 +126,95 @@ function supportsRoutineLink(type: string): boolean {
   return type === 'entrenamiento' || type === 'gimnasio'
 }
 
-async function validateLinkedRoutine(
+type RoutineAudience = 'all' | 'forwards' | 'tres_cuartos' | 'position_group'
+type RoutineAssignmentInput = {
+  routine_id: string
+  audience: RoutineAudience
+  position_group_id: string | null
+}
+
+const ROUTINE_AUDIENCES = new Set<RoutineAudience>([
+  'all',
+  'forwards',
+  'tres_cuartos',
+  'position_group',
+])
+
+function normalizeRoutineAssignmentRows(value: unknown): RoutineAssignmentInput[] | null {
+  if (!Array.isArray(value) || value.length > 20) return null
+
+  const rows: RoutineAssignmentInput[] = []
+  const targets = new Set<string>()
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object') return null
+    const item = raw as Record<string, unknown>
+    const routineId = normalizeUuid(item.routine_id)
+    const audience = typeof item.audience === 'string' && ROUTINE_AUDIENCES.has(item.audience as RoutineAudience)
+      ? item.audience as RoutineAudience
+      : null
+    const positionGroupId = normalizeUuid(item.position_group_id)
+
+    if (!routineId || !audience) return null
+    if (audience === 'position_group' ? !positionGroupId : Boolean(positionGroupId)) return null
+
+    const target = audience === 'position_group' ? `${audience}:${positionGroupId}` : audience
+    if (targets.has(target)) return null
+    targets.add(target)
+    rows.push({ routine_id: routineId, audience, position_group_id: positionGroupId })
+  }
+
+  return rows
+}
+
+async function validateRoutineAssignments(
   supabase: ReturnType<typeof getAdmin>,
   clubId: string,
   eventType: string,
   value: unknown,
-): Promise<{ id: string | null; error?: string }> {
-  if (!supportsRoutineLink(eventType)) return { id: null }
-  const id = normalizeUuid(value)
-  if (!id) return { id: null }
+): Promise<{ rows: RoutineAssignmentInput[]; error?: string }> {
+  if (!supportsRoutineLink(eventType)) return { rows: [] }
+  const rows = normalizeRoutineAssignmentRows(value)
+  if (!rows) return { rows: [], error: 'Revisá las rutinas y los grupos elegidos.' }
+  if (rows.length === 0) return { rows: [] }
 
-  const { data: routine } = await supabase
+  const routineIds = Array.from(new Set(rows.map((row) => row.routine_id)))
+  const { data: routines } = await supabase
     .from('routines')
     .select('id')
-    .eq('id', id)
+    .in('id', routineIds)
     .eq('club_id', clubId)
+    .eq('is_template', false)
     .neq('status', 'archived')
-    .maybeSingle()
+  if ((routines ?? []).length !== routineIds.length) {
+    return { rows: [], error: 'Alguna rutina no pertenece a este club o ya no está disponible.' }
+  }
 
-  return routine
-    ? { id }
-    : { id: null, error: 'La rutina elegida no pertenece a este club o ya no está disponible.' }
+  const positionGroupIds = rows
+    .map((row) => row.position_group_id)
+    .filter((id): id is string => Boolean(id))
+  if (positionGroupIds.length > 0) {
+    const { data: groups } = await supabase
+      .from('position_groups')
+      .select('id, squads!inner(club_id)')
+      .in('id', positionGroupIds)
+      .eq('squads.club_id', clubId)
+    if ((groups ?? []).length !== positionGroupIds.length) {
+      return { rows: [], error: 'Algún grupo no pertenece a este club.' }
+    }
+  }
+
+  return { rows }
+}
+
+async function replaceEventRoutineAssignments(
+  supabase: ReturnType<typeof getAdmin>,
+  eventId: string,
+  rows: RoutineAssignmentInput[],
+) {
+  return supabase.rpc('replace_club_event_routine_assignments', {
+    p_event_id: eventId,
+    p_assignments: rows,
+  })
 }
 
 type RecurrenceRule = {
@@ -488,7 +556,20 @@ export async function GET(req: NextRequest) {
         if (!membership) return NextResponse.json({ error: 'Sin acceso a este evento' }, { status: 403 })
       }
 
-      return NextResponse.json({ event })
+      const { data: routineAssignments, error: routineAssignmentsError } = await supabase
+        .from('club_event_routine_assignments')
+        .select('id, event_id, routine_id, audience, position_group_id')
+        .eq('event_id', eventId)
+        .order('created_at', { ascending: true })
+
+      if (routineAssignmentsError) {
+        return NextResponse.json(
+          { error: 'Falta aplicar la migración de rutinas por grupo del calendario.' },
+          { status: 500 },
+        )
+      }
+
+      return NextResponse.json({ event: { ...event, routine_assignments: routineAssignments ?? [] } })
     }
 
     if (!clubId) return NextResponse.json({ error: 'club_id requerido' }, { status: 400 })
@@ -627,6 +708,7 @@ export async function POST(req: NextRequest) {
       program_event_id?: string | null
       program_id?: string | null
       linked_routine_id?: string | null
+      routine_assignments?: unknown
       recurrence_rule?: unknown
       // partido
       opponent?:       string | null
@@ -701,9 +783,19 @@ export async function POST(req: NextRequest) {
     }
 
     const supportsOperationalLinks = await canUseOperationalLinks(supabase, user.id, club_id)
-    const linkedRoutine = await validateLinkedRoutine(supabase, club_id, type, body.linked_routine_id)
-    if (linkedRoutine.error) {
-      return NextResponse.json({ error: linkedRoutine.error }, { status: 400 })
+    const routineAssignmentPayload = body.routine_assignments ?? (
+      body.linked_routine_id
+        ? [{ routine_id: body.linked_routine_id, audience: 'all', position_group_id: null }]
+        : []
+    )
+    const routineAssignments = await validateRoutineAssignments(
+      supabase,
+      club_id,
+      type,
+      routineAssignmentPayload,
+    )
+    if (routineAssignments.error) {
+      return NextResponse.json({ error: routineAssignments.error }, { status: 400 })
     }
     // Un partido multi-categoría no se repite: cada fecha se carga aparte.
     const recurrenceRule = matchCategories ? EMPTY_RECURRENCE : normalizeRecurrenceRule(body.recurrence_rule)
@@ -721,7 +813,9 @@ export async function POST(req: NextRequest) {
       share_message: cleanText(body.share_message),
       program_event_id: supportsOperationalLinks ? normalizeUuid(body.program_event_id) : null,
       program_id: supportsOperationalLinks ? normalizeUuid(body.program_id) : null,
-      linked_routine_id: linkedRoutine.id,
+      // Compatibilidad con clientes anteriores: el vínculo singular representa
+      // únicamente el fallback "Todo el plantel".
+      linked_routine_id: routineAssignments.rows.find((row) => row.audience === 'all')?.routine_id ?? null,
       recurrence_series_id: recurrenceSeriesId,
       recurrence_rule: recurrenceRule.frequency === 'none' ? {} : recurrenceRule,
       opponent: cleanText(body.opponent),
@@ -777,6 +871,24 @@ export async function POST(req: NextRequest) {
     const events = (insertedEvents ?? []) as Array<{ id: string; type: string; opponent?: string | null }>
     const event = events[0]
     if (!event) return NextResponse.json({ error: 'No se pudo crear el evento' }, { status: 500 })
+
+    for (const createdEvent of events) {
+      const { error: assignmentsError } = await replaceEventRoutineAssignments(
+        supabase,
+        createdEvent.id,
+        routineAssignments.rows,
+      )
+      if (assignmentsError) {
+        // La creación es una única acción para el usuario: si no se pudieron
+        // guardar sus destinatarios, tampoco dejamos eventos incompletos.
+        await supabase.from('club_events').delete().in('id', events.map((item) => item.id))
+        console.error('[club/events POST] routine assignments:', assignmentsError)
+        return NextResponse.json(
+          { error: 'No pudimos guardar las rutinas por grupo. Aplicá la migración nueva de calendario.' },
+          { status: 500 },
+        )
+      }
+    }
 
     for (const createdEvent of events) {
       const syncError = await syncMatchAvailability(
@@ -879,23 +991,45 @@ export async function PATCH(req: NextRequest) {
       delete update.program_id
     }
 
-    if ('linked_routine_id' in update || nextType !== existing.type) {
-      const linkedRoutine = await validateLinkedRoutine(
+    let routineAssignments: RoutineAssignmentInput[] | null = null
+    if ('routine_assignments' in body || 'linked_routine_id' in body || !supportsRoutineLink(nextType)) {
+      const routineAssignmentPayload = body.routine_assignments ?? (
+        body.linked_routine_id
+          ? [{ routine_id: body.linked_routine_id, audience: 'all', position_group_id: null }]
+          : []
+      )
+      const validated = await validateRoutineAssignments(
         supabase,
         existing.club_id as string,
         nextType,
-        update.linked_routine_id,
+        routineAssignmentPayload,
       )
-      if (linkedRoutine.error) {
-        return NextResponse.json({ error: linkedRoutine.error }, { status: 400 })
+      if (validated.error) {
+        return NextResponse.json({ error: validated.error }, { status: 400 })
       }
-      update.linked_routine_id = linkedRoutine.id
+      routineAssignments = validated.rows
+      update.linked_routine_id = validated.rows.find((row) => row.audience === 'all')?.routine_id ?? null
     }
 
     const { data: event, error } = await supabase
       .from('club_events').update(update).eq('id', eventId).select().single()
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    if (routineAssignments) {
+      const { error: assignmentsError } = await replaceEventRoutineAssignments(
+        supabase,
+        eventId,
+        routineAssignments,
+      )
+      if (assignmentsError) {
+        console.error('[club/events PATCH] routine assignments:', assignmentsError)
+        return NextResponse.json(
+          { error: 'No pudimos actualizar las rutinas por grupo.' },
+          { status: 500 },
+        )
+      }
+    }
 
     const syncError = await syncMatchAvailability(supabase, eventId)
     if (syncError) return NextResponse.json({ error: syncError.message }, { status: 500 })

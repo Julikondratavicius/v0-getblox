@@ -33,7 +33,7 @@ import {
   getLocalTimeZone,
   getTimezoneOffsetForDateTimeLocal,
 } from '@/lib/timezone'
-import type { ClubEvent, EventPlanItem, EventType } from '@/lib/club/calendar-types'
+import type { ClubEvent, EventPlanItem, EventType, RoutineAudience } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_LABEL } from '@/lib/club/calendar-types'
 
 type StaffPerms = {
@@ -85,6 +85,18 @@ type Routine = {
   name: string
 }
 
+type PositionGroup = {
+  id: string
+  name: string
+}
+
+type RoutineAssignmentDraft = {
+  id: string
+  routineId: string
+  audience: RoutineAudience
+  positionGroupId: string
+}
+
 type FormState = {
   type: EventType
   title: string
@@ -102,7 +114,7 @@ type FormState = {
   availabilityWindowDays: number
   programEventId: string
   programId: string
-  linkedRoutineId: string
+  routineAssignments: RoutineAssignmentDraft[]
   recurrence: 'none' | 'weekly'
   recurrenceUntil: string
   recurrenceWeekdays: number[]
@@ -184,7 +196,7 @@ function defaultForm(): FormState {
     availabilityWindowDays: 2,
     programEventId: '',
     programId: '',
-    linkedRoutineId: '',
+    routineAssignments: [],
     recurrence: 'none',
     recurrenceUntil: '',
     recurrenceWeekdays: [],
@@ -212,7 +224,21 @@ function formFromEvent(event: ClubEvent): FormState {
     availabilityWindowDays: event.availability_window_days ?? 2,
     programEventId: event.program_event_id ?? '',
     programId: event.program_id ?? '',
-    linkedRoutineId: event.linked_routine_id ?? '',
+    routineAssignments: event.routine_assignments?.length
+      ? event.routine_assignments.map((assignment) => ({
+          id: assignment.id,
+          routineId: assignment.routine_id,
+          audience: assignment.audience,
+          positionGroupId: assignment.position_group_id ?? '',
+        }))
+      : event.linked_routine_id
+        ? [{
+            id: crypto.randomUUID(),
+            routineId: event.linked_routine_id,
+            audience: 'all',
+            positionGroupId: '',
+          }]
+        : [],
     recurrence: 'none',
     recurrenceUntil: '',
     recurrenceWeekdays: [],
@@ -239,6 +265,23 @@ function newPlanItem(): EventPlanItem {
 
 function sanitizeMinutes(value: string) {
   return value.replace(/\D/g, '').slice(0, 3)
+}
+
+type RoutineAudienceOption = {
+  value: string
+  label: string
+  audience: RoutineAudience
+  positionGroupId: string
+}
+
+function isBuiltInPositionGroup(name: string) {
+  return ['forwards', 'fw', 'fws', 'tres cuartos', '3/4', 'backs'].includes(name.trim().toLowerCase())
+}
+
+function routineAudienceValue(assignment: RoutineAssignmentDraft) {
+  return assignment.audience === 'position_group'
+    ? `position_group:${assignment.positionGroupId}`
+    : assignment.audience
 }
 
 /**
@@ -285,6 +328,7 @@ export function EventEditorView({
   const [programEvents, setProgramEvents] = React.useState<ProgramEvent[]>([])
   const [programs, setPrograms] = React.useState<Program[]>([])
   const [routines, setRoutines] = React.useState<Routine[]>([])
+  const [positionGroups, setPositionGroups] = React.useState<PositionGroup[]>([])
   const [form, setForm] = React.useState<FormState>(() => defaultForm())
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
@@ -310,7 +354,7 @@ export function EventEditorView({
           return
         }
 
-        const [infoRes, squadsRes, programEventsRes, programsRes, routinesRes, eventRes] = await Promise.all([
+        const [infoRes, squadsRes, programEventsRes, programsRes, routinesRes, positionGroupsRes, eventRes] = await Promise.all([
           supabase.rpc('get_club_info', { p_club_id: clubId }),
           supabase.rpc('get_club_squads', { p_club_id: clubId }),
           supabase
@@ -331,9 +375,15 @@ export function EventEditorView({
             .from('routines')
             .select('id, name')
             .eq('club_id', clubId)
+            .eq('is_template', false)
             .neq('status', 'archived')
             .order('created_at', { ascending: false })
             .limit(80),
+          supabase
+            .from('position_groups')
+            .select('id, name, squads!inner(club_id)')
+            .eq('squads.club_id', clubId)
+            .order('name', { ascending: true }),
           eventId
             ? fetch(`/api/club/events?event_id=${eventId}`, {
                 headers: { Authorization: `Bearer ${session.access_token}` },
@@ -349,6 +399,10 @@ export function EventEditorView({
         setProgramEvents((programEventsRes.data ?? []) as ProgramEvent[])
         setPrograms((programsRes.data ?? []) as Program[])
         setRoutines((routinesRes.data ?? []) as Routine[])
+        setPositionGroups((positionGroupsRes.data ?? []).map((group) => ({
+          id: group.id as string,
+          name: group.name as string,
+        })))
 
         if (eventRes) {
           const payload = await eventRes.json() as { event?: ClubEvent; error?: string }
@@ -415,9 +469,62 @@ export function EventEditorView({
   const supportsRoutineLink = form.type === 'entrenamiento' || form.type === 'gimnasio'
   const supportsOperationalLinks = (isSuperadmin || features.programas) && !matchV2
   const backHref = `/club/${slug}/calendario`
+  const routineAudienceOptions = React.useMemo<RoutineAudienceOption[]>(() => [
+    { value: 'all', label: 'Todo el plantel', audience: 'all', positionGroupId: '' },
+    { value: 'forwards', label: 'Forwards', audience: 'forwards', positionGroupId: '' },
+    { value: 'tres_cuartos', label: 'Tres cuartos', audience: 'tres_cuartos', positionGroupId: '' },
+    ...positionGroups
+      .filter((group) => !isBuiltInPositionGroup(group.name))
+      .map((group) => ({
+        value: `position_group:${group.id}`,
+        label: group.name,
+        audience: 'position_group' as const,
+        positionGroupId: group.id,
+      })),
+  ], [positionGroups])
+  const usedRoutineAudiences = new Set(form.routineAssignments.map(routineAudienceValue))
+  const canAddRoutineAudience = routineAudienceOptions.some((option) => !usedRoutineAudiences.has(option.value))
 
   function patchForm(patch: Partial<FormState>) {
     setForm((cur) => ({ ...cur, ...patch }))
+  }
+
+  function addRoutineAssignment() {
+    const used = new Set(form.routineAssignments.map(routineAudienceValue))
+    const option = routineAudienceOptions.find((candidate) => !used.has(candidate.value))
+    if (!option) return
+    patchForm({
+      routineAssignments: [
+        ...form.routineAssignments,
+        {
+          id: crypto.randomUUID(),
+          routineId: '',
+          audience: option.audience,
+          positionGroupId: option.positionGroupId,
+        },
+      ],
+    })
+  }
+
+  function updateRoutineAssignment(id: string, patch: Partial<RoutineAssignmentDraft>) {
+    setForm((cur) => ({
+      ...cur,
+      routineAssignments: cur.routineAssignments.map((assignment) =>
+        assignment.id === id ? { ...assignment, ...patch } : assignment),
+    }))
+  }
+
+  function changeRoutineAudience(id: string, value: string) {
+    const option = routineAudienceOptions.find((candidate) => candidate.value === value)
+    if (!option) return
+    updateRoutineAssignment(id, {
+      audience: option.audience,
+      positionGroupId: option.positionGroupId,
+    })
+  }
+
+  function removeRoutineAssignment(id: string) {
+    patchForm({ routineAssignments: form.routineAssignments.filter((assignment) => assignment.id !== id) })
   }
 
   function toggleMatchCategory(squadId: string) {
@@ -597,6 +704,10 @@ export function EventEditorView({
       setError('Elegí hasta qué fecha se repite el evento.')
       return
     }
+    if (supportsRoutineLink && form.routineAssignments.some((assignment) => !assignment.routineId)) {
+      setError('Elegí una rutina para cada grupo o eliminá la fila incompleta.')
+      return
+    }
 
     const recurrenceRule = !editing && form.recurrence === 'weekly'
       ? {
@@ -625,7 +736,13 @@ export function EventEditorView({
       share_message: form.shareMessage.trim() || null,
       program_event_id: supportsOperationalLinks ? form.programEventId || null : null,
       program_id: supportsOperationalLinks ? form.programId || null : null,
-      linked_routine_id: supportsRoutineLink ? form.linkedRoutineId || null : null,
+      routine_assignments: supportsRoutineLink
+        ? form.routineAssignments.map((assignment) => ({
+            routine_id: assignment.routineId,
+            audience: assignment.audience,
+            position_group_id: assignment.positionGroupId || null,
+          }))
+        : [],
       recurrence_rule: recurrenceRule,
       plan_items: supportsAgenda ? form.planItems : [],
       opponent: form.type === 'partido' ? form.opponent.trim() || null : null,
@@ -827,24 +944,82 @@ export function EventEditorView({
             </div>
             {supportsRoutineLink && (
               <div className="mt-4 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] p-3.5">
-                <label className="block">
+                <div className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-2 text-[12px] font-black text-[#0C0E0C]">
                     <Dumbbell className="size-4 text-[#2a6b4a]" />
-                    Rutina incluida <span className="font-semibold text-[#667069]">(opcional)</span>
+                    Rutinas por grupo <span className="font-semibold text-[#667069]">(opcional)</span>
                   </span>
-                  <select
-                    value={form.linkedRoutineId}
-                    onChange={(event) => patchForm({ linkedRoutineId: event.target.value })}
-                    className={cn(inputClass, 'mt-2 bg-white')}
+                  <button
+                    type="button"
+                    onClick={addRoutineAssignment}
+                    disabled={!canAddRoutineAudience}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#b9dfca] bg-white px-3 text-[12px] font-bold text-[#2a6b4a] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    <option value="">Sin rutina incluida</option>
-                    {routines.map((routine) => (
-                      <option key={routine.id} value={routine.id}>{routine.name}</option>
-                    ))}
-                  </select>
-                </label>
+                    <Plus className="size-3.5" />
+                    Asignar
+                  </button>
+                </div>
+
+                {form.routineAssignments.length === 0 ? (
+                  <p className="mt-3 rounded-lg border border-dashed border-[#b9dfca] bg-white/70 px-3 py-3 text-[12px] text-[#667069]">
+                    Todavía no hay una rutina incluida en este evento.
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-2">
+                    {form.routineAssignments.map((assignment) => {
+                      const currentAudience = routineAudienceValue(assignment)
+                      return (
+                        <div
+                          key={assignment.id}
+                          className="grid gap-2 rounded-lg border border-[#dcebe2] bg-white p-3 sm:grid-cols-[minmax(150px,0.65fr)_minmax(220px,1.35fr)_40px] sm:items-end"
+                        >
+                          <label className="block">
+                            <span className="mb-1.5 block text-[11px] font-bold text-[#667069]">Quién la ve</span>
+                            <select
+                              value={currentAudience}
+                              onChange={(event) => changeRoutineAudience(assignment.id, event.target.value)}
+                              className={cn(inputClass, 'bg-white')}
+                            >
+                              {routineAudienceOptions.map((option) => (
+                                <option
+                                  key={option.value}
+                                  value={option.value}
+                                  disabled={option.value !== currentAudience && usedRoutineAudiences.has(option.value)}
+                                >
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="block">
+                            <span className="mb-1.5 block text-[11px] font-bold text-[#667069]">Rutina</span>
+                            <select
+                              value={assignment.routineId}
+                              onChange={(event) => updateRoutineAssignment(assignment.id, { routineId: event.target.value })}
+                              className={cn(inputClass, 'bg-white')}
+                            >
+                              <option value="">Elegí una rutina</option>
+                              {routines.map((routine) => (
+                                <option key={routine.id} value={routine.id}>{routine.name}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => removeRoutineAssignment(assignment.id)}
+                            aria-label="Quitar asignación de rutina"
+                            className="inline-flex size-10 items-center justify-center justify-self-end rounded-lg border border-[#f0d5d1] text-[#c24134] transition-[background-color,transform] hover:bg-[#fff4f2] active:scale-95 sm:justify-self-auto"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+
                 <p className="mt-2 text-[12px] leading-5 text-[#667069]">
-                  El atleta la va a ver dentro de este evento, sin crear otro entrenamiento en su semana.
+                  Cada atleta abre una sola rutina. La de su grupo tiene prioridad; usá Todo el plantel como respaldo.
                 </p>
               </div>
             )}

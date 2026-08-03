@@ -22,6 +22,7 @@ export interface ClubEvent {
   program_event_id: string | null
   program_id: string | null
   linked_routine_id: string | null
+  routine_assignments?: ClubEventRoutineAssignment[]
   recurrence_series_id: string | null
   recurrence_rule: Record<string, unknown>
   // Agrupa los partidos creados juntos (N categorías, un solo formulario).
@@ -57,6 +58,16 @@ export interface ClubEvent {
     avg_feeling: number | null
     entries:     { player: string; rpe: number | null; feeling: number | null; note: string | null }[]
   } | null
+}
+
+export type RoutineAudience = 'all' | 'forwards' | 'tres_cuartos' | 'position_group'
+
+export interface ClubEventRoutineAssignment {
+  id: string
+  event_id: string
+  routine_id: string
+  audience: RoutineAudience
+  position_group_id: string | null
 }
 
 export interface EventPlanItem {
