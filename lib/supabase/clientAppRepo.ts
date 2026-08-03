@@ -1,5 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
-import type { RoutineRow, RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from './routinesRepo'
+import {
+  getFullRoutine,
+  type RoutineRow,
+  type RoutineDayRow,
+  type RoutineSectionRow,
+  type RoutineExerciseRow,
+} from './routinesRepo'
 import type { SessionLogRow } from './sessionLogsRepo'
 import { currentWeekIndex } from '@/lib/blox-admin/progression'
 
@@ -261,5 +267,60 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
       (checkinRows ?? []) as unknown as EventCheckinRow[],
       client.id,
     ).slice(0, 100),
+  }
+}
+
+/**
+ * Resuelve la rutina incluida en un evento visible para este atleta.
+ *
+ * No crea una routine_assignment: el calendario del club sigue siendo la
+ * fuente de verdad y el evento aparece una sola vez en la semana.
+ */
+export async function getClientEventRoutineData(
+  token: string,
+  eventId: string,
+): Promise<ClientAppData | null> {
+  const supabase = getServerSupabase()
+  if (!supabase) return null
+
+  const base = await getClientAppData(token)
+  if (!base) return null
+
+  const { data: event } = await supabase
+    .from('club_events')
+    .select('id, starts_at, linked_routine_id')
+    .eq('id', eventId)
+    .maybeSingle()
+
+  const linkedRoutineId = event?.linked_routine_id as string | null | undefined
+  const startsAt = event?.starts_at as string | undefined
+  if (!linkedRoutineId || !startsAt) return null
+
+  // El service role puede leer todo, por eso la autorización real se hace con
+  // el mismo RPC que arma el calendario del jugador.
+  const eventStart = new Date(startsAt)
+  const eventEnd = new Date(eventStart.getTime() + 60_000)
+  const { data: visibleEvents, error: visibleError } = await supabase.rpc('get_player_calendar', {
+    p_token: token,
+    p_from: eventStart.toISOString(),
+    p_to: eventEnd.toISOString(),
+  })
+  if (visibleError) return null
+  const canOpen = ((visibleEvents ?? []) as { id: string }[]).some((item) => item.id === eventId)
+  if (!canOpen) return null
+
+  const full = await getFullRoutine(supabase, linkedRoutineId)
+  if (!full || full.routine.status === 'archived') return null
+
+  const totalWeeks = full.routine.duration_weeks || 1
+  return {
+    ...base,
+    routine: {
+      ...full.routine,
+      start_date: startsAt.slice(0, 10),
+      days: full.days,
+      currentWeekIndex: currentWeekIndex(startsAt, totalWeeks),
+      totalWeeks,
+    },
   }
 }

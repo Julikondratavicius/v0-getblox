@@ -112,8 +112,11 @@ export function EventCard({
 
   // El modal solo se usa para VER respuestas de un entrenamiento. La convocatoria
   // de un partido se arma en su propia pantalla, desde la card del partido.
-  // En entrenamiento el staff ve las respuestas de disponibilidad (solo lectura).
-  const canSeeResponses = isStaff && event.type === 'entrenamiento' && !!clubId && !!slug
+  // En entrenamiento/gimnasio el staff ve la disponibilidad (solo lectura).
+  const canSeeResponses = isStaff
+    && (event.type === 'entrenamiento' || event.type === 'gimnasio')
+    && !!clubId
+    && !!slug
 
   const isPartido = event.type === 'partido'
   const colors = EVENT_TYPE_COLOR[event.type]

@@ -167,7 +167,7 @@ export async function PATCH(req: NextRequest) {
       .maybeSingle()
 
     if (!event) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
-    if (event.type !== 'partido' && event.type !== 'entrenamiento') {
+    if (event.type !== 'partido' && event.type !== 'entrenamiento' && event.type !== 'gimnasio') {
       return NextResponse.json({ error: 'La disponibilidad solo aplica a partidos y entrenamientos' }, { status: 400 })
     }
     if (event.club_id !== player.club_id) {
@@ -213,7 +213,9 @@ export async function PATCH(req: NextRequest) {
     // entrenamiento en el medio dejaba la pregunta del partido invisible.
     // En el flujo nuevo (match_group_id) se puede responder cualquier evento con la
     // ventana abierta que no haya pasado. Los eventos viejos conservan el candado.
-    if (event.match_group_id) {
+    // Los entrenamientos se responden individualmente desde la semana de la
+    // Home. No compiten entre sí por ser "el próximo" evento accionable.
+    if (event.match_group_id || event.type === 'entrenamiento' || event.type === 'gimnasio') {
       return await saveAvailability(supabase, eventId, playerId, {
         declared: body.availability_declared,
         note: body.availability_note ?? null,
@@ -227,7 +229,7 @@ export async function PATCH(req: NextRequest) {
       .from('club_events')
       .select('id, squad_id, type, starts_at, ends_at, availability_opens_at, availability_window_opened')
       .eq('club_id', player.club_id as string)
-      .in('type', ['partido', 'entrenamiento'])
+      .in('type', ['partido', 'entrenamiento', 'gimnasio'])
       .gte('starts_at', lookback.toISOString())
       .order('starts_at', { ascending: true })
       .limit(80)

@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getClientAppData } from '@/lib/supabase/clientAppRepo'
+import { getClientAppData, getClientEventRoutineData } from '@/lib/supabase/clientAppRepo'
 import { ClientSessionView } from '@/components/client-app/client-session-view'
 
 export default async function ClientSesionPage({
@@ -7,11 +7,13 @@ export default async function ClientSesionPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>
-  searchParams: Promise<{ dia?: string }>
+  searchParams: Promise<{ dia?: string; evento?: string }>
 }) {
   const { token } = await params
-  const { dia } = await searchParams
-  const data = await getClientAppData(token)
+  const { dia, evento } = await searchParams
+  const data = evento
+    ? await getClientEventRoutineData(token, evento)
+    : await getClientAppData(token)
   if (!data) notFound()
 
   const { client, routine } = data

@@ -647,9 +647,8 @@ export function StudentDashboard({ token }: { token: string }) {
         {/* Pulse — check-in post-evento (se auto-oculta si no hay bloque pendiente) */}
         <PulseCheckinSlot token={token} />
 
-        {/* Tu agenda de la semana — lunes a domingo con lo que cargó el staff
-            (calendario del club, planificación o rutina con días). Se
-            auto-oculta si la semana está vacía. */}
+        {/* Tu agenda de la semana — eventos del calendario del club. Una rutina
+            incluida vive dentro de su evento, no como otra tarjeta del día. */}
         <PlayerWeekAgenda token={token} />
 
         {/* RPE pendiente */}

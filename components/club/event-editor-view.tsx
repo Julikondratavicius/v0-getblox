@@ -412,6 +412,7 @@ export function EventEditorView({
   // clásico de un solo evento.
   const multiCategory = matchV2 && !editing && targetSquads.length > 0
   const supportsAgenda = form.type !== 'institucional' && !matchV2
+  const supportsRoutineLink = form.type === 'entrenamiento' || form.type === 'gimnasio'
   const supportsOperationalLinks = (isSuperadmin || features.programas) && !matchV2
   const backHref = `/club/${slug}/calendario`
 
@@ -624,7 +625,7 @@ export function EventEditorView({
       share_message: form.shareMessage.trim() || null,
       program_event_id: supportsOperationalLinks ? form.programEventId || null : null,
       program_id: supportsOperationalLinks ? form.programId || null : null,
-      linked_routine_id: supportsOperationalLinks ? form.linkedRoutineId || null : null,
+      linked_routine_id: supportsRoutineLink ? form.linkedRoutineId || null : null,
       recurrence_rule: recurrenceRule,
       plan_items: supportsAgenda ? form.planItems : [],
       opponent: form.type === 'partido' ? form.opponent.trim() || null : null,
@@ -824,6 +825,29 @@ export function EventEditorView({
                 Bloque
               </button>
             </div>
+            {supportsRoutineLink && (
+              <div className="mt-4 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] p-3.5">
+                <label className="block">
+                  <span className="flex items-center gap-2 text-[12px] font-black text-[#0C0E0C]">
+                    <Dumbbell className="size-4 text-[#2a6b4a]" />
+                    Rutina incluida <span className="font-semibold text-[#667069]">(opcional)</span>
+                  </span>
+                  <select
+                    value={form.linkedRoutineId}
+                    onChange={(event) => patchForm({ linkedRoutineId: event.target.value })}
+                    className={cn(inputClass, 'mt-2 bg-white')}
+                  >
+                    <option value="">Sin rutina incluida</option>
+                    {routines.map((routine) => (
+                      <option key={routine.id} value={routine.id}>{routine.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="mt-2 text-[12px] leading-5 text-[#667069]">
+                  El atleta la va a ver dentro de este evento, sin crear otro entrenamiento en su semana.
+                </p>
+              </div>
+            )}
             <div className="mt-4">
               {form.planItems.length === 0 ? (
                 <button
@@ -1093,7 +1117,7 @@ export function EventEditorView({
         {supportsOperationalLinks && (
           <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
           <SectionTitle icon={<Link2 className="size-4" />} title="Vínculos operativos" />
-          <div className="mt-4 grid gap-3 lg:grid-cols-3">
+          <div className="mt-4 grid gap-3 lg:grid-cols-2">
             <Field label="Evento objetivo">
               <select
                 value={form.programEventId}
@@ -1120,14 +1144,6 @@ export function EventEditorView({
                 <option value="">Sin programa asociado</option>
                 {programs.map((program) => (
                   <option key={program.id} value={program.id}>{program.name}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Rutina asociada">
-              <select value={form.linkedRoutineId} onChange={(e) => patchForm({ linkedRoutineId: e.target.value })} className={inputClass}>
-                <option value="">Sin rutina</option>
-                {routines.map((routine) => (
-                  <option key={routine.id} value={routine.id}>{routine.name}</option>
                 ))}
               </select>
             </Field>

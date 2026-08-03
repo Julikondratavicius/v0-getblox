@@ -1,16 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconMapPin as MapPin, IconCalendarMonth as CalendarDays, IconTrophy as Trophy, IconX as X, IconClock as Clock3, IconListCheck as ListChecks, IconExternalLink as ExternalLink } from '@tabler/icons-react'
+import { IconChevronLeft as ChevronLeft, IconChevronRight as ChevronRight, IconMapPin as MapPin, IconCalendarMonth as CalendarDays, IconTrophy as Trophy } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
-import { validVideoUrl } from '@/lib/utils'
 import { PushActivation } from '@/components/client-app/push-activation'
-import {
-  AVAILABILITY_CONDITION_LABEL,
-  AVAILABILITY_REASON_LABEL,
-  type AvailabilityCondition,
-  type AvailabilityReason,
-} from '@/lib/club/calendar-types'
 import {
   type PlayerEvent,
   EVENT_TYPE_ICON,
@@ -20,89 +13,25 @@ import {
   isToday,
   groupByDay,
 } from '@/components/client-app/player-agenda-shared'
+import {
+  type AvailabilityExtra,
+  type AvailabilityValue,
+  PlayerEventAvailability,
+  PlayerEventSheet,
+  canAskAvailability,
+  isPastEvent,
+  mergeCallUp,
+  supportsEventAvailability,
+} from '@/components/client-app/player-event-sheet'
 
 const DAY_FULL = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const MONTHS   = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
-type AvailabilityValue = 'disponible' | 'no_disponible' | 'duda'
-
-/** Segunda pregunta: cómo llega el que viene / por qué falta el que no. */
-type AvailabilityExtra = {
-  condition?: AvailabilityCondition | null
-  reason?:    AvailabilityReason | null
-  note?:      string | null
-}
-
-const AVAILABILITY_LABEL: Record<AvailabilityValue, string> = {
-  disponible: 'Disponible',
-  no_disponible: 'No puedo',
-  duda: 'Duda',
-}
-
-/** Beat 1: la única pregunta obligatoria. */
-const AVAILABILITY_CHOICES: { value: AvailabilityValue; label: string }[] = [
-  { value: 'disponible',    label: 'Sí' },
-  { value: 'duda',          label: 'Duda' },
-  { value: 'no_disponible', label: 'No' },
-]
-
-const CONDITION_CHOICES: { value: AvailabilityCondition; label: string }[] = [
-  { value: 'pleno',     label: 'Pleno' },
-  { value: 'molestia',  label: 'Con una molestia' },
-  { value: 'volviendo', label: 'Volviendo de una lesión' },
-]
-
-const REASON_CHOICES: { value: AvailabilityReason; label: string }[] = [
-  { value: 'trabajo',  label: 'Trabajo' },
-  { value: 'viaje',    label: 'Viaje' },
-  { value: 'lesion',   label: 'Lesión' },
-  { value: 'familiar', label: 'Familiar' },
-  { value: 'otro',     label: 'Otro' },
-]
-
-function availabilityWindowIsOpen(event: PlayerEvent) {
-  if (event.type !== 'partido' && event.type !== 'entrenamiento') return false
-  if (event.availability_window_opened) return true
-  if (!event.availability_opens_at) return false
-  return new Date(event.availability_opens_at).getTime() <= Date.now()
-}
-
-function mergeCallUp(event: PlayerEvent, callUp: Partial<PlayerEvent> & { id?: string }) {
-  return {
-    ...event,
-    call_up_id: callUp.id ?? event.call_up_id,
-    availability_declared: callUp.availability_declared ?? event.availability_declared,
-    availability_declared_at: callUp.availability_declared_at ?? event.availability_declared_at,
-    availability_note: callUp.availability_note ?? event.availability_note,
-    availability_condition: callUp.availability_condition ?? event.availability_condition,
-    availability_reason: callUp.availability_reason ?? event.availability_reason,
-    call_up_status: callUp.call_up_status ?? event.call_up_status,
-    call_up_decided_at: callUp.call_up_decided_at ?? event.call_up_decided_at,
-    status: callUp.status ?? event.status,
-    responded_at: callUp.responded_at ?? event.responded_at,
-  }
-}
-
 function startOfLocalDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 }
 
 function isPastDay(iso: string) {
   return startOfLocalDay(new Date(iso)) < startOfLocalDay(new Date())
-}
-
-function isPastEvent(event: PlayerEvent) {
-  return new Date(event.ends_at ?? event.starts_at).getTime() < Date.now()
-}
-
-function canAskAvailability(event: PlayerEvent, activeAvailabilityDayKey: string | null) {
-  if ((event.type !== 'partido' && event.type !== 'entrenamiento') || !event.player_id) return false
-  if (event.call_up_status === 'no_convocado') return false
-  if (isPastEvent(event)) return false
-  if (!availabilityWindowIsOpen(event)) return false
-  // Los partidos del flujo nuevo se pueden responder apenas abre su ventana, sin
-  // esperar a que pasen los eventos que tengan antes en el calendario.
-  if (event.match_group_id) return true
-  return activeAvailabilityDayKey === startOfLocalDay(new Date(event.starts_at)).toString()
 }
 
 export function PlayerAgendaClient({ token }: { token: string }) {
@@ -194,24 +123,6 @@ export function PlayerAgendaClient({ token }: { token: string }) {
   }, [events, deepLinkHandled])
 
   const grouped = useMemo(() => (events ? groupByDay(events) : []), [events])
-  const activeAvailabilityDayKey = useMemo(() => {
-    if (!events) return null
-    const next = events
-      .filter((event) => (
-        (event.type === 'partido' || event.type === 'entrenamiento')
-        && !!event.player_id
-        && event.call_up_status !== 'no_convocado'
-        && !isPastEvent(event)
-        && availabilityWindowIsOpen(event)
-        // Los partidos del flujo nuevo no compiten por ser "el próximo": se
-        // responden aparte, así que no deben mover este día de referencia.
-        && !event.match_group_id
-      ))
-      .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0]
-
-    return next ? startOfLocalDay(new Date(next.starts_at)).toString() : null
-  }, [events])
-
   const goPrev = () => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))
   const goNext = () => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))
 
@@ -221,7 +132,7 @@ export function PlayerAgendaClient({ token }: { token: string }) {
     extra?: AvailabilityExtra,
   ) {
     if (!event.player_id || savingAvailabilityId) return
-    if (!canAskAvailability(event, activeAvailabilityDayKey)) return
+    if (!canAskAvailability(event)) return
     setSavingAvailabilityId(event.id)
     try {
       const res = await fetch(`/api/club/availability?event_id=${event.id}&player_id=${event.player_id}`, {
@@ -350,7 +261,6 @@ export function PlayerAgendaClient({ token }: { token: string }) {
                   onSelect={setSelectedEvent}
                   onDeclareAvailability={declareAvailability}
                   savingAvailabilityId={savingAvailabilityId}
-                  activeAvailabilityDayKey={activeAvailabilityDayKey}
                 />
               </div>
             ))}
@@ -359,12 +269,13 @@ export function PlayerAgendaClient({ token }: { token: string }) {
       </div>
 
       {selectedEvent && (
-        <EventDetailSheet
+        <PlayerEventSheet
           event={selectedEvent}
+          token={token}
           onClose={() => setSelectedEvent(null)}
           onDeclareAvailability={declareAvailability}
           saving={savingAvailabilityId === selectedEvent.id}
-          showAvailability={canAskAvailability(selectedEvent, activeAvailabilityDayKey)}
+          showAvailability={canAskAvailability(selectedEvent)}
         />
       )}
     </div>
@@ -379,14 +290,12 @@ function DayGroup({
   onSelect,
   onDeclareAvailability,
   savingAvailabilityId,
-  activeAvailabilityDayKey,
 }: {
   iso: string
   events: PlayerEvent[]
   onSelect: (event: PlayerEvent) => void
   onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue, extra?: AvailabilityExtra) => Promise<void>
   savingAvailabilityId: string | null
-  activeAvailabilityDayKey: string | null
 }) {
   const d     = new Date(iso)
   const today = isToday(iso)
@@ -421,7 +330,7 @@ function DayGroup({
             onSelect={onSelect}
             onDeclareAvailability={onDeclareAvailability}
             saving={savingAvailabilityId === e.id}
-            showAvailability={canAskAvailability(e, activeAvailabilityDayKey)}
+            showAvailability={canAskAvailability(e)}
           />
         ))}
       </ul>
@@ -447,7 +356,7 @@ function AgendaEventCard({
   const isPartido = event.type === 'partido'
   const colors    = EVENT_TYPE_COLOR[event.type]
   const past = isPastEvent(event)
-  const hasDetails = !!event.description || event.plan_items.length > 0 || event.plan_items.some((item) => !!validVideoUrl(item.video_url))
+  const hasDetails = !!event.description || event.plan_items.length > 0 || !!event.linked_routine_id
 
   if (isPartido) {
     return (
@@ -476,7 +385,7 @@ function AgendaEventCard({
             {hasDetails && <span className="font-bold text-white/70">Ver detalle</span>}
           </div>
         </button>
-        <AvailabilityPrompt
+        <PlayerEventAvailability
           event={event}
           variant="dark"
           saving={saving}
@@ -512,9 +421,9 @@ function AgendaEventCard({
           {formatTime(event.starts_at)}
         </span>
       </button>
-      {event.type === 'entrenamiento' && (
+      {supportsEventAvailability(event.type) && (
         <div className="px-3.5 pb-3.5">
-          <AvailabilityPrompt
+          <PlayerEventAvailability
             event={event}
             variant="light"
             saving={saving}
@@ -526,274 +435,6 @@ function AgendaEventCard({
     </li>
   )
 }
-
-function AvailabilityPrompt({
-  event,
-  variant,
-  saving,
-  onDeclareAvailability,
-  show,
-}: {
-  event: PlayerEvent
-  variant: 'dark' | 'light'
-  saving: boolean
-  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue, extra?: AvailabilityExtra) => Promise<void>
-  show: boolean
-}) {
-  // Beat 2 y 3: qué se está preguntando después del sí/no y qué escribió.
-  const [pending, setPending] = useState<AvailabilityValue | null>(null)
-  const [note, setNote] = useState('')
-
-  if (!show) return null
-
-  const dark = variant === 'dark'
-  const selected = event.availability_declared
-  // El flujo de convocatoria pregunta en beats; el resto queda con la pregunta simple.
-  const richFlow = Boolean(event.match_group_id)
-  const noun = event.type === 'partido' ? 'partido' : 'entrenamiento'
-  const title = selected
-    ? `Respondido: ${AVAILABILITY_LABEL[selected]}`
-    : `¿Estás para este ${noun}?`
-
-  const choices = richFlow
-    ? AVAILABILITY_CHOICES
-    : (['disponible', 'no_disponible', 'duda'] as AvailabilityValue[])
-        .map((value) => ({ value, label: AVAILABILITY_LABEL[value] }))
-
-  function chipClass(active: boolean) {
-    if (dark) {
-      return active
-        ? 'bg-[#72e0a0] text-[#0c1e14]'
-        : 'bg-white/10 text-white ring-1 ring-white/10'
-    }
-    return active
-      ? 'bg-(--app-accent) text-(--app-on-accent)'
-      : 'bg-(--app-surface) text-(color:--app-accent-fg) ring-1 ring-[#c8ecd8]'
-  }
-
-  async function answer(value: AvailabilityValue, extra?: AvailabilityExtra) {
-    await onDeclareAvailability(event, value, extra)
-    setPending(null)
-    setNote('')
-  }
-
-  // Beat 2: al que dice que sí se le pregunta cómo llega; al resto, por qué falta.
-  const followUp = pending === 'disponible'
-    ? { question: '¿Cómo llegás?', options: CONDITION_CHOICES, kind: 'condition' as const }
-    : pending
-      ? { question: '¿Por qué?', options: REASON_CHOICES, kind: 'reason' as const }
-      : null
-
-  return (
-    <div className={dark ? 'border-t border-white/10 px-4 pb-4 pt-3' : 'mt-5 rounded-lg border border-(color:--app-accent-soft-2) bg-(--app-accent-soft) p-4'}>
-      <p className={`text-[12px] font-black ${dark ? 'text-white' : 'text-(color:--app-text)'}`}>
-        {followUp ? followUp.question : title}
-      </p>
-
-      {followUp ? (
-        <>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {followUp.options.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                disabled={saving}
-                onClick={() => {
-                  void answer(pending!, followUp.kind === 'condition'
-                    ? { condition: option.value as AvailabilityCondition, note: note.trim() || null }
-                    : { reason: option.value as AvailabilityReason, note: note.trim() || null })
-                }}
-                className={`min-h-10 rounded-xl px-3 text-[12px] font-black transition-transform active:scale-[0.97] disabled:opacity-60 ${chipClass(false)}`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="¿Algo que tenga que saber el coach?"
-            maxLength={140}
-            className={`mt-2.5 min-h-10 w-full rounded-xl px-3 text-[12px] outline-none ${
-              dark
-                ? 'bg-white/10 text-white placeholder:text-white/40'
-                : 'bg-(--app-surface) text-(color:--app-text) ring-1 ring-[#c8ecd8] placeholder:text-(color:--app-text-faint)'
-            }`}
-          />
-          <div className="mt-2 flex items-center gap-3">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => { void answer(pending!, { note: note.trim() || null }) }}
-              className={`text-[12px] font-bold underline-offset-2 hover:underline disabled:opacity-60 ${dark ? 'text-white/70' : 'text-(color:--app-text-faint)'}`}
-            >
-              Prefiero no decir
-            </button>
-            <button
-              type="button"
-              onClick={() => { setPending(null); setNote('') }}
-              className={`text-[12px] font-bold underline-offset-2 hover:underline ${dark ? 'text-white/70' : 'text-(color:--app-text-faint)'}`}
-            >
-              Volver
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {choices.map((choice) => {
-              const active = selected === choice.value
-              return (
-                <button
-                  key={choice.value}
-                  type="button"
-                  disabled={saving}
-                  onClick={() => {
-                    if (richFlow) setPending(choice.value)
-                    else void answer(choice.value)
-                  }}
-                  className={`min-h-10 rounded-xl px-2 text-[12px] font-black transition-transform active:scale-[0.97] disabled:opacity-60 ${chipClass(active)}`}
-                >
-                  {choice.label}
-                </button>
-              )
-            })}
-          </div>
-          {richFlow && event.availability_condition && (
-            <p className={`mt-2 text-[11px] font-semibold ${dark ? 'text-white/60' : 'text-(color:--app-text-faint)'}`}>
-              {AVAILABILITY_CONDITION_LABEL[event.availability_condition]}
-            </p>
-          )}
-          {richFlow && event.availability_reason && (
-            <p className={`mt-2 text-[11px] font-semibold ${dark ? 'text-white/60' : 'text-(color:--app-text-faint)'}`}>
-              Motivo: {AVAILABILITY_REASON_LABEL[event.availability_reason]}
-            </p>
-          )}
-        </>
-      )}
-    </div>
-  )
-}
-
-function EventDetailSheet({
-  event,
-  onClose,
-  onDeclareAvailability,
-  saving,
-  showAvailability,
-}: {
-  event: PlayerEvent
-  onClose: () => void
-  onDeclareAvailability: (event: PlayerEvent, value: AvailabilityValue, extra?: AvailabilityExtra) => Promise<void>
-  saving: boolean
-  showAvailability: boolean
-}) {
-  const colors = EVENT_TYPE_COLOR[event.type]
-  const title = event.type === 'partido' && event.opponent ? `vs ${event.opponent}` : event.title
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  return (
-    <div
-      role="presentation"
-      className="fixed inset-0 z-50 flex items-end bg-black/35"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="max-h-[86vh] w-full overflow-y-auto rounded-t-[24px] border border-(color:--app-border) bg-(--app-surface) p-5"
-        style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-(--app-border-3)" />
-        <div className="flex items-start gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl" style={{ background: colors.bg, color: colors.text }}>
-            {EVENT_TYPE_ICON[event.type]}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: colors.text }}>
-              {EVENT_TYPE_LABEL[event.type]}
-            </p>
-            <h2 className="mt-1 text-[20px] font-black leading-tight text-(color:--app-text)">{title}</h2>
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] font-semibold text-(color:--app-text-muted)">
-              <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" />{formatTime(event.starts_at)}</span>
-              {event.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{event.location}</span>}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-(color:--app-text-muted) transition-colors hover:bg-(--app-bg)"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-
-        <AvailabilityPrompt
-          event={event}
-          variant="light"
-          saving={saving}
-          onDeclareAvailability={onDeclareAvailability}
-          show={showAvailability}
-        />
-
-        {event.description && (
-          <div className="mt-5 rounded-lg border border-(color:--app-border) bg-(--app-bg) p-4">
-            <p className="text-[13px] leading-6 text-(color:--app-text-soft)">{event.description}</p>
-          </div>
-        )}
-
-        {event.plan_items.length > 0 && (
-          <div className="mt-5">
-            <div className="mb-2 flex items-center gap-2 text-[12px] font-black uppercase tracking-widest text-(color:--app-text-muted)">
-              <ListChecks className="size-4" />
-              Bloques
-            </div>
-            <div className="flex flex-col gap-2">
-              {event.plan_items.map((item, index) => (
-                <div key={item.id ?? `${item.activity}-${index}`} className="rounded-lg border border-(color:--app-border) bg-(--app-surface) p-3.5">
-                  <div className="flex items-start gap-3">
-                    <span className="min-w-[48px] rounded-lg bg-(--app-accent-soft) px-2 py-1 text-center text-[12px] font-black tabular-nums text-(color:--app-accent-fg)">
-                      {item.duration || '-'}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-black text-(color:--app-text)">{item.activity}</p>
-                      {(item.group || item.notes) && (
-                        <p className="mt-1 text-[12px] leading-5 text-(color:--app-text-muted)">
-                          {[item.group, item.notes].filter(Boolean).join(' · ')}
-                        </p>
-                      )}
-                      {validVideoUrl(item.video_url) && (
-                        <a
-                          href={validVideoUrl(item.video_url)!}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-(--app-accent-soft) px-3 text-[12px] font-black text-(color:--app-accent-fg) transition-transform active:scale-[0.97]"
-                        >
-                          Ver video <ExternalLink className="size-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// ── Estados ──────────────────────────────────────────────────────────────────
 
 function EmptyMonth({ isCurrentMonth }: { isCurrentMonth: boolean }) {
   return (

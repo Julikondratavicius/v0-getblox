@@ -122,6 +122,33 @@ async function canUseOperationalLinks(
   }).programas
 }
 
+function supportsRoutineLink(type: string): boolean {
+  return type === 'entrenamiento' || type === 'gimnasio'
+}
+
+async function validateLinkedRoutine(
+  supabase: ReturnType<typeof getAdmin>,
+  clubId: string,
+  eventType: string,
+  value: unknown,
+): Promise<{ id: string | null; error?: string }> {
+  if (!supportsRoutineLink(eventType)) return { id: null }
+  const id = normalizeUuid(value)
+  if (!id) return { id: null }
+
+  const { data: routine } = await supabase
+    .from('routines')
+    .select('id')
+    .eq('id', id)
+    .eq('club_id', clubId)
+    .neq('status', 'archived')
+    .maybeSingle()
+
+  return routine
+    ? { id }
+    : { id: null, error: 'La rutina elegida no pertenece a este club o ya no está disponible.' }
+}
+
 type RecurrenceRule = {
   frequency: 'none' | 'daily' | 'weekly' | 'monthly'
   interval: number
@@ -359,7 +386,9 @@ async function notifyEventAvailability(
 
     const title = type === 'partido'
       ? `⚽ Nuevo partido${event.opponent ? ` vs ${event.opponent}` : ''}`
-      : '🏋️ Nuevo entrenamiento'
+      : type === 'gimnasio'
+        ? '🏋️ Nuevo entrenamiento de gimnasio'
+        : '🏋️ Nuevo entrenamiento'
     const push = await sendPushToUsers(userIds, {
       title,
       body: '¿Vas a estar? Tocá para responder tu disponibilidad.',
@@ -672,6 +701,10 @@ export async function POST(req: NextRequest) {
     }
 
     const supportsOperationalLinks = await canUseOperationalLinks(supabase, user.id, club_id)
+    const linkedRoutine = await validateLinkedRoutine(supabase, club_id, type, body.linked_routine_id)
+    if (linkedRoutine.error) {
+      return NextResponse.json({ error: linkedRoutine.error }, { status: 400 })
+    }
     // Un partido multi-categoría no se repite: cada fecha se carga aparte.
     const recurrenceRule = matchCategories ? EMPTY_RECURRENCE : normalizeRecurrenceRule(body.recurrence_rule)
     const occurrences = buildOccurrences(normalizedStartsAt, normalizedEndsAt, recurrenceRule)
@@ -688,7 +721,7 @@ export async function POST(req: NextRequest) {
       share_message: cleanText(body.share_message),
       program_event_id: supportsOperationalLinks ? normalizeUuid(body.program_event_id) : null,
       program_id: supportsOperationalLinks ? normalizeUuid(body.program_id) : null,
-      linked_routine_id: supportsOperationalLinks ? normalizeUuid(body.linked_routine_id) : null,
+      linked_routine_id: linkedRoutine.id,
       recurrence_series_id: recurrenceSeriesId,
       recurrence_rule: recurrenceRule.frequency === 'none' ? {} : recurrenceRule,
       opponent: cleanText(body.opponent),
@@ -739,21 +772,25 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
-    // En entrenamiento la disponibilidad abre apenas se crea (mark_opened=true);
+    // En entrenamiento/gimnasio la disponibilidad abre apenas se crea;
     // en partido abre N días antes según availability_opens_at.
     const events = (insertedEvents ?? []) as Array<{ id: string; type: string; opponent?: string | null }>
     const event = events[0]
     if (!event) return NextResponse.json({ error: 'No se pudo crear el evento' }, { status: 500 })
 
     for (const createdEvent of events) {
-      const syncError = await syncMatchAvailability(supabase, createdEvent.id, type === 'entrenamiento')
+      const syncError = await syncMatchAvailability(
+        supabase,
+        createdEvent.id,
+        type === 'entrenamiento' || type === 'gimnasio',
+      )
       if (syncError) return NextResponse.json({ error: syncError.message }, { status: 500 })
     }
 
     // Aviso push al plantel (best-effort — no bloquea la creación del evento).
     // En multi-categoría avisa a cada categoría por separado: cada jugador recibe
     // el push de SU partido, con su horario.
-    if (type === 'partido' || type === 'entrenamiento') {
+    if (type === 'partido' || type === 'entrenamiento' || type === 'gimnasio') {
       const toNotify = matchCategories ? events : [event]
       for (const target of toNotify) {
         await notifyEventAvailability(supabase, target, type)
@@ -837,11 +874,22 @@ export async function PATCH(req: NextRequest) {
     if (supportsOperationalLinks) {
       if ('program_event_id' in update) update.program_event_id = normalizeUuid(update.program_event_id)
       if ('program_id' in update) update.program_id = normalizeUuid(update.program_id)
-      if ('linked_routine_id' in update) update.linked_routine_id = normalizeUuid(update.linked_routine_id)
     } else {
       delete update.program_event_id
       delete update.program_id
-      delete update.linked_routine_id
+    }
+
+    if ('linked_routine_id' in update || nextType !== existing.type) {
+      const linkedRoutine = await validateLinkedRoutine(
+        supabase,
+        existing.club_id as string,
+        nextType,
+        update.linked_routine_id,
+      )
+      if (linkedRoutine.error) {
+        return NextResponse.json({ error: linkedRoutine.error }, { status: 400 })
+      }
+      update.linked_routine_id = linkedRoutine.id
     }
 
     const { data: event, error } = await supabase
