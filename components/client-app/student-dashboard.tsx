@@ -647,8 +647,9 @@ export function StudentDashboard({ token }: { token: string }) {
         {/* Pulse — check-in post-evento (se auto-oculta si no hay bloque pendiente) */}
         <PulseCheckinSlot token={token} />
 
-        {/* Tu agenda de hoy — próximo evento del plantel (solo jugadores de
-            club; se auto-oculta si no hay) */}
+        {/* Tu agenda de la semana — lunes a domingo con lo que cargó el staff
+            (calendario del club, planificación o rutina con días). Se
+            auto-oculta si la semana está vacía. */}
         <PlayerWeekAgenda token={token} />
 
         {/* RPE pendiente */}

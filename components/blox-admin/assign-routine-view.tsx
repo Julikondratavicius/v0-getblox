@@ -59,6 +59,17 @@ const STATUS_LABELS: Record<PlayerStatus, string> = {
   ausente:                'Ausentes',
 }
 
+/** Días de la semana en ISO: 1 = lunes … 7 = domingo. */
+const WEEK_DAYS = [
+  { value: 1, label: 'L' },
+  { value: 2, label: 'M' },
+  { value: 3, label: 'X' },
+  { value: 4, label: 'J' },
+  { value: 5, label: 'V' },
+  { value: 6, label: 'S' },
+  { value: 7, label: 'D' },
+]
+
 // Orden de los chips: primero los que más se usan para repartir la sesión.
 const STATUS_ORDER: PlayerStatus[] = [
   'disponible', 'recuperacion', 'no_seleccionado',
@@ -121,6 +132,10 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [durationWeeks, setDurationWeeks] = React.useState(4)
   const [startDate, setStartDate] = React.useState(todayKey())
+  // Días de la semana en que corre la rutina (1=lunes … 7=domingo). Vacío =
+  // sin agenda: la rutina existe pero no se ubica en ningún día.
+  const [weekDays, setWeekDays] = React.useState<Set<number>>(new Set())
+  const [routineDayCount, setRoutineDayCount] = React.useState(0)
   const [query, setQuery] = React.useState('')
   const [filter, setFilter] = React.useState<Filter>('all')
   const [sort, setSort] = React.useState<Sort>('name')
@@ -141,9 +156,10 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     let cancelled = false
     ;(async () => {
       try {
-        const [routineRes, assignRes] = await Promise.all([
+        const [routineRes, assignRes, daysRes] = await Promise.all([
           supabase.from('routines').select('name, duration_weeks, start_date, club_id').eq('id', routineId).maybeSingle(),
           supabase.from('routine_assignments').select('client_id').eq('routine_id', routineId).is('unassigned_at', null),
+          supabase.from('routine_days').select('id').eq('routine_id', routineId),
         ])
         if (cancelled) return
         const routine = routineRes.data as { name?: string; duration_weeks?: number; start_date?: string; club_id?: string | null } | null
@@ -152,9 +168,22 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
         setRoutineName(routine.name ?? 'Rutina')
         if (routine.duration_weeks && routine.duration_weeks > 0) setDurationWeeks(routine.duration_weeks)
         if (routine.start_date) setStartDate(routine.start_date.slice(0, 10))
+        setRoutineDayCount(((daysRes.data ?? []) as unknown[]).length)
         const assignedIds = ((assignRes.data ?? []) as { client_id: string }[]).map((a) => a.client_id)
         initialAssigned.current = assignedIds
         setSelected(new Set(assignedIds))
+
+        // Días de la semana ya elegidos (best-effort: la columna llega con la
+        // migración 20260803120000, que se corre a mano).
+        const { data: dowRows } = await supabase
+          .from('routine_assignments')
+          .select('days_of_week')
+          .eq('routine_id', routineId)
+          .is('unassigned_at', null)
+          .not('days_of_week', 'is', null)
+          .limit(1)
+        const existingDows = (dowRows as { days_of_week: number[] | null }[] | null)?.[0]?.days_of_week
+        if (!cancelled && existingDows?.length) setWeekDays(new Set(existingDows))
 
         let posMap = new Map<string, PosGroup | null>()
         let statusMap = new Map<string, PlayerStatus | null>()
@@ -239,11 +268,36 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
   )
   const startsInFuture = startDate > todayKey()
 
+  /**
+   * Los días de la rutina caen en orden sobre los días elegidos: si la rutina
+   * tiene 3 días y el coach marca L, X y V, el Día 1 es el lunes. Si no
+   * coinciden, lo decimos en vez de repartir por nuestra cuenta.
+   */
+  const weekDaysHint = React.useMemo(() => {
+    const picked = weekDays.size
+    if (picked === 0) return 'Sin días elegidos la rutina no aparece en la agenda del atleta; se llega por "Mi plan".'
+    if (routineDayCount === 0) return `${picked} día${picked === 1 ? '' : 's'} por semana.`
+    if (picked === routineDayCount) return `Los ${routineDayCount} días de la rutina caen en orden sobre los días marcados.`
+    if (picked < routineDayCount) {
+      const left = routineDayCount - picked
+      return `La rutina tiene ${routineDayCount} días: ${left} no van a entrar en la semana.`
+    }
+    return `La rutina tiene ${routineDayCount} días: ${picked - routineDayCount} de los días marcados quedan vacíos.`
+  }, [weekDays, routineDayCount])
+
   const startLabel = React.useMemo(() => {
     if (startDate <= todayKey()) return 'Empieza hoy, al asignar'
     const d = new Date(startDate + 'T12:00:00')
     return `Programada para el ${d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}`
   }, [startDate])
+
+  function toggleWeekDay(value: number) {
+    setWeekDays((prev) => {
+      const next = new Set(prev)
+      if (next.has(value)) next.delete(value); else next.add(value)
+      return next
+    })
+  }
 
   function toggle(id: string) {
     setSelected((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
@@ -259,7 +313,11 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
   async function assign() {
     if (assigning) return
     setAssigning(true)
-    const opts = { durationWeeks, startDateIso: new Date(startDate + 'T12:00:00').toISOString() }
+    const opts = {
+      durationWeeks,
+      startDateIso: new Date(startDate + 'T12:00:00').toISOString(),
+      daysOfWeek: [...weekDays],
+    }
     const prev = initialAssigned.current
     const prevSet = new Set(prev)
     const addedN = [...selected].filter((id) => !prevSet.has(id)).length
@@ -379,6 +437,34 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                 <BloxDatePicker value={startDate} min={todayKey()} onChange={setStartDate} label="Fecha de inicio" />
               </div>
               <p className="col-span-2 -mt-1 text-[11px] font-medium text-[#2a6b4a]">{startLabel}</p>
+
+              {/* Días de la semana — lo que ubica la rutina en la agenda del atleta */}
+              <div className="col-span-2">
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#667069]">
+                  Días de la semana <span className="font-medium normal-case tracking-normal text-[#8A928C]">— opcional</span>
+                </label>
+                <div className="flex gap-1.5">
+                  {WEEK_DAYS.map((d) => {
+                    const active = weekDays.has(d.value)
+                    return (
+                      <button
+                        key={d.value}
+                        type="button"
+                        onClick={() => toggleWeekDay(d.value)}
+                        aria-pressed={active}
+                        className={`h-10 flex-1 cursor-pointer rounded-lg border text-[13px] font-bold transition-colors ${
+                          active
+                            ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
+                            : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#2a6b4a]'
+                        }`}
+                      >
+                        {d.label}
+                      </button>
+                    )
+                  })}
+                </div>
+                <p className="mt-1.5 text-[11px] text-[#8A928C]">{weekDaysHint}</p>
+              </div>
             </div>
 
             {/* Filtros */}

@@ -412,11 +412,25 @@ export async function updateRoutine(
  * ÚNICO dueño de routine_assignments desde el flujo de rutinas (updateRoutine
  * ya no las toca). Diffea contra el estado activo: solo los nuevos disparan aviso.
  */
+/**
+ * ¿La base todavía no tiene days_of_week en routine_assignments?
+ * (migración 20260803120000, que el founder corre a mano). Mientras no esté,
+ * la asignación funciona igual: solo se pierde la agenda de la semana.
+ */
+function isMissingDaysOfWeekColumn(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false
+  // 42703 = undefined_column. PostgREST devuelve PGRST204 si no la encuentra.
+  return (
+    (error.code === '42703' || error.code === 'PGRST204') &&
+    /days_of_week/i.test(error.message ?? '')
+  )
+}
+
 export async function syncRoutineAssignments(
   supabase: SupabaseClient,
   routineId: string,
   clientIds: string[],
-  opts: { durationWeeks: number; startDateIso: string | null },
+  opts: { durationWeeks: number; startDateIso: string | null; daysOfWeek?: number[] | null },
 ): Promise<void> {
   const startsOn = assignmentStartDate(opts.startDateIso)
   const startsImmediately = assignmentIsImmediate(opts.startDateIso)
@@ -462,15 +476,25 @@ export async function syncRoutineAssignments(
     }
 
     const endDate = computeAssignmentEndDate(opts.startDateIso, opts.durationWeeks)
+    // Días de la semana elegidos por el coach (1=lunes … 7=domingo). Sin días,
+    // la rutina no se ubica en la agenda: se llega por "Mi plan".
+    const daysOfWeek = opts.daysOfWeek?.length
+      ? [...new Set(opts.daysOfWeek)].sort((a, b) => a - b)
+      : null
     const payload = added.map((clientId) => ({
       routine_id: routineId,
       client_id: clientId,
       starts_on: startsOn,
       duration_weeks: opts.durationWeeks,
       end_date: endDate,
+      days_of_week: daysOfWeek,
       kickoff_sent_at: startsImmediately ? now : null,
     }))
-    const { error: eIns } = await supabase.from('routine_assignments').insert(payload)
+    let { error: eIns } = await supabase.from('routine_assignments').insert(payload)
+    if (eIns && isMissingDaysOfWeekColumn(eIns)) {
+      const withoutDays = payload.map(({ days_of_week: _omit, ...rest }) => rest)
+      ;({ error: eIns } = await supabase.from('routine_assignments').insert(withoutDays))
+    }
     if (eIns) throw supabaseErr('sync assignments: insert', eIns)
 
     if (startsImmediately) {
@@ -479,6 +503,25 @@ export async function syncRoutineAssignments(
       if (routineName) {
         await supabase.from('clients').update({ current_routine_name: routineName }).in('id', added)
       }
+    }
+  }
+
+  // Los días de la semana son agenda, no una asignación nueva: se actualizan
+  // también en los atletas que ya tenían la rutina, sin re-notificar a nadie.
+  const kept = clientIds.filter((id) => current.has(id))
+  if (opts.daysOfWeek !== undefined && kept.length > 0) {
+    const daysOfWeek = opts.daysOfWeek?.length
+      ? [...new Set(opts.daysOfWeek)].sort((a, b) => a - b)
+      : null
+    const { error: eDays } = await supabase
+      .from('routine_assignments')
+      .update({ days_of_week: daysOfWeek })
+      .eq('routine_id', routineId)
+      .in('client_id', kept)
+      .is('unassigned_at', null)
+    // Sin la columna todavía, la agenda simplemente no se guarda.
+    if (eDays && !isMissingDaysOfWeekColumn(eDays)) {
+      throw supabaseErr('sync assignments: days of week', eDays)
     }
   }
 }

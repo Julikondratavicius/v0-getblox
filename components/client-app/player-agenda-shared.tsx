@@ -51,6 +51,9 @@ export interface PlayerEvent {
   availability_note:        string | null
   availability_condition:   AvailabilityCondition | null
   availability_reason:      AvailabilityReason | null
+  /** Rutina que el staff colgó del evento en el editor del calendario. */
+  linked_routine_id:   string | null
+  linked_routine_name: string | null
   call_up_status:           'pendiente' | 'convocado' | 'no_convocado' | null
   call_up_decided_at:       string | null
   role:                     'titular' | 'suplente' | null
