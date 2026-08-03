@@ -12,7 +12,6 @@ import { IconLink, IconFlame } from '@tabler/icons-react'
 import { RpeQuickCard } from './rpe-quick-card'
 import { PwaInstallPrompt } from './pwa-install-prompt'
 import { PlayerWeekAgenda } from './player-week-agenda'
-import { PlayerWeekStrip } from './player-week-strip'
 import { PulseCheckinSlot } from './pulse-checkin-slot'
 import { useFeatures } from '@/hooks/useFeatures'
 import { usePendingShareClaim } from '@/hooks/usePendingShareClaim'
@@ -576,14 +575,6 @@ export function StudentDashboard({ token }: { token: string }) {
           )}
         </div>
 
-        {/* Jugador de club: su semana la fija el calendario, no una meta propia.
-            Va "Mi semana" en lugar de los chips de sesiones y de la racha. */}
-        {isClubPlayer && (
-          <div className="mt-5">
-            <PlayerWeekStrip token={token} sessions={sessions} />
-          </div>
-        )}
-
         {/* Stats chips */}
         {!isClubPlayer && (
         <div className="mt-5 grid grid-cols-2 gap-2">
@@ -656,7 +647,8 @@ export function StudentDashboard({ token }: { token: string }) {
         {/* Pulse — check-in post-evento (se auto-oculta si no hay bloque pendiente) */}
         <PulseCheckinSlot token={token} />
 
-        {/* Esta semana — agenda del plantel (solo jugadores de club; se auto-oculta si no hay) */}
+        {/* Tu agenda de hoy — próximo evento del plantel (solo jugadores de
+            club; se auto-oculta si no hay) */}
         <PlayerWeekAgenda token={token} />
 
         {/* RPE pendiente */}
@@ -678,6 +670,11 @@ export function StudentDashboard({ token }: { token: string }) {
             }}
           />
         )}
+
+        {/* La rutina no vive en la Home del jugador de club: ahí manda la
+            agenda. Para el resto de los atletas sigue siendo el centro. */}
+        {!isClubPlayer && (
+        <>
 
         {/* ── Rutina programada (start_date futuro) ─────────────────────── */}
         {isFutureStart && homeRoutine && (
@@ -796,6 +793,9 @@ export function StudentDashboard({ token }: { token: string }) {
             </div>
           </>
         ) : null}
+
+        </>
+        )}
 
         {/* ── Mensaje del coach ──────────────────────────────────────────── */}
         {features.mensajes && lastCoachMsg && (

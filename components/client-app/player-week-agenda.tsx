@@ -1,8 +1,8 @@
 'use client'
 
 /**
- * "Esta semana" — gancho de engagement diario en la Home del atleta.
- * Muestra el próximo evento destacado + los siguientes de la semana.
+ * "Tu agenda de hoy" — gancho de engagement diario en la Home del atleta.
+ * Muestra el próximo evento del plantel, con el link a la agenda completa.
  * Solo se renderiza si el jugador pertenece a un club y tiene eventos próximos.
  */
 
@@ -50,11 +50,11 @@ export function PlayerWeekAgenda({ token }: { token: string }) {
   if (!next) return null
 
   return (
-    <section aria-label="Próximo evento">
+    <section aria-label="Tu agenda de hoy">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="flex items-center gap-1.5 text-[13px] font-black uppercase tracking-wider text-(color:--app-text-muted)">
           <CalendarDays className="size-3.5" strokeWidth={2.5} />
-          Próximo evento
+          Tu agenda de hoy
         </h2>
         <Link
           href={`/c/${token}/agenda`}
