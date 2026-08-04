@@ -25,6 +25,7 @@ import {
   IconLoader2 as Loader2,
   IconPhoto as Photo,
   IconSearch as Search,
+  IconSend as Send,
   IconUsers as Users,
   IconX as X,
 } from '@tabler/icons-react'
@@ -35,6 +36,7 @@ import { Avatar, avatarInitials } from '@/components/shared/avatar'
 import {
   AVAILABILITY_CONDITION_LABEL,
   AVAILABILITY_REASON_LABEL,
+  PARTIDO_GRADIENT,
   type AvailabilityCondition,
   type AvailabilityReason,
 } from '@/lib/club/calendar-types'
@@ -155,6 +157,9 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   const [squadFilter, setSquadFilter]   = useState<string>('')
   const [generating, setGenerating] = useState<string | null>(null)
   const [shareOpen, setShareOpen]   = useState(false)
+  // Cuántos recibieron el push en este guardado: se lo decimos al coach para que
+  // sepa que el aviso ya salió y la imagen es refuerzo, no el canal principal.
+  const [notified, setNotified]     = useState(0)
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
   // Irse con el reparto a medio armar pierde el trabajo: se pregunta antes.
@@ -459,11 +464,12 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ assignments: payload }),
       })
-      const data = await res.json() as { convocados?: number; error?: string }
+      const data = await res.json() as { convocados?: number; notified?: number; error?: string }
       if (!res.ok) {
         setError(data.error ?? 'No pudimos guardar la convocatoria.')
         return
       }
+      setNotified(data.notified ?? 0)
       setDirty(false)
       await load()
       // Guardar es el momento en que la convocatoria pasa a existir para el
@@ -852,76 +858,126 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         <div
           role="presentation"
           className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
-          style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
+          style={{ background: 'rgba(12,30,20,0.55)', backdropFilter: 'blur(6px)' }}
           onClick={(e) => { if (e.target === e.currentTarget) setShareOpen(false) }}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Compartir la convocatoria"
-            className="max-h-[88vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 sm:max-w-md sm:rounded-2xl"
+            className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white sm:max-w-lg sm:rounded-2xl"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[17px] font-black text-[#0C0E0C]">Convocatoria guardada</p>
-                <p className="mt-1 text-[13px] leading-5 text-[#667069]">
-                  A los convocados ya les llegó el aviso. Pasá la lista al grupo del
-                  equipo para que quede a la vista de todos.
-                </p>
-              </div>
+            {/* Cabecera con el brand: este momento es del partido, no del sistema */}
+            <div className="relative px-5 pb-5 pt-6" style={{ background: PARTIDO_GRADIENT }}>
               <button
                 type="button"
                 onClick={() => setShareOpen(false)}
                 aria-label="Cerrar"
-                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#f0efea]"
+                className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <X className="size-4" />
               </button>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#72e0a0]/30 bg-[#72e0a0]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#72e0a0]">
+                <Check className="size-3" strokeWidth={3} /> Convocatoria lista
+              </span>
+              <p className="mt-3 text-[22px] font-black leading-tight text-white">
+                {first.opponent ? `vs ${first.opponent}` : first.title}
+              </p>
+              <p className="mt-1 text-[12px] text-white/60">
+                {cap(format(new Date(first.starts_at), "EEEE d 'de' MMMM", { locale: es }))}
+                {first.location ? ` · ${first.location}` : ''}
+              </p>
+              {notified > 0 && (
+                <p className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#72e0a0]">
+                  <Send className="size-3.5" />
+                  {notified === 1
+                    ? 'Le avisamos a 1 jugador por la app'
+                    : `Les avisamos a ${notified} jugadores por la app`}
+                </p>
+              )}
             </div>
 
-            <div className="mt-4 flex flex-col gap-3">
-              {events.map((event) => {
-                const total = assignedTo(event.id, 'titular').length + assignedTo(event.id, 'suplente').length
-                if (total === 0) return null
-                return (
-                  <div key={event.id} className="rounded-xl border border-[#E7EAE6] p-3">
-                    <p className="text-[14px] font-black text-[#0C0E0C]">
-                      {squadLabel(event)}
-                      <span className="ml-1.5 text-[12px] font-semibold text-[#667069]">
-                        {format(new Date(event.starts_at), 'HH:mm')} hs · {total} convocados
-                      </span>
-                    </p>
-                    <div className="mt-2.5 flex gap-2">
+            {/* Una fila por categoría, con el vistazo de lo que se va a mandar */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
+                Pasala al grupo del equipo
+              </p>
+              <div className="mt-3 flex flex-col gap-3">
+                {events.map((event) => {
+                  const titulares = assignedTo(event.id, 'titular')
+                  const suplentes = assignedTo(event.id, 'suplente')
+                  const total = titulares.length + suplentes.length
+                  if (total === 0) return null
+                  return (
+                    <div key={event.id} className="flex gap-3 rounded-xl border border-[#E7EAE6] p-3">
+                      {/* Miniatura viva de la imagen: se ve lo que se va a mandar,
+                          no un botón que baja un archivo sorpresa. */}
                       <button
                         type="button"
                         onClick={() => { void downloadImage(event) }}
-                        disabled={generating === event.id}
-                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-60"
+                        aria-label={`Descargar la imagen de ${squadLabel(event)}`}
+                        className="relative h-[120px] w-[96px] shrink-0 overflow-hidden rounded-lg ring-1 ring-[#E7EAE6] transition-opacity hover:opacity-90"
                       >
-                        {generating === event.id
-                          ? <Loader2 className="size-4 animate-spin" />
-                          : <><Photo className="size-4" /> Imagen</>}
+                        <div style={{ transform: 'scale(0.0889)', transformOrigin: 'top left' }}>
+                          <ConvocatoriaShareCard
+                            data={{
+                              categoryName: squadLabel(event),
+                              opponent:     event.opponent,
+                              isHome:       event.is_home,
+                              startsAt:     event.starts_at,
+                              location:     event.location,
+                              meetingPoint: event.meeting_point,
+                              clubName:     clubName || 'El club',
+                              titulares:    titulares.map(toShareCardPlayer),
+                              suplentes:    suplentes.map(toShareCardPlayer),
+                            }}
+                          />
+                        </div>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => { void copy(buildListText(event), 'Lista copiada') }}
-                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E7EAE6] px-3 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#f0efea]"
-                      >
-                        <Copy className="size-4" /> Copiar lista
-                      </button>
+
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <p className="truncate text-[15px] font-black text-[#0C0E0C]">
+                          {squadLabel(event)}
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-[#667069]">
+                          {format(new Date(event.starts_at), 'HH:mm')} hs ·{' '}
+                          {total === 1 ? '1 convocado' : `${total} convocados`}
+                        </p>
+                        <div className="mt-auto flex flex-col gap-1.5 pt-2.5">
+                          <button
+                            type="button"
+                            onClick={() => { void downloadImage(event) }}
+                            disabled={generating === event.id}
+                            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-60"
+                          >
+                            {generating === event.id
+                              ? <Loader2 className="size-4 animate-spin" />
+                              : <><Photo className="size-4" /> Descargar imagen</>}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { void copy(buildListText(event), 'Lista copiada') }}
+                            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-[12px] font-bold text-[#667069] transition-colors hover:bg-[#f0efea]"
+                          >
+                            <Copy className="size-3.5" /> Copiar como texto
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                )
-              })}
+                  )
+                })}
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShareOpen(false)}
-              className="mt-4 w-full text-center text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
-            >
-              Listo
-            </button>
+            <div className="border-t border-[#E7EAE6] px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setShareOpen(false)}
+                className="flex min-h-11 w-full items-center justify-center rounded-lg border border-[#E7EAE6] text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#f0efea]"
+              >
+                Listo
+              </button>
+            </div>
           </div>
         </div>
       )}
