@@ -20,11 +20,13 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { format, isToday, isTomorrow, differenceInHours, differenceInMinutes } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { IconAlertTriangle as AlertTriangle, IconCalendarMonth as CalendarDays, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconClock as Clock, IconMapPin as MapPin, IconShield as Shield, IconUsers as Users, IconBolt as Zap, IconTrendingUp as TrendingUp, IconCircle as Circle, IconLoader2 as Loader2, IconRefresh as RefreshCw, IconShieldExclamation as ShieldAlert, IconUserX as UserX, IconFileAlert as FileWarning, IconX as X, IconClipboardList as ClipboardList } from '@tabler/icons-react'
+import { IconAlertTriangle as AlertTriangle, IconCalendarMonth as CalendarDays, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconMapPin as MapPin, IconUsers as Users, IconTrendingUp as TrendingUp, IconCircle as Circle, IconRefresh as RefreshCw, IconShieldExclamation as ShieldAlert, IconUserX as UserX, IconFileAlert as FileWarning, IconX as X, IconClipboardList as ClipboardList } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
-import { STATUS_CONFIG, FED_STATUS_CONFIG, AVAILABILITY_OPTIONS } from '@/components/club/brand'
+import { STATUS_CONFIG, AVAILABILITY_OPTIONS } from '@/components/club/brand'
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
+import { AthleteCommentsFeed } from '@/components/shared/athlete-comments-feed'
+import type { AthleteComment } from '@/lib/feedback/athlete-comments'
 import { cn } from '@/lib/utils'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -97,6 +99,9 @@ type DashboardData = {
   availabilityBlocks: AvailabilityBlock[]
   totalPlayers: number
   rpeCheckins: { rpe: number; logged_at: string }[]
+  /** Bajas del plantel con nombre, para poder accionarlas y no solo contarlas. */
+  bajaPlayers: { player_id: string; full_name: string; player_status: string }[]
+  comments: AthleteComment[]
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -149,35 +154,73 @@ function fedDaysLeft(expiry: string): number {
   return Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
 }
 
+// ─── Semáforo del plantel ─────────────────────────────────────────────────────
+
+/**
+ * `no_seleccionado` es un concepto de convocatoria, no del plantel: el editor
+ * del plantel ni siquiera lo ofrece como opción. Fuera del semáforo — si no,
+ * es una columna que siempre da 0 ocupando lugar.
+ */
+const SEMAFORO_STATUSES = Object.keys(STATUS_CONFIG).filter((k) => k !== 'no_seleccionado')
+
+/** Estados con los que no podés contar al jugador para jugar. */
+const BAJA_STATUSES = ['lesionado', 'recuperacion', 'suspendido']
+
+// ─── Respuestas a un evento ───────────────────────────────────────────────────
+
+/**
+ * Lo que el jugador declara para un evento NO es lo mismo que su estado en el
+ * plantel, pero hasta ahora ambos usaban las mismas seis etiquetas y los
+ * mismos colores. Con los dos bloques en la misma pantalla, "3 lesionados"
+ * arriba y "2 lesionados" abajo se leían como un error de datos.
+ *
+ * Acá colapsamos a cuatro respuestas con paleta propia. El motivo fino (por
+ * qué no va) sigue completo en el modal de detalle y en la convocatoria, que
+ * es donde el coach lo necesita para decidir.
+ */
+const RESPONSE_BUCKETS = [
+  { key: 'confirmados',   label: 'Confirmados',   color: '#166534', bg: '#dcfce7', from: ['disponible'] },
+  { key: 'reparos',       label: 'Con reparos',   color: '#0277A8', bg: '#E8F5FB', from: ['disponible_restriccion', 'duda'] },
+  { key: 'no_van',        label: 'No van',        color: '#9f1239', bg: '#ffe4e6', from: ['lesionado', 'recuperacion', 'suspendido', 'ausente', 'no_disponible'] },
+  { key: 'sin_responder', label: 'Sin responder', color: '#8A928C', bg: '#F7F8F6', from: [] },
+] as const
+
+type ResponseBucket = (typeof RESPONSE_BUCKETS)[number]
+
+function bucketFor(declared: string | null): ResponseBucket {
+  const found = RESPONSE_BUCKETS.find((b) => (b.from as readonly string[]).includes(declared ?? ''))
+  return found ?? RESPONSE_BUCKETS[3]
+}
+
+type SemaforoSlice = { key: string; label: string; color: string; count: number }
+
+/**
+ * El semáforo tiene que cerrar contra el total del plantel, siempre. Si algún
+ * jugador quedó con un estado que no conocemos (por ejemplo un `licencia`
+ * viejo, si la migración 20260627120000 no se corrió), cae en "Otros" en vez
+ * de desaparecer en silencio y dejar las cuentas sin cuadrar.
+ */
+function buildSemaforo(statusCounts: Record<string, number>, total: number): SemaforoSlice[] {
+  const slices: SemaforoSlice[] = SEMAFORO_STATUSES.map((key) => ({
+    key,
+    label: STATUS_CONFIG[key]!.label,
+    color: STATUS_CONFIG[key]!.color,
+    count: statusCounts[key] ?? 0,
+  }))
+
+  const accounted = slices.reduce((sum, s) => sum + s.count, 0)
+  const otros = total - accounted
+  if (otros > 0) {
+    slices.push({ key: 'otros', label: 'Otros', color: '#8A928C', count: otros })
+  }
+  return slices
+}
+
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
 function SkeletonCard({ className }: { className?: string }) {
   return (
     <div className={cn('animate-pulse rounded-2xl bg-[#E7EAE6]', className)} />
-  )
-}
-
-// ─── Stat Pill ────────────────────────────────────────────────────────────────
-
-function StatPill({
-  value,
-  label,
-  color,
-  bg,
-}: {
-  value: number
-  label: string
-  color: string
-  bg: string
-}) {
-  return (
-    <div
-      className="flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-3 text-center"
-      style={{ background: bg }}
-    >
-      <span className="text-[20px] font-black leading-none" style={{ color }}>{value}</span>
-      <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color, opacity: 0.7 }}>{label}</span>
-    </div>
   )
 }
 
@@ -300,64 +343,129 @@ function AvailabilityArc({ stats }: { stats: AvailabilityStats }) {
   )
 }
 
-// ─── Metric Card ──────────────────────────────────────────────────────────────
+// ─── Cambiar estado del jugador desde un comentario ───────────────────────────
 
-function MetricCard({
-  icon,
-  label,
-  value,
-  sub,
-  accent,
-  alert = false,
-  href,
-  slug,
+/**
+ * El comentario es el input, el estado del plantel es el output: el atleta
+ * avisa "me tiró el isquio" y el coach lo pasa a recuperación sin salir del
+ * dashboard. Eso se refleja después en el semáforo y en la convocatoria.
+ *
+ * Manda `player_status` suelto (y no un `profile` parcial) a propósito: el
+ * patch de perfil reescribe notas, ficha y camiseta con lo que reciba.
+ */
+function PlayerStatusSheet({
+  comment,
+  token,
+  onClose,
+  onSaved,
 }: {
-  icon: React.ReactNode
-  label: string
-  value: number | string
-  sub: string
-  accent: string
-  alert?: boolean
-  href?: string
-  slug: string
+  comment: AthleteComment
+  token: string
+  onClose: () => void
+  onSaved: () => void
 }) {
-  const inner = (
+  const [saving, setSaving] = React.useState<string | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  async function save(status: string) {
+    setSaving(status)
+    setError(null)
+    try {
+      const res = await fetch(`/api/club/player-profile?player_id=${comment.player_id}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ player_status: status }),
+      })
+      if (!res.ok) {
+        const json = await res.json().catch(() => null) as { error?: string } | null
+        setError(json?.error ?? 'No se pudo cambiar el estado.')
+        return
+      }
+      onSaved()
+    } catch {
+      setError('Sin conexión. Probá de nuevo.')
+    } finally {
+      setSaving(null)
+    }
+  }
+
+  return (
     <div
-      className={cn(
-        'group flex flex-col gap-3 rounded-2xl border p-4 transition-all',
-        alert
-          ? 'border-[#fde68a] bg-[#fffbeb] hover:shadow-[0_2px_12px_rgba(234,179,8,0.15)]'
-          : 'border-[#E7EAE6] bg-white hover:shadow-[0_2px_12px_rgba(0,0,0,0.06)]',
-      )}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+      role="presentation"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="flex items-start justify-between">
-        <span
-          className="flex size-9 items-center justify-center rounded-xl"
-          style={{ background: alert ? '#fef3c7' : `${accent}18`, color: accent }}
-        >
-          {icon}
-        </span>
-        {href && (
-          <ChevronRight className="size-4 text-[#e0dfda] transition-colors group-hover:text-[#8A928C]" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full overflow-hidden rounded-t-2xl border border-[#E7EAE6] bg-white shadow-2xl sm:max-w-md sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between border-b border-[#E7EAE6] px-5 py-4">
+          <div className="min-w-0">
+            <p className="text-[16px] font-black text-[#0C0E0C]">Estado de {comment.athlete_name}</p>
+            <p className="mt-0.5 line-clamp-2 text-[12px] italic text-[#667069]">
+              &ldquo;{comment.comment}&rdquo;
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#E7EAE6] hover:text-[#0C0E0C]"
+            aria-label="Cerrar"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 p-4">
+          {SEMAFORO_STATUSES.map((key) => {
+            const cfg = STATUS_CONFIG[key]!
+            const isCurrent = comment.player_status === key
+            return (
+              <button
+                key={key}
+                type="button"
+                disabled={saving !== null || isCurrent}
+                onClick={() => save(key)}
+                className={cn(
+                  'flex min-h-[46px] items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-[background-color,border-color,transform] active:scale-[0.98] disabled:cursor-default',
+                  isCurrent ? '' : 'border-[#E7EAE6] bg-white hover:border-[#2a6b4a]/40',
+                )}
+                style={isCurrent ? { background: cfg.bg, borderColor: cfg.color } : {}}
+              >
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ background: isCurrent ? cfg.color : '#d1d5db' }}
+                />
+                <span
+                  className="text-[13px] font-semibold"
+                  style={{ color: isCurrent ? cfg.color : '#302f2b' }}
+                >
+                  {cfg.label}
+                </span>
+                {isCurrent && (
+                  <span className="ml-auto text-[10px] font-bold uppercase" style={{ color: cfg.color }}>
+                    Actual
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+
+        {error && (
+          <p className="px-5 pb-4 text-[12px] font-semibold text-[#B42318]">{error}</p>
         )}
-      </div>
-      <div>
-        <p
-          className="text-[28px] font-black leading-none"
-          style={{ color: alert && Number(value) > 0 ? '#92400e' : '#0C0E0C' }}
-        >
-          {value}
-        </p>
-        <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-[#8A928C]">{label}</p>
-        <p className="mt-0.5 text-[12px] text-[#667069]">{sub}</p>
       </div>
     </div>
   )
-
-  if (href) {
-    return <Link href={`/club/${slug}/${href}`}>{inner}</Link>
-  }
-  return inner
 }
 
 // ─── COMPONENTE PRINCIPAL ─────────────────────────────────────────────────────
@@ -371,6 +479,9 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   const [error, setError] = React.useState<string | null>(null)
   const [refreshKey, setRefreshKey] = React.useState(0)
   const [refreshing, setRefreshing] = React.useState(false)
+  // Comentario sobre el que el coach quiere accionar cambiando el estado del
+  // jugador — el motivo por el que el feed vive acá y no solo en el perfil.
+  const [statusTarget, setStatusTarget] = React.useState<AthleteComment | null>(null)
 
   // Saludo dinámico
   const hour = new Date().getHours()
@@ -439,10 +550,11 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             .gte('starts_at', todayStart.toISOString())
             .lte('starts_at', todayEnd.toISOString())
             .order('starts_at', { ascending: true }),
-          // Status del plantel
+          // Status del plantel — con nombre, para poder listar las bajas y no
+          // solo contarlas.
           supabase
             .from('players')
-            .select('player_status')
+            .select('id, full_name, player_status')
             .eq('club_id', clubId),
           // Fichas por vencer (próximos 30 días)
           supabase
@@ -475,11 +587,21 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
 
         // Conteo de status del plantel
         const statusCounts: Record<string, number> = {}
-        const allPlayers = (playersRes.data ?? []) as { player_status: string }[]
+        const allPlayers = (playersRes.data ?? []) as { id: string; full_name: string | null; player_status: string }[]
         for (const p of allPlayers) {
           statusCounts[p.player_status] = (statusCounts[p.player_status] ?? 0) + 1
         }
         const totalPlayers = allPlayers.length
+
+        // Bajas con nombre — lo que va a "Requiere tu atención".
+        const bajaPlayers = allPlayers
+          .filter((p) => BAJA_STATUSES.includes(p.player_status))
+          .map((p) => ({
+            player_id: p.id,
+            full_name: p.full_name?.trim() || 'Jugador',
+            player_status: p.player_status,
+          }))
+          .sort((a, b) => a.full_name.localeCompare(b.full_name, 'es'))
 
         // Alertas de ficha
         const fedAlerts = (fedRes.data ?? []) as FedAlert[]
@@ -532,6 +654,18 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         const blocks = (await Promise.all([buildBlock(nextMatchEvent), buildBlock(nextTrainingEvent)]))
           .filter((b): b is AvailabilityBlock => b !== null && b.availability.total > 0)
 
+        // Comentarios de los atletas. Van por route handler y no por el cliente
+        // de browser porque los session_logs pertenecen por RLS al coach dueño,
+        // no al club — mismo motivo que /api/club/player-profile.
+        const comments = await fetch(`/api/club/comentarios?club_id=${clubId}`, {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        })
+          .then((r) => (r.ok ? r.json() : { items: [] }))
+          .then((j) => ((j as { items?: AthleteComment[] }).items ?? []))
+          .catch(() => [] as AthleteComment[])
+
+        if (cancelled) return
+
         if (!cancelled) {
           setData({
             clubInfo,
@@ -542,6 +676,8 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             availabilityBlocks: blocks,
             totalPlayers,
             rpeCheckins,
+            bajaPlayers,
+            comments,
           })
           setItems([
             { label: clubName || slug, href: `/club/${slug}/dashboard` },
@@ -598,17 +734,17 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
     )
   }
 
-  const { upcomingEvents, todayEvents, statusCounts, fedAlerts, availabilityBlocks, totalPlayers, rpeCheckins } = data
+  const { upcomingEvents, todayEvents, statusCounts, fedAlerts, availabilityBlocks, totalPlayers, rpeCheckins, bajaPlayers, comments } = data
 
-  const disponibles = statusCounts.disponible ?? 0
-  const lesionados = statusCounts.lesionado ?? 0
-  const enRecuperacion = statusCounts.recuperacion ?? 0
-  const suspendidos = statusCounts.suspendido ?? 0
-  const bajas = lesionados + enRecuperacion + suspendidos
+  const semaforo = buildSemaforo(statusCounts, totalPlayers)
 
   // Alertas críticas (jugadores con ficha vencida en ≤7 días)
   const criticalFed = fedAlerts.filter((f) => fedDaysLeft(f.federation_expiry) <= 7)
   const warningFed  = fedAlerts.filter((f) => fedDaysLeft(f.federation_expiry) > 7)
+
+  // "Requiere tu atención" reemplaza a las tarjetas con números: un nombre se
+  // puede accionar, un contador no.
+  const hasAttention = fedAlerts.length > 0 || bajaPlayers.length > 0
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
@@ -698,50 +834,145 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         </div>
       )}
 
-      {/* ── Métricas del plantel ──────────────────────────────────────────── */}
-      <div>
-        <SectionHeader title="Estado del plantel" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <MetricCard
-            icon={<Users className="size-5" strokeWidth={1.75} />}
-            label="Jugadores"
-            value={totalPlayers}
-            sub={`${disponibles} disponibles hoy`}
-            accent="#2a6b4a"
-            href="plantel"
-            slug={slug}
-          />
-          <MetricCard
-            icon={<Zap className="size-5" strokeWidth={1.75} />}
-            label="Disponibles"
-            value={disponibles}
-            sub={totalPlayers > 0 ? `${Math.round((disponibles / totalPlayers) * 100)}% del plantel` : '—'}
-            accent="#16a34a"
-            href="plantel"
-            slug={slug}
-          />
-          <MetricCard
-            icon={<AlertTriangle className="size-5" strokeWidth={1.75} />}
-            label="Bajas"
-            value={bajas}
-            sub={bajas === 0 ? 'Plantel completo' : `${lesionados} lesionados · ${suspendidos} susp.`}
-            accent={bajas > 0 ? '#dc2626' : '#2a6b4a'}
-            alert={bajas > 0}
-            href="plantel"
-            slug={slug}
-          />
-          <MetricCard
-            icon={<Shield className="size-5" strokeWidth={1.75} />}
-            label="Fichas vencen"
-            value={fedAlerts.length}
-            sub={fedAlerts.length === 0 ? 'Todo al día' : `${criticalFed.length} críticas esta semana`}
-            accent={criticalFed.length > 0 ? '#dc2626' : fedAlerts.length > 0 ? '#d97706' : '#2a6b4a'}
-            alert={criticalFed.length > 0}
-            href="plantel"
-            slug={slug}
-          />
+      {/* ── Semáforo del plantel ──────────────────────────────────────────── */}
+      {/* Única fuente del estado del plantel en el dashboard: cierra contra el
+          total y por eso reemplaza a las tarjetas de conteo que había antes. */}
+      {totalPlayers > 0 && (
+        <Card noPad>
+          <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
+            <div className="flex items-center gap-2">
+              <div className="flex size-7 items-center justify-center rounded-lg bg-[#f0f9f4]">
+                <TrendingUp className="size-3.5 text-[#2a6b4a]" />
+              </div>
+              <div>
+                <p className="text-[14px] font-bold text-[#0C0E0C]">Semáforo del plantel</p>
+                <p className="text-[11px] text-[#667069]">
+                  {totalPlayers} {totalPlayers === 1 ? 'jugador' : 'jugadores'} en total
+                </p>
+              </div>
+            </div>
+            <Link
+              href={`/club/${slug}/plantel`}
+              className="text-[12px] font-semibold text-[#2a6b4a] hover:underline"
+            >
+              Ver plantel →
+            </Link>
+          </div>
+
+          {/* Barra de proporción — el vistazo rápido, sin leer los números */}
+          <div className="px-5 pt-4">
+            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#F3F5F2]">
+              {semaforo.filter((s) => s.count > 0).map((s) => (
+                <div
+                  key={s.key}
+                  title={`${s.label}: ${s.count}`}
+                  style={{ background: s.color, width: `${(s.count / totalPlayers) * 100}%` }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-y-1 px-2 py-4 sm:grid-cols-6">
+            {semaforo.map((s) => (
+              <div key={s.key} className="flex flex-col items-center gap-1 px-1.5 py-1 text-center">
+                <span className="text-[20px] font-black leading-none" style={{ color: s.color }}>
+                  {s.count}
+                </span>
+                <span
+                  className="text-[9px] font-bold uppercase leading-tight tracking-wide"
+                  style={{ color: s.color, opacity: 0.7 }}
+                >
+                  {s.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* ── Requiere tu atención ──────────────────────────────────────────── */}
+      {hasAttention && (
+        <div>
+          <SectionHeader title="Requiere tu atención" />
+          <Card noPad>
+            <div className="divide-y divide-[#F3F5F2]">
+              {criticalFed.map((f) => {
+                const days = fedDaysLeft(f.federation_expiry)
+                return (
+                  <Link
+                    key={`fed-${f.player_id}`}
+                    href={`/club/${slug}/plantel`}
+                    className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAFBF8]"
+                  >
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#fee2e2] text-[11px] font-black text-[#dc2626]">
+                      {initials(f.full_name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{f.full_name}</p>
+                      <p className="text-[12px] text-[#dc2626]">
+                        {days === 0 ? 'La ficha vence hoy' : days < 0 ? 'Ficha vencida' : `La ficha vence en ${days}d`}
+                      </p>
+                    </div>
+                    <ShieldAlert className="size-4 shrink-0 text-[#dc2626]" />
+                  </Link>
+                )
+              })}
+              {warningFed.map((f) => {
+                const days = fedDaysLeft(f.federation_expiry)
+                return (
+                  <Link
+                    key={`fedw-${f.player_id}`}
+                    href={`/club/${slug}/plantel`}
+                    className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAFBF8]"
+                  >
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#fef3c7] text-[11px] font-black text-[#92400e]">
+                      {initials(f.full_name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{f.full_name}</p>
+                      <p className="text-[12px] text-[#92400e]">
+                        Ficha en {days}d · {format(new Date(f.federation_expiry), 'd MMM', { locale: es })}
+                      </p>
+                    </div>
+                    <FileWarning className="size-4 shrink-0 text-[#d97706]" />
+                  </Link>
+                )
+              })}
+              {bajaPlayers.map((p) => {
+                const cfg = STATUS_CONFIG[p.player_status]
+                return (
+                  <Link
+                    key={`baja-${p.player_id}`}
+                    href={`/club/${slug}/plantel`}
+                    className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAFBF8]"
+                  >
+                    <span
+                      className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black"
+                      style={{ background: cfg?.bg ?? '#F2F4F3', color: cfg?.color ?? '#667069' }}
+                    >
+                      {initials(p.full_name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{p.full_name}</p>
+                      <p className="text-[12px]" style={{ color: cfg?.color ?? '#667069' }}>
+                        {cfg?.label ?? p.player_status}
+                      </p>
+                    </div>
+                    <UserX className="size-4 shrink-0" style={{ color: cfg?.color ?? '#8A928C' }} />
+                  </Link>
+                )
+              })}
+            </div>
+          </Card>
         </div>
-      </div>
+      )}
+
+      {/* ── Lo que dicen los atletas ──────────────────────────────────────── */}
+      <AthleteCommentsFeed
+        items={comments}
+        profileHref={() => `/club/${slug}/plantel`}
+        onChangeStatus={(item) => setStatusTarget(item)}
+      />
 
       {/* ── Pulso del plantel (RPE) ───────────────────────────────────────── */}
       <div>
@@ -770,45 +1001,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         )}
       </div>
 
-      {/* ── Semáforo del plantel ──────────────────────────────────────────── */}
-      {totalPlayers > 0 && (
-        <Card noPad>
-          <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
-            <div className="flex items-center gap-2">
-              <div className="flex size-7 items-center justify-center rounded-lg bg-[#f0f9f4]">
-                <TrendingUp className="size-3.5 text-[#2a6b4a]" />
-              </div>
-              <span className="text-[14px] font-bold text-[#0C0E0C]">Semáforo del plantel</span>
-            </div>
-            <Link
-              href={`/club/${slug}/plantel`}
-              className="text-[12px] font-semibold text-[#2a6b4a] hover:underline"
-            >
-              Ver todos →
-            </Link>
-          </div>
-          <div className="grid grid-cols-4 divide-x divide-[#E7EAE6] sm:grid-cols-7">
-            {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
-              <div key={key} className="flex flex-col items-center gap-1 px-1.5 py-4 text-center">
-                <span
-                  className="text-[20px] font-black leading-none"
-                  style={{ color: cfg.color }}
-                >
-                  {statusCounts[key] ?? 0}
-                </span>
-                <span
-                  className="text-[9px] font-bold uppercase leading-tight tracking-wide"
-                  style={{ color: cfg.color, opacity: 0.7 }}
-                >
-                  {cfg.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {/* ── Disponibilidad: próximo partido y entrenamiento (conviven) ─────── */}
+      {/* ── Respuestas: próximo partido y entrenamiento (conviven) ─────────── */}
       {availabilityBlocks.map((block) => (
         <AvailabilityCard key={block.event.id} block={block} slug={slug} />
       ))}
@@ -864,57 +1057,14 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         )}
       </div>
 
-      {/* ── Alertas de ficha federativa ─────────────────────────────────────── */}
-      {fedAlerts.length > 0 && (
-        <div>
-          <SectionHeader
-            title="Alertas de ficha"
-            action={
-              <Link
-                href={`/club/${slug}/plantel`}
-                className="text-[12px] font-semibold text-[#2a6b4a] hover:underline"
-              >
-                Ver plantel →
-              </Link>
-            }
-          />
-          <Card noPad>
-            <div className="divide-y divide-[#F3F5F2]">
-              {criticalFed.map((f) => {
-                const days = fedDaysLeft(f.federation_expiry)
-                return (
-                  <div key={f.player_id} className="flex items-center gap-3 px-4 py-3.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#fee2e2] text-[11px] font-black text-[#dc2626]">
-                      {initials(f.full_name)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-bold text-[#0C0E0C]">{f.full_name}</p>
-                      <p className="text-[12px] text-[#dc2626]">
-                        {days === 0 ? 'Vence hoy' : days < 0 ? 'Ficha vencida' : `Vence en ${days}d`}
-                      </p>
-                    </div>
-                    <ShieldAlert className="size-4 shrink-0 text-[#dc2626]" />
-                  </div>
-                )
-              })}
-              {warningFed.map((f) => {
-                const days = fedDaysLeft(f.federation_expiry)
-                return (
-                  <div key={f.player_id} className="flex items-center gap-3 px-4 py-3.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#fef3c7] text-[11px] font-black text-[#92400e]">
-                      {initials(f.full_name)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-bold text-[#0C0E0C]">{f.full_name}</p>
-                      <p className="text-[12px] text-[#92400e]">Vence en {days}d · {format(new Date(f.federation_expiry), 'd MMM', { locale: es })}</p>
-                    </div>
-                    <FileWarning className="size-4 shrink-0 text-[#d97706]" />
-                  </div>
-                )
-              })}
-            </div>
-          </Card>
-        </div>
+      {/* ── Cambiar estado desde un comentario ──────────────────────────────── */}
+      {statusTarget?.player_id && (
+        <PlayerStatusSheet
+          comment={statusTarget}
+          token={session.access_token}
+          onClose={() => setStatusTarget(null)}
+          onSaved={() => { setStatusTarget(null); setRefreshKey((k) => k + 1) }}
+        />
       )}
 
       {/* ── Estado vacío global ─────────────────────────────────────────────── */}
@@ -972,7 +1122,7 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
               <CheckCircle2 className="size-3.5" style={{ color: cfg.color }} />
             </div>
             <div>
-              <p className="text-[14px] font-bold text-[#0C0E0C]">Disponibilidad · {cfg.label}</p>
+              <p className="text-[14px] font-bold text-[#0C0E0C]">Respuestas · {cfg.label}</p>
               <p className="text-[11px] text-[#667069]">
                 {event.title}{isPartido && event.opponent ? ` vs. ${event.opponent}` : ''}{' · '}{dateStr}
               </p>
@@ -1003,24 +1153,25 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
           <div className="flex flex-col items-center gap-4 border-b border-[#E7EAE6] px-5 py-5 sm:border-b-0 sm:border-r">
             <AvailabilityArc stats={availability} />
             <div className="w-full space-y-1.5">
-              {AVAILABILITY_OPTIONS.map((opt) => {
-                const count = (availability as Record<string, number>)[opt.value] ?? 0
+              {RESPONSE_BUCKETS.map((bucket) => {
+                const count = bucket.key === 'sin_responder'
+                  ? availability.sin_respuesta
+                  : bucket.from.reduce(
+                      (sum, k) => sum + ((availability as Record<string, number>)[k] ?? 0),
+                      0,
+                    )
                 return (
-                  <div key={opt.value} className="flex items-center justify-between">
+                  <div key={bucket.key} className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <opt.icon className="size-3.5 shrink-0" style={{ color: opt.color }} stroke={1.75} />
-                      <span className="text-[12px] text-[#667069]">{opt.label}</span>
+                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: bucket.color }} />
+                      <span className="text-[12px] text-[#667069]">{bucket.label}</span>
                     </div>
-                    <span className="text-[13px] font-black" style={{ color: count > 0 ? opt.color : '#8A928C' }}>
+                    <span className="text-[13px] font-black" style={{ color: count > 0 ? bucket.color : '#8A928C' }}>
                       {count}
                     </span>
                   </div>
                 )
               })}
-              <div className="flex items-center justify-between border-t border-[#E7EAE6] pt-1.5">
-                <span className="text-[12px] text-[#667069]">Sin respuesta</span>
-                <span className="text-[13px] font-black text-[#8A928C]">{availability.sin_respuesta}</span>
-              </div>
             </div>
             <div className="w-full rounded-xl bg-[#f0f9f4] px-4 py-2.5">
               <div className="flex items-center justify-between">
@@ -1040,12 +1191,14 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
             ) : (
               <div className="flex flex-col gap-2">
                 {last5Responses.map((r, i) => {
-                  const opt = AVAILABILITY_OPTIONS.find((o) => o.value === r.availability_declared)
+                  // Vista rápida: la respuesta colapsada. El motivo exacto está
+                  // en el detalle completo, un botón más abajo.
+                  const bucket = bucketFor(r.availability_declared)
                   return (
                     <div key={i} className="flex items-center gap-2.5">
                       <span
                         className="flex size-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-black"
-                        style={{ background: opt?.bg ?? '#f3f4f6', color: opt?.color ?? '#6b7280' }}
+                        style={{ background: bucket.bg, color: bucket.color }}
                       >
                         {r.player_name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()}
                       </span>
@@ -1053,11 +1206,10 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
                         <p className="truncate text-[12px] font-bold text-[#0C0E0C]">{r.player_name}</p>
                       </div>
                       <span
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black"
-                        style={{ background: opt?.bg ?? '#F2F4F3', color: opt?.color ?? '#667069' }}
+                        className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-black"
+                        style={{ background: bucket.bg, color: bucket.color }}
                       >
-                        {opt?.icon && <opt.icon className="size-3 shrink-0" stroke={1.75} />}
-                        {opt?.label ?? r.availability_declared}
+                        {bucket.label}
                       </span>
                     </div>
                   )

@@ -13,6 +13,11 @@ export type ClubActivityItem = {
   response?: 'disponible' | 'no_disponible' | 'duda' | 'confirmado' | 'rechazado'
   availability_note?: string | null
   rpe?: number | null
+  /** Lo que el atleta escribió al cerrar la sesión o en el Pulse del evento. */
+  comment?: string | null
+  /** Bienestar declarado (1–5). Solo lo trae el Pulse del calendario. */
+  feeling?: number | null
+  event_source?: 'routine' | 'calendar'
 }
 
 function seenKey(slug: string | null) {

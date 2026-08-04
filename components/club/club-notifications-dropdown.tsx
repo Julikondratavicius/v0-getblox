@@ -24,12 +24,22 @@ type Visual = { icon: React.ReactNode; bg: string; accent: string; title: string
 function describe(item: ClubActivityItem): Visual {
   const name = item.player_name
   if (item.kind === 'training') {
+    // Si el atleta escribió algo, eso es la noticia: "registró un
+    // entrenamiento" no le dice nada al coach, el comentario sí.
+    const meta = [
+      item.event_source === 'calendar' ? item.event_title : null,
+      item.rpe != null ? `RPE ${item.rpe}` : null,
+      item.feeling != null ? `Sensación ${item.feeling}/5` : null,
+    ].filter(Boolean).join(' · ')
+
     return {
       icon: <Dumbbell className="size-4 text-[#2a6b4a]" strokeWidth={2} />,
       bg: 'bg-[#f0faf4]',
       accent: '#3db870',
-      title: `${name} registró un entrenamiento`,
-      sub: item.rpe != null ? `RPE ${item.rpe}` : null,
+      title: item.comment
+        ? `${name}: «${item.comment}»`
+        : `${name} registró un entrenamiento`,
+      sub: meta || null,
     }
   }
   const ev = item.event_title ?? 'Evento'

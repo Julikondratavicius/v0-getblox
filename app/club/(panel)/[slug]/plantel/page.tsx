@@ -2521,11 +2521,18 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
 
   const stats = useMemo(() => {
     const all = roster ?? []
+    const disponibles = all.filter((p) => p.player_status === 'disponible').length
+    const bajas = all.filter(isPlayerBaja).length
     return {
       total:         all.length,
-      disponibles:   all.filter((p) => p.player_status === 'disponible').length,
-      bajas:         all.filter(isPlayerBaja).length,
+      disponibles,
+      bajas,
       sinFicha:      all.filter(isPlayerWithoutFederation).length,
+      // Las tarjetas de abajo son filtros, no una descomposición del plantel:
+      // "disponibles" y "bajas" no suman el total porque quedan afuera los que
+      // están con restricción, ausentes o sin seleccionar. Ese resto se dice
+      // explícito acá para que la cuenta cierre a la vista.
+      otros:         Math.max(all.length - disponibles - bajas, 0),
     }
   }, [roster])
 
@@ -2630,6 +2637,13 @@ export default function PlantelPage({ params }: { params: Promise<{ slug: string
       <div className="flex-1 px-6 py-6">
         <p className="mb-5 text-[14px] text-[#9ca3af]">
           {stats.total} {stats.total === 1 ? 'jugador' : 'jugadores'}
+          {stats.total > 0 && (
+            <>
+              {' · '}{stats.disponibles} disponibles
+              {' · '}{stats.bajas} {stats.bajas === 1 ? 'baja' : 'bajas'}
+              {stats.otros > 0 && <>{' · '}{stats.otros} en otros estados</>}
+            </>
+          )}
         </p>
 
         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">

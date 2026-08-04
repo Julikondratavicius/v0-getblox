@@ -4,9 +4,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { IconAlertTriangle as AlertTriangle, IconBook as BookOpen, IconPlus as Plus, IconTrendingUp as TrendingUp, IconUsers as Users, IconBolt as Zap, IconClock as Clock, IconRefresh as RefreshCw } from '@tabler/icons-react'
 import { listClientsByTrainer, type ClientRow as SupabaseClientRow } from '@/lib/supabase/clientsRepo'
-import { listLastSessionPerClient, listRpeSessions, type ClientLastSession, type RpeDataPoint } from '@/lib/supabase/sessionLogsRepo'
+import { listLastSessionPerClient, listRecentComments, listRpeSessions, type ClientLastSession, type RpeDataPoint } from '@/lib/supabase/sessionLogsRepo'
 import { listExpiringAssignments, type ExpiringAssignment } from '@/lib/supabase/routinesRepo'
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
+import { AthleteCommentsFeed } from '@/components/shared/athlete-comments-feed'
+import { normalizeComment, sortByRecent, COMMENTS_MAX_ITEMS, type AthleteComment } from '@/lib/feedback/athlete-comments'
 import { useCoach } from '@/components/blox-admin/coach-context'
 
 const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
@@ -62,6 +64,7 @@ export function BloxAdminDashboardClient() {
   const [sessionMap, setSessionMap] = React.useState<Map<string, ClientLastSession>>(new Map())
   const [expiring, setExpiring] = React.useState<ExpiringAssignment[]>([])
   const [rpeSessions, setRpeSessions] = React.useState<RpeDataPoint[]>([])
+  const [comments, setComments] = React.useState<AthleteComment[]>([])
   const [loading, setLoading] = React.useState(true)
 
   React.useEffect(() => {
@@ -77,14 +80,43 @@ export function BloxAdminDashboardClient() {
         setExpiring(expiringRows)
         if (rows.length === 0) { setLoading(false); return }
         const ids = rows.map((r) => r.id)
-        // Última sesión por atleta + pulso de esfuerzo agregado (RPE), en paralelo.
-        const [sessions, rpe] = await Promise.all([
+        // Última sesión por atleta + pulso de esfuerzo (RPE) + lo que
+        // escribieron al cerrar la sesión, en paralelo.
+        const [sessions, rpe, commentRows] = await Promise.all([
           listLastSessionPerClient(supabase, ids).catch(() => [] as ClientLastSession[]),
           listRpeSessions(supabase, ids).catch(() => [] as RpeDataPoint[]),
+          listRecentComments(supabase, ids).catch(() => []),
         ])
         if (!cancelled) {
           setSessionMap(new Map(sessions.map((s) => [s.client_id, s])))
           setRpeSessions(rpe)
+
+          // El nombre y la foto ya los tenemos de `clients`: no hace falta join.
+          const clientById = new Map(rows.map((r) => [r.id, r]))
+          setComments(
+            sortByRecent(
+              commentRows.flatMap((row) => {
+                const comment = normalizeComment(row.comments)
+                const client = clientById.get(row.client_id)
+                if (!comment || !client) return []
+                return [{
+                  id: `sl-${row.id}`,
+                  client_id: row.client_id,
+                  athlete_name: client.name?.trim() || 'Atleta',
+                  avatar_url: client.avatar_url,
+                  at: row.logged_at,
+                  comment,
+                  rpe: row.rpe,
+                  duration_minutes: row.duration_minutes,
+                  // El bienestar solo lo carga el Pulse del calendario de club.
+                  feeling: null,
+                  source: 'routine' as const,
+                  event_title: null,
+                  whatsapp: client.whatsapp || null,
+                }]
+              }),
+            ).slice(0, COMMENTS_MAX_ITEMS),
+          )
         }
         if (!cancelled) setLoading(false)
       })
@@ -214,6 +246,16 @@ export function BloxAdminDashboardClient() {
             </div>
           )}
         </div>
+      )}
+
+      {/* Lo que dicen los atletas — comentarios que dejaron al cerrar la sesión */}
+      {!loading && totalClients > 0 && (
+        <AthleteCommentsFeed
+          className="mt-8"
+          title="Lo que dicen tus atletas"
+          items={comments}
+          profileHref={(item) => `/blox/admin/clientes/${item.client_id}`}
+        />
       )}
 
       {/* Acciones rápidas */}

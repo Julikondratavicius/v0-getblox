@@ -150,6 +150,45 @@ export async function listLastSessionPerClient(
 
 export type RpeDataPoint = { rpe: number; logged_at: string }
 
+// ─── READ: comentarios que dejaron los atletas al cerrar la sesión ───────────
+// Alimenta el feed "Lo que dicen tus atletas" del dashboard. Solo trae las
+// sesiones que efectivamente tienen texto: una sesión sin comentario no es
+// noticia. El nombre y el avatar los pone quien llama, que ya tiene los
+// clientes cargados — así evitamos un join innecesario.
+
+export type SessionCommentRow = {
+  id: string
+  client_id: string
+  logged_at: string
+  rpe: number | null
+  duration_minutes: number | null
+  comments: string
+}
+
+export async function listRecentComments(
+  supabase: SupabaseClient,
+  clientIds: string[],
+  sinceDays = 14,
+  limit = 40,
+): Promise<SessionCommentRow[]> {
+  if (clientIds.length === 0) return []
+
+  const since = new Date(Date.now() - sinceDays * 24 * 60 * 60 * 1000).toISOString()
+
+  const { data, error } = await supabase
+    .from('session_logs')
+    .select('id, client_id, logged_at, rpe, duration_minutes, comments')
+    .in('client_id', clientIds)
+    .not('comments', 'is', null)
+    .neq('comments', '')
+    .gte('logged_at', since)
+    .order('logged_at', { ascending: false })
+    .limit(limit)
+
+  if (error) throw new Error(`[sessionLogsRepo:listRecentComments] ${error.message}`)
+  return (data ?? []) as SessionCommentRow[]
+}
+
 export async function listRpeSessions(
   supabase: SupabaseClient,
   clientIds: string[],

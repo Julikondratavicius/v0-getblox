@@ -50,6 +50,15 @@ export type ClubActivityItem = {
   availability_note?: string | null
   // training
   rpe?: number | null
+  /**
+   * Lo que el atleta escribió al cerrar la sesión o en el Pulse del evento.
+   * Antes no se consultaba, así que la campana solo podía decir "registró un
+   * entrenamiento" sin poder mostrar nunca lo que había escrito.
+   */
+  comment?: string | null
+  /** Bienestar declarado (1–5). Solo lo trae el Pulse del calendario. */
+  feeling?: number | null
+  event_source?: 'routine' | 'calendar'
 }
 
 export async function GET(req: NextRequest) {
@@ -165,7 +174,7 @@ export async function GET(req: NextRequest) {
       if (clientIds.length > 0) {
         const { data: logs, error } = await supabase
           .from('session_logs')
-          .select('id, client_id, logged_at, rpe')
+          .select('id, client_id, logged_at, rpe, comments')
           .in('client_id', clientIds)
           .gte('logged_at', sinceIso)
           .order('logged_at', { ascending: false })
@@ -173,15 +182,60 @@ export async function GET(req: NextRequest) {
 
         if (error) console.error('[club/activity] session_logs error:', error.message)
 
-        for (const l of (logs ?? []) as { id: string; client_id: string; logged_at: string; rpe: number | null }[]) {
+        type LogRow = { id: string; client_id: string; logged_at: string; rpe: number | null; comments: string | null }
+        for (const l of (logs ?? []) as LogRow[]) {
           items.push({
             id: `sl-${l.id}`,
             kind: 'training',
             at: l.logged_at,
             player_name: nameByClient.get(l.client_id) ?? 'Atleta',
             rpe: l.rpe,
+            comment: l.comments?.trim() || null,
+            event_source: 'routine',
           })
         }
+      }
+    }
+
+    // ── 3. Pulse del calendario (event_checkins) ─────────────────────────────
+    // Otra superficie donde el atleta escribe y que la campana no miraba.
+    {
+      const { data: checkins, error } = await supabase
+        .from('event_checkins')
+        .select('id, player_id, rpe, feeling, note, responded_at, players!inner(full_name), club_events(title)')
+        .eq('club_id', clubId)
+        .eq('status', 'responded')
+        .gte('responded_at', sinceIso)
+        .order('responded_at', { ascending: false })
+        .limit(40)
+
+      if (error) console.error('[club/activity] event_checkins error:', error.message)
+
+      type EventRef = { title: string | null }
+      type CheckinRow = {
+        id: string
+        rpe: number | null
+        feeling: number | null
+        note: string | null
+        responded_at: string
+        players: { full_name: string | null } | { full_name: string | null }[] | null
+        club_events: EventRef | EventRef[] | null
+      }
+
+      for (const c of (checkins ?? []) as unknown as CheckinRow[]) {
+        const player = Array.isArray(c.players) ? c.players[0] : c.players
+        const event = Array.isArray(c.club_events) ? c.club_events[0] : c.club_events
+        items.push({
+          id: `ec-${c.id}`,
+          kind: 'training',
+          at: c.responded_at,
+          player_name: player?.full_name?.trim() || 'Atleta',
+          event_title: event?.title ?? undefined,
+          rpe: c.rpe,
+          feeling: c.feeling,
+          comment: c.note?.trim() || null,
+          event_source: 'calendar',
+        })
       }
     }
 

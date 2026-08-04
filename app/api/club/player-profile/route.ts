@@ -481,6 +481,14 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json() as {
       notes?: string | null
+      /**
+       * Cambio de estado suelto (semáforo), sin tocar el resto del jugador.
+       * Lo usa el feed de comentarios del dashboard: llega desde "me tiró el
+       * isquio" y solo quiere marcarlo en recuperación. Mandar un `profile`
+       * parcial no sirve — abajo el patch reescribe notas, ficha y camiseta
+       * con los valores que vengan, y los ausentes quedarían en null.
+       */
+      player_status?: string
       profile?: {
         full_name?: string
         email?: string | null
@@ -500,9 +508,11 @@ export async function PATCH(req: NextRequest) {
       }
     }
     const wantsProfileUpdate = !!body?.profile
-    const wantsNotesUpdate = !wantsProfileUpdate && Object.prototype.hasOwnProperty.call(body ?? {}, 'notes')
+    const wantsStatusUpdate = !wantsProfileUpdate && typeof body?.player_status === 'string'
+    const wantsNotesUpdate = !wantsProfileUpdate && !wantsStatusUpdate
+      && Object.prototype.hasOwnProperty.call(body ?? {}, 'notes')
 
-    if (!wantsProfileUpdate && !wantsNotesUpdate) {
+    if (!wantsProfileUpdate && !wantsNotesUpdate && !wantsStatusUpdate) {
       return NextResponse.json({ error: 'No hay cambios para guardar.' }, { status: 400 })
     }
 
@@ -526,6 +536,9 @@ export async function PATCH(req: NextRequest) {
     }
     if (wantsNotesUpdate && !access.canEditRoster) {
       return NextResponse.json({ error: 'Sin permiso para editar las notas.' }, { status: 403 })
+    }
+    if (wantsStatusUpdate && !access.canEditRoster) {
+      return NextResponse.json({ error: 'Sin permiso para cambiar el estado del jugador.' }, { status: 403 })
     }
 
     let clientId = typeof player.client_id === 'string' ? player.client_id : null
@@ -624,6 +637,22 @@ export async function PATCH(req: NextRequest) {
       if (clientUpdateErr) {
         return NextResponse.json({ error: clientUpdateErr.message }, { status: 500 })
       }
+    }
+
+    // Cambio de estado-solo (no pisa el resto de los campos del jugador).
+    if (wantsStatusUpdate) {
+      const PLAYER_STATUSES = new Set([
+        'disponible', 'disponible_restriccion', 'lesionado',
+        'recuperacion', 'suspendido', 'ausente',
+      ])
+      const nextStatus = body.player_status ?? ''
+      if (!PLAYER_STATUSES.has(nextStatus)) {
+        return NextResponse.json({ error: 'Estado inválido.' }, { status: 400 })
+      }
+      const { error: statusErr } = await updatePlayerAdaptive(
+        supabase, player.id, { player_status: nextStatus },
+      )
+      if (statusErr) return NextResponse.json({ error: statusErr.message }, { status: 500 })
     }
 
     // Guardado de notas-solo (no pisa el resto de los campos del jugador).
