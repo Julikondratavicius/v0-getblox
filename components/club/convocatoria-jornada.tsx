@@ -139,6 +139,8 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   const [error, setError]       = useState('')
   const [events, setEvents]     = useState<GroupEvent[]>([])
   const [squadNames, setSquadNames] = useState<Record<string, string>>({})
+  // Orden del club, para que los chips queden siempre en la misma posición.
+  const [squadList, setSquadList]   = useState<{ id: string; name: string }[]>([])
   const [pool, setPool]         = useState<PoolPlayer[]>([])
   const [existingRows, setExistingRows] = useState<{ event_id: string; player_id: string }[]>([])
   const [assignments, setAssignments]   = useState<Record<string, Assignment>>({})
@@ -149,7 +151,8 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   const [moving, setMoving] = useState<string | null>(null)
   const [dirty, setDirty]   = useState(false)
   const [benchSearch, setBenchSearch]   = useState('')
-  const [onlyOwnSquad, setOnlyOwnSquad] = useState(true)
+  // '' = todas las categorías. Arranca en la que se está armando.
+  const [squadFilter, setSquadFilter]   = useState<string>('')
   const [generating, setGenerating] = useState<string | null>(null)
   const [shareOpen, setShareOpen]   = useState(false)
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
@@ -175,6 +178,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
       const groupEvents = data.events ?? []
       setEvents(groupEvents)
       setSquadNames(Object.fromEntries((data.squads ?? []).map((s) => [s.id, s.name])))
+      setSquadList(data.squads ?? [])
       setActiveEventId((cur) => cur ?? groupEvents[0]?.id ?? null)
 
       const rows = data.call_ups ?? []
@@ -309,23 +313,57 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
 
   const activeEventForBench = events.find((e) => e.id === activeEventId) ?? events[0] ?? null
 
+  // Al cambiar de categoría el filtro la sigue: armando la Reserva lo primero que
+  // querés ver son los de Reserva. Después se cambia a mano si hay que subir a
+  // alguien de la Pre.
+  useEffect(() => {
+    setSquadFilter(activeEventForBench?.squad_id ?? '')
+  }, [activeEventForBench?.squad_id])
+
   /**
    * A quién puedo poner en la categoría que estoy armando. Por defecto solo los
    * de esa categoría —que es el 90% de los casos— con un switch para ver todo el
    * club cuando hay que subir a alguien de la Pre.
    */
-  const benchForActive = useMemo(() => {
+  /** Todo menos el filtro de categoría: de acá salen los contadores de los chips. */
+  const benchBeforeSquadFilter = useMemo(() => {
     const q = benchSearch.trim().toLowerCase()
     return bench.filter((p) => {
-      if (onlyOwnSquad && activeEventForBench?.squad_id && p.current_squad_id !== activeEventForBench.squad_id) {
-        return false
-      }
       // Los contadores de arriba filtran esta lista: tocar "Sí" deja para elegir
       // solo a los que dijeron que están.
       if (filter !== 'todos' && bucketOf(p.availability_declared) !== filter) return false
       return !q || p.full_name.toLowerCase().includes(q)
     })
-  }, [bench, benchSearch, onlyOwnSquad, activeEventForBench, filter])
+  }, [bench, benchSearch, filter])
+
+  /**
+   * Chips de categoría. Se arman con lo que realmente queda para elegir —con el
+   * número al lado— así el coach ve de un vistazo dónde hay gente antes de tocar,
+   * y no se encuentra con una lista vacía. Una categoría sin nadie no aparece.
+   */
+  const squadChips = useMemo(() => {
+    const byId = new Map<string, number>()
+    let withoutSquad = 0
+    for (const p of benchBeforeSquadFilter) {
+      if (!p.current_squad_id) { withoutSquad++; continue }
+      byId.set(p.current_squad_id, (byId.get(p.current_squad_id) ?? 0) + 1)
+    }
+    const chips = squadList
+      .filter((squad) => byId.has(squad.id))
+      .map((squad) => ({ id: squad.id, label: squad.name, count: byId.get(squad.id)! }))
+    if (withoutSquad > 0) {
+      chips.push({ id: '__none__', label: 'Sin categoría', count: withoutSquad })
+    }
+    return chips
+  }, [benchBeforeSquadFilter, squadList])
+
+  const benchForActive = useMemo(() => {
+    if (!squadFilter) return benchBeforeSquadFilter
+    if (squadFilter === '__none__') {
+      return benchBeforeSquadFilter.filter((p) => !p.current_squad_id)
+    }
+    return benchBeforeSquadFilter.filter((p) => p.current_squad_id === squadFilter)
+  }, [benchBeforeSquadFilter, squadFilter])
 
   /** Primero los forwards, después los tres cuartos, al final el resto. */
   const benchGroups = useMemo(() => {
@@ -719,23 +757,31 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
 
                 {/* Derecha: a quién puedo poner */}
                 <div className="lg:border-l lg:border-[#E7EAE6] lg:pl-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
-                      Jugadores · {benchForActive.length}
-                    </p>
-                    {/* Por defecto solo la categoría que se está armando; el switch
-                        es lo que permite subir a alguien de otra. */}
-                    <button
-                      type="button"
-                      onClick={() => setOnlyOwnSquad((v) => !v)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                        onlyOwnSquad
-                          ? 'bg-[#f0f9f4] text-[#2a6b4a]'
-                          : 'bg-[#ede9fe] text-[#5b21b6]'
-                      }`}
-                    >
-                      {onlyOwnSquad ? `Solo ${squadLabel(activeEvent)}` : 'Todo el club'}
-                    </button>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
+                    Jugadores · {benchForActive.length}
+                  </p>
+
+                  {/*
+                    Chips de categoría con el número de los que quedan. Sirven para
+                    subir a alguien de otra categoría sin tener que acordarse del
+                    nombre para buscarlo. En mobile scrollean en horizontal.
+                  */}
+                  <div className="-mx-1 mt-2 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <FilterChip
+                      label="Todos"
+                      count={benchBeforeSquadFilter.length}
+                      active={squadFilter === ''}
+                      onClick={() => setSquadFilter('')}
+                    />
+                    {squadChips.map((chip) => (
+                      <FilterChip
+                        key={chip.id}
+                        label={chip.label}
+                        count={chip.count}
+                        active={squadFilter === chip.id}
+                        onClick={() => setSquadFilter(chip.id)}
+                      />
+                    ))}
                   </div>
 
                   <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5">
@@ -756,9 +802,13 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                   {benchForActive.length === 0 ? (
                     <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
                       <Users className="size-4 shrink-0" />
-                      {onlyOwnSquad
-                        ? `No queda nadie de ${squadLabel(activeEvent)} sin elegir. Cambiá a "Todo el club" para subir a alguien.`
-                        : 'Ya repartiste a todo el plantel.'}
+                      {benchSearch.trim()
+                        ? 'Nadie con ese nombre.'
+                        : squadFilter
+                          ? 'No queda nadie de esta categoría sin elegir. Tocá "Todos" para subir a alguien de otra.'
+                          : filter !== 'todos'
+                            ? 'Nadie sin elegir con esa respuesta.'
+                            : 'Ya repartiste a todo el plantel.'}
                     </p>
                   ) : (
                     <div className="mt-2 flex flex-col gap-3">
@@ -916,6 +966,46 @@ function toShareCardPlayer(player: PoolPlayer) {
   return { full_name: player.full_name }
 }
 
+
+// ── Chip de filtro ────────────────────────────────────────────────────────────
+
+/**
+ * El número va siempre, también en el chip activo: es la señal de cuánta gente
+ * queda para elegir, y sirve tanto antes de tocar como después.
+ */
+function FilterChip({
+  label,
+  count,
+  active,
+  onClick,
+}: {
+  label: string
+  count: number
+  active: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-bold transition-colors ${
+        active
+          ? 'bg-[#0c1e14] text-white'
+          : 'bg-[#f0efea] text-[#667069] hover:bg-[#e7e6e1] hover:text-[#0C0E0C]'
+      }`}
+    >
+      {label}
+      <span
+        className={`tabular-nums text-[11px] font-black ${
+          active ? 'text-[#72e0a0]' : 'text-[#8A928C]'
+        }`}
+      >
+        {count}
+      </span>
+    </button>
+  )
+}
 
 // ── Fila de jugador ───────────────────────────────────────────────────────────
 
