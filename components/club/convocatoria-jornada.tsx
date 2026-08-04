@@ -103,7 +103,6 @@ interface PoolPlayer {
  */
 type Assignment = { event_id: string; role: Role; order: number }
 
-type Tab = 'respuestas' | 'reparto'
 type FilterKey = 'todos' | 'si' | 'duda' | 'no' | 'sin_responder'
 
 const SI_VALUES   = ['disponible', 'disponible_restriccion']
@@ -145,15 +144,14 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   const [assignments, setAssignments]   = useState<Record<string, Assignment>>({})
   const [clubName, setClubName] = useState('')
 
-  const [tab, setTab]       = useState<Tab>('respuestas')
   const [filter, setFilter] = useState<FilterKey>('todos')
-  const [search, setSearch] = useState('')
   const [activeEventId, setActiveEventId] = useState<string | null>(null)
   const [moving, setMoving] = useState<string | null>(null)
   const [dirty, setDirty]   = useState(false)
   const [benchSearch, setBenchSearch]   = useState('')
   const [onlyOwnSquad, setOnlyOwnSquad] = useState(true)
   const [generating, setGenerating] = useState<string | null>(null)
+  const [shareOpen, setShareOpen]   = useState(false)
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
   // Irse con el reparto a medio armar pierde el trabajo: se pregunta antes.
@@ -292,16 +290,6 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
     ))
   ), [pool])
 
-  const visiblePool = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return sortedPool.filter((p) => {
-      if (q && !p.full_name.toLowerCase().includes(q) && !String(p.jersey_number ?? '').includes(q)) {
-        return false
-      }
-      return filter === 'todos' || bucketOf(p.availability_declared) === filter
-    })
-  }, [sortedPool, search, filter])
-
   /**
    * Todos los que todavía no están en ninguna categoría, no solo los que dijeron
    * que sí. La disponibilidad **informa**, no habilita: el coach convoca a quien
@@ -332,9 +320,12 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
       if (onlyOwnSquad && activeEventForBench?.squad_id && p.current_squad_id !== activeEventForBench.squad_id) {
         return false
       }
+      // Los contadores de arriba filtran esta lista: tocar "Sí" deja para elegir
+      // solo a los que dijeron que están.
+      if (filter !== 'todos' && bucketOf(p.availability_declared) !== filter) return false
       return !q || p.full_name.toLowerCase().includes(q)
     })
-  }, [bench, benchSearch, onlyOwnSquad, activeEventForBench])
+  }, [bench, benchSearch, onlyOwnSquad, activeEventForBench, filter])
 
   /** Primero los forwards, después los tres cuartos, al final el resto. */
   const benchGroups = useMemo(() => {
@@ -435,9 +426,13 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         setError(data.error ?? 'No pudimos guardar la convocatoria.')
         return
       }
-      toast.success(`Convocatoria guardada · ${data.convocados ?? 0} convocados`)
       setDirty(false)
       await load()
+      // Guardar es el momento en que la convocatoria pasa a existir para el
+      // plantel. Ahí ofrecemos compartirla, no antes: hasta ese punto la lista
+      // todavía se estaba moviendo.
+      if ((data.convocados ?? 0) > 0) setShareOpen(true)
+      else toast.success('Convocatoria guardada')
     } catch {
       setError('Sin conexión. Probá de nuevo.')
     } finally {
@@ -595,7 +590,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 <button
                   key={stat.key}
                   type="button"
-                  onClick={() => { setTab('respuestas'); setFilter(active ? 'todos' : stat.key) }}
+                  onClick={() => setFilter(active ? 'todos' : stat.key)}
                   className="flex flex-col items-center gap-0.5 rounded-xl py-2.5 transition-transform active:scale-[0.97]"
                   style={{ background: stat.bg, boxShadow: active ? `inset 0 0 0 2px ${stat.fg}` : 'none' }}
                 >
@@ -619,78 +614,26 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 <span className="ml-2 font-bold text-[#B76A00]">· {counts.molestia} con molestia</span>
               )}
             </p>
+            {filter !== 'todos' && (
+              <button
+                type="button"
+                onClick={() => setFilter('todos')}
+                className="text-[12px] font-bold text-[#2a6b4a] hover:underline"
+              >
+                Ver todos
+              </button>
+            )}
           </div>
         </section>
 
-        {/* Segmented control: dos vistas del mismo trabajo, no dos secciones. */}
-        <div
-          role="tablist"
-          aria-label="Vista de la convocatoria"
-          className="inline-flex w-full max-w-sm rounded-lg bg-[#f0efea] p-1"
-        >
-          {([
-            { key: 'respuestas', label: 'Respuestas' },
-            { key: 'reparto',    label: `Armar equipos · ${Object.keys(assignments).length}` },
-          ] as { key: Tab; label: string }[]).map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.key}
-              onClick={() => setTab(item.key)}
-              className={`h-9 flex-1 rounded-md text-[13px] font-bold transition-colors ${
-                tab === item.key
-                  ? 'bg-white text-[#0C0E0C]'
-                  : 'text-[#667069] hover:text-[#0C0E0C]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {/*
+          Una sola vista. La pestaña de Respuestas era redundante: los números
+          están arriba y la respuesta de cada jugador viaja con su nombre en la
+          lista de la derecha, que es donde el coach la necesita para decidir.
+        */}
+        <p className="text-[15px] font-black text-[#0C0E0C]">Definir equipo</p>
 
-        {tab === 'respuestas' ? (
-          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
-            <div className="flex items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5">
-              <Search className="size-4 shrink-0 text-[#b8b7b2]" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por nombre o número…"
-                className="min-h-10 w-full bg-transparent text-[14px] text-[#0C0E0C] outline-none placeholder:text-[#b8b7b2]"
-              />
-              {search && (
-                <button type="button" onClick={() => setSearch('')} aria-label="Limpiar búsqueda" className="text-[#b8b7b2]">
-                  <X className="size-4" />
-                </button>
-              )}
-            </div>
-
-            {visiblePool.length === 0 ? (
-              <p className="py-10 text-center text-[13px] text-[#667069]">
-                {pool.length === 0
-                  ? 'Todavía no hay jugadores en esta jornada. Revisá que las categorías tengan plantel.'
-                  : 'Nadie coincide con la búsqueda o el filtro.'}
-              </p>
-            ) : (
-              <ul className="mt-3 flex flex-col gap-1.5">
-                {visiblePool.map((p) => (
-                  <li key={p.player_id}>
-                    <PlayerRow
-                      player={p}
-                      squadName={p.current_squad_id ? squadNames[p.current_squad_id] : null}
-                      assignedLabel={assignments[p.player_id]
-                        ? squadLabel(events.find((e) => e.id === assignments[p.player_id]!.event_id) ?? first)
-                        : null}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ) : (
-          <>
-            {/* Categorías del partido */}
+        {/* Categorías del partido */}
             <div className="flex flex-wrap gap-1.5">
               {events.map((event) => {
                 const total = Object.values(assignments).filter((a) => a.event_id === event.id).length
@@ -721,38 +664,6 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                   </p>
                 </div>
               </div>
-
-              {/*
-                La lista final se saca desde acá, donde el coach la acaba de armar,
-                y solo cuando ya hay a quién listar. No hay pantalla de compartir
-                aparte: era el final del flujo puesto antes del principio.
-              */}
-              {assignedTo(activeEvent.id, 'titular').length + assignedTo(activeEvent.id, 'suplente').length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => { void downloadImage(activeEvent) }}
-                    disabled={generating === activeEvent.id}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-4 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98] disabled:opacity-60"
-                  >
-                    {generating === activeEvent.id
-                      ? <Loader2 className="size-4 animate-spin" />
-                      : <><Photo className="size-4" /> Descargar imagen</>}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { void copy(buildListText(activeEvent), 'Lista copiada') }}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#E7EAE6] px-4 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#f0efea]"
-                  >
-                    <Copy className="size-4" /> Copiar lista
-                  </button>
-                  {dirty && (
-                    <span className="inline-flex min-h-10 items-center text-[12px] font-semibold text-[#B76A00]">
-                      Guardá antes: la imagen usa lo último guardado.
-                    </span>
-                  )}
-                </div>
-              )}
 
               {/*
                 Dos columnas: a la izquierda el equipo que se está armando, a la
@@ -876,8 +787,6 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 </div>
               </div>
             </section>
-          </>
-        )}
 
         <button
           type="button"
@@ -887,6 +796,85 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
           Volver al calendario
         </button>
       </div>
+
+      {/* Compartir vive acá: aparece al guardar, con la lista ya cerrada. */}
+      {shareOpen && (
+        <div
+          role="presentation"
+          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4"
+          style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
+          onClick={(e) => { if (e.target === e.currentTarget) setShareOpen(false) }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Compartir la convocatoria"
+            className="max-h-[88vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 sm:max-w-md sm:rounded-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[17px] font-black text-[#0C0E0C]">Convocatoria guardada</p>
+                <p className="mt-1 text-[13px] leading-5 text-[#667069]">
+                  A los convocados ya les llegó el aviso. Pasá la lista al grupo del
+                  equipo para que quede a la vista de todos.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareOpen(false)}
+                aria-label="Cerrar"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#f0efea]"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-3">
+              {events.map((event) => {
+                const total = assignedTo(event.id, 'titular').length + assignedTo(event.id, 'suplente').length
+                if (total === 0) return null
+                return (
+                  <div key={event.id} className="rounded-xl border border-[#E7EAE6] p-3">
+                    <p className="text-[14px] font-black text-[#0C0E0C]">
+                      {squadLabel(event)}
+                      <span className="ml-1.5 text-[12px] font-semibold text-[#667069]">
+                        {format(new Date(event.starts_at), 'HH:mm')} hs · {total} convocados
+                      </span>
+                    </p>
+                    <div className="mt-2.5 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { void downloadImage(event) }}
+                        disabled={generating === event.id}
+                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--admin-btn)] px-3 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:opacity-60"
+                      >
+                        {generating === event.id
+                          ? <Loader2 className="size-4 animate-spin" />
+                          : <><Photo className="size-4" /> Imagen</>}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { void copy(buildListText(event), 'Lista copiada') }}
+                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E7EAE6] px-3 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#f0efea]"
+                      >
+                        <Copy className="size-4" /> Copiar lista
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShareOpen(false)}
+              className="mt-4 w-full text-center text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
+            >
+              Listo
+            </button>
+          </div>
+        </div>
+      )}
 
       <UnsavedChangesDialog
         open={unsaved.blocked}
