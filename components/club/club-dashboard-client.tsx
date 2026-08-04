@@ -6,13 +6,18 @@
  * Diseño: dark card con glassmorphism sobre fondo #FAFBF8.
  * Sin depender de ninguna librería de animaciones — CSS puro + keyframes inline.
  *
+ * Orden de lectura, de arriba abajo: cómo está el plantel (semáforo), cómo
+ * viene la carga (pulso de RPE), qué están diciendo los atletas y qué requiere
+ * acción — esas dos últimas lado a lado — y recién después lo que viene
+ * (respuestas al próximo evento y calendario).
+ *
  * Datos que carga en una sola pasada paralela:
  *  1. get_club_info → club meta + permisos del usuario
- *  2. club_events (próximos 14 días) → próximo evento + cuenta regresiva
- *  3. event_call_ups del próximo partido → disponibilidad declarada
- *  4. players count por status → semáforo del plantel
+ *  2. club_events (próximos 14 días) → próximos eventos y respuestas
+ *  3. event_call_ups del próximo partido/entrenamiento → lo declarado
+ *  4. players por status → semáforo del plantel y lista de bajas
  *  5. players con federation_expiry próxima → alertas de ficha
- *  6. club_events de hoy → agenda del día
+ *  6. /api/club/comentarios → lo que escribieron los atletas
  */
 
 import * as React from 'react'
@@ -20,10 +25,10 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { format, isToday, isTomorrow, differenceInHours, differenceInMinutes } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { IconAlertTriangle as AlertTriangle, IconCalendarMonth as CalendarDays, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconMapPin as MapPin, IconUsers as Users, IconTrendingUp as TrendingUp, IconCircle as Circle, IconRefresh as RefreshCw, IconShieldExclamation as ShieldAlert, IconUserX as UserX, IconFileAlert as FileWarning, IconX as X, IconClipboardList as ClipboardList } from '@tabler/icons-react'
+import { IconAlertTriangle as AlertTriangle, IconCalendarMonth as CalendarDays, IconCircleCheck as CheckCircle2, IconChevronRight as ChevronRight, IconMapPin as MapPin, IconUsers as Users, IconTrendingUp as TrendingUp, IconRefresh as RefreshCw, IconShieldExclamation as ShieldAlert, IconFileAlert as FileWarning, IconX as X, IconClipboardList as ClipboardList } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
-import { STATUS_CONFIG, AVAILABILITY_OPTIONS } from '@/components/club/brand'
+import { STATUS_CONFIG } from '@/components/club/brand'
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { AthleteCommentsFeed } from '@/components/shared/athlete-comments-feed'
 import type { AthleteComment } from '@/lib/feedback/athlete-comments'
@@ -86,14 +91,12 @@ type AvailabilityResponse = {
 type AvailabilityBlock = {
   event: ClubEvent
   availability: AvailabilityStats
-  last5Responses: AvailabilityResponse[]
   allResponses: AvailabilityResponse[]
 }
 
 type DashboardData = {
   clubInfo: ClubInfo
   upcomingEvents: ClubEvent[]
-  todayEvents: ClubEvent[]
   statusCounts: Record<string, number>
   fedAlerts: FedAlert[]
   availabilityBlocks: AvailabilityBlock[]
@@ -169,19 +172,20 @@ const BAJA_STATUSES = ['lesionado', 'recuperacion', 'suspendido']
 // ─── Respuestas a un evento ───────────────────────────────────────────────────
 
 /**
- * Lo que el jugador declara para un evento NO es lo mismo que su estado en el
- * plantel, pero hasta ahora ambos usaban las mismas seis etiquetas y los
- * mismos colores. Con los dos bloques en la misma pantalla, "3 lesionados"
+ * Lo que el jugador declara para un evento NO es su estado en el plantel,
+ * pero antes ambos usaban las mismas etiquetas y colores: "3 lesionados"
  * arriba y "2 lesionados" abajo se leían como un error de datos.
  *
- * Acá colapsamos a cuatro respuestas con paleta propia. El motivo fino (por
- * qué no va) sigue completo en el modal de detalle y en la convocatoria, que
- * es donde el coach lo necesita para decidir.
+ * El atleta solo puede contestar tres cosas — `disponible`, `duda` y
+ * `no_disponible` (ver convocatoria-responder y player-event-sheet) — así que
+ * el coach tiene que ver exactamente eso y no un vocabulario paralelo.
+ * Los valores de plantel que aparecen en el `from` son datos viejos: se
+ * mapean al bucket que les corresponde para que no queden sin contar.
  */
 const RESPONSE_BUCKETS = [
-  { key: 'confirmados',   label: 'Confirmados',   color: '#166534', bg: '#dcfce7', from: ['disponible'] },
-  { key: 'reparos',       label: 'Con reparos',   color: '#0277A8', bg: '#E8F5FB', from: ['disponible_restriccion', 'duda'] },
-  { key: 'no_van',        label: 'No van',        color: '#9f1239', bg: '#ffe4e6', from: ['lesionado', 'recuperacion', 'suspendido', 'ausente', 'no_disponible'] },
+  { key: 'voy',           label: 'Voy',           color: '#166534', bg: '#dcfce7', from: ['disponible', 'disponible_restriccion'] },
+  { key: 'duda',          label: 'Duda',          color: '#B76A00', bg: '#FFF4DE', from: ['duda'] },
+  { key: 'no_voy',        label: 'No voy',        color: '#9f1239', bg: '#ffe4e6', from: ['no_disponible', 'lesionado', 'recuperacion', 'suspendido', 'ausente'] },
   { key: 'sin_responder', label: 'Sin responder', color: '#8A928C', bg: '#F7F8F6', from: [] },
 ] as const
 
@@ -314,11 +318,7 @@ function Card({
 // ─── Availability Arc ─────────────────────────────────────────────────────────
 // Mini arco SVG que muestra % de disponibilidad declarada
 
-function AvailabilityArc({ stats }: { stats: AvailabilityStats }) {
-  const pct = stats.total > 0
-    ? Math.round((stats.disponible / stats.total) * 100)
-    : 0
-
+function AvailabilityArc({ pct }: { pct: number }) {
   const r = 28
   const circ = 2 * Math.PI * r
   const offset = circ - (pct / 100) * circ
@@ -523,14 +523,9 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         // 2. Cargar todo en paralelo
         const now = new Date()
         const in14Days = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000)
-        const todayStart = new Date(now)
-        todayStart.setHours(0, 0, 0, 0)
-        const todayEnd = new Date(now)
-        todayEnd.setHours(23, 59, 59, 999)
-
         const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000)
 
-        const [infoRes, eventsRes, todayEvRes, playersRes, fedRes, rpeRes] = await Promise.all([
+        const [infoRes, eventsRes, playersRes, fedRes, rpeRes] = await Promise.all([
           // Info del club + permisos
           supabase.rpc('get_club_info', { p_club_id: clubId }),
           // Próximos eventos (14 días)
@@ -542,14 +537,6 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
             .lte('starts_at', in14Days.toISOString())
             .order('starts_at', { ascending: true })
             .limit(8),
-          // Eventos de hoy
-          supabase
-            .from('club_events')
-            .select('id, type, title, starts_at, ends_at, location, opponent, is_home, competition, squad_id, availability_window_opened')
-            .eq('club_id', clubId)
-            .gte('starts_at', todayStart.toISOString())
-            .lte('starts_at', todayEnd.toISOString())
-            .order('starts_at', { ascending: true }),
           // Status del plantel — con nombre, para poder listar las bajas y no
           // solo contarlas.
           supabase
@@ -583,7 +570,6 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         // El nombre del club viene de get_club_info (SECURITY DEFINER — no falla por RLS)
         const clubName = clubInfo.club?.name ?? slug
         const upcomingEvents = (eventsRes.data ?? []) as ClubEvent[]
-        const todayEvents = (todayEvRes.data ?? []) as ClubEvent[]
 
         // Conteo de status del plantel
         const statusCounts: Record<string, number> = {}
@@ -646,7 +632,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
               responses.push({ player_name: playerName, availability_declared: d, availability_declared_at: cu.availability_declared_at })
             }
           }
-          return { event: ev, availability: av, last5Responses: responses.slice(0, 5), allResponses: responses }
+          return { event: ev, availability: av, allResponses: responses }
         }
 
         const nextMatchEvent    = upcomingEvents.find((e) => e.type === 'partido') ?? null
@@ -670,7 +656,6 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
           setData({
             clubInfo,
             upcomingEvents,
-            todayEvents,
             statusCounts,
             fedAlerts,
             availabilityBlocks: blocks,
@@ -734,7 +719,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
     )
   }
 
-  const { upcomingEvents, todayEvents, statusCounts, fedAlerts, availabilityBlocks, totalPlayers, rpeCheckins, bajaPlayers, comments } = data
+  const { upcomingEvents, statusCounts, fedAlerts, availabilityBlocks, totalPlayers, rpeCheckins, bajaPlayers, comments } = data
 
   const semaforo = buildSemaforo(statusCounts, totalPlayers)
 
@@ -771,68 +756,6 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
           <RefreshCw className={cn('size-4', refreshing && 'animate-spin')} />
         </button>
       </div>
-
-      {/* ── Agenda de hoy ────────────────────────────────────────────────────── */}
-      {todayEvents.length > 0 && (
-        <div>
-          {/* Banner de evento activo */}
-          {todayEvents.map((event) => {
-            const cfg = getEventConfig(event.type)
-            const countdown = formatCountdown(event.starts_at)
-            return (
-              <Link
-                key={event.id}
-                href={`/club/${slug}/calendario`}
-                className="group mb-3 flex items-center justify-between gap-4 overflow-hidden rounded-2xl p-5 transition-all last:mb-0"
-                style={{
-                  background: `#1a3829`,
-                  boxShadow: '0 4px 24px rgba(42,107,74,0.2)',
-                }}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="mb-1 flex items-center gap-2">
-                    <span
-                      className="rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest"
-                      style={{ background: cfg.bg, color: cfg.color }}
-                    >
-                      {cfg.label}
-                    </span>
-                    {countdown.urgent && (
-                      <span className="flex items-center gap-1 text-[11px] font-bold text-[#72e0a0]">
-                        <Circle className="size-1.5 fill-[#72e0a0]" />
-                        AHORA
-                      </span>
-                    )}
-                  </div>
-                  <p className="truncate text-[17px] font-black text-white">{event.title}</p>
-                  {event.opponent && (
-                    <p className="mt-0.5 text-[13px] text-[#72e0a0]/80">
-                      vs. {event.opponent} · {event.is_home ? 'Local' : 'Visitante'}
-                    </p>
-                  )}
-                  {event.location && (
-                    <p className="mt-0.5 flex items-center gap-1 text-[12px] text-white/50">
-                      <MapPin className="size-3" />
-                      {event.location}
-                    </p>
-                  )}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span
-                    className="text-[24px] font-black leading-none"
-                    style={{ color: countdown.urgent ? '#72e0a0' : '#ffffff' }}
-                  >
-                    {countdown.label}
-                  </span>
-                  <span className="text-[11px] font-medium text-white/40">
-                    {format(new Date(event.starts_at), 'HH:mm')}
-                  </span>
-                </div>
-              </Link>
-            )
-          })}
-        </div>
-      )}
 
       {/* ── Semáforo del plantel ──────────────────────────────────────────── */}
       {/* Única fuente del estado del plantel en el dashboard: cierra contra el
@@ -890,6 +813,44 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         </Card>
       )}
 
+      {/* ── Pulso del plantel (RPE) ───────────────────────────────────────── */}
+      <div>
+        <SectionHeader title="Pulso del plantel" />
+        {rpeCheckins.length > 0 ? (
+          <RpeTrendChart
+            sessions={rpeCheckins}
+            title="Esfuerzo promedio (RPE)"
+            aggregate
+            showYear
+          />
+        ) : (
+          <Card>
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
+                <TrendingUp className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[14px] font-bold text-[#0C0E0C]">Todavía sin datos de esfuerzo</p>
+                <p className="mt-0.5 text-[12px] text-[#667069]">
+                  Cuando los jugadores respondan el check-in de RPE después de los eventos, vas a ver acá el promedio del plantel y su evolución.
+                </p>
+              </div>
+            </div>
+          </Card>
+        )}
+      </div>
+
+      {/* ── Lo que dicen los atletas · Requiere tu atención ─────────────── */}
+      {/* Lado a lado a propósito: el comentario del atleta suele ser el motivo
+          por el que alguien entra en "requiere tu atención". Se leen juntos. */}
+      <div className={cn('grid gap-5', hasAttention && 'lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]')}>
+      {/* ── Lo que dicen los atletas ──────────────────────────────────────── */}
+      <AthleteCommentsFeed
+        items={comments}
+        profileHref={() => `/club/${slug}/plantel`}
+        onChangeStatus={(item) => setStatusTarget(item)}
+      />
+
       {/* ── Requiere tu atención ──────────────────────────────────────────── */}
       {hasAttention && (
         <div>
@@ -940,6 +901,10 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
               })}
               {bajaPlayers.map((p) => {
                 const cfg = STATUS_CONFIG[p.player_status]
+                // El ícono lo pone el propio estado (venda, flecha de vuelta,
+                // prohibido): así dice qué le pasa al jugador en vez de un
+                // genérico de "persona dada de baja", que no se entendía.
+                const StatusIcon = cfg?.icon
                 return (
                   <Link
                     key={`baja-${p.player_id}`}
@@ -958,7 +923,13 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
                         {cfg?.label ?? p.player_status}
                       </p>
                     </div>
-                    <UserX className="size-4 shrink-0" style={{ color: cfg?.color ?? '#8A928C' }} />
+                    {StatusIcon && (
+                      <StatusIcon
+                        className="size-4 shrink-0"
+                        style={{ color: cfg?.color ?? '#8A928C' }}
+                        stroke={1.75}
+                      />
+                    )}
                   </Link>
                 )
               })}
@@ -966,39 +937,6 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
           </Card>
         </div>
       )}
-
-      {/* ── Lo que dicen los atletas ──────────────────────────────────────── */}
-      <AthleteCommentsFeed
-        items={comments}
-        profileHref={() => `/club/${slug}/plantel`}
-        onChangeStatus={(item) => setStatusTarget(item)}
-      />
-
-      {/* ── Pulso del plantel (RPE) ───────────────────────────────────────── */}
-      <div>
-        <SectionHeader title="Pulso del plantel" />
-        {rpeCheckins.length > 0 ? (
-          <RpeTrendChart
-            sessions={rpeCheckins}
-            title="Esfuerzo promedio (RPE)"
-            aggregate
-            showYear
-          />
-        ) : (
-          <Card>
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
-                <TrendingUp className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[14px] font-bold text-[#0C0E0C]">Todavía sin datos de esfuerzo</p>
-                <p className="mt-0.5 text-[12px] text-[#667069]">
-                  Cuando los jugadores respondan el check-in de RPE después de los eventos, vas a ver acá el promedio del plantel y su evolución.
-                </p>
-              </div>
-            </div>
-          </Card>
-        )}
       </div>
 
       {/* ── Respuestas: próximo partido y entrenamiento (conviven) ─────────── */}
@@ -1108,10 +1046,25 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
 
 function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: string }) {
   const [showDetail, setShowDetail] = React.useState(false)
-  const { event, availability, last5Responses, allResponses } = block
+  const { event, availability, allResponses } = block
   const cfg = getEventConfig(event.type)
   const isPartido = event.type === 'partido'
   const dateStr = format(new Date(event.starts_at), 'd MMM', { locale: es })
+
+  // Un conteo por bucket, sumando también los valores viejos que caen en cada
+  // uno. "Sin responder" no se deduce del `from`: es el que nunca contestó.
+  const counts: Record<string, number> = {}
+  for (const bucket of RESPONSE_BUCKETS) {
+    counts[bucket.key] = bucket.key === 'sin_responder'
+      ? availability.sin_respuesta
+      : bucket.from.reduce(
+          (sum, k) => sum + ((availability as Record<string, number>)[k] ?? 0),
+          0,
+        )
+  }
+  const voyPct = availability.total > 0
+    ? Math.round((counts.voy! / availability.total) * 100)
+    : 0
 
   return (
     <>
@@ -1148,82 +1101,45 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-0 sm:grid-cols-2">
-          {/* Col izquierda: arco + stats + total */}
-          <div className="flex flex-col items-center gap-4 border-b border-[#E7EAE6] px-5 py-5 sm:border-b-0 sm:border-r">
-            <AvailabilityArc stats={availability} />
-            <div className="w-full space-y-1.5">
-              {RESPONSE_BUCKETS.map((bucket) => {
-                const count = bucket.key === 'sin_responder'
-                  ? availability.sin_respuesta
-                  : bucket.from.reduce(
-                      (sum, k) => sum + ((availability as Record<string, number>)[k] ?? 0),
-                      0,
-                    )
-                return (
-                  <div key={bucket.key} className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: bucket.color }} />
-                      <span className="text-[12px] text-[#667069]">{bucket.label}</span>
-                    </div>
-                    <span className="text-[13px] font-black" style={{ color: count > 0 ? bucket.color : '#8A928C' }}>
-                      {count}
-                    </span>
+        {/* Sin "últimas respuestas": quién contestó qué es el detalle completo,
+            y en la tarjeta solo distraía del número, que es lo que el coach
+            mira de un vistazo. */}
+        <div className="flex flex-col gap-4 px-5 py-5">
+          <div className="flex items-center gap-5">
+            <AvailabilityArc pct={voyPct} />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              {RESPONSE_BUCKETS.map((bucket) => (
+                <div key={bucket.key} className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: bucket.color }} />
+                    <span className="text-[12px] text-[#667069]">{bucket.label}</span>
                   </div>
-                )
-              })}
-            </div>
-            <div className="w-full rounded-xl bg-[#f0f9f4] px-4 py-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-bold text-[#2a6b4a]">{isPartido ? 'Total convocados' : 'Total plantel'}</span>
-                <span className="text-[18px] font-black text-[#2a6b4a]">{availability.total}</span>
-              </div>
+                  <span
+                    className="text-[13px] font-black"
+                    style={{ color: counts[bucket.key] > 0 ? bucket.color : '#8A928C' }}
+                  >
+                    {counts[bucket.key]}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Col derecha: últimas respuestas */}
-          <div className="flex flex-col gap-0 px-5 py-5">
-            <p className="mb-3 text-[11px] font-black uppercase tracking-widest text-[#b7b6b1]">Últimas respuestas</p>
-            {last5Responses.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center py-6">
-                <p className="text-[12px] text-[#8A928C]">Sin respuestas todavía</p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {last5Responses.map((r, i) => {
-                  // Vista rápida: la respuesta colapsada. El motivo exacto está
-                  // en el detalle completo, un botón más abajo.
-                  const bucket = bucketFor(r.availability_declared)
-                  return (
-                    <div key={i} className="flex items-center gap-2.5">
-                      <span
-                        className="flex size-7 shrink-0 items-center justify-center rounded-lg text-[11px] font-black"
-                        style={{ background: bucket.bg, color: bucket.color }}
-                      >
-                        {r.player_name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12px] font-bold text-[#0C0E0C]">{r.player_name}</p>
-                      </div>
-                      <span
-                        className="inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-black"
-                        style={{ background: bucket.bg, color: bucket.color }}
-                      >
-                        {bucket.label}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+            <div className="flex flex-1 items-center justify-between rounded-xl bg-[#f0f9f4] px-4 py-2.5">
+              <span className="text-[12px] font-bold text-[#2a6b4a]">
+                {isPartido ? 'Total convocados' : 'Total plantel'}
+              </span>
+              <span className="text-[18px] font-black text-[#2a6b4a]">{availability.total}</span>
+            </div>
             {allResponses.length > 0 && (
               <button
                 type="button"
                 onClick={() => setShowDetail(true)}
-                className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#2a6b4a]/20 bg-[#f0f9f4] py-2.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#e6f4ed]"
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-[#2a6b4a]/20 bg-white px-4 py-2.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
               >
                 <Users className="size-3.5" />
-                Ver detalle completo ({allResponses.length})
+                Ver detalle ({allResponses.length})
               </button>
             )}
           </div>
@@ -1244,7 +1160,7 @@ function AvailabilityCard({ block, slug }: { block: AvailabilityBlock; slug: str
 
 // ─── Modal de detalle de disponibilidad ──────────────────────────────────────
 
-type AvailabilityFilterTab = 'todos' | 'disponibles' | 'bajas' | 'sin_respuesta'
+type AvailabilityFilterTab = 'todos' | 'voy' | 'duda' | 'no_voy'
 
 function AvailabilityDetailModal({
   event,
@@ -1259,21 +1175,17 @@ function AvailabilityDetailModal({
 }) {
   const [tab, setTab] = React.useState<AvailabilityFilterTab>('todos')
 
-  const POSITIVE = ['disponible', 'disponible_restriccion']
-  const NEGATIVE = ['lesionado', 'recuperacion', 'suspendido', 'ausente', 'no_disponible']
+  // Mismo vocabulario que la tarjeta y que la app del atleta.
+  const inTab = (declared: string, t: AvailabilityFilterTab) =>
+    t === 'todos' || bucketFor(declared).key === t
 
-  const filtered = responses.filter((r) => {
-    if (tab === 'todos') return true
-    if (tab === 'disponibles') return POSITIVE.includes(r.availability_declared)
-    if (tab === 'bajas') return NEGATIVE.includes(r.availability_declared)
-    if (tab === 'sin_respuesta') return !r.availability_declared
-    return true
-  })
+  const filtered = responses.filter((r) => inTab(r.availability_declared, tab))
 
   const tabs: { value: AvailabilityFilterTab; label: string; count: number }[] = [
-    { value: 'todos', label: 'Todos', count: responses.length },
-    { value: 'disponibles', label: 'Disponibles', count: responses.filter((r) => POSITIVE.includes(r.availability_declared)).length },
-    { value: 'bajas', label: 'Bajas', count: responses.filter((r) => NEGATIVE.includes(r.availability_declared)).length },
+    { value: 'todos',  label: 'Todos',  count: responses.length },
+    { value: 'voy',    label: 'Voy',    count: responses.filter((r) => inTab(r.availability_declared, 'voy')).length },
+    { value: 'duda',   label: 'Duda',   count: responses.filter((r) => inTab(r.availability_declared, 'duda')).length },
+    { value: 'no_voy', label: 'No voy', count: responses.filter((r) => inTab(r.availability_declared, 'no_voy')).length },
   ]
 
   React.useEffect(() => {
@@ -1353,13 +1265,13 @@ function AvailabilityDetailModal({
           ) : (
             <div className="divide-y divide-[#F3F5F2]">
               {filtered.map((r, i) => {
-                const opt = AVAILABILITY_OPTIONS.find((o) => o.value === r.availability_declared)
+                const bucket = bucketFor(r.availability_declared)
                 return (
                   <div key={i} className="flex items-center gap-3 px-5 py-3.5">
                     {/* Avatar */}
                     <span
                       className="flex size-9 shrink-0 items-center justify-center rounded-xl text-[12px] font-black"
-                      style={{ background: opt?.bg ?? '#f3f4f6', color: opt?.color ?? '#6b7280' }}
+                      style={{ background: bucket.bg, color: bucket.color }}
                     >
                       {r.player_name.split(' ').map((w: string) => w[0]).slice(0, 2).join('').toUpperCase()}
                     </span>
@@ -1372,11 +1284,10 @@ function AvailabilityDetailModal({
                       )}
                     </div>
                     <span
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black"
-                      style={{ background: opt?.bg ?? '#F2F4F3', color: opt?.color ?? '#667069' }}
+                      className="inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-black"
+                      style={{ background: bucket.bg, color: bucket.color }}
                     >
-                      {opt?.icon && <opt.icon className="size-3 shrink-0" stroke={1.75} />}
-                      {opt?.label ?? r.availability_declared}
+                      {bucket.label}
                     </span>
                   </div>
                 )

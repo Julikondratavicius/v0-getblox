@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { ConditionalShell } from '@/components/client-app/conditional-shell'
 import { AppThemeProvider } from '@/components/client-app/app-theme'
 import { SwRegister } from '@/components/client-app/sw-register'
+import { BloxSplash } from '@/components/shared/blox-splash'
 
 export async function generateMetadata({
   params,
@@ -71,6 +72,7 @@ export default function ClientAppLayout({
           })();`,
         }}
       />
+      <BloxSplash surface="app" />
       <SwRegister />
       <AppThemeProvider>
         <ConditionalShell params={params}>{children}</ConditionalShell>
