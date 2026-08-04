@@ -7,12 +7,15 @@ import { IconX, IconHelpCircle } from '@tabler/icons-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
-import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
+import type { ClubEvent, CallUp, EventCardState, EventPlanItem, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_COLOR, EVENT_TYPE_LABEL, PARTIDO_GRADIENT } from '@/lib/club/calendar-types'
 import { AVAILABILITY_OPTIONS } from '@/components/club/brand'
 import { ConvocatoriaBuilder } from '@/components/club/convocatoria-builder'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { downloadBlob, generateCardPng } from '@/lib/athletes/export/generateCard'
+
+const EVENT_SHARE_CARD_WIDTH = 1080
+const EVENT_SHARE_CARD_MIN_HEIGHT = 1920
 
 const EVENT_ICON: Record<EventType, React.ReactNode> = {
   entrenamiento: <Dumbbell    className="size-4" strokeWidth={2} />,
@@ -28,7 +31,7 @@ function formatTime(iso: string) {
 }
 
 function formatEventDate(iso: string) {
-  return cap(format(new Date(iso), "EEEE d 'de' MMMM Â· HH:mm 'hs'", { locale: es }))
+  return cap(format(new Date(iso), "EEEE d 'de' MMMM · HH:mm 'hs'", { locale: es }))
 }
 
 function cap(s: string) {
@@ -55,6 +58,27 @@ function formatAgendaDuration(duration: string | null | undefined, fallback?: st
   if (!value) return fallback ?? ''
   if (/^\d+$/.test(value)) return `${value} min`
   return value
+}
+
+type AgendaSection = {
+  label: string
+  items: Array<{ item: EventPlanItem; originalIndex: number }>
+}
+
+/** Agrupa etiquetas consecutivas sin alterar el orden planificado del entrenamiento. */
+function buildAgendaSections(items: EventPlanItem[]): AgendaSection[] {
+  return items.reduce<AgendaSection[]>((sections, item, originalIndex) => {
+    const label = item.group?.trim() ?? ''
+    const current = sections[sections.length - 1]
+
+    if (current?.label === label) {
+      current.items.push({ item, originalIndex })
+      return sections
+    }
+
+    sections.push({ label, items: [{ item, originalIndex }] })
+    return sections
+  }, [])
 }
 
 function buildEventShareText(event: ClubEvent, clubName?: string) {
@@ -144,10 +168,12 @@ export function EventCard({
     if (!shareRef.current || sharing) return
     setSharing(true)
     try {
-      const blob = await generateCardPng(shareRef.current)
+      const width = Math.max(EVENT_SHARE_CARD_WIDTH, Math.ceil(shareRef.current.scrollWidth))
+      const height = Math.max(EVENT_SHARE_CARD_MIN_HEIGHT, Math.ceil(shareRef.current.scrollHeight))
+      const blob = await generateCardPng(shareRef.current, { width, height })
       const filename = `evento-${safeFilename(event.title)}.png`
       downloadBlob(blob, filename)
-      toast.success('Imagen descargada')
+      toast.success('Imagen completa descargada')
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
         console.error('[event share]', err)
@@ -640,7 +666,7 @@ function EventShareDialog({
             className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#DCE4DB] bg-white px-4 text-[14px] font-black text-[#2a6b4a] transition-[background-color,transform] hover:bg-[#f0f9f4] active:scale-[0.98] disabled:opacity-60"
           >
             {sharing ? <Loader2 className="size-4 animate-spin" /> : <Share3 className="size-4" />}
-            Descargar imagen para WhatsApp
+            {sharing ? 'Preparando imagen completa…' : 'Descargar imagen para WhatsApp'}
           </button>
         </div>
       </div>
@@ -659,7 +685,7 @@ function HiddenEventShareCard({
 }) {
   return (
     <div style={{ position: 'fixed', left: -9999, top: -9999, pointerEvents: 'none' }}>
-      <div ref={refEl}>
+      <div ref={refEl} style={{ width: EVENT_SHARE_CARD_WIDTH }}>
         <EventShareCard event={event} clubName={clubName} />
       </div>
     </div>
@@ -667,27 +693,31 @@ function HiddenEventShareCard({
 }
 
 function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: string }) {
-  const planItems = (event.plan_items ?? []).slice(0, 7)
+  const planItems = event.plan_items ?? []
+  const agendaSections = buildAgendaSections(planItems)
   const isMatch = event.type === 'partido'
   const title = isMatch && event.opponent ? `vs ${event.opponent}` : event.title
   const date = formatEventDate(event.starts_at)
   const color = EVENT_TYPE_COLOR[event.type]
+  const activityCount = `${planItems.length} ${planItems.length === 1 ? 'actividad' : 'actividades'}`
 
   return (
     <div
       style={{
-        width: 1080,
-        height: 1920,
-        background: isMatch ? PARTIDO_GRADIENT : 'linear-gradient(180deg, #0c1e14 0%, #14271c 46%, #FAFBF8 46%, #FAFBF8 100%)',
+        width: EVENT_SHARE_CARD_WIDTH,
+        minHeight: EVENT_SHARE_CARD_MIN_HEIGHT,
+        boxSizing: 'border-box',
+        background: isMatch ? PARTIDO_GRADIENT : 'linear-gradient(180deg, #0c1e14 0, #14271c 880px, #FAFBF8 880px, #FAFBF8 100%)',
         color: '#ffffff',
         fontFamily: 'DM Sans, Inter, Arial, sans-serif',
         position: 'relative',
-        overflow: 'hidden',
+        overflow: 'visible',
         padding: 72,
+        display: 'flex',
       }}
     >
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 82% 12%, rgba(114,224,160,0.2), transparent 30%)' }} />
-      <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ position: 'relative', width: '100%', minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 28 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, border: '2px solid rgba(114,224,160,0.38)', background: 'rgba(114,224,160,0.12)', borderRadius: 999, padding: '14px 24px', color: '#72e0a0', fontSize: 28, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 2 }}>
             {EVENT_TYPE_LABEL[event.type]}
@@ -708,9 +738,16 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
         </div>
 
         <div style={{ marginTop: 52, flex: 1, borderRadius: 42, background: '#ffffff', color: '#0C0E0C', padding: 46, boxShadow: '0 32px 90px rgba(0,0,0,0.2)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <span style={{ width: 18, height: 18, borderRadius: 999, background: color.text }} />
-            <h2 style={{ margin: 0, fontSize: 36, fontWeight: 1000 }}>Detalle</h2>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <span style={{ width: 18, height: 18, borderRadius: 999, background: color.text }} />
+              <h2 style={{ margin: 0, fontSize: 36, fontWeight: 1000 }}>Agenda del evento</h2>
+            </div>
+            {planItems.length > 0 && (
+              <span style={{ flexShrink: 0, borderRadius: 999, background: '#EAF6EF', padding: '9px 16px', color: '#2a6b4a', fontSize: 21, fontWeight: 900 }}>
+                {activityCount}
+              </span>
+            )}
           </div>
 
           {event.description && (
@@ -718,15 +755,58 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
           )}
 
           {planItems.length > 0 ? (
-            <div style={{ marginTop: 34, display: 'grid', gap: 18 }}>
-              {planItems.map((item, index) => (
-                <div key={item.id ?? `${item.activity}-${index}`} style={{ display: 'grid', gridTemplateColumns: '150px 1fr', gap: 20, alignItems: 'start', borderRadius: 24, background: '#F4F7F3', padding: 24 }}>
-                  <div style={{ color: '#2a6b4a', fontSize: 26, fontWeight: 1000, fontVariantNumeric: 'tabular-nums' }}>{formatAgendaDuration(item.duration, `#${index + 1}`)}</div>
-                  <div>
-                    <p style={{ margin: 0, color: '#0C0E0C', fontSize: 31, lineHeight: 1.18, fontWeight: 950 }}>{item.activity}</p>
-                    {(item.group || item.notes) && (
-                      <p style={{ margin: '8px 0 0', color: '#667069', fontSize: 24, lineHeight: 1.28, fontWeight: 650 }}>{[item.group, item.notes].filter(Boolean).join(' - ')}</p>
-                    )}
+            <div style={{ marginTop: 34, display: 'grid', gap: 30 }}>
+              {agendaSections.map((section, sectionIndex) => (
+                <div key={`${section.label || 'agenda'}-${sectionIndex}`}>
+                  {section.label && (
+                    <div style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12, color: '#2a6b4a' }}>
+                      <span style={{ width: 9, height: 9, flexShrink: 0, borderRadius: 999, background: '#72e0a0' }} />
+                      <span style={{ fontSize: 21, fontWeight: 1000, letterSpacing: 1.5, textTransform: 'uppercase' }}>{section.label}</span>
+                      <span style={{ height: 2, flex: 1, background: '#E3EAE4' }} />
+                    </div>
+                  )}
+
+                  <div style={{ display: 'grid', gap: 12 }}>
+                    {section.items.map(({ item, originalIndex }) => (
+                      <div
+                        key={item.id ?? `${item.activity}-${originalIndex}`}
+                        style={{
+                          minHeight: 82,
+                          display: 'grid',
+                          gridTemplateColumns: '132px 1fr',
+                          gap: 20,
+                          alignItems: 'center',
+                          border: '1px solid #E4EAE4',
+                          borderRadius: 20,
+                          background: '#F7F9F6',
+                          padding: '18px 20px',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'inline-flex',
+                            minWidth: 104,
+                            justifyContent: 'center',
+                            justifySelf: 'start',
+                            borderRadius: 999,
+                            background: '#E5F4EB',
+                            padding: '8px 12px',
+                            color: '#2a6b4a',
+                            fontSize: 23,
+                            fontWeight: 1000,
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
+                        >
+                          {formatAgendaDuration(item.duration, `#${originalIndex + 1}`)}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <p style={{ margin: 0, color: '#0C0E0C', fontSize: 28, lineHeight: 1.2, fontWeight: 950 }}>{item.activity}</p>
+                          {item.notes && (
+                            <p style={{ margin: '7px 0 0', color: '#667069', fontSize: 22, lineHeight: 1.34, fontWeight: 650 }}>{item.notes}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))}
