@@ -83,6 +83,17 @@ interface ApiCallUp {
   } | null
 }
 
+/** Fila del RPC get_club_roster. */
+interface RosterRow {
+  player_id:        string
+  full_name:        string
+  jersey_number:    number | null
+  playing_position: string | null
+  player_status:    string
+  current_squad_id: string | null
+  avatar_url:       string | null
+}
+
 /** Un jugador de la jornada, con su respuesta. Uno por persona, no por evento. */
 interface PoolPlayer {
   player_id:        string
@@ -143,7 +154,10 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   const [squadNames, setSquadNames] = useState<Record<string, string>>({})
   // Orden del club, para que los chips queden siempre en la misma posición.
   const [squadList, setSquadList]   = useState<{ id: string; name: string }[]>([])
-  const [pool, setPool]         = useState<PoolPlayer[]>([])
+  // `pool` son los invitados: de ahí salen los contadores de respuesta.
+  // `roster` es el plantel entero: de ahí sale a quién puedo convocar.
+  const [pool, setPool]     = useState<PoolPlayer[]>([])
+  const [roster, setRoster] = useState<PoolPlayer[]>([])
   const [existingRows, setExistingRows] = useState<{ event_id: string; player_id: string }[]>([])
   const [assignments, setAssignments]   = useState<Record<string, Assignment>>({})
   const [clubName, setClubName] = useState('')
@@ -173,6 +187,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json() as {
+        club_id?: string
         events?: GroupEvent[]
         squads?: { id: string; name: string }[]
         call_ups?: ApiCallUp[]
@@ -213,6 +228,36 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         })
       }
       setPool(Array.from(byPlayer.values()))
+
+      /*
+        El plantel entero, no solo los invitados. Las filas de convocatoria se
+        crean para las categorías que juegan este partido, así que un jugador de
+        la Pre no tenía fila y directamente no existía en esta pantalla — ni su
+        chip de categoría. Pero subir a alguien de la Pre es justamente uno de los
+        motivos por los que existe el armado. Los que no fueron invitados entran
+        sin respuesta, que es la verdad: nadie les preguntó.
+      */
+      if (data.club_id) {
+        const { data: rosterRows } = await supabase.rpc('get_club_roster', { p_club_id: data.club_id })
+        const roster = (rosterRows ?? []) as RosterRow[]
+        setRoster(roster.map((r) => {
+          const invited = byPlayer.get(r.player_id)
+          if (invited) return invited
+          return {
+            player_id:        r.player_id,
+            full_name:        r.full_name,
+            jersey_number:    r.jersey_number,
+            playing_position: r.playing_position,
+            player_status:    r.player_status,
+            current_squad_id: r.current_squad_id,
+            avatar_url:       r.avatar_url ?? null,
+            availability_declared:  null,
+            availability_note:      null,
+            availability_condition: null,
+            availability_reason:    null,
+          }
+        }))
+      }
 
       // Si el estado guardado tiene a alguien convocado en dos categorías, gana la
       // primera: el guardado posterior corrige la inconsistencia.
@@ -292,12 +337,14 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   const answered = counts.si + counts.duda + counts.no
   const answeredPct = pool.length > 0 ? Math.round((answered / pool.length) * 100) : 0
 
-  const sortedPool = useMemo(() => (
-    [...pool].sort((a, b) => (
+  /** Base del armado: el plantel entero (con el invitado ya enriquecido). */
+  const sortedPool = useMemo(() => {
+    const base = roster.length > 0 ? roster : pool
+    return [...base].sort((a, b) => (
       (a.jersey_number ?? 999) - (b.jersey_number ?? 999)
       || a.full_name.localeCompare(b.full_name)
     ))
-  ), [pool])
+  }, [roster, pool])
 
   /**
    * Todos los que todavía no están en ninguna categoría, no solo los que dijeron
