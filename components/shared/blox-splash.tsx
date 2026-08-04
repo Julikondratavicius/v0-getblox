@@ -15,21 +15,28 @@
  * El contenido real NUNCA espera a esto. El splash es decorado y se saca solo;
  * si algo fallara, la app ya está debajo funcionando.
  *
+ * Cuándo se va: cuando pasó el piso de tiempo, la página cargó Y las
+ * superficies que engancharon `useSplashGate` terminaron de traer sus datos.
+ * Así, al levantarse, el contenido ya está puesto en vez de mostrar skeletons
+ * — que era lo que hacía sentir que cargaba dos veces. El techo de MAX_MS
+ * manda siempre por encima de todo.
+ *
  * Se muestra una vez por sesión (sessionStorage). El coach abre el admin
  * muchas veces por día: un splash que encanta el lunes es fricción el jueves.
  */
 
 import * as React from 'react'
 import Velaris from '@/components/ui/velaris'
+import { onSplashWorkChange, splashWorkState } from '@/lib/ui/splash-gate'
 
 // Paleta Blox: verde bosque de fondo, menta como señal.
 const SPLASH_BG = '#0a1810'
 const SPLASH_COLORS = ['#3db870', '#72e0a0', '#12362a', '#0a1810']
 
 /** Mínimo en pantalla: por debajo de esto es un parpadeo, no una transición. */
-const MIN_MS = 800
+const MIN_MS = 1250
 /** Techo duro: si algo tarda, el splash igual se va. Nunca bloquea. */
-const MAX_MS = 2000
+const MAX_MS = 3000
 const FADE_MS = 500
 
 export type SplashSurface = 'web' | 'app' | 'admin'
@@ -94,29 +101,50 @@ export function BloxSplash({ surface }: { surface: SplashSurface }) {
     setShaderOn(deviceCanRunShader())
 
     const startedAt = performance.now()
-    let fadeTimer: number
+    let loadFired = document.readyState === 'complete'
+    let leavingNow = false
+    let minTimer: number
     let removeTimer: number
 
-    const dismiss = () => {
-      const elapsed = performance.now() - startedAt
-      const wait = Math.max(MIN_MS - elapsed, 0)
-      fadeTimer = window.setTimeout(() => {
-        setLeaving(true)
-        // Desmontar libera el contexto WebGL (Velaris lo suelta al limpiar).
-        removeTimer = window.setTimeout(() => setMounted(false), FADE_MS)
-      }, wait)
+    const leave = () => {
+      if (leavingNow) return
+      leavingNow = true
+      setLeaving(true)
+      // Desmontar libera el contexto WebGL (Velaris lo suelta al limpiar).
+      removeTimer = window.setTimeout(() => setMounted(false), FADE_MS)
     }
 
-    // Se va cuando la página terminó de cargar, o al techo, lo que pase antes.
-    const hardStop = window.setTimeout(dismiss, MAX_MS)
-    if (document.readyState === 'complete') dismiss()
-    else window.addEventListener('load', dismiss, { once: true })
+    /**
+     * Se corre cuando se cumplen las tres condiciones: pasó el piso, la página
+     * cargó, y ninguna superficie sigue trayendo datos. Si nadie reclamó nada
+     * (una página estática, por ejemplo) alcanza con el `load`.
+     */
+    const evaluate = () => {
+      if (leavingNow) return
+      if (performance.now() - startedAt < MIN_MS) return
+      if (!loadFired) return
+      const { claimed, pending } = splashWorkState()
+      if (claimed && pending > 0) return
+      leave()
+    }
+
+    const onLoad = () => { loadFired = true; evaluate() }
+    if (!loadFired) window.addEventListener('load', onLoad, { once: true })
+
+    // Tres disparadores: el piso de tiempo, el `load` y cada vez que una
+    // superficie termina de cargar lo suyo.
+    minTimer = window.setTimeout(evaluate, MIN_MS)
+    const unsubscribe = onSplashWorkChange(evaluate)
+
+    // Techo duro: pase lo que pase, el splash se va. Nunca bloquea nada.
+    const hardStop = window.setTimeout(leave, MAX_MS)
 
     return () => {
       window.clearTimeout(hardStop)
-      window.clearTimeout(fadeTimer)
+      window.clearTimeout(minTimer)
       window.clearTimeout(removeTimer)
-      window.removeEventListener('load', dismiss)
+      window.removeEventListener('load', onLoad)
+      unsubscribe()
       root.setAttribute('data-blox-splash', 'skip')
     }
   }, [surface])

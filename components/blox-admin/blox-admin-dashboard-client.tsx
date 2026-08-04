@@ -9,6 +9,7 @@ import { listExpiringAssignments, type ExpiringAssignment } from '@/lib/supabase
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { AthleteCommentsFeed } from '@/components/shared/athlete-comments-feed'
 import { normalizeComment, sortByRecent, COMMENTS_MAX_ITEMS, type AthleteComment } from '@/lib/feedback/athlete-comments'
+import { useSplashGate } from '@/lib/ui/splash-gate'
 import { useCoach } from '@/components/blox-admin/coach-context'
 
 const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
@@ -66,6 +67,10 @@ export function BloxAdminDashboardClient() {
   const [rpeSessions, setRpeSessions] = React.useState<RpeDataPoint[]>([])
   const [comments, setComments] = React.useState<AthleteComment[]>([])
   const [loading, setLoading] = React.useState(true)
+
+  // El splash de carga espera a que esto termine, así al levantarse ya se ve
+  // el dashboard en vez de las tarjetas en skeleton.
+  useSplashGate(!loading)
 
   React.useEffect(() => {
     let cancelled = false

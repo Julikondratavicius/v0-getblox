@@ -32,6 +32,7 @@ import { STATUS_CONFIG } from '@/components/club/brand'
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { AthleteCommentsFeed } from '@/components/shared/athlete-comments-feed'
 import type { AthleteComment } from '@/lib/feedback/athlete-comments'
+import { useSplashGate } from '@/lib/ui/splash-gate'
 import { cn } from '@/lib/utils'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -482,6 +483,10 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   // Comentario sobre el que el coach quiere accionar cambiando el estado del
   // jugador — el motivo por el que el feed vive acá y no solo en el perfil.
   const [statusTarget, setStatusTarget] = React.useState<AthleteComment | null>(null)
+
+  // El splash de carga espera a que esto termine, así al levantarse ya se ve
+  // el dashboard en vez de los skeletons.
+  useSplashGate(!loading)
 
   // Saludo dinámico
   const hour = new Date().getHours()

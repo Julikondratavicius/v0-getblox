@@ -15,6 +15,7 @@ import { PlayerWeekAgenda } from './player-week-agenda'
 import { PulseCheckinSlot } from './pulse-checkin-slot'
 import { useFeatures } from '@/hooks/useFeatures'
 import { usePendingShareClaim } from '@/hooks/usePendingShareClaim'
+import { useSplashGate } from '@/lib/ui/splash-gate'
 import { localDateKey, todayLocalDateKey } from '@/lib/timezone'
 import { computeWeekStateFallback, parseWeekStateRpc, type WeekState } from '@/lib/weekly-streak'
 
@@ -364,6 +365,13 @@ export function StudentDashboard({ token }: { token: string }) {
 
   // Crear supabase una sola vez para evitar re-renders innecesarios
   const supabase = useRef(createBrowserSupabase()).current
+
+  // El splash de carga espera hasta acá: o resolvimos que no hay sesión, o ya
+  // tenemos los datos (o falló). Así al levantarse ya se ve la Home puesta.
+  useSplashGate(
+    authState === 'unauthenticated' ||
+    (authState === 'authenticated' && (data !== null || dataError)),
+  )
 
   // Si el atleta llegó con un link de rutina compartida pendiente, la toma ahora.
   usePendingShareClaim()
