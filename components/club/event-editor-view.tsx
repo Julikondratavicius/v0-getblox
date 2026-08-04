@@ -10,6 +10,7 @@ import {
   CalendarPlus,
   Check,
   ClipboardList,
+  Copy,
   Dumbbell,
   HelpCircle,
   Link2,
@@ -334,6 +335,8 @@ export function EventEditorView({
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState('')
   const [createdMatchId, setCreatedMatchId] = React.useState<string | null>(null)
+  // Fila recién creada: se le manda el foco para poder seguir tipeando.
+  const [focusItemId, setFocusItemId] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     let alive = true
@@ -553,6 +556,34 @@ export function EventEditorView({
 
   function removePlanItem(index: number) {
     setForm((cur) => ({ ...cur, planItems: cur.planItems.filter((_, itemIndex) => itemIndex !== index) }))
+  }
+
+  /**
+   * Agrega una fila debajo y le manda el foco. Sin el foco automático el coach
+   * tiene que volver al mouse en cada bloque, que es justo lo que hace lento
+   * cargar una agenda de ocho bloques.
+   */
+  function addPlanItemAfter(index: number) {
+    const item = newPlanItem()
+    setForm((cur) => {
+      const next = [...cur.planItems]
+      next.splice(index + 1, 0, item)
+      return { ...cur, planItems: next }
+    })
+    setFocusItemId(item.id ?? null)
+  }
+
+  /** Duplicar es el atajo real: la mayoría de los bloques son variaciones del anterior. */
+  function duplicatePlanItem(index: number) {
+    const source = form.planItems[index]
+    if (!source) return
+    const copy = { ...source, id: crypto.randomUUID() }
+    setForm((cur) => {
+      const next = [...cur.planItems]
+      next.splice(index + 1, 0, copy)
+      return { ...cur, planItems: next }
+    })
+    setFocusItemId(copy.id)
   }
 
   function toggleWeekday(day: number) {
@@ -932,15 +963,9 @@ export function EventEditorView({
         {supportsAgenda && (
           <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
+              {/* El botón de agregar vive al final de las filas, que es donde está
+                  la mano del coach cuando termina de escribir la última. */}
               <SectionTitle icon={<ClipboardList className="size-4" />} title="Agenda del evento" />
-              <button
-                type="button"
-                onClick={() => patchForm({ planItems: [...form.planItems, newPlanItem()] })}
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#f0f9f4] px-3 text-[12px] font-bold text-[#2a6b4a]"
-              >
-                <Plus className="size-4" />
-                Bloque
-              </button>
             </div>
             {supportsRoutineLink && (
               <div className="mt-4 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] p-3.5">
@@ -1034,7 +1059,7 @@ export function EventEditorView({
                 </button>
               ) : (
                 <div className="overflow-hidden rounded-lg border border-[#E7EAE6] bg-[#FAFBF8]">
-                  <div className="hidden grid-cols-[86px_minmax(180px,1.1fr)_minmax(120px,0.55fr)_minmax(180px,1fr)_96px_44px] gap-2 border-b border-[#E7EAE6] px-3 py-2 text-[11px] font-black uppercase tracking-widest text-[#667069] lg:grid">
+                  <div className="hidden grid-cols-[86px_minmax(180px,1.1fr)_minmax(120px,0.55fr)_minmax(180px,1fr)_96px_88px] gap-2 border-b border-[#E7EAE6] px-3 py-2 text-[11px] font-black uppercase tracking-widest text-[#667069] lg:grid">
                     <span>Min</span>
                     <span>Actividad</span>
                     <span>Grupo</span>
@@ -1048,16 +1073,25 @@ export function EventEditorView({
                         key={item.id ?? index}
                         item={item}
                         index={index}
+                        autoFocus={item.id === focusItemId}
                         onChange={(patch) => updatePlanItem(index, patch)}
                         onRemove={() => removePlanItem(index)}
-                        onAddAfter={() => {
-                          const nextItems = [...form.planItems]
-                          nextItems.splice(index + 1, 0, newPlanItem())
-                          patchForm({ planItems: nextItems })
-                        }}
+                        onDuplicate={() => duplicatePlanItem(index)}
+                        onAddAfter={() => addPlanItemAfter(index)}
                       />
                     ))}
                   </div>
+                  {/* Fila para sumar la siguiente, pegada al final de la tabla. */}
+                  <button
+                    type="button"
+                    onClick={() => addPlanItemAfter(form.planItems.length - 1)}
+                    className="flex w-full items-center gap-2 border-t border-[#E7EAE6] px-3 py-2.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                  >
+                    <Plus className="size-4" /> Agregar bloque
+                    <span className="ml-auto text-[11px] font-semibold text-[#8A928C]">
+                      o apretá Enter en cualquier fila
+                    </span>
+                  </button>
                 </div>
               )}
             </div>
@@ -1371,17 +1405,26 @@ function Field({
 function PlanItemEditor({
   item,
   index,
+  autoFocus = false,
   onChange,
   onRemove,
+  onDuplicate,
   onAddAfter,
 }: {
   item: EventPlanItem
   index: number
+  autoFocus?: boolean
   onChange: (patch: Partial<EventPlanItem>) => void
   onRemove: () => void
+  onDuplicate: () => void
   onAddAfter: () => void
 }) {
   const [showVideo, setShowVideo] = React.useState(Boolean(item.video_url))
+  const activityRef = React.useRef<HTMLInputElement>(null)
+
+  React.useEffect(() => {
+    if (autoFocus) activityRef.current?.focus()
+  }, [autoFocus])
 
   function handleEnter(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
@@ -1391,7 +1434,7 @@ function PlanItemEditor({
 
   return (
     <div className="p-3">
-      <div className="grid gap-2 lg:grid-cols-[86px_minmax(180px,1.1fr)_minmax(120px,0.55fr)_minmax(180px,1fr)_96px_44px] lg:items-center">
+      <div className="grid gap-2 lg:grid-cols-[86px_minmax(180px,1.1fr)_minmax(120px,0.55fr)_minmax(180px,1fr)_96px_88px] lg:items-center">
         <label className="block">
           <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#667069] lg:hidden">Min</span>
           <div className="relative">
@@ -1412,7 +1455,7 @@ function PlanItemEditor({
         </label>
         <label className="block">
           <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#667069] lg:hidden">Actividad</span>
-          <input value={item.activity} onChange={(e) => onChange({ activity: e.target.value })} onKeyDown={handleEnter} className={inputClass} placeholder={`Bloque ${index + 1}`} />
+          <input ref={activityRef} value={item.activity} onChange={(e) => onChange({ activity: e.target.value })} onKeyDown={handleEnter} className={inputClass} placeholder={`Bloque ${index + 1}`} />
         </label>
         <label className="block">
           <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#667069] lg:hidden">Grupo</span>
@@ -1435,11 +1478,18 @@ function PlanItemEditor({
           <Link2 className="size-4" />
           Video
         </button>
-        <IconTooltip label="Eliminar bloque">
-          <button type="button" onClick={onRemove} aria-label="Eliminar bloque" className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-[#dc2626] hover:bg-[#fee2e2]">
-            <Trash2 className="size-4" />
-          </button>
-        </IconTooltip>
+        <div className="flex items-center">
+          <IconTooltip label="Duplicar bloque">
+            <button type="button" onClick={onDuplicate} aria-label="Duplicar bloque" className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-[#667069] hover:bg-[#f0efea] hover:text-[#0C0E0C]">
+              <Copy className="size-4" />
+            </button>
+          </IconTooltip>
+          <IconTooltip label="Eliminar bloque">
+            <button type="button" onClick={onRemove} aria-label="Eliminar bloque" className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-[#dc2626] hover:bg-[#fee2e2]">
+              <Trash2 className="size-4" />
+            </button>
+          </IconTooltip>
+        </div>
       </div>
       {showVideo && (
         <div className="mt-2 lg:ml-[88px]">
