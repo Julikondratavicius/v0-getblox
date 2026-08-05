@@ -207,7 +207,7 @@ function ClubRow({
       setInvitations([])
       return
     }
-    setInvitations((data as Invitation[] | null) ?? [])
+    setInvitations(((data as Invitation[] | null) ?? []).filter((invitation) => invitation.status !== 'revoked'))
   }
 
   React.useEffect(() => {

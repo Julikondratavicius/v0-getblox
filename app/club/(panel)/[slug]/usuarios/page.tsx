@@ -117,7 +117,7 @@ export default function ClubUsersPage({ params }: { params: Promise<{ slug: stri
       setUsers([])
       return
     }
-    setUsers(json.users ?? [])
+    setUsers((json.users ?? []).filter((user) => user.status !== 'revoked'))
   }, [slug, supabase, session.access_token])
 
   useEffect(() => { void load() }, [load])

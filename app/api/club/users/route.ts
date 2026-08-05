@@ -78,6 +78,7 @@ export async function GET(req: NextRequest) {
         can_create_institutional_events
       `)
       .eq('club_id', resolvedClubId)
+      .neq('status', 'revoked')
       .order('created_at', { ascending: false })
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
