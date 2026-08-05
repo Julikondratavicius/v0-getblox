@@ -240,7 +240,7 @@ function EventCard({ event, onSelect }: { event: PlayerEvent; onSelect: (event: 
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-bold text-(color:--app-text)">{title}</p>
         <p className="mt-0.5 truncate text-[11px] text-(color:--app-text-muted)">
-          {[formatTime(event.starts_at), event.location].filter(Boolean).join(' · ')}
+          {[event.time_tbd ? 'Horario a definir' : formatTime(event.starts_at), event.location].filter(Boolean).join(' · ')}
         </p>
         {event.linked_routine_id && (
           <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wide text-(color:--app-accent-fg)">

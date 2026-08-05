@@ -54,6 +54,7 @@ interface GroupEvent {
   squad_id:  string | null
   title:     string
   starts_at: string
+  time_tbd:  boolean
   location:  string | null
   meeting_point: string | null
   opponent:  string | null
@@ -585,7 +586,11 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
   function buildListText(event: GroupEvent) {
     const titulares = assignedTo(event.id, 'titular')
     const suplentes = assignedTo(event.id, 'suplente')
-    const when = cap(format(new Date(event.starts_at), "EEEE d 'de' MMMM · HH:mm 'hs'", { locale: es }))
+    const when = cap(format(
+      new Date(event.starts_at),
+      event.time_tbd ? "EEEE d 'de' MMMM · 'Horario a definir'" : "EEEE d 'de' MMMM · HH:mm 'hs'",
+      { locale: es },
+    ))
 
     const lines: string[] = [`*Convocatoria · ${squadLabel(event)}*`]
     if (event.opponent) {
@@ -739,7 +744,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                         : 'bg-white text-[#667069] hover:bg-[#f0efea]'
                     }`}
                   >
-                    {squadLabel(event)} · {format(new Date(event.starts_at), 'HH:mm')} ({total})
+                    {squadLabel(event)} · {event.time_tbd ? 'A definir' : format(new Date(event.starts_at), 'HH:mm')} ({total})
                   </button>
                 )
               })}
@@ -750,7 +755,11 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 <div className="min-w-0">
                   <p className="text-[15px] font-black text-[#0C0E0C]">{squadLabel(activeEvent)}</p>
                   <p className="mt-0.5 text-[12px] text-[#667069]">
-                    {cap(format(new Date(activeEvent.starts_at), "EEE d 'de' MMM · HH:mm 'hs'", { locale: es }))}
+                    {cap(format(
+                      new Date(activeEvent.starts_at),
+                      activeEvent.time_tbd ? "EEE d 'de' MMM · 'Horario a definir'" : "EEE d 'de' MMM · HH:mm 'hs'",
+                      { locale: es },
+                    ))}
                     {activeEvent.location ? ` · ${activeEvent.location}` : ''}
                   </p>
                 </div>
@@ -972,6 +981,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                               opponent:     event.opponent,
                               isHome:       event.is_home,
                               startsAt:     event.starts_at,
+                              timeTbd:      event.time_tbd,
                               location:     event.location,
                               meetingPoint: event.meeting_point,
                               clubName:     clubName || 'El club',
@@ -987,7 +997,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                           {squadLabel(event)}
                         </p>
                         <p className="mt-0.5 text-[12px] text-[#667069]">
-                          {format(new Date(event.starts_at), 'HH:mm')} hs ·{' '}
+                          {event.time_tbd ? 'Horario a definir' : `${format(new Date(event.starts_at), 'HH:mm')} hs`} ·{' '}
                           {total === 1 ? '1 convocado' : `${total} convocados`}
                         </p>
                         <div className="mt-auto flex flex-col gap-1.5 pt-2.5">
@@ -1051,6 +1061,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 opponent:     event.opponent,
                 isHome:       event.is_home,
                 startsAt:     event.starts_at,
+                timeTbd:      event.time_tbd,
                 location:     event.location,
                 meetingPoint: event.meeting_point,
                 clubName:     clubName || 'El club',

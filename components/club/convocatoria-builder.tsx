@@ -308,7 +308,11 @@ export function ConvocatoriaBuilder({
   }
 
   function buildWhatsappText(): string {
-    const date = format(new Date(event.starts_at), "EEEE d 'de' MMMM · HH:mm 'hs'", { locale: es })
+    const date = format(
+      new Date(event.starts_at),
+      event.time_tbd ? "EEEE d 'de' MMMM · 'Horario a definir'" : "EEEE d 'de' MMMM · HH:mm 'hs'",
+      { locale: es },
+    )
     const dateCap = date.charAt(0).toUpperCase() + date.slice(1)
     // El link va a la app del JUGADOR (dominio principal), no al panel del staff.
     // El staff está en club.getblox.io → derivamos getblox.io quitando el prefijo "club.".
@@ -345,7 +349,11 @@ export function ConvocatoriaBuilder({
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
-  const eventDate = format(new Date(event.starts_at), "EEE d MMM · HH:mm", { locale: es })
+  const eventDate = format(
+    new Date(event.starts_at),
+    event.time_tbd ? "EEE d MMM · 'Horario a definir'" : "EEE d MMM · HH:mm",
+    { locale: es },
+  )
 
   return (
     <div

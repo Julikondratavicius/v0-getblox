@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
       <tr><td style="padding:32px 40px;">
         <p style="margin:0 0 6px;color:#302f2b;font-size:16px;line-height:1.6;">Hola <strong>${safeName}</strong>,</p>
         <p style="margin:0 0 16px;color:#5e5d5c;font-size:14px;line-height:1.6;">
-          Te convocaron para <strong>${matchName}</strong>. ${isNew ? 'Entrá para crear tu contraseña y responder si vas a estar.' : 'Entrá a tu app para responder si vas a estar.'}
+          Tu club compartió <strong>${matchName}</strong>. ${isNew ? 'Entrá para crear tu contraseña y responder si vas a estar.' : 'Entrá a tu app para responder si vas a estar.'}
         </p>
         <table cellpadding="0" cellspacing="0">
           <tr><td style="background:#2a6b4a;border-radius:12px;">

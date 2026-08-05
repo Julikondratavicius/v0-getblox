@@ -12,7 +12,7 @@
  * el de otra categoría se resuelve el del plantel de este jugador por match_group_id.
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import {
@@ -64,9 +64,10 @@ function cap(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
-function formatWhen(iso: string) {
+function formatWhen(iso: string, timeTbd = false) {
   const d = new Date(iso)
   const date = d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
+  if (timeTbd) return `${cap(date)} · Horario a definir`
   const time = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
   return `${cap(date)} · ${time} hs`
 }
@@ -104,14 +105,26 @@ export function ConvocatoriaResponder({ token, eventId }: { token: string; event
       return
     }
 
-    // El link puede ser el de otra categoría de la misma jornada.
+    // El link puede ser el de otra categoría de la misma jornada. Si el coach
+    // todavía no definió la categoría de este atleta, el backend lo resuelve sin
+    // contaminar su agenda con los partidos de las demás categorías.
     try {
       const res = await fetch(`/api/club/event-public?event_id=${eventId}`)
       const payload = await res.json() as { event?: { match_group_id: string | null } }
       const groupId = payload.event?.match_group_id
       const mine = groupId ? list.find((e) => e.match_group_id === groupId) : null
-      if (mine) setEvent(mine)
-      else setNotFound(true)
+      if (mine) {
+        setEvent(mine)
+      } else {
+        const contextRes = await fetch('/api/club/availability-context', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ event_id: eventId, client_token: token }),
+        })
+        const context = await contextRes.json() as { event?: PlayerEvent }
+        if (contextRes.ok && context.event) setEvent(context.event)
+        else setNotFound(true)
+      }
     } catch {
       setNotFound(true)
     } finally {
@@ -120,13 +133,6 @@ export function ConvocatoriaResponder({ token, eventId }: { token: string; event
   }, [token, eventId])
 
   useEffect(() => { void load() }, [load])
-
-  const windowOpen = useMemo(() => {
-    if (!event) return false
-    if (event.availability_window_opened) return true
-    if (!event.availability_opens_at) return false
-    return new Date(event.availability_opens_at).getTime() <= Date.now()
-  }, [event])
 
   const isPast = event
     ? new Date(event.ends_at ?? event.starts_at).getTime() < Date.now()
@@ -151,6 +157,7 @@ export function ConvocatoriaResponder({ token, eventId }: { token: string; event
             availability_condition: extra?.condition ?? null,
             availability_reason: extra?.reason ?? null,
             availability_note: note.trim() || null,
+            access_source: 'shared_link',
           }),
         },
       )
@@ -187,8 +194,8 @@ export function ConvocatoriaResponder({ token, eventId }: { token: string; event
       <Screen>
         <Centered
           icon={<AlertCircle className="size-7 text-[#B76A00]" />}
-          title="Este partido no es de tu plantel"
-          subtitle="Puede que el link sea de otra categoría o que el partido ya no esté. Revisá tu agenda."
+          title="No pudimos abrir esta convocatoria"
+          subtitle="Revisá que estés entrando con el acceso del plantel correcto o pedile al coach un link nuevo."
         />
         <Link
           href={`/c/${token}/agenda`}
@@ -218,7 +225,7 @@ export function ConvocatoriaResponder({ token, eventId }: { token: string; event
           </div>
           <p className="text-[22px] font-black leading-tight text-white">{title}</p>
           <div className="flex flex-col gap-1 text-[12px] text-white/60">
-            <span className="font-bold text-[#72e0a0]">{formatWhen(event.starts_at)}</span>
+            <span className="font-bold text-[#72e0a0]">{formatWhen(event.starts_at, event.time_tbd)}</span>
             {event.location && (
               <span className="flex items-center gap-1"><MapPin className="size-3" /> {event.location}</span>
             )}
@@ -239,12 +246,6 @@ export function ConvocatoriaResponder({ token, eventId }: { token: string; event
           icon={<AlertCircle className="size-7 text-(color:--app-text-faint)" />}
           title="Este partido ya pasó"
           subtitle="Ya no se puede responder."
-        />
-      ) : !windowOpen ? (
-        <Centered
-          icon={<AlertCircle className="size-7 text-[#B76A00]" />}
-          title="Todavía no abrió la disponibilidad"
-          subtitle="El coach todavía no abrió la pregunta para este partido. Te vamos a avisar."
         />
       ) : pending ? (
         <div className="mt-6">

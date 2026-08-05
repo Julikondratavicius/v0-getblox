@@ -2,8 +2,6 @@
 
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
 import {
   CalendarClock,
@@ -112,7 +110,6 @@ type FormState = {
   opponent: string
   competition: string
   isHome: boolean
-  availabilityWindowDays: number
   programEventId: string
   programId: string
   routineAssignments: RoutineAssignmentDraft[]
@@ -122,24 +119,15 @@ type FormState = {
   planItems: EventPlanItem[]
   // Partido multi-categoría: fecha compartida + un horario por categoría.
   matchDate: string
+  matchTime: string
   matchCategories: MatchCategoryDraft[]
 }
 
 /** Una categoría que juega el partido, con su horario propio. */
 type MatchCategoryDraft = { squadId: string; time: string }
+type FieldErrors = Partial<Record<'title' | 'matchDate' | 'startsAt' | 'recurrenceUntil' | 'routineAssignments', string>>
 
 const ALL_SQUADS_VALUE = '__all__'
-
-/**
- * Cuándo se le abre la disponibilidad al plantel, en días antes del partido.
- * 0 = apenas se crea, que es lo que el coach quiere la mayoría de las veces.
- */
-const AVAILABILITY_WINDOW_CHOICES = [
-  { value: 0, label: 'Al crear' },
-  { value: 1, label: '1 día antes' },
-  { value: 2, label: '2 días antes' },
-  { value: 3, label: '3 días antes' },
-]
 
 const TYPE_PERMISSION: Record<EventType, keyof StaffPerms | null> = {
   partido:       'can_create_match_events',
@@ -194,7 +182,6 @@ function defaultForm(): FormState {
     opponent: '',
     competition: '',
     isHome: true,
-    availabilityWindowDays: 2,
     programEventId: '',
     programId: '',
     routineAssignments: [],
@@ -203,6 +190,7 @@ function defaultForm(): FormState {
     recurrenceWeekdays: [],
     planItems: [],
     matchDate: '',
+    matchTime: '',
     matchCategories: [],
   }
 }
@@ -222,7 +210,6 @@ function formFromEvent(event: ClubEvent): FormState {
     opponent: event.opponent ?? '',
     competition: event.competition ?? '',
     isHome: event.is_home ?? true,
-    availabilityWindowDays: event.availability_window_days ?? 2,
     programEventId: event.program_event_id ?? '',
     programId: event.program_id ?? '',
     routineAssignments: event.routine_assignments?.length
@@ -247,6 +234,7 @@ function formFromEvent(event: ClubEvent): FormState {
     // Al editar se trabaja sobre un evento concreto: el multi-categoría es solo
     // para la creación (cada categoría ya es su propio evento).
     matchDate: formatDateTimeLocalInput(event.starts_at).slice(0, 10),
+    matchTime: event.time_tbd ? '' : formatDateTimeLocalInput(event.starts_at).slice(11, 16),
     matchCategories: [],
   }
 }
@@ -285,24 +273,6 @@ function routineAudienceValue(assignment: RoutineAssignmentDraft) {
     : assignment.audience
 }
 
-/**
- * Traduce la ventana de disponibilidad a una frase con la fecha resuelta: el coach
- * tiene que leer el resultado, no calcular días.
- */
-function describeAvailabilityOpening(matchDate: string, windowDays: number): string {
-  if (windowDays <= 0) {
-    return 'Se les pregunta apenas creás el partido.'
-  }
-  const dateKey = matchDate.slice(0, 10)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
-    return `Se les pregunta ${windowDays} ${windowDays === 1 ? 'día' : 'días'} antes del partido.`
-  }
-  const [year, month, day] = dateKey.split('-').map(Number)
-  const opensAt = new Date(year!, month! - 1, day! - windowDays)
-  const label = format(opensAt, "EEEE d 'de' MMMM", { locale: es })
-  return `Se les va a preguntar el ${label}.`
-}
-
 function eventIcon(type: EventType) {
   if (type === 'partido') return Trophy
   if (type === 'fisio') return Stethoscope
@@ -334,6 +304,7 @@ export function EventEditorView({
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState('')
+  const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({})
   const [createdMatchId, setCreatedMatchId] = React.useState<string | null>(null)
   // Fila recién creada: se le manda el foco para poder seguir tipeando.
   const [focusItemId, setFocusItemId] = React.useState<string | null>(null)
@@ -492,6 +463,25 @@ export function EventEditorView({
     setForm((cur) => ({ ...cur, ...patch }))
   }
 
+  function clearFieldError(field: keyof FieldErrors) {
+    setFieldErrors((cur) => {
+      if (!cur[field]) return cur
+      const next = { ...cur }
+      delete next[field]
+      return next
+    })
+  }
+
+  function failValidation(field: keyof FieldErrors, message: string) {
+    setError('')
+    setFieldErrors({ [field]: message })
+    requestAnimationFrame(() => {
+      const target = document.getElementById(`event-${field}`)
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      target?.focus({ preventScroll: true })
+    })
+  }
+
   function addRoutineAssignment() {
     const used = new Set(form.routineAssignments.map(routineAudienceValue))
     const option = routineAudienceOptions.find((candidate) => !used.has(candidate.value))
@@ -599,6 +589,7 @@ export function EventEditorView({
   async function save(body: Record<string, unknown>) {
     setSaving(true)
     setError('')
+    setFieldErrors({})
     try {
       const url = editing ? `/api/club/events?event_id=${eventId}` : '/api/club/events'
       const res = await fetch(url, {
@@ -624,11 +615,10 @@ export function EventEditorView({
             : 'Evento creado',
       )
 
-      // Recién creado el partido, lo siguiente que hace el coach es pedirle al
-      // plantel que responda. Se lo damos acá, en el momento, en vez de obligarlo
-      // a buscar el link después.
+      // Crear o editar termina en el mismo lugar: el link manual es la puerta de
+      // entrada a la disponibilidad, no una programación automática.
       const firstEvent = (payload.events?.[0] ?? payload.event) as { id?: string } | undefined
-      if (!editing && form.type === 'partido' && firstEvent?.id) {
+      if (form.type === 'partido' && firstEvent?.id) {
         setCreatedMatchId(firstEvent.id)
         return
       }
@@ -644,39 +634,31 @@ export function EventEditorView({
 
   async function submit() {
     if (saving) return
+    setFieldErrors({})
     if (!clubInfo?.club?.id) {
       setError('No encontramos el club para guardar el evento.')
       return
     }
-    // ── Partido multi-categoría ──────────────────────────────────────────────
-    // La fecha, el rival y la cancha se comparten; cada categoría pone su horario.
-    // Se manda una sola request y la API crea N eventos con el mismo match_group_id.
-    if (multiCategory) {
+    // ── Partido ───────────────────────────────────────────────────────────────
+    // Solo nombre y fecha son obligatorios. Categoría y hora se pueden completar
+    // después; hasta entonces el evento queda visible como "A definir".
+    if (matchV2 && !editing) {
       if (!form.title.trim()) {
-        setError('Poné un nombre para el partido.')
+        failValidation('title', 'Poné un nombre para el partido.')
         return
       }
       if (!form.matchDate) {
-        setError('Elegí la fecha del partido.')
-        return
-      }
-      if (form.matchCategories.length === 0) {
-        setError('Elegí al menos una categoría que juegue.')
-        return
-      }
-      const missingTime = form.matchCategories.find((category) => !category.time)
-      if (missingTime) {
-        const squadName = squads.find((squad) => squad.id === missingTime.squadId)?.name ?? 'una categoría'
-        setError(`Falta el horario de ${squadName}.`)
+        failValidation('matchDate', 'Elegí la fecha del partido.')
         return
       }
 
       const categories = form.matchCategories.map((category) => {
-        const local = `${form.matchDate}T${category.time}`
+        const local = `${form.matchDate}T${category.time || '23:59'}`
         return {
           squad_id: category.squadId,
           starts_at: dateTimeLocalToUtcIso(local),
           starts_at_offset_minutes: getTimezoneOffsetForDateTimeLocal(local),
+          time_tbd: !category.time,
         }
       })
       if (categories.some((category) => !category.starts_at)) {
@@ -684,11 +666,16 @@ export function EventEditorView({
         return
       }
 
+      const fallbackLocal = `${form.matchDate}T23:59`
       const earliest = categories
         .map((category) => category.starts_at as string)
-        .sort()[0]!
+        .sort()[0] ?? dateTimeLocalToUtcIso(fallbackLocal)
+      if (!earliest) {
+        failValidation('matchDate', 'Revisá la fecha del partido.')
+        return
+      }
 
-      await save({
+      const body: Record<string, unknown> = {
         club_id: clubInfo.club.id,
         squad_id: null,
         type: 'partido',
@@ -697,7 +684,7 @@ export function EventEditorView({
         starts_at: earliest,
         ends_at: null,
         time_zone: getLocalTimeZone(),
-        starts_at_offset_minutes: getTimezoneOffsetForDateTimeLocal(`${form.matchDate}T00:00`),
+        starts_at_offset_minutes: getTimezoneOffsetForDateTimeLocal(fallbackLocal),
         location: form.location.trim() || null,
         meeting_point: form.meetingPoint.trim() || null,
         instructions: null,
@@ -707,14 +694,53 @@ export function EventEditorView({
         opponent: form.opponent.trim() || null,
         competition: null,
         is_home: form.isHome,
-        availability_window_days: form.availabilityWindowDays,
-        match_categories: categories,
+        availability_via_link: true,
+        time_tbd: categories.length === 0,
+      }
+      if (categories.length > 0) body.match_categories = categories
+      await save(body)
+      return
+    }
+
+
+    if (matchV2 && editing) {
+      if (!form.title.trim()) {
+        failValidation('title', 'Poné un nombre para el partido.')
+        return
+      }
+      if (!form.matchDate) {
+        failValidation('matchDate', 'Elegí la fecha del partido.')
+        return
+      }
+      const local = `${form.matchDate}T${form.matchTime || '23:59'}`
+      const startsAtIso = dateTimeLocalToUtcIso(local)
+      if (!startsAtIso) {
+        failValidation('matchDate', 'Revisá la fecha del partido.')
+        return
+      }
+      await save({
+        club_id: clubInfo.club.id,
+        squad_id: form.squadId === ALL_SQUADS_VALUE ? null : form.squadId,
+        type: 'partido',
+        title: form.title.trim(),
+        starts_at: startsAtIso,
+        ends_at: null,
+        time_zone: getLocalTimeZone(),
+        starts_at_offset_minutes: getTimezoneOffsetForDateTimeLocal(local),
+        location: form.location.trim() || null,
+        meeting_point: form.meetingPoint.trim() || null,
+        opponent: form.opponent.trim() || null,
+        competition: form.competition.trim() || null,
+        is_home: form.isHome,
+        availability_via_link: true,
+        time_tbd: !form.matchTime,
       })
       return
     }
 
     if (!form.title.trim() || !form.startsAt) {
-      setError('Completá nombre, fecha y hora de inicio.')
+      if (!form.title.trim()) failValidation('title', 'Poné un nombre para el evento.')
+      else failValidation('startsAt', 'Elegí la fecha y hora de inicio.')
       return
     }
     const startsAtIso = dateTimeLocalToUtcIso(form.startsAt)
@@ -732,11 +758,11 @@ export function EventEditorView({
       return
     }
     if (!editing && form.recurrence === 'weekly' && !form.recurrenceUntil) {
-      setError('Elegí hasta qué fecha se repite el evento.')
+      failValidation('recurrenceUntil', 'Elegí hasta qué fecha se repite el evento.')
       return
     }
     if (supportsRoutineLink && form.routineAssignments.some((assignment) => !assignment.routineId)) {
-      setError('Elegí una rutina para cada grupo o eliminá la fila incompleta.')
+      failValidation('routineAssignments', 'Elegí una rutina para cada grupo o eliminá la fila incompleta.')
       return
     }
 
@@ -779,7 +805,6 @@ export function EventEditorView({
       opponent: form.type === 'partido' ? form.opponent.trim() || null : null,
       competition: form.type === 'partido' ? form.competition.trim() || null : null,
       is_home: form.type === 'partido' ? form.isHome : null,
-      availability_window_days: form.availabilityWindowDays,
     })
   }
 
@@ -797,17 +822,19 @@ export function EventEditorView({
     const link = playerLink(createdMatchId)
     return (
       <>
-        <ClubPageHeader title="Partido creado" />
+        <ClubPageHeader title={editing ? 'Partido actualizado' : 'Partido creado'} />
         <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-10">
           <div className="flex flex-col items-center gap-3 text-center">
             <span className="flex size-14 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
               <Check className="size-7" strokeWidth={2.5} />
             </span>
             <div>
-              <p className="text-[17px] font-black text-[#0C0E0C]">Ya está el partido</p>
+              <p className="text-[17px] font-black text-[#0C0E0C]">
+                {editing ? 'Ya guardamos los cambios' : 'Ya está el partido'}
+              </p>
               <p className="mt-1 text-[13px] leading-5 text-[#667069]">
-                Pasale este link al plantel para que respondan si están. Cada jugador
-                entra a la app y contesta por su categoría.
+                Pasale este link al plantel para que respondan si están. Si todavía
+                no definiste categoría u horario, podés completarlos más adelante.
               </p>
             </div>
           </div>
@@ -823,7 +850,7 @@ export function EventEditorView({
                   .then(() => toast.success('Link copiado'))
                   .catch(() => toast.error('No pudimos copiar el link'))
               }}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--admin-btn)] text-[14px] font-bold text-[var(--admin-btn-fg)] transition-[background-color,transform] hover:bg-[var(--admin-btn-hover)] active:scale-[0.98]"
             >
               <Link2 className="size-4" /> Copiar link
             </button>
@@ -925,20 +952,60 @@ export function EventEditorView({
             })}
           </div>
 
-          {multiCategory ? (
-            // En el partido la hora es de cada categoría, así que acá va solo la fecha.
+          {matchV2 ? (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Field label="Nombre" required>
-                <input value={form.title} onChange={(e) => patchForm({ title: e.target.value })} className={inputClass} placeholder="Fecha 12 vs Hindú" />
+              <Field label="Nombre" required error={fieldErrors.title}>
+                <input
+                  id="event-title"
+                  value={form.title}
+                  onChange={(e) => { patchForm({ title: e.target.value }); clearFieldError('title') }}
+                  aria-invalid={Boolean(fieldErrors.title)}
+                  className={cn(inputClass, fieldErrors.title && invalidInputClass)}
+                  placeholder="Fecha 12 vs Hindú"
+                />
               </Field>
-              <Field label="Fecha" required>
-                <input type="date" value={form.matchDate} onChange={(e) => patchForm({ matchDate: e.target.value })} className={inputClass} />
+              <Field label="Fecha" required error={fieldErrors.matchDate}>
+                <input
+                  id="event-matchDate"
+                  type="date"
+                  value={form.matchDate}
+                  onChange={(e) => { patchForm({ matchDate: e.target.value }); clearFieldError('matchDate') }}
+                  aria-invalid={Boolean(fieldErrors.matchDate)}
+                  className={cn(inputClass, fieldErrors.matchDate && invalidInputClass)}
+                />
               </Field>
+              {editing && (
+                <>
+                  <Field label="Plantel o categoría" hint="Opcional">
+                    <select value={form.squadId} onChange={(e) => patchForm({ squadId: e.target.value })} className={inputClass}>
+                      <option value={ALL_SQUADS_VALUE}>Todo el plantel</option>
+                      {targetSquads.map((squad) => (
+                        <option key={squad.id} value={squad.id}>{squad.name}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Hora" hint="Opcional">
+                    <input
+                      type="time"
+                      value={form.matchTime}
+                      onChange={(e) => patchForm({ matchTime: e.target.value })}
+                      className={inputClass}
+                    />
+                  </Field>
+                </>
+              )}
             </div>
           ) : (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Field label="Nombre" required>
-                <input value={form.title} onChange={(e) => patchForm({ title: e.target.value })} className={inputClass} placeholder="Entrenamiento táctico" />
+              <Field label="Nombre" required error={fieldErrors.title}>
+                <input
+                  id="event-title"
+                  value={form.title}
+                  onChange={(e) => { patchForm({ title: e.target.value }); clearFieldError('title') }}
+                  aria-invalid={Boolean(fieldErrors.title)}
+                  className={cn(inputClass, fieldErrors.title && invalidInputClass)}
+                  placeholder="Entrenamiento táctico"
+                />
               </Field>
               <Field label="Plantel o grupo">
                 <select value={form.squadId} onChange={(e) => patchForm({ squadId: e.target.value })} className={inputClass}>
@@ -950,8 +1017,15 @@ export function EventEditorView({
                   ))}
                 </select>
               </Field>
-              <Field label="Inicio" required>
-                <input type="datetime-local" value={form.startsAt} onChange={(e) => patchForm({ startsAt: e.target.value })} className={inputClass} />
+              <Field label="Inicio" required error={fieldErrors.startsAt}>
+                <input
+                  id="event-startsAt"
+                  type="datetime-local"
+                  value={form.startsAt}
+                  onChange={(e) => { patchForm({ startsAt: e.target.value }); clearFieldError('startsAt') }}
+                  aria-invalid={Boolean(fieldErrors.startsAt)}
+                  className={cn(inputClass, fieldErrors.startsAt && invalidInputClass)}
+                />
               </Field>
               <Field label="Fin">
                 <input type="datetime-local" value={form.endsAt} onChange={(e) => patchForm({ endsAt: e.target.value })} className={inputClass} />
@@ -968,7 +1042,7 @@ export function EventEditorView({
               <SectionTitle icon={<ClipboardList className="size-4" />} title="Agenda del evento" />
             </div>
             {supportsRoutineLink && (
-              <div className="mt-4 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] p-3.5">
+              <div id="event-routineAssignments" tabIndex={-1} className="mt-4 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] p-3.5 outline-none">
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-2 text-[12px] font-black text-[#0C0E0C]">
                     <Dumbbell className="size-4 text-[#2a6b4a]" />
@@ -1046,6 +1120,9 @@ export function EventEditorView({
                 <p className="mt-2 text-[12px] leading-5 text-[#667069]">
                   Cada atleta abre una sola rutina. La de su grupo tiene prioridad; usá Todo el plantel como respaldo.
                 </p>
+                {fieldErrors.routineAssignments && (
+                  <p className="mt-2 text-[12px] font-bold text-[#dc2626]">{fieldErrors.routineAssignments}</p>
+                )}
               </div>
             )}
             <div className="mt-4">
@@ -1145,15 +1222,17 @@ export function EventEditorView({
             {multiCategory && (
               <div className="mt-5 border-t border-[#E7EAE6] pt-4">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-[13px] font-black text-[#0C0E0C]">¿Quiénes juegan y a qué hora?</p>
-                  <IconTooltip label="Se crea un partido por categoría. Cada jugador ve en su agenda solo el de la suya, con su horario.">
+                  <p className="text-[13px] font-black text-[#0C0E0C]">
+                    Categorías y horarios <span className="font-semibold text-[#667069]">(opcional)</span>
+                  </p>
+                  <IconTooltip label="Podés crear el partido sin definir categorías ni horarios y completarlos más adelante.">
                     <button type="button" aria-label="Cómo funcionan las categorías" className="text-[#8A928C] hover:text-[#2a6b4a]">
                       <HelpCircle className="size-3.5" />
                     </button>
                   </IconTooltip>
                 </div>
                 <p className="mt-1 text-[12px] text-[#667069]">
-                  El rival, la cancha y la fecha se comparten. Solo cambia el horario.
+                  Si lo dejás vacío, el link funciona para todo el plantel. También podés elegir una categoría sin saber todavía la hora.
                 </p>
                 <ul className="mt-3 flex flex-col gap-2">
                   {targetSquads.map((squad) => {
@@ -1162,7 +1241,7 @@ export function EventEditorView({
                       <li
                         key={squad.id}
                         className={cn(
-                          'flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-[border-color,background-color]',
+                          'flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2.5 transition-[border-color,background-color] sm:flex-nowrap',
                           selected ? 'border-[#2a6b4a] bg-[#f0f9f4]' : 'border-[#E7EAE6] bg-white',
                         )}
                       >
@@ -1191,7 +1270,7 @@ export function EventEditorView({
                           disabled={!selected}
                           onChange={(e) => setMatchCategoryTime(squad.id, e.target.value)}
                           aria-label={`Horario de ${squad.name}`}
-                          className="h-10 w-[110px] shrink-0 rounded-lg border border-[#E7EAE6] bg-white px-2 text-[13px] font-bold text-[#0C0E0C] outline-none focus:border-[#2a6b4a] disabled:bg-[#F4F4F2] disabled:text-[#b8b7b2]"
+                          className="h-10 w-full rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#0C0E0C] outline-none focus:border-[#2a6b4a] disabled:bg-[#F4F4F2] disabled:text-[#b8b7b2] sm:w-[118px] sm:shrink-0"
                         />
                       </li>
                     )
@@ -1200,55 +1279,11 @@ export function EventEditorView({
               </div>
             )}
 
-            <div className="mt-5 border-t border-[#E7EAE6] pt-4">
-              <div className="flex items-center gap-1.5">
-                <p className="text-[13px] font-black text-[#0C0E0C]">¿Cuándo le preguntamos al plantel?</p>
-                <IconTooltip label="El día que a cada jugador le aparece la pregunta “¿estás para este partido?” en su app.">
-                  <button type="button" aria-label="Qué significa abrir la disponibilidad" className="text-[#8A928C] hover:text-[#2a6b4a]">
-                    <HelpCircle className="size-3.5" />
-                  </button>
-                </IconTooltip>
-              </div>
-              {matchV2 ? (
-                <>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {AVAILABILITY_WINDOW_CHOICES.map((choice) => (
-                      <button
-                        key={choice.value}
-                        type="button"
-                        onClick={() => patchForm({ availabilityWindowDays: choice.value })}
-                        className={cn(
-                          'h-10 rounded-lg border px-3 text-[13px] font-bold transition-[border-color,background-color]',
-                          form.availabilityWindowDays === choice.value
-                            ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
-                            : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#cfd8cf]',
-                        )}
-                      >
-                        {choice.label}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-2.5 text-[12px] text-[#667069]">
-                    {describeAvailabilityOpening(
-                      multiCategory ? form.matchDate : form.startsAt,
-                      form.availabilityWindowDays,
-                    )}
-                  </p>
-                </>
-              ) : (
-                <div className="mt-3 max-w-[220px]">
-                  <input
-                    type="number"
-                    min={0}
-                    max={14}
-                    value={form.availabilityWindowDays}
-                    onChange={(e) => patchForm({ availabilityWindowDays: Number(e.target.value) })}
-                    className={inputClass}
-                    aria-label="Días antes del partido"
-                  />
-                  <p className="mt-1.5 text-[12px] text-[#667069]">Días antes del partido.</p>
-                </div>
-              )}
+            <div className="mt-5 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] px-3.5 py-3">
+              <p className="text-[12px] font-black text-[#2a6b4a]">La disponibilidad se comparte por link</p>
+              <p className="mt-1 text-[12px] leading-5 text-[#667069]">
+                Al guardar te damos un link para enviar por WhatsApp. El plantel no recibe una pregunta automática por crear el evento.
+              </p>
             </div>
           </section>
         )}
@@ -1265,8 +1300,15 @@ export function EventEditorView({
                 </select>
               </Field>
               {form.recurrence === 'weekly' && (
-                <Field label="Hasta">
-                  <input type="date" value={form.recurrenceUntil} onChange={(e) => patchForm({ recurrenceUntil: e.target.value })} className={inputClass} />
+                <Field label="Hasta" error={fieldErrors.recurrenceUntil}>
+                  <input
+                    id="event-recurrenceUntil"
+                    type="date"
+                    value={form.recurrenceUntil}
+                    onChange={(e) => { patchForm({ recurrenceUntil: e.target.value }); clearFieldError('recurrenceUntil') }}
+                    aria-invalid={Boolean(fieldErrors.recurrenceUntil)}
+                    className={cn(inputClass, fieldErrors.recurrenceUntil && invalidInputClass)}
+                  />
                 </Field>
               )}
             </div>
@@ -1370,6 +1412,7 @@ export function EventEditorView({
 }
 
 const inputClass = 'h-11 w-full rounded-lg border border-[#E7EAE6] bg-white px-3 text-[15px] text-[#0C0E0C] outline-none transition-colors placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]'
+const invalidInputClass = 'border-[#dc2626] focus:border-[#dc2626] focus:ring-[#dc2626]'
 const textareaClass = 'w-full resize-none rounded-lg border border-[#E7EAE6] bg-white px-3 py-3 text-[15px] text-[#0C0E0C] outline-none transition-colors placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]'
 
 function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string }) {
@@ -1384,11 +1427,15 @@ function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string })
 function Field({
   label,
   required,
+  hint,
+  error,
   className,
   children,
 }: {
   label: string
   required?: boolean
+  hint?: string
+  error?: string
   className?: string
   children: React.ReactNode
 }) {
@@ -1396,8 +1443,10 @@ function Field({
     <label className={cn('block', className)}>
       <span className="mb-1.5 block text-[12px] font-black text-[#0C0E0C]">
         {label}{required && <span className="text-[#dc2626]"> *</span>}
+        {hint && <span className="ml-1 font-semibold text-[#667069]">({hint})</span>}
       </span>
       {children}
+      {error && <span className="mt-1.5 block text-[12px] font-bold text-[#dc2626]">{error}</span>}
     </label>
   )
 }

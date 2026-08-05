@@ -51,6 +51,7 @@ type ClubEvent = {
   title: string
   starts_at: string
   ends_at: string | null
+  time_tbd: boolean
   location: string | null
   opponent: string | null
   is_home: boolean | null
@@ -136,8 +137,13 @@ function formatCountdown(startsAt: string): { label: string; urgent: boolean } {
   return { label: `${days}d`, urgent: days <= 2 }
 }
 
-function formatEventTime(startsAt: string): string {
+function formatEventTime(startsAt: string, timeTbd = false): string {
   const d = new Date(startsAt)
+  if (timeTbd) {
+    if (isToday(d)) return 'Hoy · Horario a definir'
+    if (isTomorrow(d)) return 'Mañana · Horario a definir'
+    return `${format(d, "EEEE d 'de' MMM", { locale: es })} · Horario a definir`
+  }
   if (isToday(d)) return `Hoy ${format(d, 'HH:mm')}`
   if (isTomorrow(d)) return `Mañana ${format(d, 'HH:mm')}`
   return format(d, "EEEE d 'de' MMM · HH:mm", { locale: es })
@@ -252,7 +258,7 @@ function EventRow({ event, slug }: { event: ClubEvent; slug: string }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{event.title}</p>
         <div className="mt-0.5 flex items-center gap-2">
-          <span className="text-[12px] text-[#667069]">{cap(formatEventTime(event.starts_at))}</span>
+          <span className="text-[12px] text-[#667069]">{cap(formatEventTime(event.starts_at, event.time_tbd))}</span>
           {event.location && (
             <>
               <span className="text-[#e0dfda]">·</span>

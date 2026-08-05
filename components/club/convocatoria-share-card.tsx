@@ -24,6 +24,7 @@ export interface ShareCardData {
   opponent:     string | null
   isHome:       boolean | null
   startsAt:     string
+  timeTbd:      boolean
   location:     string | null
   meetingPoint: string | null
   clubName:     string
@@ -104,7 +105,7 @@ export const ConvocatoriaShareCard = forwardRef<HTMLDivElement, { data: ShareCar
         {/* Datos del partido */}
         <div style={{ marginTop: 30, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
           {[
-            `${date} · ${time} hs`,
+            data.timeTbd ? `${date} · Horario a definir` : `${date} · ${time} hs`,
             condition,
             data.location,
             data.meetingPoint ? `Citación: ${data.meetingPoint}` : null,

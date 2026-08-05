@@ -296,7 +296,7 @@ export function PlayerEventSheet({
                 {title}
               </DrawerTitle>
               <DrawerDescription className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-left text-[13px] font-semibold text-(color:--app-text-muted)">
-                <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" />{formatTime(event.starts_at)}</span>
+                <span className="inline-flex items-center gap-1"><Clock3 className="size-3.5" />{event.time_tbd ? 'Horario a definir' : formatTime(event.starts_at)}</span>
                 {event.location && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{event.location}</span>}
               </DrawerDescription>
             </div>

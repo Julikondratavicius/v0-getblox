@@ -11,6 +11,7 @@ interface PublicEvent {
   type:        string
   title:       string
   starts_at:   string
+  time_tbd:    boolean
   location:    string | null
   opponent:    string | null
   is_home:     boolean | null
@@ -99,7 +100,13 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
   }
 
   const matchTitle = event?.opponent ? `vs ${event.opponent}` : (event?.title ?? 'Partido')
-  const dateStr = event ? cap(format(new Date(event.starts_at), "EEEE d 'de' MMMM · HH:mm 'hs'", { locale: es })) : ''
+  const dateStr = event
+    ? cap(format(
+        new Date(event.starts_at),
+        event.time_tbd ? "EEEE d 'de' MMMM · 'Horario a definir'" : "EEEE d 'de' MMMM · HH:mm 'hs'",
+        { locale: es },
+      ))
+    : ''
 
   return (
     <Screen>

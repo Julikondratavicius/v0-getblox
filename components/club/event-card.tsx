@@ -26,12 +26,16 @@ const EVENT_ICON: Record<EventType, React.ReactNode> = {
   institucional: <Building2   className="size-4" strokeWidth={2} />,
 }
 
-function formatTime(iso: string) {
-  return format(new Date(iso), 'HH:mm', { locale: es })
+function formatTime(iso: string, timeTbd = false) {
+  return timeTbd ? 'A definir' : format(new Date(iso), 'HH:mm', { locale: es })
 }
 
-function formatEventDate(iso: string) {
-  return cap(format(new Date(iso), "EEEE d 'de' MMMM · HH:mm 'hs'", { locale: es }))
+function formatEventDate(iso: string, timeTbd = false) {
+  return cap(format(
+    new Date(iso),
+    timeTbd ? "EEEE d 'de' MMMM · 'Horario a definir'" : "EEEE d 'de' MMMM · HH:mm 'hs'",
+    { locale: es },
+  ))
 }
 
 function cap(s: string) {
@@ -89,7 +93,7 @@ function buildEventShareText(event: ClubEvent, clubName?: string) {
   return [
     `*${EVENT_TYPE_LABEL[event.type]}*`,
     event.title,
-    formatEventDate(event.starts_at),
+    formatEventDate(event.starts_at, event.time_tbd),
     event.location ? `Lugar: ${event.location}` : null,
     event.meeting_point ? `Punto de encuentro: ${event.meeting_point}` : null,
     event.competition ? `Competencia: ${event.competition}` : null,
@@ -288,7 +292,7 @@ export function EventCard({
 
           {/* Hora + ubicación */}
           <div className="flex items-center gap-3 text-[13px]">
-            <span className="font-black tabular-nums text-[#72e0a0]">{formatTime(event.starts_at)}</span>
+            <span className="font-black tabular-nums text-[#72e0a0]">{formatTime(event.starts_at, event.time_tbd)}</span>
             {event.location && (
               <>
                 <span className="text-white/20">·</span>
@@ -396,7 +400,7 @@ export function EventCard({
       <div className="flex items-center gap-3">
       {/* Hora a la izquierda */}
       <div className="flex w-12 shrink-0 flex-col items-center">
-        <span className="text-[14px] font-black tabular-nums text-[#0C0E0C]">{formatTime(event.starts_at)}</span>
+        <span className="text-[14px] font-black tabular-nums text-[#0C0E0C]">{formatTime(event.starts_at, event.time_tbd)}</span>
       </div>
       {/* Separador de color */}
       <div className="h-10 w-1 shrink-0 rounded-full" style={{ background: colors.text }} />

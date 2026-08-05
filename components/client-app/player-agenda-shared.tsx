@@ -31,6 +31,7 @@ export interface PlayerEvent {
   description: string | null
   starts_at:   string
   ends_at:     string | null
+  time_tbd:    boolean
   location:      string | null
   meeting_point: string | null
   opponent:    string | null
@@ -45,6 +46,7 @@ export interface PlayerEvent {
   availability_window_days:   number | null
   availability_opens_at:      string | null
   availability_window_opened: boolean | null
+  availability_via_link:      boolean | null
   call_up_id: string | null
   availability_declared:    'disponible' | 'no_disponible' | 'duda' | null
   availability_declared_at: string | null

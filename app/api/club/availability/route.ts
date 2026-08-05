@@ -97,6 +97,7 @@ export async function PATCH(req: NextRequest) {
       availability_condition?: string | null
       availability_reason?: string | null
       client_token?: string
+      access_source?: 'shared_link'
     }
 
     const valid: AvailabilityValue[] = [
@@ -162,7 +163,7 @@ export async function PATCH(req: NextRequest) {
 
     const { data: event } = await supabase
       .from('club_events')
-      .select('id, club_id, squad_id, type, starts_at, ends_at, availability_opens_at, availability_window_opened, match_group_id')
+      .select('id, club_id, squad_id, type, starts_at, ends_at, availability_opens_at, availability_window_opened, availability_via_link, match_group_id')
       .eq('id', eventId)
       .maybeSingle()
 
@@ -180,7 +181,8 @@ export async function PATCH(req: NextRequest) {
     const opensAt = event.availability_opens_at
       ? new Date(event.availability_opens_at as string).getTime()
       : null
-    if (!event.availability_window_opened && (opensAt == null || opensAt > Date.now())) {
+    const openedBySharedLink = body.access_source === 'shared_link' && event.type === 'partido'
+    if (!openedBySharedLink && !event.availability_window_opened && (opensAt == null || opensAt > Date.now())) {
       return NextResponse.json({ error: 'La disponibilidad todavia no esta abierta' }, { status: 403 })
     }
 
@@ -215,7 +217,7 @@ export async function PATCH(req: NextRequest) {
     // ventana abierta que no haya pasado. Los eventos viejos conservan el candado.
     // Los entrenamientos se responden individualmente desde la semana de la
     // Home. No compiten entre sí por ser "el próximo" evento accionable.
-    if (event.match_group_id || event.type === 'entrenamiento' || event.type === 'gimnasio') {
+    if (openedBySharedLink || event.match_group_id || event.type === 'entrenamiento' || event.type === 'gimnasio') {
       return await saveAvailability(supabase, eventId, playerId, {
         declared: body.availability_declared,
         note: body.availability_note ?? null,

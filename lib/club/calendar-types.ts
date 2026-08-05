@@ -15,6 +15,8 @@ export interface ClubEvent {
   description: string | null
   starts_at:  string
   ends_at:    string | null
+  // La fecha está confirmada, pero el horario todavía puede estar pendiente.
+  time_tbd:   boolean
   location:   string | null
   meeting_point: string | null
   instructions: string | null
@@ -41,6 +43,7 @@ export interface ClubEvent {
   availability_window_days:   number
   availability_opens_at:      string | null
   availability_window_opened: boolean
+  availability_via_link:      boolean
   // meta
   created_by: string | null
   created_at: string
@@ -108,6 +111,7 @@ export interface MatchCategoryInput {
   squad_id:  string
   starts_at: string
   ends_at?:  string | null
+  time_tbd?: boolean
 }
 
 export interface CallUp {

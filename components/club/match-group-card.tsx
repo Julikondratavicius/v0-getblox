@@ -29,8 +29,10 @@ import {
 } from '@tabler/icons-react'
 import type { ClubEvent } from '@/lib/club/calendar-types'
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
+function formatTime(event: ClubEvent) {
+  return event.time_tbd
+    ? 'A definir'
+    : new Date(event.starts_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
 export function MatchGroupCard({
@@ -104,7 +106,7 @@ export function MatchGroupCard({
               className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[#f0efea] px-4 py-2.5 last:border-b-0"
             >
               <span className="w-[52px] shrink-0 text-[13px] font-black tabular-nums text-[#2a6b4a]">
-                {formatTime(event.starts_at)}
+                {formatTime(event)}
               </span>
               <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-[#0C0E0C]">
                 {squadName}

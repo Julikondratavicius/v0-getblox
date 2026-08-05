@@ -86,6 +86,8 @@ const EVENT_UPDATE_FIELDS = new Set([
   'return_time',
   'transport_details',
   'availability_window_days',
+  'availability_via_link',
+  'time_tbd',
   'plan_items',
 ])
 
@@ -386,7 +388,12 @@ function normalizeDateTime(value: unknown, offsetMinutes?: unknown): string | nu
  * una vez y define el horario de cada categoría. Devuelve null si el payload es
  * inválido — el caller decide el mensaje de error.
  */
-type MatchCategory = { squad_id: string; starts_at: string; ends_at: string | null }
+type MatchCategory = {
+  squad_id: string
+  starts_at: string
+  ends_at: string | null
+  time_tbd: boolean
+}
 
 function normalizeMatchCategories(value: unknown): MatchCategory[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > 8) return null
@@ -409,7 +416,12 @@ function normalizeMatchCategories(value: unknown): MatchCategory[] | null {
     if (row.ends_at && !endsAt) return null
     if (endsAt && new Date(endsAt).getTime() < new Date(startsAt).getTime()) return null
 
-    categories.push({ squad_id: squadId, starts_at: startsAt, ends_at: endsAt })
+    categories.push({
+      squad_id: squadId,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      time_tbd: row.time_tbd === true,
+    })
   }
 
   return categories
@@ -722,6 +734,8 @@ export async function POST(req: NextRequest) {
       plan_items?: unknown
       // disponibilidad
       availability_window_days?: number
+      availability_via_link?: boolean
+      time_tbd?: boolean
       // partido multi-categoría (un formulario → N eventos con el mismo match_group_id)
       match_categories?: unknown
     }
@@ -826,25 +840,29 @@ export async function POST(req: NextRequest) {
       return_time: body.return_time ?? null,
       transport_details: body.transport_details ?? null,
       availability_window_days: body.availability_window_days ?? 2,
+      availability_via_link: type === 'partido' ? body.availability_via_link !== false : false,
+      time_tbd: body.time_tbd === true,
       plan_items: normalizePlanItems(body.plan_items),
       created_by: user.id,
     }
 
     // Multi-categoría: una fila por categoría, todas con el mismo match_group_id.
     // Si no, el comportamiento de siempre (una fila por ocurrencia de la recurrencia).
-    const matchGroupId = matchCategories ? crypto.randomUUID() : null
+    const matchGroupId = type === 'partido' ? crypto.randomUUID() : null
     const rowsToInsert = matchCategories
       ? matchCategories.map((category) => ({
           ...baseInsert,
           squad_id: category.squad_id,
           starts_at: category.starts_at,
           ends_at: category.ends_at,
+          time_tbd: category.time_tbd,
           match_group_id: matchGroupId,
         }))
       : occurrences.map((occurrence) => ({
           ...baseInsert,
           starts_at: occurrence.starts_at,
           ends_at: occurrence.ends_at,
+          match_group_id: matchGroupId,
         }))
 
     const { data: insertedEvents, error } = await supabase
@@ -857,17 +875,17 @@ export async function POST(req: NextRequest) {
       console.error('[club/events POST]', error)
       // Error típico de base sin migrar: el mensaje crudo de Postgres no le dice
       // nada al coach, así que se traduce a la acción concreta que falta.
-      if (/match_group_id/.test(error.message)) {
+      if (/match_group_id|availability_via_link|time_tbd/.test(error.message)) {
         return NextResponse.json(
-          { error: 'Falta correr la migración 20260731120000_partido_multicategoria.sql en Supabase.' },
+          { error: 'Falta aplicar la migración nueva de convocatoria por link en Supabase.' },
           { status: 500 },
         )
       }
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
-    // En entrenamiento/gimnasio la disponibilidad abre apenas se crea;
-    // en partido abre N días antes según availability_opens_at.
+    // Entrenamiento/gimnasio mantienen la pregunta automática. En partido el
+    // coach comparte el link manualmente después de guardar.
     const events = (insertedEvents ?? []) as Array<{ id: string; type: string; opponent?: string | null }>
     const event = events[0]
     if (!event) return NextResponse.json({ error: 'No se pudo crear el evento' }, { status: 500 })
@@ -902,8 +920,8 @@ export async function POST(req: NextRequest) {
     // Aviso push al plantel (best-effort — no bloquea la creación del evento).
     // En multi-categoría avisa a cada categoría por separado: cada jugador recibe
     // el push de SU partido, con su horario.
-    if (type === 'partido' || type === 'entrenamiento' || type === 'gimnasio') {
-      const toNotify = matchCategories ? events : [event]
+    if (type === 'entrenamiento' || type === 'gimnasio') {
+      const toNotify = [event]
       for (const target of toNotify) {
         await notifyEventAvailability(supabase, target, type)
       }
@@ -926,7 +944,7 @@ export async function PATCH(req: NextRequest) {
     if (!eventId) return NextResponse.json({ error: 'event_id requerido' }, { status: 400 })
 
     const { data: existing } = await supabase
-      .from('club_events').select('club_id, type, starts_at, ends_at').eq('id', eventId).maybeSingle()
+      .from('club_events').select('club_id, type, starts_at, ends_at, match_group_id').eq('id', eventId).maybeSingle()
     if (!existing) return NextResponse.json({ error: 'Evento no encontrado' }, { status: 404 })
 
     const hasPermission = await checkStaffPermission(
@@ -974,6 +992,9 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (typeof update.title === 'string') update.title = update.title.trim()
+    if (existing.type === 'partido' && update.availability_via_link === true && !existing.match_group_id) {
+      update.match_group_id = crypto.randomUUID()
+    }
     if ('description' in update) update.description = cleanText(update.description)
     if ('location' in update) update.location = cleanText(update.location)
     if ('meeting_point' in update) update.meeting_point = cleanText(update.meeting_point)

@@ -67,11 +67,13 @@ export function PlayerAgendaClient({ token }: { token: string }) {
         const list = ((data as PlayerEvent[] | null) ?? []).map((event) => ({
           ...event,
           description: event.description ?? null,
+          time_tbd: event.time_tbd ?? false,
           plan_items: Array.isArray(event.plan_items) ? event.plan_items : [],
           player_id: event.player_id ?? null,
           availability_window_days: event.availability_window_days ?? null,
           availability_opens_at: event.availability_opens_at ?? null,
           availability_window_opened: event.availability_window_opened ?? null,
+          availability_via_link: event.availability_via_link ?? null,
           call_up_id: event.call_up_id ?? null,
           availability_declared: event.availability_declared ?? null,
           availability_declared_at: event.availability_declared_at ?? null,
@@ -369,7 +371,7 @@ function AgendaEventCard({
             <span className="inline-flex items-center gap-1 rounded-full border border-[#72e0a0]/30 bg-[#72e0a0]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#72e0a0]">
               <Trophy className="size-3" strokeWidth={2.5} /> Partido
             </span>
-            <span className="font-black tabular-nums text-[#72e0a0]">{formatTime(event.starts_at)}</span>
+            <span className="font-black tabular-nums text-[#72e0a0]">{event.time_tbd ? 'A definir' : formatTime(event.starts_at)}</span>
           </div>
           <p className="mt-2 text-[18px] font-black leading-tight text-white">
             {event.opponent ? `vs ${event.opponent}` : event.title}
@@ -418,7 +420,7 @@ function AgendaEventCard({
           </p>
         </div>
         <span className="flex min-w-[54px] shrink-0 items-center justify-end text-[14px] font-black tabular-nums text-(color:--app-accent-fg)">
-          {formatTime(event.starts_at)}
+          {event.time_tbd ? 'A definir' : formatTime(event.starts_at)}
         </span>
       </button>
       {supportsEventAvailability(event.type) && (

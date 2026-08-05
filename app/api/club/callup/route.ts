@@ -104,7 +104,7 @@ export async function GET(req: NextRequest) {
 
       const groupQuery = supabase
         .from('club_events')
-        .select('id, squad_id, title, starts_at, ends_at, location, meeting_point, opponent, is_home, match_group_id, availability_window_opened, availability_opens_at')
+        .select('id, squad_id, title, starts_at, ends_at, time_tbd, location, meeting_point, opponent, is_home, match_group_id, availability_window_opened, availability_opens_at')
         .eq('club_id', seed.club_id as string)
         .order('starts_at', { ascending: true })
 
