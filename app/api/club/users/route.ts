@@ -63,6 +63,8 @@ export async function GET(req: NextRequest) {
       .from('club_invitations')
       .select(`
         id,
+        first_name,
+        last_name,
         email,
         role,
         status,

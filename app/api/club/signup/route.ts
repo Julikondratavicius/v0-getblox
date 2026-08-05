@@ -22,6 +22,31 @@ function getAdmin() {
   )
 }
 
+function invitedNameMetadata(firstName: string | null, lastName: string | null) {
+  const first = firstName?.trim() ?? ''
+  const last = lastName?.trim() ?? ''
+  const fullName = [first, last].filter(Boolean).join(' ')
+
+  return {
+    first_name: first,
+    last_name: last,
+    full_name: fullName,
+  }
+}
+
+function seedNameMetadata(
+  currentMetadata: Record<string, unknown>,
+  invitedMetadata: ReturnType<typeof invitedNameMetadata>,
+) {
+  const alreadyHasName = ['full_name', 'name', 'first_name'].some((key) => (
+    typeof currentMetadata[key] === 'string' && currentMetadata[key].trim().length > 0
+  ))
+
+  return alreadyHasName
+    ? currentMetadata
+    : { ...currentMetadata, ...invitedMetadata }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { token, password } = await req.json() as { token?: string; password?: string }
@@ -34,7 +59,7 @@ export async function POST(req: NextRequest) {
 
     const { data: inv } = await supabase
       .from('club_invitations')
-      .select('email, status')
+      .select('email, status, first_name, last_name')
       .eq('token', token)
       .maybeSingle()
 
@@ -42,10 +67,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invitación inválida.' }, { status: 400 })
     }
 
+    const metadata = invitedNameMetadata(inv.first_name, inv.last_name)
+
     const { error: createErr } = await supabase.auth.admin.createUser({
       email:         inv.email,
       password,
       email_confirm: true,
+      user_metadata: metadata,
     })
 
     if (createErr) {
@@ -58,14 +86,33 @@ export async function POST(req: NextRequest) {
       const existing = users.find(u => u.email?.toLowerCase() === inv.email.toLowerCase())
 
       if (existing) {
+        const userMetadata = seedNameMetadata(
+          (existing.user_metadata ?? {}) as Record<string, unknown>,
+          metadata,
+        )
+
         // ¿Es un coach activo de BLOX? → no tocar su contraseña
         const { data: trainerRow } = await supabase
           .from('trainers')
-          .select('id')
+          .select('id, name')
           .eq('id', existing.id)
           .maybeSingle()
 
         if (trainerRow) {
+          const trainerNameParts = trainerRow.name.trim().split(/\s+/).filter(Boolean)
+          const trainerMetadata = invitedNameMetadata(
+            trainerNameParts[0] ?? '',
+            trainerNameParts.slice(1).join(' '),
+          )
+          const { error: metadataErr } = await supabase.auth.admin.updateUserById(existing.id, {
+            user_metadata: seedNameMetadata(
+              (existing.user_metadata ?? {}) as Record<string, unknown>,
+              trainerRow.name.trim() ? trainerMetadata : metadata,
+            ),
+          })
+          if (metadataErr) {
+            return NextResponse.json({ error: metadataErr.message }, { status: 500 })
+          }
           return NextResponse.json({ ok: true, is_coach: true })
         }
 
@@ -73,6 +120,7 @@ export async function POST(req: NextRequest) {
         const { error: updateErr } = await supabase.auth.admin.updateUserById(existing.id, {
           password,
           email_confirm: true,
+          user_metadata: userMetadata,
         })
         if (updateErr) {
           return NextResponse.json({ error: updateErr.message }, { status: 500 })

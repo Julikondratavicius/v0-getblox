@@ -78,17 +78,27 @@ export async function POST(req: NextRequest) {
     // ── Body ──────────────────────────────────────────────────────────────
     const body = await req.json() as {
       club_id:     string
+      first_name:  string
+      last_name:   string
       email:       string
       role:        string
       permissions?: Record<string, boolean>
     }
 
-    const email   = body.email?.trim().toLowerCase()
-    const role    = body.role
-    const clubId  = body.club_id
+    const firstName = body.first_name?.trim()
+    const lastName = body.last_name?.trim()
+    const email = body.email?.trim().toLowerCase()
+    const role = body.role
+    const clubId = body.club_id
 
-    if (!email || !role || !clubId) {
-      return NextResponse.json({ error: 'Faltan datos: club_id, email, role' }, { status: 400 })
+    if (!firstName || !lastName || !email || !role || !clubId) {
+      return NextResponse.json({ error: 'Completá nombre, apellido, email y rol.' }, { status: 400 })
+    }
+    if (firstName.length > 80 || lastName.length > 80) {
+      return NextResponse.json({ error: 'El nombre y el apellido deben tener menos de 80 caracteres.' }, { status: 400 })
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: 'Ingresá un email válido.' }, { status: 400 })
     }
     if (!ROLE_DEFAULTS[role]) {
       return NextResponse.json({ error: 'Rol inválido' }, { status: 400 })
@@ -110,6 +120,8 @@ export async function POST(req: NextRequest) {
       .upsert(
         {
           club_id: clubId,
+          first_name: firstName,
+          last_name: lastName,
           email,
           role,
           ...perms,
@@ -140,6 +152,7 @@ export async function POST(req: NextRequest) {
       const clubName    = esc(club.name)
       const roleLabel   = esc(ROLE_LABELS[role] ?? role)
       const inviterName = esc(trainer.name?.trim() || 'El equipo de BLOX')
+      const inviteeName = esc(firstName)
       const safeLink    = esc(acceptUrl)
 
       await resend.emails.send({
@@ -156,6 +169,9 @@ export async function POST(req: NextRequest) {
         <p style="margin:10px 0 0;color:#ffffff;font-size:22px;font-weight:800;line-height:1.3;">Invitación al cuerpo técnico</p>
       </td></tr>
       <tr><td style="padding:32px 40px;">
+        <p style="margin:0 0 12px;color:#302f2b;font-size:16px;line-height:1.6;">
+          Hola <strong>${inviteeName}</strong>,
+        </p>
         <p style="margin:0 0 6px;color:#302f2b;font-size:16px;line-height:1.6;">
           <strong>${inviterName}</strong> te invitó como <strong>${roleLabel}</strong> de <strong>${clubName}</strong> en BLOX.
         </p>

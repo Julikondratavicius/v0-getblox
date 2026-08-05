@@ -27,6 +27,8 @@ type Club = {
 
 type Invitation = {
   id:          string
+  first_name:  string | null
+  last_name:   string | null
   email:       string
   role:        string
   status:      string
@@ -360,10 +362,12 @@ function ClubPanelLinks({ slug }: { slug: string }) {
 
 function InvitationRow({ inv, onEdit }: { inv: Invitation; onEdit: () => void }) {
   const cfg = STATUS_BADGE[inv.status] ?? STATUS_BADGE.pending
+  const fullName = [inv.first_name, inv.last_name].filter(Boolean).join(' ')
   return (
     <div className="flex items-center gap-3 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 py-2.5">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-bold text-[#0C0E0C]">{inv.email}</p>
+        <p className="truncate text-[13px] font-bold text-[#0C0E0C]">{fullName || inv.email}</p>
+        {fullName && <p className="truncate text-[11px] text-[#667069]">{inv.email}</p>}
         <p className="text-[11px] text-[#667069]">
           {ROLE_LABELS[inv.role as StaffRole] ?? inv.role} · {fmtDate(inv.created_at)}
           {inv.accepted_at ? ` · aceptada ${fmtDate(inv.accepted_at)}` : ''}
@@ -583,6 +587,8 @@ function InviteStaffForm({
   onClose: () => void
   onSent: () => void
 }) {
+  const [firstName, setFirstName] = React.useState('')
+  const [lastName, setLastName] = React.useState('')
   const [email, setEmail]   = React.useState('')
   const [role, setRole]     = React.useState<StaffRole>('assistant_coach')
   const [perms, setPerms]   = React.useState<Perms>(ROLE_DEFAULTS.assistant_coach)
@@ -599,7 +605,11 @@ function InviteStaffForm({
   }
 
   async function handleSend() {
+    const trimmedFirstName = firstName.trim()
+    const trimmedLastName = lastName.trim()
     const trimmed = email.trim().toLowerCase()
+    if (!trimmedFirstName) { setErrMsg('El nombre es obligatorio.'); return }
+    if (!trimmedLastName) { setErrMsg('El apellido es obligatorio.'); return }
     if (!trimmed || !trimmed.includes('@')) { setErrMsg('Email inválido.'); return }
     setStatus('sending')
     setErrMsg('')
@@ -610,7 +620,14 @@ function InviteStaffForm({
     const res = await fetch('/api/club/invitations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ club_id: clubId, email: trimmed, role, permissions: perms }),
+      body: JSON.stringify({
+        club_id: clubId,
+        first_name: trimmedFirstName,
+        last_name: trimmedLastName,
+        email: trimmed,
+        role,
+        permissions: perms,
+      }),
     })
     const json = (await res.json()) as { success?: boolean; error?: string }
 
@@ -643,13 +660,39 @@ function InviteStaffForm({
         <button onClick={onClose} className="text-[#8A928C] hover:text-[#667069]"><X className="size-4" /></button>
       </div>
 
-      {/* Email */}
+      {/* Datos personales */}
+      <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">Nombre</label>
+          <input
+            type="text"
+            autoComplete="given-name"
+            placeholder="Martina"
+            value={firstName}
+            onChange={(e) => { setFirstName(e.target.value); setErrMsg('') }}
+            className="w-full rounded-xl border border-[#E7EAE6] bg-white px-4 py-2.5 text-[13px] text-[#0C0E0C] placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">Apellido</label>
+          <input
+            type="text"
+            autoComplete="family-name"
+            placeholder="Pereyra"
+            value={lastName}
+            onChange={(e) => { setLastName(e.target.value); setErrMsg('') }}
+            className="w-full rounded-xl border border-[#E7EAE6] bg-white px-4 py-2.5 text-[13px] text-[#0C0E0C] placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:outline-none"
+          />
+        </div>
+      </div>
+
       <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">Email</label>
       <input
         type="email"
+        autoComplete="email"
         placeholder="staff@clubejemplo.com"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => { setEmail(e.target.value); setErrMsg('') }}
         className="mb-3 w-full rounded-xl border border-[#E7EAE6] bg-white px-4 py-2.5 text-[13px] text-[#0C0E0C] placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:outline-none"
       />
 

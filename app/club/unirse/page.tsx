@@ -39,6 +39,8 @@ type Preview = {
   ok: boolean
   reason?: string
   email?: string
+  first_name?: string
+  last_name?: string
   club_name?: string
   club_slug?: string
   role?: string
@@ -110,6 +112,33 @@ function UnirseInner() {
   // Acepta la invitación (la sesión ya existe en este punto)
   async function acceptInvitation() {
     setPhase('accepting')
+
+    const currentUser = session?.user
+    const currentMetadata = (currentUser?.user_metadata ?? {}) as Record<string, unknown>
+    const alreadyHasName = ['full_name', 'name', 'first_name'].some((key) => (
+      typeof currentMetadata[key] === 'string' && currentMetadata[key].trim().length > 0
+    ))
+    const invitedFirstName = preview?.first_name?.trim() ?? ''
+    const invitedLastName = preview?.last_name?.trim() ?? ''
+    const invitedFullName = [invitedFirstName, invitedLastName].filter(Boolean).join(' ')
+    const sessionMatchesInvite = currentUser?.email?.toLowerCase() === preview?.email?.toLowerCase()
+
+    if (currentUser && sessionMatchesInvite && !alreadyHasName && invitedFullName) {
+      const { error: metadataError } = await supabase.auth.updateUser({
+        data: {
+          ...currentMetadata,
+          first_name: invitedFirstName,
+          last_name: invitedLastName,
+          full_name: invitedFullName,
+        },
+      })
+      if (metadataError) {
+        console.error('[unirse] profile metadata error:', metadataError)
+        setPhase('error_generic')
+        return
+      }
+    }
+
     const { data, error } = await supabase.rpc('accept_club_invitation', { p_token: token })
 
     if (error) {
@@ -324,6 +353,7 @@ function UnirseInner() {
   // ── Preview principal ────────────────────────────────────────────────────
   if (phase === 'preview' && preview) {
     const roleLabel = ROLE_LABELS[preview.role ?? ''] ?? preview.role
+    const invitedName = [preview.first_name, preview.last_name].filter(Boolean).join(' ')
 
     return (
       <Page>
@@ -352,6 +382,7 @@ function UnirseInner() {
               border: '1px solid rgba(255,255,255,0.07)',
             }}
           >
+            {invitedName && <InfoRow label="Invitación para" value={invitedName} />}
             <InfoRow label="Rol asignado" value={roleLabel ?? ''} highlight />
             {preview.invited_by_name && (
               <InfoRow label="Invitado por" value={preview.invited_by_name} />

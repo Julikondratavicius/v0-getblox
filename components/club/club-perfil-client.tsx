@@ -87,11 +87,13 @@ function InlineInput({
   onChange,
   type = 'text',
   placeholder,
+  disabled = false,
 }: {
   value: string
   onChange: (v: string) => void
   type?: string
   placeholder?: string
+  disabled?: boolean
 }) {
   return (
     <input
@@ -99,7 +101,8 @@ function InlineInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder ?? '—'}
-      className="w-full bg-transparent text-[15px] font-semibold text-[#0C0E0C] placeholder:text-[#8A928C] outline-none focus:border-b focus:border-[#2a6b4a] transition-colors"
+      disabled={disabled}
+      className="w-full bg-transparent text-[15px] font-semibold text-[#0C0E0C] placeholder:text-[#8A928C] outline-none transition-colors focus:border-b focus:border-[#2a6b4a] disabled:cursor-not-allowed disabled:text-[#667069]"
     />
   )
 }
@@ -141,6 +144,7 @@ export function ClubPerfilClient() {
 
   const [form, setForm] = useState<FormValues>(EMPTY_FORM)
   const initialRef = useRef<FormValues>(EMPTY_FORM)
+  const [hasTrainerProfile, setHasTrainerProfile] = useState(false)
   const [clubInfo, setClubInfo] = useState<ClubInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -158,7 +162,7 @@ export function ClubPerfilClient() {
     async function load() {
       try {
         // Cargar perfil del trainer y datos del club en paralelo
-        const [profileRes, clubRes] = await Promise.all([
+        const [profileRes, clubRes, userRes] = await Promise.all([
           supabase
             .from('trainers')
             .select('name, email, phone, document_type, document_number, birth_date, gender, avatar_url')
@@ -170,25 +174,33 @@ export function ClubPerfilClient() {
             .select('id, name, slug, sport')
             .eq('slug', slug)
             .maybeSingle(),
+          supabase.auth.getUser(),
         ])
 
-        if (profileRes.data) {
-          const raw = profileRes.data as Record<string, string | null>
-          const parts = (raw.name ?? '').trim().split(/\s+/)
-          const initial: FormValues = {
-            firstName:      parts[0] ?? '',
-            lastName:       parts.slice(1).join(' '),
-            email:          raw.email           ?? '',
-            documentType:   raw.document_type   ?? '',
-            documentNumber: raw.document_number ?? '',
-            birthDate:      raw.birth_date      ?? '',
-            phone:          raw.phone           ?? '',
-            gender:         raw.gender          ?? '',
-          }
-          setForm(initial)
-          initialRef.current = initial
-          if (raw.avatar_url) setAvatarUrl(raw.avatar_url)
+        const raw = (profileRes.data ?? {}) as Record<string, string | null>
+        const authUser = userRes.data.user
+        const metadata = (authUser?.user_metadata ?? {}) as Record<string, unknown>
+        const metadataString = (key: string) => (
+          typeof metadata[key] === 'string' ? metadata[key].trim() : ''
+        )
+        const storedName = (raw.name ?? '').trim()
+        const metadataFullName = metadataString('full_name') || metadataString('name')
+        const storedParts = storedName.split(/\s+/).filter(Boolean)
+        const metadataParts = metadataFullName.split(/\s+/).filter(Boolean)
+        const initial: FormValues = {
+          firstName:      storedName ? storedParts[0] : (metadataString('first_name') || metadataParts[0] || ''),
+          lastName:       storedName ? storedParts.slice(1).join(' ') : (metadataString('last_name') || metadataParts.slice(1).join(' ')),
+          email:          raw.email           || authUser?.email || '',
+          documentType:   raw.document_type   || metadataString('document_type'),
+          documentNumber: raw.document_number || metadataString('document_number'),
+          birthDate:      raw.birth_date      || metadataString('birth_date'),
+          phone:          raw.phone           || metadataString('phone'),
+          gender:         raw.gender          || metadataString('gender'),
         }
+        setHasTrainerProfile(!!profileRes.data)
+        setForm(initial)
+        initialRef.current = initial
+        setAvatarUrl(raw.avatar_url || metadataString('avatar_url') || null)
 
         if (clubRes.data) {
           const club = clubRes.data as { id: string; name: string; slug: string; sport: string[] }
@@ -243,20 +255,36 @@ export function ClubPerfilClient() {
     try {
       const fullName = [form.firstName.trim(), form.lastName.trim()].filter(Boolean).join(' ')
 
-      const { error: dbErr } = await supabase
-        .from('trainers')
-        .update({
-          name:            fullName || null,
-          email:           form.email.trim()          || null,
-          phone:           form.phone.trim()           || null,
-          document_type:   form.documentType           || null,
-          document_number: form.documentNumber.trim()  || null,
-          birth_date:      form.birthDate              || null,
-          gender:          form.gender                 || null,
-        })
-        .eq('id', trainerId)
+      const { error: authErr } = await supabase.auth.updateUser({
+        data: {
+          first_name: form.firstName.trim(),
+          last_name: form.lastName.trim(),
+          full_name: fullName,
+          phone: form.phone.trim(),
+          document_type: form.documentType,
+          document_number: form.documentNumber.trim(),
+          birth_date: form.birthDate,
+          gender: form.gender,
+        },
+      })
+      if (authErr) throw authErr
 
-      if (dbErr) throw dbErr
+      if (hasTrainerProfile) {
+        const { error: dbErr } = await supabase
+          .from('trainers')
+          .update({
+            name:            fullName || null,
+            email:           form.email.trim()          || null,
+            phone:           form.phone.trim()           || null,
+            document_type:   form.documentType           || null,
+            document_number: form.documentNumber.trim()  || null,
+            birth_date:      form.birthDate              || null,
+            gender:          form.gender                 || null,
+          })
+          .eq('id', trainerId)
+
+        if (dbErr) throw dbErr
+      }
 
       initialRef.current = { ...form }
       setSaved(true)
@@ -285,10 +313,18 @@ export function ClubPerfilClient() {
       const urlWithCache = `${publicUrl}?t=${Date.now()}`
       setAvatarUrl(urlWithCache)
 
-      await supabase
-        .from('trainers')
-        .update({ avatar_url: urlWithCache })
-        .eq('id', trainerId)
+      const { error: metadataErr } = await supabase.auth.updateUser({
+        data: { avatar_url: urlWithCache },
+      })
+      if (metadataErr) throw metadataErr
+
+      if (hasTrainerProfile) {
+        const { error: dbErr } = await supabase
+          .from('trainers')
+          .update({ avatar_url: urlWithCache })
+          .eq('id', trainerId)
+        if (dbErr) throw dbErr
+      }
     } catch (err) {
       console.error('Error al subir avatar:', err)
     } finally {
@@ -430,6 +466,7 @@ export function ClubPerfilClient() {
               onChange={(v) => update('email', v)}
               type="email"
               placeholder="tu@email.com"
+              disabled={!hasTrainerProfile}
             />
           </FieldRow>
 

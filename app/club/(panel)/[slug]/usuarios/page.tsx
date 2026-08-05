@@ -15,6 +15,8 @@ type ClubInfo = {
 
 type ClubUser = {
   id: string
+  first_name: string | null
+  last_name: string | null
   email: string
   role: string
   status: string
@@ -189,6 +191,7 @@ export default function ClubUsersPage({ params }: { params: Promise<{ slug: stri
 
             <div className="divide-y divide-[#f3f4f6]">
               {users.map((user) => {
+                const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ')
                 const permissions = PERMISSION_LABELS
                   .filter(([key]) => user[key] === true)
                   .map(([, label]) => label)
@@ -199,7 +202,8 @@ export default function ClubUsersPage({ params }: { params: Promise<{ slug: stri
                         <ShieldCheck className="size-5" strokeWidth={1.75} />
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-[14px] font-bold text-[#302f2b]">{user.email}</p>
+                        <p className="truncate text-[14px] font-bold text-[#302f2b]">{fullName || user.email}</p>
+                        {fullName && <p className="truncate text-[12px] text-[#9ca3af]">{user.email}</p>}
                         <p className="mt-0.5 text-[12px] text-[#9ca3af] md:hidden">{ROLE_LABELS[user.role] ?? user.role}</p>
                       </div>
                     </div>
