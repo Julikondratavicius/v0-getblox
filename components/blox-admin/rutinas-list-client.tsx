@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { IconPencil as Pencil, IconPlus as Plus, IconFileSpreadsheet as FileSpreadsheet, IconCopyPlus as CopyPlus, IconCalendar as Calendar, IconLoader2 as Loader2, IconTemplate as LayoutTemplate, IconBookmarkPlus as BookmarkPlus, IconBookmark as BookmarkCheck, IconArrowRight as ArrowRight, IconX as X, IconCheck as Check, IconArchive as Archive, IconDotsVertical as MoreVertical, IconRotate as RotateCcw, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconLock as Lock, IconInfoCircle as Info, IconListCheck as ListChecks, IconBarbell as Dumbbell, IconTrendingUp as TrendingUp, IconStopwatch as Timer, IconSearch as Search, IconChecks as CheckCheck, IconStack2 as Layers, IconAlertTriangle as AlertTriangle, IconShare2 as Share } from '@tabler/icons-react'
+import { IconPencil as Pencil, IconPlus as Plus, IconFileSpreadsheet as FileSpreadsheet, IconCopyPlus as CopyPlus, IconCalendar as Calendar, IconLoader2 as Loader2, IconTemplate as LayoutTemplate, IconBookmarkPlus as BookmarkPlus, IconBookmark as BookmarkCheck, IconArrowRight as ArrowRight, IconX as X, IconCheck as Check, IconArchive as Archive, IconDotsVertical as MoreVertical, IconRotate as RotateCcw, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconLock as Lock, IconInfoCircle as Info, IconListCheck as ListChecks, IconBarbell as Dumbbell, IconTrendingUp as TrendingUp, IconStopwatch as Timer, IconSearch as Search, IconChecks as CheckCheck, IconStack2 as Layers, IconAlertTriangle as AlertTriangle, IconShare2 as Share, IconSparkles as Sparkles } from '@tabler/icons-react'
 import { formatExercisePrescription } from '@/lib/blox-admin/prescription'
 import { useFeatures } from '@/hooks/useFeatures'
 import { toast } from 'sonner'
@@ -31,6 +31,7 @@ import { listClientsByClub, listClientsByTrainer } from '@/lib/supabase/clientsR
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { BloxAIBadge } from '@/components/blox-admin/blox-ai-badge'
 import { ExcelImportModal } from '@/components/blox-admin/excel-import-modal'
+import { PastePlanModal } from '@/components/blox-admin/paste-plan-modal'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
 import { ShareRoutineModal } from '@/components/blox-admin/share-routine-modal'
@@ -1326,13 +1327,15 @@ export function RutinasListClient({
   /** 'both' = tabs Rutinas/Plantillas (legacy). 'rutinas'/'plantillas' = una sola sección (sidebar propio). */
   mode?: 'both' | 'rutinas' | 'plantillas'
 } = {}) {
-  const { trainerId, supabase } = useCoach()
+  const { trainerId, supabase, is_superadmin } = useCoach()
   const features = useFeatures()
   const router = useRouter()
   const [tab, setTab] = React.useState<'rutinas' | 'plantillas'>(mode === 'plantillas' ? 'plantillas' : 'rutinas')
   const [state, setState] = React.useState<UiState>({ kind: 'loading' })
   const [templates, setTemplates] = React.useState<UiState>({ kind: 'loading' })
   const [importOpen, setImportOpen] = React.useState(false)
+  // Pegar plan: en testing, solo superadmin. Cuesta por llamada al modelo.
+  const [pastePlanOpen, setPastePlanOpen] = React.useState(false)
   const [duplicatingId, setDuplicatingId] = React.useState<string | null>(null)
   const [saveTemplateFor, setSaveTemplateFor] = React.useState<RoutineRow | null>(null)
   const [useTemplate, setUseTemplate] = React.useState<RoutineRow | null>(null)
@@ -1519,6 +1522,17 @@ export function RutinasListClient({
         </div>
         {mode !== 'plantillas' && (
           <div className="flex items-center gap-2">
+            {/* Pegar plan — en testing, solo superadmin */}
+            {is_superadmin && (
+              <button
+                type="button"
+                onClick={() => setPastePlanOpen(true)}
+                className="flex items-center gap-1.5 rounded-xl border border-[#E7EAE6] bg-white px-3 py-2 text-[13px] font-semibold text-[#667069] transition-colors hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+              >
+                <Sparkles className="size-4" />
+                <span className="hidden sm:inline">Pegar plan</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setImportOpen(true)}
@@ -1575,6 +1589,9 @@ export function RutinasListClient({
       )}
 
       <ExcelImportModal open={importOpen} onClose={() => setImportOpen(false)} onImport={handleImport} />
+      {is_superadmin && (
+        <PastePlanModal open={pastePlanOpen} onClose={() => setPastePlanOpen(false)} onImport={handleImport} />
+      )}
 
       {/* ─── Tab: Mis rutinas ─── */}
       {tab === 'rutinas' && (

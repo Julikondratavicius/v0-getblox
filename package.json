@@ -12,6 +12,7 @@
     "classify:exercises": "node scripts/classify-exercise-measurement.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.115.0",
     "@hookform/resolvers": "^3.9.1",
     "@number-flow/react": "^0.6.0",
     "@radix-ui/react-accordion": "1.2.12",

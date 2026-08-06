@@ -2038,7 +2038,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
         const imported = JSON.parse(raw) as RoutineDay[]
         if (Array.isArray(imported) && imported.length > 0) {
           setDays(imported)
-          toast.success(`${imported.length} día${imported.length > 1 ? 's' : ''} importados desde Excel`)
+          toast.success(`${imported.length} día${imported.length > 1 ? 's' : ''} importado${imported.length > 1 ? 's' : ''}`)
         }
         sessionStorage.removeItem('blox_import_days')
       }
