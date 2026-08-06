@@ -1,0 +1,6 @@
+# Material de trabajo, no código: las capturas del producto y las piezas
+# compuestas no se versionan. Lo que se versiona es el pipeline.
+capturas/*
+salida/*
+!capturas/.gitkeep
+!salida/.gitkeep

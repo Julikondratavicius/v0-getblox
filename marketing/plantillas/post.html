@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>{{TITULO_TEXTO}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  /* ──────────────────────────────────────────────────────────────
+     BLOX — plantilla de post. NO editar a mano: se genera con
+     `node marketing/componer.mjs`. Los marcadores con dobles llaves
+     los llena el script. El lienzo mide exactamente el tamaño final, así el
+     screenshot del viewport ES el asset — sin reescalar nada.
+     ────────────────────────────────────────────────────────────── */
+
+  :root {
+    --ancho: {{ANCHO}}px;
+    --alto:  {{ALTO}}px;
+
+    /* Paleta de marca (espejo de app/globals.css, tema oscuro) */
+    --bg-hero:   #07110B;
+    --bg-app:    #0C0E0C;
+    --mint:      #5AE493;
+    --mint-soft: #96F5BD;
+    --on-mint:   #0F1610;
+    --ink:       #F4FEF7;
+    --ink-dim:   rgba(244, 254, 247, 0.62);
+    --hairline:  rgba(90, 228, 147, 0.16);
+  }
+
+  /* Variante clara, para cuando el post va sobre fondo hueso.
+     La menta plena no tiene contraste sobre hueso, así que en esta variante
+     el acento baja al verde bosque (mismo criterio que --app-accent-fg). */
+  .fondo-claro {
+    --bg-hero:   #FAFBF8;
+    --bg-app:    #F4FEF7;
+    --mint:      #2A6B4A;
+    --ink:       #0F1610;
+    --ink-dim:   rgba(15, 22, 16, 0.60);
+    --hairline:  rgba(42, 107, 74, 0.16);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: var(--ancho);
+    height: var(--alto);
+    overflow: hidden;
+    background: var(--bg-hero);
+  }
+
+  body {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .lienzo {
+    position: relative;
+    width: var(--ancho);
+    height: var(--alto);
+    /* El color se declara acá y no en body: la variante .fondo-claro vive en
+       este mismo elemento, y si `color` se heredara de body llegaría ya
+       computado con los tokens del tema oscuro. */
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 80% at 50% -10%, rgba(90, 228, 147, 0.18) 0%, transparent 55%),
+      var(--bg-hero);
+  }
+
+  /* Grilla técnica de fondo: apenas perceptible, da textura de producto */
+  .lienzo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(to right, var(--hairline) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--hairline) 1px, transparent 1px);
+    background-size: 90px 90px;
+    opacity: 0.35;
+    mask-image: radial-gradient(100% 70% at 50% 0%, black 0%, transparent 75%);
+    pointer-events: none;
+  }
+
+  /* ── Encabezado ────────────────────────────────────────────── */
+  .encabezado {
+    position: relative;
+    padding: 84px 84px 0;
+    flex: 0 0 auto;
+  }
+
+  .kicker {
+    font-family: 'DM Mono', ui-monospace, monospace;
+    font-size: 25px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--mint);
+    margin-bottom: 30px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .kicker::before {
+    content: '';
+    width: 44px;
+    height: 3px;
+    background: var(--mint);
+    flex: 0 0 auto;
+  }
+  .kicker:empty { display: none; }
+
+  .titulo {
+    font-size: 78px;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    font-weight: 500;
+    text-wrap: balance;
+    max-width: 15ch;
+  }
+  .titulo em {
+    font-style: normal;
+    color: var(--mint);
+  }
+
+  .bajada {
+    margin-top: 26px;
+    font-size: 31px;
+    line-height: 1.35;
+    color: var(--ink-dim);
+    max-width: 26ch;
+  }
+  .bajada:empty { display: none; }
+
+  /* Formato story: más aire arriba, tipografía un toque mayor */
+  .formato-story .encabezado { padding-top: 150px; }
+  .formato-story .titulo { font-size: 88px; }
+
+  /* Formato cuadrado: menos alto disponible, comprimir */
+  .formato-cuadrado .encabezado { padding: 64px 64px 0; }
+  .formato-cuadrado .titulo { font-size: 66px; }
+  .formato-cuadrado .bajada { font-size: 27px; margin-top: 20px; }
+
+  /* ── Escenario del dispositivo ─────────────────────────────── */
+  .escenario {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    justify-content: center;
+    padding: 0 84px;
+    margin-top: 64px;
+  }
+
+  /* El teléfono se ancla arriba y sangra fuera del borde inferior: el recorte
+     es deliberado, se lee como "hay más producto abajo". El marco de navegador
+     en cambio entra completo, así que se centra en el espacio que queda. */
+  .dispositivo {
+    position: relative;
+    flex: 0 0 auto;
+    align-self: flex-start;
+  }
+  .dispositivo:has(.web) {
+    align-self: center;
+    margin-bottom: 40px; /* respira sobre el pie */
+  }
+
+  /* ── Teléfono ──────────────────────────────────────────────── */
+  .telefono {
+    width: 560px;
+    padding: 16px;
+    border-radius: 76px;
+    background: linear-gradient(160deg, #2c332e 0%, #0e120f 45%, #232924 100%);
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.07) inset,
+      0 60px 120px -30px rgba(0, 0, 0, 0.75);
+  }
+  .telefono .pantalla {
+    position: relative;
+    border-radius: 60px;
+    overflow: hidden;
+    background: #fff;
+    aspect-ratio: 390 / 844;
+  }
+  .telefono .isla {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 152px;
+    height: 44px;
+    border-radius: 999px;
+    background: #0b0d0b;
+    z-index: 2;
+  }
+
+  /* ── Navegador ─────────────────────────────────────────────── */
+  .web {
+    width: 912px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #1b211d;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.09) inset,
+      0 60px 120px -30px rgba(0, 0, 0, 0.75);
+  }
+  .web .barra {
+    height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 22px;
+    background: #1b211d;
+  }
+  .web .barra i {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.20);
+  }
+  .web .barra .url {
+    margin-left: 20px;
+    flex: 1;
+    height: 32px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 17px;
+    color: rgba(255, 255, 255, 0.45);
+  }
+  .web .pantalla {
+    position: relative;
+    overflow: hidden;
+    background: #fff;
+    max-height: 1000px;
+  }
+
+  /* La captura entra al 100% de ancho y se recorta abajo si sobra */
+  .pantalla img {
+    display: block;
+    width: 100%;
+    height: auto;
+    vertical-align: top;
+  }
+
+  /* ── Pie de marca ──────────────────────────────────────────── */
+  .pie {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    padding: 44px 84px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(to top, var(--bg-hero) 22%, transparent 100%);
+  }
+  .pie .logo { height: 46px; width: auto; }
+  .pie .logo path { fill: var(--mint); }
+  .pie .handle {
+    font-family: 'DM Mono', monospace;
+    font-size: 25px;
+    letter-spacing: 0.06em;
+    color: var(--ink-dim);
+  }
+  .formato-story .pie { padding-bottom: 120px; }
+  /* El story tiene 570px más de alto: el teléfono crece para seguir sangrando
+     abajo en lugar de quedar flotando con un hueco sobre el pie. */
+  .formato-story .telefono { width: 660px; }
+  .formato-story .web { width: 1000px; }
+</style>
+</head>
+<body>
+<div class="lienzo formato-{{FORMATO}} {{VARIANTE}}">
+
+  <header class="encabezado">
+    <p class="kicker">{{KICKER}}</p>
+    <h1 class="titulo">{{TITULO}}</h1>
+    <p class="bajada">{{BAJADA}}</p>
+  </header>
+
+  <div class="escenario">
+    <div class="dispositivo">
+      {{DISPOSITIVO}}
+    </div>
+  </div>
+
+  <footer class="pie">
+    <svg class="logo" viewBox="0 0 136 63" xmlns="http://www.w3.org/2000/svg" aria-label="BLOX">
+      <path d="M30.0916 0H24.4139C23.7868 0 23.2784 0.508217 23.2784 1.13514V16.4066C23.2784 17.4383 22.013 17.9351 21.3107 17.179L13.0286 8.26293C12.5832 7.78345 11.8256 7.77863 11.3742 8.25249L7.26172 12.5691C6.84952 13.0017 6.84339 13.6797 7.24764 14.1198L17.5558 25.3403C18.2245 26.0682 17.708 27.2432 16.7194 27.2432H1.13553C0.508395 27.2432 0 27.7514 0 28.3784V34.6216C0 35.2486 0.508394 35.7568 1.13553 35.7568H16.643C17.6431 35.7568 18.1548 36.9555 17.4629 37.6773L6.99601 48.5954C6.57603 49.0335 6.57495 49.7243 6.99357 50.1637L11.1107 54.4851C11.5544 54.9509 12.2964 54.9554 12.7457 54.4949L21.33 45.6991C22.0412 44.9703 23.2784 45.4737 23.2784 46.4917V61.8649C23.2784 62.492 23.7868 63 24.4139 63H30.0916C30.7187 63 31.2271 62.492 31.2271 61.8649V38.4972C31.2271 38.1962 31.1075 37.9074 30.8945 37.6945L26.9201 33.7216C26.4767 33.2783 26.4767 32.5595 26.9201 32.1163L30.8945 28.1433C31.1075 27.9304 31.2271 27.6417 31.2271 27.3406V1.13514C31.2271 0.508218 30.7187 0 30.0916 0Z"/>
+      <path d="M65.2005 35.7216C65.2005 43.4081 60.6289 49.37 53.5504 49.37C50.1586 49.37 47.3075 47.8426 45.2921 45.0834V48.8773H39V13.5H45.8328V25.9658C47.7499 23.4036 50.4043 22.0733 53.5504 22.0733C60.6289 22.0733 65.2005 27.9367 65.2005 35.7216ZM58.1711 35.7216C58.1711 30.6959 55.3692 28.1337 52.0265 28.1337C48.733 28.1337 45.8819 30.6466 45.8819 35.6231C45.8819 40.5995 48.6347 43.2603 52.0265 43.2603C55.3692 43.2603 58.1711 40.6488 58.1711 35.7216ZM76.4609 48.8773H69.579V13.5H76.4609V48.8773ZM94.189 49.37C86.5697 49.37 80.8675 43.3588 80.8675 35.7216C80.8675 28.0352 86.5697 22.0733 94.189 22.0733C101.808 22.0733 107.51 28.0352 107.51 35.7216C107.51 43.3588 101.808 49.37 94.189 49.37ZM94.189 43.3096C97.5808 43.3096 100.481 40.5995 100.481 35.7216C100.481 30.8437 97.5808 28.183 94.189 28.183C90.7972 28.183 87.8969 30.8437 87.8969 35.7216C87.8969 40.5995 90.7972 43.3096 94.189 43.3096ZM115.736 48.8773H108.117L116.965 35.4753L108.707 22.566H116.572L121.93 31.6321L127.337 22.566H134.514L126.354 35.7216L135.153 48.8773H127.386L121.488 39.417L115.736 48.8773Z"/>
+    </svg>
+    <span class="handle">{{PIE}}</span>
+  </footer>
+
+</div>
+</body>
+</html>

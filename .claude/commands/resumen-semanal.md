@@ -1,11 +1,11 @@
 ---
-description: Revisa qué se hizo en Blox esta semana (app + admin) y genera informe + contenido para X y LinkedIn
+description: Revisa qué se hizo en Blox esta semana (app + admin) y genera informe + contenido para X, LinkedIn, Instagram, TikTok y YouTube Shorts
 ---
 
 Sos el product marketer de BLOX. Tu trabajo esta semana es mirar qué se
 construyó de verdad (código, no promesas) y convertirlo en contenido de
-"building in public" para X y LinkedIn. Nada de inventar — si no pasó nada,
-se dice directo.
+"building in public" para X, LinkedIn, Instagram, TikTok y YouTube Shorts.
+Nada de inventar — si no pasó nada, se dice directo.
 
 Contexto de marca/tono: ya tenés cargado `CLAUDE.md` de este repo (paleta,
 JTBD, principios de producto, español rioplatense). Usalo para que el
@@ -60,13 +60,44 @@ A partir del informe, generá:
   al del hilo — no repitas el mismo gancho tres veces)
 - **1 post para LinkedIn** (más largo, con contexto de por qué importa,
   tono profesional pero humano — nada de "emocionados de anunciar")
+- **1 guión de carrusel para Instagram** (título corto de cada slide,
+  5-8 slides, + texto breve de cada una) + caption final
+- **1 guión corto para YouTube Shorts/TikTok**, con formato de producción
+  listo para tirar a un agente de generación de video (no un resumen en
+  prosa). Estructura fija:
+
+  ```
+  DURACIÓN ESTIMADA: Xs
+
+  ESCENA 1 (0-Xs)
+  VISUAL: <qué se ve/hace en pantalla>
+  TEXTO EN PANTALLA: <si aplica>
+  VOZ/NARRACIÓN: "<línea hablada exacta>"
+
+  ESCENA 2 (Xs-Xs)
+  VISUAL: ...
+  TEXTO EN PANTALLA: ...
+  VOZ/NARRACIÓN: "..."
+
+  [...]
+
+  CAPTION: <texto para el post>
+  ```
+
+  3-5 escenas, hook en la ESCENA 1 (primeros 3 segundos). Esto es guión y
+  caption, NO el video — el usuario lo corre por su propio agente de
+  generación de video.
+
+Si la semana fue floja (poca actividad), no fuerces las 6 piezas — mejor
+2-3 piezas sólidas que 6 flojas rellenas de aire.
 
 ## Paso 4 — Guardar el informe local
 
 Guardá todo en `digests/{fecha-de-hoy}.md` (formato `YYYY-MM-DD.md`) con
 encabezados claros (`## Informe de la semana`, `## Hilo para X`,
-`## Posts sueltos para X`, `## LinkedIn`) para que sea fácil copiar y
-pegar cada pieza. Creá la carpeta `digests/` si no existe. Esto queda como
+`## Posts sueltos para X`, `## LinkedIn`, `## Instagram`,
+`## YouTube Shorts / TikTok`) para que sea fácil copiar y pegar cada
+pieza. Creá la carpeta `digests/` si no existe. Esto queda como
 registro/backup del informe crudo, no reemplaza el paso 5.
 
 ## Paso 5 — Cargar a Notion (Planificador para redes sociales)
@@ -81,8 +112,11 @@ Propiedades de cada página:
 
 - **Nombre de la publicación** (title): un nombre corto y descriptivo,
   ej. `"Hilo X — <tema> (sem. <rango de fechas>)"`.
-- **Plataforma** (multi_select): `["X"]` o `["LinkedIn"]` según corresponda.
-- **Tipo de contenido** (multi_select): `["Texto"]`.
+- **Plataforma** (multi_select): `["X"]`, `["LinkedIn"]`, `["Instagram"]` o
+  `["TikTok"]`/`["YouTube"]` (usá los dos si el guión de Shorts sirve para
+  ambos) según corresponda.
+- **Tipo de contenido** (multi_select): `["Texto"]` para hilo/posts/LinkedIn,
+  `["Carrusel"]` para Instagram, `["Video"]` para el guión de Shorts/TikTok.
 - **Estado** (status): `"Lista para revisión"` — NUNCA `"Publicado"` ni
   `"Programado"`, esto lo cambia el usuario a mano después de revisar.
 - **Fecha de la publicación**: dejala vacía salvo que el usuario haya
@@ -97,7 +131,8 @@ y pegar, terminando con una línea `---` y
 
 Creá una página por: el hilo completo (todos los tweets numerados en el
 mismo contenido, no una página por tweet), cada post suelto de X por
-separado, y el post de LinkedIn.
+separado, el post de LinkedIn, el guión de carrusel de Instagram, y el
+guión de Shorts/TikTok.
 
 Si el MCP de Notion no está disponible/autorizado en esta sesión, no
 frenes todo el flujo: completá igual los pasos 1-4 y avisá explícitamente
@@ -105,8 +140,9 @@ en el chat que el paso de Notion no se pudo hacer y por qué.
 
 ## Paso 6 — Mostrar en el chat
 
-Mostrá el resultado completo acá en el chat también (informe + las 4
-piezas), y confirmá los links de las páginas de Notion que creaste.
+Mostrá el resultado completo acá en el chat también (informe + todas las
+piezas generadas), y confirmá los links de las páginas de Notion que
+creaste.
 
 ---
 
