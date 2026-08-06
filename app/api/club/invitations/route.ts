@@ -11,27 +11,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { randomBytes } from 'crypto'
-
-// Permisos por defecto para cada rol (alineado con la tabla del spec)
-const ROLE_DEFAULTS: Record<string, Record<string, boolean>> = {
-  head_coach:      { can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: false, can_create_travel_events: true,  can_create_institutional_events: true  },
-  assistant_coach: { can_view_tactical: true,  can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  strength_coach:  { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: true,  can_create_travel_events: false, can_create_institutional_events: false },
-  physio:          { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  nutritionist:    { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  doctor:          { can_view_tactical: false, can_edit_roster: false, can_invite_staff: false, can_create_match_events: false, can_create_training_events: false, can_create_gym_events: false, can_create_travel_events: false, can_create_institutional_events: false },
-  club_admin:      { can_view_tactical: true,  can_edit_roster: true,  can_invite_staff: true,  can_create_match_events: true,  can_create_training_events: true,  can_create_gym_events: true,  can_create_travel_events: true,  can_create_institutional_events: true  },
-}
-
-const ROLE_LABELS: Record<string, string> = {
-  head_coach:      'Head Coach',
-  assistant_coach: 'Entrenador Asistente',
-  strength_coach:  'Preparador Físico',
-  physio:          'Kinesiólogo',
-  nutritionist:    'Nutricionista',
-  doctor:          'Médico',
-  club_admin:      'Admin del Club',
-}
+import { ROLE_DEFAULTS, ROLE_LABELS, isStaffRole } from '@/lib/club/staff-roles'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -100,7 +80,7 @@ export async function POST(req: NextRequest) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: 'Ingresá un email válido.' }, { status: 400 })
     }
-    if (!ROLE_DEFAULTS[role]) {
+    if (!isStaffRole(role)) {
       return NextResponse.json({ error: 'Rol inválido' }, { status: 400 })
     }
 

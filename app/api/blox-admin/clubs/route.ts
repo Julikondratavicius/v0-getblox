@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { ROLE_DEFAULTS } from '@/lib/club/staff-roles'
 
 function getAdmin() {
   return createClient(
@@ -87,12 +88,62 @@ export async function POST(req: NextRequest) {
       .is('parent_squad_id', null)
       .maybeSingle()
 
-    if (!existingSquad) {
-      await supabase.from('squads').insert({
-        club_id: data.id,
-        name:    'Plantel',
-        sport:   (body.sport?.[0] ?? 'General'),
-      })
+    let squadId = existingSquad?.id as string | undefined
+
+    if (!squadId) {
+      const { data: newSquad } = await supabase
+        .from('squads')
+        .insert({
+          club_id: data.id,
+          name:    'Plantel',
+          sport:   (body.sport?.[0] ?? 'General'),
+        })
+        .select('id')
+        .single()
+      squadId = newSquad?.id
+    }
+
+    // El que crea el club queda adentro como club_admin.
+    //
+    // Sin esto el club nace sin ningún miembro: las membresías solo se crean
+    // aceptando una invitación, así que ni el creador podía entrar salvo por el
+    // bypass de superadmin. Ese bypass se está por sacar (docs/superadmin-acceso.md),
+    // y sin este bloque el creador quedaría afuera de su propio club.
+    const { error: memberErr } = await supabase
+      .from('workspace_memberships')
+      .upsert(
+        {
+          user_id:        user.id,
+          workspace_type: 'club',
+          workspace_id:   data.id,
+          role:           'club_admin',
+        },
+        { onConflict: 'user_id,workspace_type,workspace_id' },
+      )
+
+    if (memberErr) {
+      console.error('[blox-admin/clubs POST] membership', memberErr)
+      return NextResponse.json(
+        { error: 'El club se creó pero no se pudo dar acceso al creador.' },
+        { status: 500 },
+      )
+    }
+
+    if (squadId) {
+      const { error: staffErr } = await supabase
+        .from('squad_staff')
+        .upsert(
+          {
+            squad_id: squadId,
+            user_id:  user.id,
+            role:     'club_admin',
+            ...ROLE_DEFAULTS.club_admin,
+            can_view_medical: false,
+          },
+          { onConflict: 'squad_id,user_id,role' },
+        )
+
+      if (staffErr) console.error('[blox-admin/clubs POST] squad_staff', staffErr)
     }
 
     return NextResponse.json({ club: data })
