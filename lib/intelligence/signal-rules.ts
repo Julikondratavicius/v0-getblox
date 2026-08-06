@@ -1,0 +1,493 @@
+import type {
+  AthleteDecisionCase,
+  AthleteTimelineItem,
+  IntelligenceEvidence,
+  IntelligencePriority,
+  IntelligenceSignal,
+  IntelligenceSignalType,
+} from '@/lib/intelligence/types'
+
+export type IntelligencePlayer = {
+  id: string
+  fullName: string
+  playerStatus: string
+  squadName: string | null
+  updatedAt: string
+}
+
+export type IntelligenceCheckin = {
+  id: string
+  playerId: string
+  eventId: string
+  eventTitle: string | null
+  eventType: string
+  rpe: number | null
+  feeling: number | null
+  note: string | null
+  respondedAt: string
+}
+
+export type IntelligenceAvailability = {
+  id: string
+  playerId: string
+  eventId: string
+  eventTitle: string
+  eventStartsAt: string
+  declared: string
+  note: string | null
+  declaredAt: string
+}
+
+type SignalDraft = IntelligenceSignal & { score: number }
+
+const PRIORITY_WEIGHT: Record<IntelligencePriority, number> = {
+  alta: 300,
+  media: 200,
+  seguimiento: 100,
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  disponible: 'Disponible',
+  disponible_restriccion: 'Disponible con restricción',
+  lesionado: 'Lesionado',
+  recuperacion: 'En recuperación',
+  suspendido: 'Suspendido',
+  ausente: 'Ausente',
+}
+
+function isoTime(value: string): number {
+  const time = new Date(value).getTime()
+  return Number.isFinite(time) ? time : 0
+}
+
+function signal(
+  playerId: string,
+  type: IntelligenceSignalType,
+  priority: IntelligencePriority,
+  title: string,
+  explanation: string,
+  observedAt: string,
+  evidence: IntelligenceEvidence[],
+  recommendation: string,
+  score: number,
+): SignalDraft {
+  return {
+    id: `${playerId}:${type}:${evidence[0]?.id ?? observedAt}`,
+    type,
+    priority,
+    title,
+    explanation,
+    observedAt,
+    evidence,
+    recommendation,
+    rule: { id: type, version: 1 },
+    score: PRIORITY_WEIGHT[priority] + score,
+  }
+}
+
+function buildStatusSignal(player: IntelligencePlayer): SignalDraft | null {
+  const config: Record<string, {
+    priority: IntelligencePriority
+    title: string
+    explanation: string
+    recommendation: string
+    score: number
+  }> = {
+    lesionado: {
+      priority: 'alta',
+      title: 'Figura como lesionado',
+      explanation: 'El estado operativo actual indica que no está disponible para entrenar o competir.',
+      recommendation: 'Revisá que la disponibilidad y la planificación reflejen su situación actual.',
+      score: 95,
+    },
+    recuperacion: {
+      priority: 'media',
+      title: 'Está en recuperación',
+      explanation: 'El atleta figura en una etapa de recuperación y puede necesitar seguimiento antes de progresar.',
+      recommendation: 'Confirmá su próximo paso con el responsable del retorno y revisá la exposición prevista.',
+      score: 80,
+    },
+    disponible_restriccion: {
+      priority: 'media',
+      title: 'Entrena con restricción',
+      explanation: 'El estado del plantel informa una restricción activa.',
+      recommendation: 'Verificá que el staff conozca la restricción antes de la próxima actividad.',
+      score: 72,
+    },
+    suspendido: {
+      priority: 'media',
+      title: 'No está disponible por suspensión',
+      explanation: 'El estado actual puede afectar convocatorias y planificación competitiva.',
+      recommendation: 'Revisá las próximas convocatorias para evitar inconsistencias.',
+      score: 64,
+    },
+    ausente: {
+      priority: 'seguimiento',
+      title: 'Figura como ausente',
+      explanation: 'El estado actual indica una ausencia operativa del plantel.',
+      recommendation: 'Confirmá si el estado sigue vigente y actualizalo cuando corresponda.',
+      score: 50,
+    },
+  }
+
+  const match = config[player.playerStatus]
+  if (!match) return null
+
+  return signal(
+    player.id,
+    'player_status',
+    match.priority,
+    match.title,
+    match.explanation,
+    player.updatedAt,
+    [{
+      id: `status:${player.id}`,
+      label: 'Estado del plantel',
+      value: STATUS_LABELS[player.playerStatus] ?? player.playerStatus,
+      detail: null,
+      observedAt: player.updatedAt,
+      source: 'plantel',
+    }],
+    match.recommendation,
+    match.score,
+  )
+}
+
+function buildPulseSignals(playerId: string, checkins: IntelligenceCheckin[]): SignalDraft[] {
+  const latest = checkins[0]
+  if (!latest) return []
+
+  const result: SignalDraft[] = []
+  const eventLabel = latest.eventTitle ?? 'el último Pulse'
+
+  if (latest.feeling != null && latest.feeling <= 2) {
+    const priority: IntelligencePriority = latest.feeling === 1 ? 'alta' : 'media'
+    result.push(signal(
+      playerId,
+      'low_feeling',
+      priority,
+      `Reportó una sensación de ${latest.feeling}/5`,
+      `La respuesta en ${eventLabel} quedó en la zona baja de la escala de sensación.`,
+      latest.respondedAt,
+      [{
+        id: `feeling:${latest.id}`,
+        label: 'Sensación',
+        value: `${latest.feeling}/5`,
+        detail: latest.eventTitle,
+        observedAt: latest.respondedAt,
+        source: 'pulse',
+      }],
+      'Revisá cómo llega antes de definir la próxima carga. Esta señal no es un diagnóstico.',
+      latest.feeling === 1 ? 92 : 78,
+    ))
+  }
+
+  if (latest.rpe != null && latest.rpe >= 9) {
+    const priority: IntelligencePriority = latest.rpe === 10 ? 'alta' : 'media'
+    result.push(signal(
+      playerId,
+      'high_rpe',
+      priority,
+      `Registró RPE ${latest.rpe}/10`,
+      `El esfuerzo percibido en ${eventLabel} fue muy alto.`,
+      latest.respondedAt,
+      [{
+        id: `rpe:${latest.id}`,
+        label: 'Esfuerzo percibido',
+        value: `${latest.rpe}/10`,
+        detail: latest.eventTitle,
+        observedAt: latest.respondedAt,
+        source: 'pulse',
+      }],
+      'Revisá recuperación y contexto antes de sostener o aumentar la exigencia.',
+      latest.rpe === 10 ? 88 : 74,
+    ))
+  } else {
+    const recentThree = checkins.slice(0, 3)
+    const highCount = recentThree.filter((item) => (item.rpe ?? 0) >= 8).length
+    if (recentThree.length >= 2 && highCount >= 2) {
+      result.push(signal(
+        playerId,
+        'sustained_rpe',
+        'media',
+        `${highCount} de sus últimos ${recentThree.length} Pulse tuvieron RPE alto`,
+        'La exigencia percibida se repitió en varias respuestas recientes.',
+        latest.respondedAt,
+        recentThree
+          .filter((item) => (item.rpe ?? 0) >= 8)
+          .map((item) => ({
+            id: `rpe:${item.id}`,
+            label: 'Esfuerzo percibido',
+            value: `${item.rpe}/10`,
+            detail: item.eventTitle,
+            observedAt: item.respondedAt,
+            source: 'pulse' as const,
+          })),
+        'Mirá la secuencia completa y validá si conviene ajustar la próxima exposición.',
+        66,
+      ))
+    }
+  }
+
+  if (latest.note?.trim()) {
+    result.push(signal(
+      playerId,
+      'athlete_note',
+      'media',
+      'Dejó un comentario para revisar',
+      'Blox no interpreta clínicamente el texto: lo destaca para que una persona evalúe el contexto.',
+      latest.respondedAt,
+      [{
+        id: `note:${latest.id}`,
+        label: 'Comentario del atleta',
+        value: latest.note.trim(),
+        detail: latest.eventTitle,
+        observedAt: latest.respondedAt,
+        source: 'pulse',
+      }],
+      'Leé el comentario y definí si requiere contacto o seguimiento del staff.',
+      82,
+    ))
+  }
+
+  return result
+}
+
+/**
+ * Cómo se lee cada respuesta de disponibilidad.
+ *
+ * La migración 20260627120000 expandió `availability_declared`: además de los
+ * dos valores legacy (`no_disponible`, `duda`) el atleta hoy puede declarar un
+ * motivo concreto. Mirar solo los legacy dejaba mudo el caso más importante —
+ * el que avisa que se lesionó antes del partido.
+ *
+ * `disponible` no está acá a propósito: no es una señal, es la respuesta
+ * esperada.
+ */
+const AVAILABILITY_SIGNALS: Record<string, {
+  priority: IntelligencePriority
+  label: string
+  title: string
+  recommendation: string
+  score: number
+}> = {
+  lesionado: {
+    priority: 'alta',
+    label: 'Lesionado',
+    title: 'Avisó que llega lesionado al próximo evento',
+    recommendation: 'Confirmá el estado con el cuerpo médico y revisá la convocatoria.',
+    score: 94,
+  },
+  no_disponible: {
+    priority: 'alta',
+    label: 'No voy',
+    title: 'No estaría disponible para el próximo evento',
+    recommendation: 'Revisá la convocatoria y confirmá si hace falta reorganizar el plantel.',
+    score: 86,
+  },
+  recuperacion: {
+    priority: 'media',
+    label: 'En recuperación',
+    title: 'Avisó que viene recuperándose',
+    recommendation: 'Validá qué exposición tolera antes de incluirlo.',
+    score: 84,
+  },
+  disponible_restriccion: {
+    priority: 'media',
+    label: 'Disponible con restricción',
+    title: 'Estaría disponible, pero con una restricción',
+    recommendation: 'Chequeá qué puede hacer y qué no antes de definir su rol.',
+    score: 80,
+  },
+  duda: {
+    priority: 'media',
+    label: 'Duda',
+    title: 'Marcó su disponibilidad como duda',
+    recommendation: 'Confirmá su situación antes de cerrar la convocatoria o planificación.',
+    score: 76,
+  },
+  suspendido: {
+    priority: 'media',
+    label: 'Suspendido',
+    title: 'No puede participar del próximo evento por suspensión',
+    recommendation: 'Revisá la convocatoria para evitar inconsistencias.',
+    score: 70,
+  },
+  ausente: {
+    priority: 'seguimiento',
+    label: 'Ausente',
+    title: 'Avisó que no va a estar',
+    recommendation: 'Confirmá si la ausencia sigue vigente cuando se arme la convocatoria.',
+    score: 58,
+  },
+}
+
+function buildAvailabilitySignal(playerId: string, rows: IntelligenceAvailability[]): SignalDraft | null {
+  // `rows` viene ordenado por fecha del evento, así que el primero que matchea
+  // es el evento más próximo — que es el que obliga a decidir.
+  const relevant = rows.find((row) => row.declared in AVAILABILITY_SIGNALS)
+  if (!relevant) return null
+
+  const config = AVAILABILITY_SIGNALS[relevant.declared]!
+
+  return signal(
+    playerId,
+    'event_availability',
+    config.priority,
+    config.title,
+    `La respuesta corresponde a ${relevant.eventTitle}.`,
+    relevant.declaredAt,
+    [{
+      id: `availability:${relevant.id}`,
+      label: 'Disponibilidad',
+      value: config.label,
+      detail: relevant.note,
+      observedAt: relevant.declaredAt,
+      source: 'disponibilidad',
+    }],
+    config.recommendation,
+    config.score,
+  )
+}
+
+function buildTimeline(
+  player: IntelligencePlayer,
+  checkins: IntelligenceCheckin[],
+  availability: IntelligenceAvailability[],
+): AthleteTimelineItem[] {
+  const items: AthleteTimelineItem[] = []
+
+  if (player.playerStatus !== 'disponible') {
+    items.push({
+      id: `timeline:status:${player.id}`,
+      type: 'plantel',
+      title: `Estado: ${STATUS_LABELS[player.playerStatus] ?? player.playerStatus}`,
+      detail: 'Estado operativo actual del plantel.',
+      observedAt: player.updatedAt,
+      tone: player.playerStatus === 'lesionado' ? 'alerta' : 'atencion',
+    })
+  }
+
+  for (const row of checkins.slice(0, 6)) {
+    const metrics = [
+      row.rpe != null ? `RPE ${row.rpe}/10` : null,
+      row.feeling != null ? `sensación ${row.feeling}/5` : null,
+    ].filter(Boolean).join(' · ')
+    items.push({
+      id: `timeline:pulse:${row.id}`,
+      type: 'pulse',
+      title: row.eventTitle ?? 'Respuesta Pulse',
+      detail: [metrics, row.note?.trim() || null].filter(Boolean).join(' — ') || null,
+      observedAt: row.respondedAt,
+      tone: (row.feeling ?? 5) <= 2 || (row.rpe ?? 0) >= 9 ? 'atencion' : 'neutral',
+    })
+  }
+
+  for (const row of availability.slice(0, 3)) {
+    // Mismo mapa que las señales: sin esto, un "lesionado" se leía como "Voy".
+    const declared = AVAILABILITY_SIGNALS[row.declared]
+    const tone: AthleteTimelineItem['tone'] = !declared
+      ? 'positivo'
+      : declared.priority === 'alta'
+        ? 'alerta'
+        : 'atencion'
+
+    items.push({
+      id: `timeline:availability:${row.id}`,
+      type: 'disponibilidad',
+      title: `${row.eventTitle}: ${declared?.label ?? 'Voy'}`,
+      detail: row.note,
+      observedAt: row.declaredAt,
+      tone,
+    })
+  }
+
+  return items.sort((a, b) => isoTime(b.observedAt) - isoTime(a.observedAt))
+}
+
+function priorityRank(priority: IntelligencePriority): number {
+  return PRIORITY_WEIGHT[priority]
+}
+
+export function buildDecisionCases({
+  players,
+  checkins,
+  availability,
+}: {
+  players: IntelligencePlayer[]
+  checkins: IntelligenceCheckin[]
+  availability: IntelligenceAvailability[]
+}): AthleteDecisionCase[] {
+  const checkinsByPlayer = new Map<string, IntelligenceCheckin[]>()
+  const availabilityByPlayer = new Map<string, IntelligenceAvailability[]>()
+
+  for (const row of checkins) {
+    const current = checkinsByPlayer.get(row.playerId) ?? []
+    current.push(row)
+    checkinsByPlayer.set(row.playerId, current)
+  }
+  for (const rows of checkinsByPlayer.values()) {
+    rows.sort((a, b) => isoTime(b.respondedAt) - isoTime(a.respondedAt))
+  }
+
+  for (const row of availability) {
+    const current = availabilityByPlayer.get(row.playerId) ?? []
+    current.push(row)
+    availabilityByPlayer.set(row.playerId, current)
+  }
+  for (const rows of availabilityByPlayer.values()) {
+    rows.sort((a, b) => isoTime(a.eventStartsAt) - isoTime(b.eventStartsAt))
+  }
+
+  const ranked: Array<AthleteDecisionCase & { sortScore: number; lastObservedAt: number }> = []
+
+  for (const player of players) {
+    const playerCheckins = checkinsByPlayer.get(player.id) ?? []
+    const playerAvailability = availabilityByPlayer.get(player.id) ?? []
+    const signals: SignalDraft[] = []
+
+    const statusSignal = buildStatusSignal(player)
+    if (statusSignal) signals.push(statusSignal)
+    signals.push(...buildPulseSignals(player.id, playerCheckins))
+    const availabilitySignal = buildAvailabilitySignal(player.id, playerAvailability)
+    if (availabilitySignal) signals.push(availabilitySignal)
+
+    if (signals.length === 0) continue
+    signals.sort((a, b) => b.score - a.score || isoTime(b.observedAt) - isoTime(a.observedAt))
+
+    const top = signals[0]!
+    const visibleSignals: IntelligenceSignal[] = signals.map(({ score: _score, ...item }) => item)
+    const second = visibleSignals[1]
+    ranked.push({
+      id: `case:${player.id}`,
+      // Ordenado para que la huella sea estable entre requests: el mismo caso
+      // tiene que dar la misma firma aunque cambie el orden de las señales.
+      signature: [...new Set(visibleSignals.map((item) => item.rule.id))].sort().join('+'),
+      verdict: null,
+      athlete: {
+        id: player.id,
+        name: player.fullName,
+        squadName: player.squadName,
+        status: player.playerStatus,
+      },
+      priority: top.priority,
+      headline: top.title,
+      summary: second
+        ? `${signals.length} señales: ${top.title.toLocaleLowerCase('es')} y ${second.title.toLocaleLowerCase('es')}.`
+        : top.explanation,
+      recommendation: top.recommendation,
+      signals: visibleSignals,
+      timeline: buildTimeline(player, playerCheckins, playerAvailability),
+      sortScore: top.score + signals.length,
+      lastObservedAt: Math.max(...signals.map((item) => isoTime(item.observedAt))),
+    })
+  }
+
+  return ranked
+    .sort((a, b) => b.sortScore - a.sortScore || b.lastObservedAt - a.lastObservedAt || a.athlete.name.localeCompare(b.athlete.name, 'es'))
+    .map(({ sortScore: _sortScore, lastObservedAt: _lastObservedAt, ...item }) => item)
+}
+
+export function comparePriority(a: IntelligencePriority, b: IntelligencePriority): number {
+  return priorityRank(b) - priorityRank(a)
+}

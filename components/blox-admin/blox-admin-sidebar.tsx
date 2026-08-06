@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { IconBuilding as Building2, IconBuildingStore as BuildingStore, IconCalendarStats as CalendarStats, IconCreditCard as CreditCard, IconBarbell as Dumbbell, IconFileText as FileText, IconFlame as Flame, IconGift as Gift, IconLayoutGrid as LayoutGrid, IconTemplate as LayoutTemplate, IconLock as Lock, IconMessageCircle as MessageCircle, IconUser as UserRound, IconUsers as Users } from '@tabler/icons-react'
+import { IconBuilding as Building2, IconBuildingStore as BuildingStore, IconCalendarStats as CalendarStats, IconCreditCard as CreditCard, IconBarbell as Dumbbell, IconFileText as FileText, IconFlame as Flame, IconGift as Gift, IconLayoutGrid as LayoutGrid, IconTemplate as LayoutTemplate, IconLock as Lock, IconMessageCircle as MessageCircle, IconSparkles as Sparkles, IconUser as UserRound, IconUsers as Users } from '@tabler/icons-react'
 import { type LucideIcon } from 'lucide-react'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { WorkspaceSwitchCard } from '@/components/shared/workspace-switch-card'
@@ -142,6 +142,23 @@ export function BloxAdminSidebar({
             <div className="px-4 pt-2">
               <p className="text-xs font-medium text-[#8A928C]">Superadmin</p>
             </div>
+            <Link
+              href="/blox/admin/brief"
+              onClick={onLinkClick}
+              className={cn(
+                'flex h-12 w-full items-center gap-3 px-6 py-3 text-base font-medium transition-all duration-150',
+                isActive('/blox/admin/brief')
+                  ? 'rounded-xl bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
+                  : 'rounded-xl text-[#8A928C] hover:bg-[#FAFBF8] hover:text-[#667069]',
+              )}
+            >
+              <Sparkles
+                className={cn('size-6 shrink-0', isActive('/blox/admin/brief') ? 'text-[var(--admin-btn-fg)]' : 'text-[#8A928C]')}
+                strokeWidth={2}
+                aria-hidden
+              />
+              <span className="flex-1">Blox Brief</span>
+            </Link>
             <Link
               href="/blox/admin/partners"
               onClick={onLinkClick}
