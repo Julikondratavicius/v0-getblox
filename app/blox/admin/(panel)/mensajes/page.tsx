@@ -1,6 +1,6 @@
 import { MensajesPageClient } from '@/components/blox-admin/mensajes-page-client'
 
-export const metadata = { title: 'Mensajes · BLOX' }
+export const metadata = { title: 'Chats y notas · BLOX' }
 
 export default function MensajesPage() {
   return (

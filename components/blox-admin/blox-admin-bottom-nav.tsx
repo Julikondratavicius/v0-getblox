@@ -17,6 +17,7 @@ const NAV_ITEMS: BottomNavItem[] = [
   { href: '/blox/admin/dashboard', label: 'Inicio',   icon: LayoutGrid, featureKey: 'miNegocio' },
   { href: '/blox/admin/clientes',  label: 'Atletas',  icon: Users },
   { href: '/blox/admin/rutinas',   label: 'Rutinas',  icon: FileText,   featureKey: 'rutinas' },
+  { href: '/blox/admin/mensajes',  label: 'Chats',    icon: MessageCircle, featureKey: 'mensajes' },
   { href: '/blox/admin/wods',      label: 'WODs',     icon: Flame,      featureKey: 'wods' },
   { href: '/blox/admin/perfil',    label: 'Perfil',   icon: UserRound },
 ]
@@ -34,6 +35,9 @@ export function BloxAdminBottomNav() {
       if (features[it.featureKey]) return true
       return isUpsellableFeature(it.featureKey, features[it.featureKey])
     })
+    // La barra mobile conserva cinco destinos. Cuando Chats está habilitado
+    // (hoy sólo para superadmin), prioriza comunicación sobre WODs.
+    .filter((it) => it.href !== '/blox/admin/wods' || !features.mensajes)
 
   function isActive(href: string) {
     return pathname === href || pathname.startsWith(`${href}/`)
@@ -58,10 +62,10 @@ export function BloxAdminBottomNav() {
           <Link
             key={href}
             href={targetHref}
-            className="flex flex-1 flex-col items-center gap-1 pb-2 pt-2 transition-all active:scale-90"
+            className="flex flex-1 flex-col items-center gap-1 pb-2 pt-2 transition-transform duration-150 active:scale-[0.97]"
           >
             <div
-              className={`relative flex size-10 items-center justify-center rounded-[14px] transition-all duration-200 ${
+              className={`relative flex size-10 items-center justify-center rounded-[14px] transition-colors duration-150 ${
                 active ? 'bg-[#f0f9f4]' : ''
               }`}
             >

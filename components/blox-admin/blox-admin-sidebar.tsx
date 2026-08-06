@@ -23,7 +23,7 @@ const MAIN_NAV_ITEMS: NavItem[] = [
   { href: '/blox/admin/dashboard', label: 'Dashboard',      icon: LayoutGrid,     featureKey: 'miNegocio' },
   { href: '/blox/admin/clientes',  label: 'Mis atletas',    icon: Users,          featureKey: 'misClientes' },
   { href: '/blox/admin/programas', label: 'Planificaciones',  icon: CalendarStats,  featureKey: 'programas' },
-  { href: '/blox/admin/mensajes',  label: 'Mensajes',       icon: MessageCircle,  featureKey: 'mensajes' },
+  { href: '/blox/admin/mensajes',  label: 'Chats y notas',  icon: MessageCircle,  featureKey: 'mensajes' },
   { href: '/blox/admin/planes',    label: 'Planes de pago', icon: CreditCard,     featureKey: 'planesDePago' },
   { href: '/blox/admin/referidos', label: 'Referidos',      icon: Gift,           featureKey: 'referidos' },
 ]

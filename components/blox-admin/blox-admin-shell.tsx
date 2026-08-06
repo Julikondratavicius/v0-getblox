@@ -17,7 +17,7 @@ import { BloxOnboardingWizard } from '@/components/blox-admin/blox-onboarding-wi
 const PAGE_TITLES: Record<string, string> = {
   '/blox/admin/clientes':   'Mis atletas',
   '/blox/admin/programas':  'Programas',
-  '/blox/admin/mensajes':   'Mensajes',
+  '/blox/admin/mensajes':   'Chats y notas',
   '/blox/admin/planes':     'Planes de pago',
   '/blox/admin/dashboard':  'Dashboard',
   '/blox/admin/referidos':  'Referidos',

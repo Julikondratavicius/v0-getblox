@@ -109,8 +109,8 @@ export function MensajesPageClient() {
   const [loadingMsgs, setLoadingMsgs]   = React.useState(false)
   const [draft, setDraft]               = React.useState('')
   const [sending, setSending]           = React.useState(false)
-  const [isInbound, setIsInbound]       = React.useState(false)
   const [isNote, setIsNote]             = React.useState(false)
+  const [historyMode, setHistoryMode]   = React.useState<'all' | 'notes'>('all')
   const [showTemplates, setShowTemplates] = React.useState(false)
   const [search, setSearch]             = React.useState('')
   const [mobileView, setMobileView]     = React.useState<'list' | 'chat'>('list')
@@ -294,8 +294,8 @@ export function MensajesPageClient() {
     selectedIdRef.current = id
     setSelectedId(id)
     setDraft('')
-    setIsInbound(false)
     setIsNote(false)
+    setHistoryMode('all')
     setShowTemplates(false)
     setMobileView('chat')
     // Limpiar badge de no leídos al abrir la conversación
@@ -323,7 +323,7 @@ export function MensajesPageClient() {
     if (!selectedId || !draft.trim() || sending) return
 
     const body      = draft.trim()
-    const direction = isInbound ? 'inbound' : 'outbound'
+    const direction = 'outbound'
     const channel   = isNote    ? 'note'    : 'app'
 
     setSending(true)
@@ -371,14 +371,11 @@ export function MensajesPageClient() {
 
       if (channel === 'note') {
         toast.success('Nota interna guardada')
-      } else if (direction === 'inbound') {
-        toast.success('Respuesta del atleta registrada')
       } else {
         toast.success('Mensaje enviado')
       }
 
       setDraft('')
-      setIsInbound(false)
       setIsNote(false)
     } catch {
       toast.error('Error de red al guardar')
@@ -405,7 +402,10 @@ export function MensajesPageClient() {
 
   const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
-  const grouped = groupByDate(messages)
+  const visibleMessages = historyMode === 'notes'
+    ? messages.filter((message) => message.channel === 'note')
+    : messages
+  const grouped = groupByDate(visibleMessages)
 
   return (
     <div className="flex h-full overflow-hidden" style={font}>
@@ -418,7 +418,7 @@ export function MensajesPageClient() {
 
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
-          <h1 className="text-[17px] font-black text-[#0C0E0C]">Mensajes</h1>
+          <h1 className="text-[17px] font-black text-[#0C0E0C]">Chats y notas</h1>
           <span className="rounded-full bg-[#f0f9f4] px-2.5 py-0.5 text-[12px] font-bold text-[#2a6b4a]">
             {clients.length}
           </span>
@@ -511,7 +511,9 @@ export function MensajesPageClient() {
                       </div>
                       <p className={['mt-0.5 truncate text-[12px]', isSelected ? 'text-[#0b2016]/70' : 'text-[#667069]'].join(' ')}>
                         {client.lastMsg
-                          ? (client.lastMsg.direction === 'outbound' ? '↗ ' : '↙ ') + client.lastMsg.body
+                          ? (client.lastMsg.channel === 'note'
+                              ? `Nota · ${client.lastMsg.body}`
+                              : (client.lastMsg.direction === 'outbound' ? '↗ ' : '↙ ') + client.lastMsg.body)
                           : client.whatsapp ? client.whatsapp : 'Sin mensajes'}
                       </p>
                     </div>
@@ -564,6 +566,20 @@ export function MensajesPageClient() {
 
               {/* Actions */}
               <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setHistoryMode((mode) => mode === 'notes' ? 'all' : 'notes')}
+                  aria-pressed={historyMode === 'notes'}
+                  className={[
+                    'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97]',
+                    historyMode === 'notes'
+                      ? 'border-amber-300 bg-amber-50 text-amber-700'
+                      : 'border-[#E7EAE6] bg-white text-[#667069] hover:bg-[#F3F5F2]',
+                  ].join(' ')}
+                >
+                  <StickyNote className="size-3.5" />
+                  <span className="hidden sm:inline">Notas</span>
+                </button>
                 {selectedClient.whatsapp && (
                   <a
                     href={`https://wa.me/${selectedClient.whatsapp.replace(/\D/g, '')}`}
@@ -595,18 +611,24 @@ export function MensajesPageClient() {
                 <div className="flex h-full items-center justify-center">
                   <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-[#E7EAE6] border-t-[#2a6b4a]" />
                 </div>
-              ) : messages.length === 0 ? (
+              ) : visibleMessages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
                   <div className="flex size-16 items-center justify-center rounded-lg bg-white shadow-sm">
-                    <MessageCircle className="size-8 text-[#8A928C]" strokeWidth={1.5} />
+                    {historyMode === 'notes'
+                      ? <StickyNote className="size-8 text-amber-500" strokeWidth={1.5} />
+                      : <MessageCircle className="size-8 text-[#8A928C]" strokeWidth={1.5} />}
                   </div>
                   <div>
-                    <p className="text-[15px] font-bold text-[#0C0E0C]">Empezá la conversación</p>
+                    <p className="text-[15px] font-bold text-[#0C0E0C]">
+                      {historyMode === 'notes' ? 'Todavía no guardaste notas' : 'Empezá la conversación'}
+                    </p>
                     <p className="mt-1 text-[13px] text-[#667069]">
-                      Escribí un mensaje o usá una plantilla rápida
+                      {historyMode === 'notes'
+                        ? 'Elegí “Nota interna” abajo para registrar algo sin enviárselo al atleta.'
+                        : 'Escribí un mensaje o usá una plantilla rápida'}
                     </p>
                   </div>
-                  {!selectedClient.whatsapp && (
+                  {historyMode === 'all' && !selectedClient.whatsapp && (
                     <div className="mt-2 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12px] text-amber-700">
                       <AlertCircle className="size-4 shrink-0" />
                       {selectedClient.name} no tiene número de WhatsApp registrado
@@ -703,14 +725,14 @@ export function MensajesPageClient() {
             {/* ── Compose area ─────────────────────────────────────────────── */}
             <div className="border-t border-[#E7EAE6] bg-white">
 
-              {/* Mode toggle — solo nota interna + opcional registrar respuesta WA */}
+              {/* Un solo compositor: mensaje al atleta o nota privada. */}
               <div className="flex items-center gap-2 border-b border-[#f8f8f6] px-4 py-2">
                 <button
                   type="button"
-                  onClick={() => { setIsInbound(false); setIsNote(false) }}
+                  onClick={() => setIsNote(false)}
                   className={[
-                    'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
-                    !isInbound && !isNote
+                    'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.97]',
+                    !isNote
                       ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                       : 'text-[#667069] hover:bg-[#F3F5F2] hover:text-[#0C0E0C]',
                   ].join(' ')}
@@ -720,9 +742,9 @@ export function MensajesPageClient() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setIsNote(true); setIsInbound(false) }}
+                  onClick={() => { setIsNote(true); setShowTemplates(false); textareaRef.current?.focus() }}
                   className={[
-                    'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-colors',
+                    'inline-flex h-7 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.97]',
                     isNote
                       ? 'bg-amber-500 text-white'
                       : 'text-[#667069] hover:bg-[#F3F5F2] hover:text-[#0C0E0C]',
@@ -761,19 +783,22 @@ export function MensajesPageClient() {
               {/* Input row */}
               <div className="flex items-end gap-2 px-4 py-3">
                 {/* Templates toggle */}
-                <button
-                  type="button"
-                  onClick={() => setShowTemplates((v) => !v)}
-                  className={[
-                    'flex size-9 shrink-0 items-center justify-center rounded-xl border transition-colors',
-                    showTemplates
-                      ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
-                      : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#2a6b4a]/40 hover:text-[#2a6b4a]',
-                  ].join(' ')}
-                  title="Plantillas"
-                >
-                  <Zap className="size-4" />
-                </button>
+                {!isNote && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTemplates((v) => !v)}
+                    className={[
+                      'flex size-9 shrink-0 items-center justify-center rounded-xl border transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.97]',
+                      showTemplates
+                        ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
+                        : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#2a6b4a]/40 hover:text-[#2a6b4a]',
+                    ].join(' ')}
+                    title="Plantillas"
+                    aria-label="Abrir plantillas rápidas"
+                  >
+                    <Zap className="size-4" />
+                  </button>
+                )}
 
                 {/* Textarea */}
                 <div className={[
@@ -802,7 +827,7 @@ export function MensajesPageClient() {
                   onClick={handleSend}
                   disabled={!draft.trim() || sending}
                   className={[
-                    'flex size-9 shrink-0 items-center justify-center rounded-xl transition-all disabled:opacity-40',
+                    'flex size-9 shrink-0 items-center justify-center rounded-xl transition-[transform,background-color,opacity] duration-150 active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100',
                     isNote
                       ? 'bg-amber-500 hover:bg-amber-600 text-white'
                       : 'bg-[var(--admin-btn)] hover:bg-[var(--admin-btn-hover)] text-[var(--admin-btn-fg)]',
@@ -840,15 +865,15 @@ export function MensajesPageClient() {
               <MessageCircle className="size-9 text-[#2a6b4a]" strokeWidth={1.5} />
             </div>
             <div>
-              <p className="text-[20px] font-black text-[#0C0E0C]">Mensajes</p>
+              <p className="text-[20px] font-black text-[#0C0E0C]">Chats y notas</p>
               <p className="mt-1.5 max-w-[280px] text-[14px] leading-relaxed text-[#667069]">
-                Seleccioná un atleta para ver el historial y enviar mensajes directo a su WhatsApp.
+                Seleccioná un atleta para chatear desde BLOX o guardar una nota que sólo veas vos.
               </p>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2 text-left">
               {[
-                { icon: <Send className="size-4" />, label: 'Enviar por WhatsApp', desc: 'Abre WA con el mensaje listo' },
-                { icon: <MessageCircle className="size-4" />, label: 'Registrar respuestas', desc: 'Guardá lo que te responde' },
+                { icon: <Send className="size-4" />, label: 'Chat en BLOX', desc: 'Ida y vuelta desde la app' },
+                { icon: <MessageCircle className="size-4" />, label: 'Historial único', desc: 'Toda la charla por atleta' },
                 { icon: <Zap className="size-4" />, label: 'Plantillas rápidas', desc: '7 mensajes listos para usar' },
                 { icon: <StickyNote className="size-4" />, label: 'Notas internas', desc: 'Sólo visibles para vos' },
               ].map(({ icon, label, desc }) => (
