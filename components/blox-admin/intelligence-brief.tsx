@@ -12,6 +12,7 @@
  */
 
 import * as React from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   IconAlertTriangle as AlertTriangle,
@@ -394,6 +395,13 @@ function CaseCard({
           Ver contexto
           {open ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
         </button>
+
+        <Link
+          href={`/blox/admin/brief/${item.athlete.id}`}
+          className="flex h-11 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-sm font-semibold text-[#1A1D1B]"
+        >
+          Ficha completa
+        </Link>
 
         <div className="ml-auto flex items-center gap-2">
           <span className="text-xs text-[#8A928C]">¿Sirvió?</span>
