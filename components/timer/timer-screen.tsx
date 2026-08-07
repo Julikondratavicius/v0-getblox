@@ -7,6 +7,9 @@ import {
   IconPlayerTrackNextFilled,
 } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
+import {
+  Drawer, DrawerContent, DrawerDescription, DrawerTitle,
+} from '@/components/ui/drawer'
 import { describeSpec, formatClock } from '@/lib/timer/engine'
 import { timerModeMeta } from '@/lib/timer/presets'
 import { useWakeLock } from '@/hooks/useWakeLock'
@@ -45,10 +48,12 @@ export function TimerScreen({
   // Pantalla encendida solo mientras corre de verdad.
   const wake = useWakeLock(isRunning && keepAwake)
 
-  const roundLine =
-    position.round && position.totalRounds
+  // Death by no sabe cuántas rondas tiene: sale "Ronda 3", sin "de N".
+  const roundLine = position.round
+    ? position.totalRounds
       ? `Ronda ${position.round} de ${position.totalRounds}`
-      : null
+      : `Ronda ${position.round}`
+    : null
 
   // En los modos por rondas, "saltar" es saltar de ronda: se llama así.
   const hasRounds = timeline.totalRounds !== null
@@ -58,6 +63,17 @@ export function TimerScreen({
     title,
     subtitle: roundLine ?? description,
     playing: isRunning,
+    // La barra de la pantalla de bloqueo mide el timer entero. En los abiertos
+    // (cronómetro libre, death by) no hay contra qué medir: va sin barra.
+    position: timeline.totalMs
+      ? {
+          durationSec: timeline.totalMs / 1000,
+          positionSec: position.totalElapsedMs / 1000,
+        }
+      : null,
+    // Re-sincronizamos solo al cambiar de tramo o de estado. En el medio cuenta
+    // el sistema operativo.
+    syncKey: `${position.segmentIndex}:${isRunning}:${isDone}`,
     onPlay: timer.resume,
     onPause: timer.pause,
     onStop: timer.reset,
@@ -84,8 +100,13 @@ export function TimerScreen({
           : null
 
   function handleClose() {
-    if (isRunning && !confirmExit) { setConfirmExit(true); return }
-    timer.reset()
+    // Solo molestamos con la confirmación si hay una cuenta viva que perder.
+    if (isRunning) { setConfirmExit(true); return }
+    doExit()
+  }
+
+  function doExit() {
+    setConfirmExit(false)
     onClose()
   }
 
@@ -140,27 +161,37 @@ export function TimerScreen({
         </div>
       </div>
 
-      {confirmExit && (
-        <div className="mx-4 mb-2 flex items-center gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) px-3 py-2.5">
-          <p className="flex-1 text-[13px] font-semibold text-(color:--app-text)">
-            El cronómetro está corriendo. ¿Salir igual?
-          </p>
-          <button
-            type="button"
-            onClick={() => setConfirmExit(false)}
-            className="rounded-lg px-2.5 py-1.5 text-[13px] font-bold text-(color:--app-text-muted)"
-          >
-            Seguir
-          </button>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="rounded-lg bg-(--app-btn) px-3 py-1.5 text-[13px] font-bold text-(color:--app-btn-fg)"
-          >
-            Salir
-          </button>
-        </div>
-      )}
+      {/* Confirmación con el Drawer del design system, igual que el resto de la
+          app del atleta (ver player-event-sheet). Antes era una barra inventada
+          acá que no se parecía a nada. */}
+      <Drawer open={confirmExit} onOpenChange={(open) => { if (!open) setConfirmExit(false) }}>
+        <DrawerContent className="rounded-t-[24px] border-(color:--app-border) bg-(--app-surface) text-(color:--app-text)">
+          <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
+            <DrawerTitle className="text-left text-[20px] font-black leading-tight text-(color:--app-text)">
+              El cronómetro está corriendo
+            </DrawerTitle>
+            <DrawerDescription className="mt-1.5 text-left text-[14px] font-medium text-(color:--app-text-muted)">
+              Si salís ahora se pierde la cuenta. ¿Querés salir igual?
+            </DrawerDescription>
+            <div className="mt-5 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={doExit}
+                className="w-full rounded-2xl bg-(--app-btn) py-3.5 text-[15px] font-black text-(color:--app-btn-fg) active:opacity-80"
+              >
+                Salir del cronómetro
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmExit(false)}
+                className="w-full rounded-2xl py-3 text-[15px] font-bold text-(color:--app-text-muted) active:opacity-60"
+              >
+                Seguir entrenando
+              </button>
+            </div>
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       {/* ── Anillo ──────────────────────────────────────────────────────── */}
       <div className="flex flex-1 flex-col items-center justify-center px-6">

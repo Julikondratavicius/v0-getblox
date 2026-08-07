@@ -4,8 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildCueSheet, buildTimeline, resolveAt } from '@/lib/timer/engine'
 import { normalizeSpec } from '@/lib/timer/presets'
 import {
-  clearSnapshot, elapsedFrom, loadPrefs, loadSnapshot,
-  pushRecent, savePrefs, saveSnapshot,
+  clearSnapshot, elapsedFrom, loadPrefs, loadSnapshot, savePrefs, saveSnapshot,
 } from '@/lib/timer/persist'
 import { TimerAudio, vibrate } from '@/lib/timer/audio'
 import type {
@@ -200,7 +199,6 @@ export function useTimer(initialSpec: TimerSpec): UseTimerResult {
     const spec = normalizeSpec(raw)
     const t = Date.now()
 
-    pushRecent(spec)
     setSnapshot({ spec, startedAt: t, pausedAt: null, pausedAccumMs: 0, rounds: 0, laps: [] })
     setNow(t)
 

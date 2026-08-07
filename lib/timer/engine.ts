@@ -124,13 +124,19 @@ export function buildTimeline(spec: TimerSpec): Timeline {
 
   const segments = indexSegments(usable)
   const last = segments[segments.length - 1]!
-  const openEnded = segments.some((s) => s.durationMs === null)
+
+  // Death by no tiene final: seguís hasta que no llegás. Las 60 rondas son un
+  // tope técnico para no armar un array infinito, NO una promesa que le
+  // hacemos al atleta. Por eso no mostramos ni "de 60" ni un total de 60:10 —
+  // decirle eso es mentirle sobre lo que va a hacer.
+  const boundless = spec.mode === 'death_by'
+  const openEnded = boundless || segments.some((s) => s.durationMs === null)
 
   return {
     spec,
     segments,
     totalMs: openEnded ? null : last.startMs + (last.durationMs ?? 0),
-    totalRounds: rounds > 0 && hasRounds(spec.mode) ? rounds : null,
+    totalRounds: !boundless && rounds > 0 && hasRounds(spec.mode) ? rounds : null,
     countsUp: spec.mode === 'stopwatch' || spec.mode === 'for_time',
     countsRounds:
       spec.mode === 'amrap' || spec.mode === 'for_time' || spec.mode === 'stopwatch',

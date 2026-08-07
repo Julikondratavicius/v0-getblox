@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTimer } from '@/hooks/useTimer'
 import { useAthleteFeaturesState } from '@/hooks/useAthleteFeatures'
-import { loadRecent } from '@/lib/timer/persist'
 import { normalizeSpec, timerModeMeta } from '@/lib/timer/presets'
 import { TimerMenu, TimerConfig } from './timer-setup'
 import { TimerScreen } from './timer-screen'
@@ -29,10 +28,7 @@ export function TimerPageClient({ token }: { token: string }) {
   const router = useRouter()
   const timer = useTimer(DEFAULT_SPEC)
   const { features, ready } = useAthleteFeaturesState(token)
-  const [recent, setRecent] = useState<TimerSpec[]>([])
   const [view, setView] = useState<View>({ kind: 'menu' })
-
-  useEffect(() => { setRecent(loadRecent()) }, [])
 
   // Si al entrar había un timer corriendo (bloqueaste la pantalla, fuiste a
   // otra parte de la app y volviste), caés directo adentro.
@@ -63,7 +59,6 @@ export function TimerPageClient({ token }: { token: string }) {
 
   function exit() {
     timer.reset()
-    setRecent(loadRecent())
     setView({ kind: 'menu' })
   }
 
@@ -83,5 +78,5 @@ export function TimerPageClient({ token }: { token: string }) {
     )
   }
 
-  return <TimerMenu recent={recent} onPick={pick} />
+  return <TimerMenu onPick={pick} />
 }

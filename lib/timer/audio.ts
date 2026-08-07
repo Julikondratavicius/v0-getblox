@@ -32,8 +32,13 @@ const TONES: Record<CueSound, ToneSpec[]> = {
 const MAX_SCHEDULED = 400
 
 // ── WAV silencioso generado en runtime (no pesa nada en el bundle) ──────────
+//
+// Dura 10 segundos y NO por capricho: Chrome solo publica el widget de la
+// pantalla de bloqueo si el medio dura más de 5 segundos. Con el loop de 1s que
+// había antes, el sistema lo descartaba como un "sonidito de UI" y no mostraba
+// nada. A 8 kHz, 16 bits y mono son ~160 KB en memoria: barato.
 
-function silentWavUrl(seconds = 1): string {
+function silentWavUrl(seconds = 10): string {
   const sampleRate = 8000
   const numSamples = sampleRate * seconds
   const dataLen = numSamples * 2 // 16-bit mono
@@ -210,11 +215,20 @@ export class TimerAudio {
       return
     }
     try {
-      this.keepAliveUrl = silentWavUrl(1)
+      this.keepAliveUrl = silentWavUrl(10)
       const el = new Audio(this.keepAliveUrl)
       el.loop = true
-      el.volume = 0.001   // volumen 0 exacto hace que algunos navegadores lo den de baja
+      // Volumen al máximo sobre silencio digital real (los samples son ceros).
+      // Bajarlo a 0.001 hacía que el sistema lo tratara como medio silenciado y
+      // no publicara la sesión de audio — justo lo contrario de lo que queremos.
+      el.volume = 1
       el.setAttribute('playsinline', 'true')
+      el.setAttribute('aria-hidden', 'true')
+      // Va enganchado al documento: un <audio> suelto (creado con new Audio()
+      // y nunca insertado) no siempre entra en la sesión de medios del sistema,
+      // que es de donde sale el widget de la pantalla de bloqueo. Sin `controls`
+      // no dibuja nada, así que no molesta.
+      document.body.appendChild(el)
       void el.play().catch(() => { /* sin gesto todavía; se reintenta */ })
       this.keepAlive = el
     } catch { /* sin keep-alive, el timer igual anda con la pantalla prendida */ }
@@ -224,6 +238,7 @@ export class TimerAudio {
     if (this.keepAlive) {
       try { this.keepAlive.pause() } catch { /* noop */ }
       this.keepAlive.src = ''
+      this.keepAlive.remove()
       this.keepAlive = null
     }
     if (this.keepAliveUrl) {

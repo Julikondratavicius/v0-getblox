@@ -2,12 +2,31 @@
 
 import { useEffect, useRef } from 'react'
 
+type Position = {
+  /** Duración total del timer, en segundos. */
+  durationSec: number
+  /** Cuánto lleva corrido, en segundos. */
+  positionSec: number
+}
+
 type MediaSessionArgs = {
   active: boolean
   title: string
   /** Segunda línea del widget: "Ronda 4 de 12". */
   subtitle: string
   playing: boolean
+  /**
+   * Posición para la barra de la pantalla de bloqueo. `null` en los timers
+   * abiertos (cronómetro libre, death by), donde no hay contra qué medir.
+   */
+  position: Position | null
+  /**
+   * Cambia cuando hay que re-sincronizar la posición con el sistema: cambio de
+   * tramo, play, pausa, salto. Entre medio NO hace falta actualizar nada — el
+   * sistema extrapola solo con el playbackRate, que es justamente lo que hace
+   * que el tiempo avance en la pantalla de bloqueo sin que corra JavaScript.
+   */
+  syncKey: string
   onPlay: () => void
   onPause: () => void
   onStop: () => void
@@ -19,30 +38,35 @@ type MediaSessionArgs = {
  *
  * Es la respuesta honesta a "quiero ver el timer con la pantalla bloqueada":
  * la web NO puede actualizar una notificación cada segundo, pero SÍ puede
- * poner una tarjeta con el estado y botones de play/pausa que controlan el
- * timer de verdad. Se actualiza en cada cambio de segmento, no cada segundo —
- * que es lo que el sistema permite y lo único que hace falta.
+ * publicar una sesión de medios con título, subtítulo, botones que controlan el
+ * timer de verdad y —lo importante— una posición que el sistema operativo hace
+ * avanzar por su cuenta.
  *
- * Requiere que haya audio reproduciéndose (el keep-alive silencioso de
- * TimerAudio). Sin eso, el sistema no muestra nada.
+ * Requisitos para que el sistema lo muestre (los tres, no dos):
+ *  1. audio efectivamente reproduciéndose → el keep-alive de TimerAudio
+ *  2. que ese medio dure más de 5 segundos → por eso el WAV es de 10s
+ *  3. que no esté silenciado → por eso va a volumen 1 sobre silencio real
  */
 export function useMediaSession({
-  active, title, subtitle, playing, onPlay, onPause, onStop, onNext,
+  active, title, subtitle, playing, position, syncKey,
+  onPlay, onPause, onStop, onNext,
 }: MediaSessionArgs): void {
-  // Los handlers se leen por ref para no re-registrarlos en cada render.
+  // Handlers y posición por ref: no queremos re-registrar en cada frame.
   const handlers = useRef({ onPlay, onPause, onStop, onNext })
   handlers.current = { onPlay, onPause, onStop, onNext }
 
+  const positionRef = useRef(position)
+  positionRef.current = position
+
+  // ── Metadata + botones ────────────────────────────────────────────────────
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
-    const ms = navigator.mediaSession
+    const ms = getMediaSession()
+    if (!ms) return
 
     if (!active) {
       ms.playbackState = 'none'
       try { ms.metadata = null } catch { /* noop */ }
-      for (const a of ['play', 'pause', 'stop', 'nexttrack'] as const) {
-        try { ms.setActionHandler(a, null) } catch { /* no soportada */ }
-      }
+      clearHandlers(ms)
       return
     }
 
@@ -51,18 +75,11 @@ export function useMediaSession({
         title,
         artist: subtitle,
         album: 'BLOX',
-        artwork: [
-          { src: '/pwa-512.png', sizes: '512x512', type: 'image/png' },
-        ],
+        artwork: [{ src: '/pwa-512.png', sizes: '512x512', type: 'image/png' }],
       })
     } catch { /* algunos navegadores no dejan setear metadata */ }
 
-    ms.playbackState = playing ? 'playing' : 'paused'
-
-    const set = (
-      action: MediaSessionAction,
-      fn: (() => void) | undefined,
-    ) => {
+    const set = (action: MediaSessionAction, fn: (() => void) | undefined) => {
       try { ms.setActionHandler(action, fn ? () => fn() : null) } catch { /* no soportada */ }
     }
 
@@ -70,11 +87,49 @@ export function useMediaSession({
     set('pause', () => handlers.current.onPause())
     set('stop',  () => handlers.current.onStop())
     set('nexttrack', handlers.current.onNext ? () => handlers.current.onNext?.() : undefined)
+    // El scrub en un cronómetro no tiene sentido: lo desactivamos explícitamente
+    // para que el sistema no muestre controles que no hacen nada.
+    set('seekto', undefined)
+    set('seekbackward', undefined)
+    set('seekforward', undefined)
 
-    return () => {
-      for (const a of ['play', 'pause', 'stop', 'nexttrack'] as const) {
-        try { ms.setActionHandler(a, null) } catch { /* noop */ }
-      }
+    return () => clearHandlers(ms)
+  }, [active, title, subtitle])
+
+  // ── Estado y posición ─────────────────────────────────────────────────────
+  // Se re-sincroniza solo en los momentos que importan (syncKey). El resto del
+  // tiempo lo cuenta el sistema operativo: por eso el número de la pantalla de
+  // bloqueo avanza aunque el JavaScript esté congelado.
+  useEffect(() => {
+    const ms = getMediaSession()
+    if (!ms || !active) return
+
+    ms.playbackState = playing ? 'playing' : 'paused'
+
+    const pos = positionRef.current
+    if (!pos || !Number.isFinite(pos.durationSec) || pos.durationSec <= 0) {
+      // Timer abierto: sin barra, pero el widget sigue con título y botones.
+      try { ms.setPositionState?.() } catch { /* no soportada */ }
+      return
     }
-  }, [active, title, subtitle, playing])
+
+    try {
+      ms.setPositionState?.({
+        duration: pos.durationSec,
+        position: Math.min(Math.max(0, pos.positionSec), pos.durationSec),
+        playbackRate: playing ? 1 : 0,
+      })
+    } catch { /* Safari viejo tira si los números no le cierran */ }
+  }, [active, playing, syncKey])
+}
+
+function getMediaSession(): MediaSession | null {
+  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return null
+  return navigator.mediaSession
+}
+
+function clearHandlers(ms: MediaSession): void {
+  for (const a of ['play', 'pause', 'stop', 'nexttrack', 'seekto', 'seekbackward', 'seekforward'] as const) {
+    try { ms.setActionHandler(a, null) } catch { /* noop */ }
+  }
 }

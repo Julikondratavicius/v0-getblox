@@ -1,8 +1,8 @@
 'use client'
 
-import { IconChevronLeft, IconChevronRight, IconMinus, IconPlus, IconHistory } from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight, IconMinus, IconPlus } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
-import { describeSpec, formatClock } from '@/lib/timer/engine'
+import { describeSpec, formatDuration } from '@/lib/timer/engine'
 import { TIMER_MENU, timerModeMeta, type TimerField } from '@/lib/timer/presets'
 import type { AppIcon } from '@/components/client-app/app-icons'
 import type { TimerMode, TimerSpec } from '@/lib/timer/types'
@@ -14,13 +14,7 @@ import type { TimerMode, TimerSpec } from '@/lib/timer/types'
  * pantalla con la flecha de volver. El scroll horizontal que había antes era un
  * error — en una app de una sola columna nada se mueve para el costado.
  */
-export function TimerMenu({
-  recent,
-  onPick,
-}: {
-  recent: TimerSpec[]
-  onPick: (spec: TimerSpec) => void
-}) {
+export function TimerMenu({ onPick }: { onPick: (spec: TimerSpec) => void }) {
   return (
     <div className="pb-4">
       {/* Header con la misma jerarquía que el resto de la app del atleta
@@ -35,26 +29,6 @@ export function TimerMenu({
         </p>
         <h1 className="mt-1 text-[26px] font-black text-(color:--app-text)">Cronómetro</h1>
       </div>
-
-      {recent.length > 0 && (
-        <section className="px-4 pb-5">
-          <h2 className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-black uppercase tracking-[0.14em] text-(color:--app-text-faint)">
-            <IconHistory size={14} stroke={2.2} />
-            Últimos usados
-          </h2>
-          <div className="space-y-2">
-            {recent.map((spec, i) => (
-              <Row
-                key={i}
-                label={spec.label || timerModeMeta(spec.mode).label}
-                detail={describeSpec(spec)}
-                Icon={timerModeMeta(spec.mode).Icon}
-                onClick={() => onPick(spec)}
-              />
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="px-4">
         <div className="space-y-2">
@@ -194,14 +168,22 @@ export function TimerConfig({
 
 // ── Campos ──────────────────────────────────────────────────────────────────
 
+/**
+ * Los labels dicen QUÉ es el número, no cómo se llama el campo.
+ * "Intervalo" no le dice nada a nadie: ¿intervalo de qué, en qué unidad?
+ */
 function fieldLabel(mode: TimerMode, field: TimerField): string {
   if (field === 'total') {
     if (mode === 'for_time') return 'Tope de tiempo'
     if (mode === 'rest') return 'Descanso'
-    return 'Duración'
+    return 'Duración total'
   }
-  if (field === 'work') return mode === 'emom' || mode === 'death_by' ? 'Intervalo' : 'Trabajo'
-  if (field === 'rest') return 'Pausa'
+  if (field === 'work') {
+    return mode === 'emom' || mode === 'death_by'
+      ? 'Cada cuánto arranca una ronda'
+      : 'Tiempo de trabajo'
+  }
+  if (field === 'rest') return 'Tiempo de pausa'
   if (field === 'rounds') return 'Rondas'
   return 'Reps de la primera ronda'
 }
@@ -251,7 +233,9 @@ function FieldRow({
       label={label}
       value={value}
       min={min} max={90 * 60} step={step}
-      format={(v) => (v === 0 ? 'Sin tope' : formatClock(v * 1000))}
+      // formatDuration lleva la unidad puesta ("45s", "12 min", "1:30").
+      // Con formatClock, un "1:00" no dice si es un minuto o un segundo.
+      format={(v) => (v === 0 ? 'Sin tope' : formatDuration(v))}
       onChange={(v) => onPatch({ [key]: v } as Partial<TimerSpec>)}
     />
   )

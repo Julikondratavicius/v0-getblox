@@ -210,6 +210,18 @@ Al pausar: cancelar la cola y reagendar al reanudar.
 *final* (doble, más grave).
 
 ### Capa C — Control en la pantalla de bloqueo (Media Session API) ⭐
+
+> **Tres condiciones, no dos.** El sistema publica el widget solo si: (1) hay audio
+> efectivamente reproduciéndose, (2) ese medio dura **más de 5 segundos**, y (3) no está
+> silenciado. La primera versión fallaba en las tres: el keep-alive era un loop de 1s a
+> volumen 0.001 creado con `new Audio()` y nunca insertado en el documento. Ahora son 10s
+> de silencio digital real, a volumen 1, con el elemento enganchado al `<body>`.
+>
+> **Y la clave del "tiempo vivo": `setPositionState()`.** Le pasamos duración, posición y
+> `playbackRate: 1`, y **el sistema operativo hace avanzar el contador por su cuenta** —
+> sin JavaScript, con la pantalla bloqueada. Al pausar se manda `playbackRate: 0` y se
+> congela. Eso es lo más cerca que llega la web de un cronómetro vivo en la pantalla de
+> bloqueo, y no requiere que corra nada nuestro.
 Esto es lo que el founder pidió: *"algo chiquitito ahí, como una notificación"*.
 Con `navigator.mediaSession.metadata` + el audio de la Capa B, aparece un widget en la
 pantalla de bloqueo / centro de control con:
@@ -295,6 +307,15 @@ Tres pantallas encadenadas: **menú → configuración → reloj**.
 - Nada de cartel de "en pausa": el botón ya muestra play.
 - Los controles van con nombre debajo. Un ícono de "reiniciar" y otro de "saltar" no
   se distinguen con el pulso a 170.
+- **Sin "últimos usados".** Ocupaba el lugar más valioso de la pantalla para repetir lo
+  que ya está tres centímetros más abajo.
+- Los campos dicen qué son y en qué unidad: "Cada cuánto arranca una ronda · 1 min", no
+  "Intervalo · 1:00", que no aclara si es un minuto o un segundo.
+- **Death by no promete rondas ni total.** Las 60 rondas son un tope técnico para no
+  armar un array infinito; mostrarle al atleta "ronda 1 de 60" y un total de 60:10 es
+  mentirle sobre lo que va a hacer. Sale "Ronda 3" y las reps que le tocan.
+- La confirmación de salida usa el `Drawer` del design system, igual que el resto de la
+  app del atleta — no un cartel inventado ahí.
 
 ### Puerta 2 — Desde el bloque de la sesión
 En la pantalla de sesión, todo bloque cuyo `deriveTimerSpec` devuelva algo muestra un

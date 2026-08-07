@@ -98,13 +98,20 @@ eq('EMOM sin intervalo cae a cronómetro abierto', emomVacio.totalMs, null)
 eq('y sigue siendo usable', emomVacio.segments.length >= 1, true)
 eq('intervals sin nada tampoco explota', buildTimeline({ mode: 'intervals' }).segments.length >= 1, true)
 
-// ── Death by: tope duro (no tiene fin teórico) ─────────────────────────────
+// ── Death by: no tiene fin, y no debe fingir que lo tiene ──────────────────
 console.log('\nDeath by')
 const db = buildTimeline({
   mode: 'death_by', rounds: 999, workSec: 60, startReps: 1, repsStep: 1, prepareSec: 0,
 })
-eq('rondas topeadas en 60', db.segments.length, 60)
+eq('rondas topeadas en 60 (tope técnico)', db.segments.length, 60)
 eq('la ronda 5 pide 5 reps', db.segments[4]?.targetReps, 5)
+// El 60 es nuestro, no del atleta: mostrarle "ronda 1 de 60" o un total de
+// 60:00 es prometerle algo que el formato no dice.
+eq('no promete una cantidad de rondas', db.totalRounds, null)
+eq('no promete un total', db.totalMs, null)
+eq('nunca se marca como terminado', resolveAt(db, 30 * 60_000).status, 'running')
+eq('en el minuto 3 va la ronda 4', resolveAt(db, 3 * 60_000).round, 4)
+eq('y pide 4 reps', resolveAt(db, 3 * 60_000).segment.targetReps, 4)
 
 // ── Hoja de sonidos ────────────────────────────────────────────────────────
 console.log('\nSonidos')

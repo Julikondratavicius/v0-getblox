@@ -13,10 +13,7 @@ import type { TimerSnapshot, TimerSpec } from './types'
 import { normalizeSpec } from './presets'
 
 const SNAPSHOT_KEY = 'blox:timer:snapshot'
-const RECENT_KEY   = 'blox:timer:recent'
 const PREFS_KEY    = 'blox:timer:prefs'
-
-const MAX_RECENT = 4
 
 /** Snapshots más viejos que esto se descartan: es un timer olvidado. */
 const SNAPSHOT_TTL_MS = 6 * 60 * 60 * 1000
@@ -70,37 +67,6 @@ export function saveSnapshot(snap: TimerSnapshot): void {
 
 export function clearSnapshot(): void {
   remove(SNAPSHOT_KEY)
-}
-
-// ── Últimos usados ──────────────────────────────────────────────────────────
-
-/**
- * La lista de "últimos usados" es lo que hace que el segundo uso del cronómetro
- * sea de un tap y no de cinco. Se deduplica por configuración, no por etiqueta:
- * dos Tabata idénticos no ocupan dos lugares.
- */
-export function loadRecent(): TimerSpec[] {
-  const list = read<TimerSpec[]>(RECENT_KEY)
-  if (!Array.isArray(list)) return []
-  return list.filter((s) => s && typeof s.mode === 'string').map(normalizeSpec)
-}
-
-export function pushRecent(spec: TimerSpec): TimerSpec[] {
-  // El descanso entre series no ensucia la lista: se dispara solo.
-  if (spec.mode === 'rest') return loadRecent()
-
-  const clean = normalizeSpec({ ...spec, source: undefined })
-  const key = recentKey(clean)
-  const next = [clean, ...loadRecent().filter((s) => recentKey(s) !== key)].slice(0, MAX_RECENT)
-  write(RECENT_KEY, next)
-  return next
-}
-
-function recentKey(spec: TimerSpec): string {
-  return [
-    spec.mode, spec.totalSec ?? '', spec.rounds ?? '',
-    spec.workSec ?? '', spec.restSec ?? '', spec.startReps ?? '',
-  ].join('|')
 }
 
 // ── Preferencias ────────────────────────────────────────────────────────────
