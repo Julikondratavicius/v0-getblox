@@ -487,7 +487,7 @@ migramos.
 | `lib/timer/engine.ts` | `buildTimeline` · `resolveAt` · `buildCueSheet` — puro, sin React |
 | `lib/timer/presets.ts` | metadata de los 8 modos + presets de un tap |
 | `lib/timer/audio.ts` | `TimerAudio`: beeps pre-agendados + keep-alive silencioso |
-| `lib/timer/persist.ts` | snapshot, últimos usados, preferencias, `elapsedFrom` |
+| `lib/timer/persist.ts` | snapshot del timer en curso, preferencias, `elapsedFrom` |
 | `hooks/useTimer.ts` | la máquina de estados |
 | `hooks/useWakeLock.ts` | pantalla encendida, con re-adquisición al volver |
 | `hooks/useMediaSession.ts` | widget en la pantalla de bloqueo |

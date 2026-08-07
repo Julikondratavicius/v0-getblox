@@ -308,8 +308,8 @@ export function formatDuration(sec: number): string {
 }
 
 /**
- * Resumen de una línea del spec, para las tarjetas de "últimos usados" y para
- * el widget de la pantalla de bloqueo.
+ * Resumen de una línea del spec, para el encabezado del reloj y para el widget
+ * de la pantalla de bloqueo.
  * Ej: "Tabata · 20s/10s × 8" · "AMRAP 20:00" · "EMOM 12 × 1:00".
  */
 export function describeSpec(spec: TimerSpec): string {
