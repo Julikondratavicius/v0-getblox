@@ -1,125 +1,114 @@
 'use client'
 
-import { useState } from 'react'
-import { IconChevronLeft, IconMinus, IconPlus, IconHistory } from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight, IconMinus, IconPlus, IconHistory } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import { describeSpec, formatClock } from '@/lib/timer/engine'
-import {
-  TIMER_PRESETS, VISIBLE_MODES, normalizeSpec, timerModeMeta,
-  type TimerField,
-} from '@/lib/timer/presets'
+import { TIMER_MENU, timerModeMeta, type TimerField } from '@/lib/timer/presets'
+import type { AppIcon } from '@/components/client-app/app-icons'
 import type { TimerMode, TimerSpec } from '@/lib/timer/types'
 
 /**
  * Elegir qué cronómetro querés.
  *
- * Dos caminos, a propósito: los presets y los "últimos usados" arrancan de un
- * tap (que es como se usa el 90% de las veces), y la grilla de modos está para
- * el que quiere armar el suyo. Nunca hay una opción pre-elegida.
+ * Una sola lista vertical, sin secciones ni carruseles: cada tarjeta lleva a su
+ * pantalla con la flecha de volver. El scroll horizontal que había antes era un
+ * error — en una app de una sola columna nada se mueve para el costado.
  */
-export function TimerSetup({
+export function TimerMenu({
   recent,
-  onStart,
-  onBack,
+  onPick,
 }: {
   recent: TimerSpec[]
-  /** Arranca el timer con este spec. */
-  onStart: (spec: TimerSpec) => void
-  /** Volver atrás desde la grilla (null = no mostrar la flecha). */
-  onBack?: () => void
+  onPick: (spec: TimerSpec) => void
 }) {
-  const [editing, setEditing] = useState<TimerSpec | null>(null)
-
-  if (editing) {
-    return (
-      <TimerConfig
-        spec={editing}
-        onChange={setEditing}
-        onStart={() => onStart(editing)}
-        onBack={() => setEditing(null)}
-      />
-    )
-  }
-
   return (
-    <div className="px-4 pb-6">
-      <Header title="Cronómetro" onBack={onBack} />
+    <div className="pb-4">
+      {/* Header con la misma jerarquía que el resto de la app del atleta
+          (ver historial: eyebrow 11px + h1 26px). Antes era más chico y
+          desentonaba con "Mis sesiones" o "Mi plan". */}
+      <div
+        className="px-5 pb-6"
+        style={{ paddingTop: 'max(40px, env(safe-area-inset-top, 40px))' }}
+      >
+        <p className="text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">
+          Entrenamiento
+        </p>
+        <h1 className="mt-1 text-[26px] font-black text-(color:--app-text)">Cronómetro</h1>
+      </div>
 
       {recent.length > 0 && (
-        <section className="mt-5">
-          <SectionTitle icon={<IconHistory size={14} stroke={2.2} />}>
+        <section className="px-4 pb-5">
+          <h2 className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-black uppercase tracking-[0.14em] text-(color:--app-text-faint)">
+            <IconHistory size={14} stroke={2.2} />
             Últimos usados
-          </SectionTitle>
-          <div className="mt-2 space-y-1.5">
+          </h2>
+          <div className="space-y-2">
             {recent.map((spec, i) => (
-              <button
+              <Row
                 key={i}
-                type="button"
-                onClick={() => onStart(spec)}
-                className="flex w-full items-center justify-between rounded-xl border border-(--app-border) bg-(--app-surface) px-3.5 py-3 text-left active:opacity-70"
-              >
-                <span className="text-[14px] font-bold text-(color:--app-text)">
-                  {spec.label || timerModeMeta(spec.mode).label}
-                </span>
-                <span className="text-[12px] font-semibold text-(color:--app-text-muted)">
-                  {describeSpec(spec)}
-                </span>
-              </button>
+                label={spec.label || timerModeMeta(spec.mode).label}
+                detail={describeSpec(spec)}
+                Icon={timerModeMeta(spec.mode).Icon}
+                onClick={() => onPick(spec)}
+              />
             ))}
           </div>
         </section>
       )}
 
-      <section className="mt-6">
-        <SectionTitle>Listos para arrancar</SectionTitle>
-        <div className="mt-2 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {TIMER_PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onStart(p.spec)}
-              className="shrink-0 rounded-xl border border-(--app-border) bg-(--app-surface) px-3.5 py-2.5 text-left active:opacity-70"
-            >
-              <span className="block text-[13px] font-black text-(color:--app-text)">{p.label}</span>
-              <span className="block text-[11px] font-semibold text-(color:--app-text-muted)">
-                {p.detail}
-              </span>
-            </button>
+      <section className="px-4">
+        <div className="space-y-2">
+          {TIMER_MENU.map((item) => (
+            <Row
+              key={item.id}
+              label={item.label}
+              detail={item.detail}
+              Icon={item.Icon}
+              onClick={() => onPick(item.spec)}
+            />
           ))}
-        </div>
-      </section>
-
-      <section className="mt-6">
-        <SectionTitle>Armá el tuyo</SectionTitle>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          {VISIBLE_MODES.map((m) => {
-            const Icon = m.Icon
-            return (
-              <button
-                key={m.value}
-                type="button"
-                onClick={() => setEditing(normalizeSpec(m.defaults))}
-                className="rounded-xl border border-(--app-border) bg-(--app-surface) p-3.5 text-left active:opacity-70"
-              >
-                <Icon size={22} stroke={1.9} className="text-(color:--app-accent-fg)" />
-                <span className="mt-2 block text-[14px] font-black text-(color:--app-text)">
-                  {m.label}
-                </span>
-                <span className="mt-0.5 block text-[11px] font-medium leading-snug text-(color:--app-text-muted)">
-                  {m.hint}
-                </span>
-              </button>
-            )
-          })}
         </div>
       </section>
     </div>
   )
 }
 
+function Row({
+  label, detail, Icon, onClick,
+}: {
+  label: string
+  detail: string
+  Icon: AppIcon
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-xl border border-(--app-border) bg-(--app-surface) px-3.5 py-3.5 text-left transition-opacity active:opacity-70"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-(--app-accent-soft)">
+        <Icon size={21} stroke={1.9} className="text-(color:--app-accent-fg)" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-black text-(color:--app-text)">{label}</span>
+        <span className="block truncate text-[12px] font-medium text-(color:--app-text-muted)">
+          {detail}
+        </span>
+      </span>
+      <IconChevronRight size={18} stroke={2.2} className="shrink-0 text-(color:--app-text-faint)" />
+    </button>
+  )
+}
+
 // ── Configuración de un modo ────────────────────────────────────────────────
 
-function TimerConfig({
+/**
+ * Overlay a pantalla completa: tapa la nav de abajo, así el botón de Empezar
+ * nunca queda escondido detrás de ella. Los campos scrollean si no entran, pero
+ * el botón está siempre fijo abajo, a la vista.
+ */
+export function TimerConfig({
   spec, onChange, onStart, onBack,
 }: {
   spec: TimerSpec
@@ -129,60 +118,76 @@ function TimerConfig({
 }) {
   const meta = timerModeMeta(spec.mode)
   const patch = (p: Partial<TimerSpec>) => onChange({ ...spec, ...p })
+  const title = spec.label || meta.label
 
   return (
-    <div className="flex min-h-screen flex-col px-4 pb-6">
-      <Header title={meta.label} onBack={onBack} />
-      <p className="mt-1 text-[13px] text-(color:--app-text-muted)">{meta.hint}</p>
+    <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] flex-col bg-(--app-bg)">
+      <div
+        className="flex items-center gap-1 px-4 pb-3"
+        style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 16px))' }}
+      >
+        <button
+          type="button"
+          onClick={onBack}
+          className="-ml-2 flex size-10 items-center justify-center rounded-xl text-(color:--app-text) active:opacity-60"
+          aria-label="Volver"
+        >
+          <IconChevronLeft size={24} stroke={2.2} />
+        </button>
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-black leading-tight text-(color:--app-text)">{title}</h1>
+          <p className="text-[12px] font-medium text-(color:--app-text-muted)">{meta.hint}</p>
+        </div>
+      </div>
 
-      <div className="mt-6 flex-1 space-y-3">
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-4">
         {meta.fields.map((field) => (
-          <FieldRow
-            key={field}
-            field={field}
-            mode={spec.mode}
-            spec={spec}
-            onPatch={patch}
-          />
+          <FieldRow key={field} field={field} mode={spec.mode} spec={spec} onPatch={patch} />
         ))}
 
-        {/* Preparación: en todos los modos menos el descanso. */}
-        {spec.mode !== 'rest' && (
-          <div className="rounded-xl border border-(--app-border) bg-(--app-surface) px-3.5 py-3">
-            <p className="text-[13px] font-bold text-(color:--app-text)">Preparación</p>
-            <div className="mt-2 flex gap-1.5">
-              {[0, 3, 10].map((sec) => (
-                <button
-                  key={sec}
-                  type="button"
-                  onClick={() => patch({ prepareSec: sec })}
-                  className={cn(
-                    'flex-1 rounded-lg py-2 text-[13px] font-bold transition-colors',
-                    (spec.prepareSec ?? 0) === sec
-                      ? 'bg-(--app-accent) text-(color:--app-on-accent)'
-                      : 'bg-(--app-surface-3) text-(color:--app-text-muted)',
-                  )}
-                >
-                  {sec === 0 ? 'Sin' : `${sec}s`}
-                </button>
-              ))}
-            </div>
+        <div className="rounded-xl border border-(--app-border) bg-(--app-surface) px-3.5 py-3">
+          <p className="text-[13px] font-bold text-(color:--app-text)">Cuenta atrás para arrancar</p>
+          <div className="mt-2 flex gap-1.5">
+            {[0, 5, 10].map((sec) => (
+              <button
+                key={sec}
+                type="button"
+                onClick={() => patch({ prepareSec: sec })}
+                className={cn(
+                  'flex-1 rounded-lg py-2 text-[13px] font-bold transition-colors',
+                  (spec.prepareSec ?? 0) === sec
+                    ? 'bg-(--app-accent) text-(color:--app-on-accent)'
+                    : 'bg-(--app-surface-3) text-(color:--app-text-muted)',
+                )}
+              >
+                {sec === 0 ? 'Sin' : `${sec}s`}
+              </button>
+            ))}
           </div>
-        )}
+        </div>
 
-        <p className="pt-1 text-center text-[12px] font-semibold text-(color:--app-text-faint)">
-          {describeSpec(spec)}
+        <p className="px-1 pt-1 text-[12px] leading-relaxed text-(color:--app-text-faint)">
+          Mientras corre, la pantalla se queda encendida sola para que no tengas que
+          desbloquear el celular. Lo podés apagar desde el cronómetro.
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={onStart}
-        className="mt-6 w-full rounded-2xl py-4 text-[15px] font-black active:opacity-80"
-        style={{ background: 'var(--app-accent)', color: 'var(--app-on-accent)' }}
+      <div
+        className="border-t border-(--app-border-2) px-4 pt-3"
+        style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom, 20px))' }}
       >
-        Empezar
-      </button>
+        <p className="pb-2 text-center text-[12px] font-bold text-(color:--app-text-muted)">
+          {describeSpec(spec)}
+        </p>
+        <button
+          type="button"
+          onClick={onStart}
+          className="w-full rounded-2xl py-4 text-[15px] font-black active:opacity-80"
+          style={{ background: 'var(--app-accent)', color: 'var(--app-on-accent)' }}
+        >
+          Empezar
+        </button>
+      </div>
     </div>
   )
 }
@@ -191,12 +196,12 @@ function TimerConfig({
 
 function fieldLabel(mode: TimerMode, field: TimerField): string {
   if (field === 'total') {
-    if (mode === 'for_time') return 'Tope de tiempo (0 = sin tope)'
+    if (mode === 'for_time') return 'Tope de tiempo'
     if (mode === 'rest') return 'Descanso'
     return 'Duración'
   }
   if (field === 'work') return mode === 'emom' || mode === 'death_by' ? 'Intervalo' : 'Trabajo'
-  if (field === 'rest') return 'Descanso'
+  if (field === 'rest') return 'Pausa'
   if (field === 'rounds') return 'Rondas'
   return 'Reps de la primera ronda'
 }
@@ -216,9 +221,7 @@ function FieldRow({
       <Stepper
         label={label}
         value={spec.rounds ?? 1}
-        min={1}
-        max={60}
-        step={1}
+        min={1} max={60} step={1}
         format={(v) => String(v)}
         onChange={(v) => onPatch({ rounds: v })}
       />
@@ -230,9 +233,7 @@ function FieldRow({
       <Stepper
         label={label}
         value={spec.startReps ?? 1}
-        min={1}
-        max={50}
-        step={1}
+        min={1} max={50} step={1}
         format={(v) => String(v)}
         onChange={(v) => onPatch({ startReps: v })}
       />
@@ -249,9 +250,7 @@ function FieldRow({
     <Stepper
       label={label}
       value={value}
-      min={min}
-      max={90 * 60}
-      step={step}
+      min={min} max={90 * 60} step={step}
       format={(v) => (v === 0 ? 'Sin tope' : formatClock(v * 1000))}
       onChange={(v) => onPatch({ [key]: v } as Partial<TimerSpec>)}
     />
@@ -274,13 +273,13 @@ function Stepper({
     <div className="flex items-center justify-between rounded-xl border border-(--app-border) bg-(--app-surface) px-3.5 py-3">
       <span className="flex-1 pr-3 text-[13px] font-bold text-(color:--app-text)">{label}</span>
       <div className="flex items-center gap-1">
-        <StepBtn onClick={() => onChange(clamp(value - step))} disabled={value <= min}>
+        <StepBtn onClick={() => onChange(clamp(value - step))} disabled={value <= min} label={`Bajar ${label}`}>
           <IconMinus size={17} stroke={2.4} />
         </StepBtn>
         <span className="min-w-[68px] text-center text-[15px] font-black tabular-nums text-(color:--app-text)">
           {format(value)}
         </span>
-        <StepBtn onClick={() => onChange(clamp(value + step))} disabled={value >= max}>
+        <StepBtn onClick={() => onChange(clamp(value + step))} disabled={value >= max} label={`Subir ${label}`}>
           <IconPlus size={17} stroke={2.4} />
         </StepBtn>
       </div>
@@ -289,57 +288,22 @@ function Stepper({
 }
 
 function StepBtn({
-  children, onClick, disabled,
+  children, onClick, disabled, label,
 }: {
   children: React.ReactNode
   onClick: () => void
   disabled?: boolean
+  label: string
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-label={label}
       className="flex size-9 items-center justify-center rounded-lg bg-(--app-surface-3) text-(color:--app-text) active:opacity-60 disabled:opacity-30"
     >
       {children}
     </button>
-  )
-}
-
-// ── Chrome ──────────────────────────────────────────────────────────────────
-
-function Header({ title, onBack }: { title: string; onBack?: () => void }) {
-  return (
-    <div
-      className="flex items-center gap-2"
-      style={{ paddingTop: 'max(16px, env(safe-area-inset-top, 16px))' }}
-    >
-      {onBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          className="-ml-1 flex size-9 items-center justify-center rounded-xl text-(color:--app-text) active:opacity-60"
-          aria-label="Volver"
-        >
-          <IconChevronLeft size={22} stroke={2.2} />
-        </button>
-      )}
-      <h1 className="text-[24px] font-black tracking-tight text-(color:--app-text)">{title}</h1>
-    </div>
-  )
-}
-
-function SectionTitle({
-  children, icon,
-}: {
-  children: React.ReactNode
-  icon?: React.ReactNode
-}) {
-  return (
-    <h2 className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-(color:--app-text-faint)">
-      {icon}
-      {children}
-    </h2>
   )
 }

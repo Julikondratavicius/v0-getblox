@@ -256,29 +256,45 @@ incluso "terminó hace 2 minutos". **Nunca muestra un tiempo equivocado.**
 ## 8. Las cuatro puertas de entrada (UX)
 
 ### Puerta 1 — Standalone: `/c/[token]/timer`
-**Sin rutina, sin nada.** Entrada visible desde la home del atleta y desde la nav inferior.
+**Sin rutina, sin nada.** Entrada propia en la nav inferior.
+
+Tres pantallas encadenadas: **menú → configuración → reloj**.
 
 ```
-┌─────────────────────────────┐
-│  Cronómetro                 │
-│                             │
-│  ┌────────┐ ┌────────┐      │   Grilla de modos, 2 columnas.
-│  │ Crono  │ │ Cuenta │      │   Un tap → pantalla de configuración
-│  │   ⏱    │ │ atrás  │      │   con los valores por default ya puestos.
-│  └────────┘ └────────┘      │
-│  ┌────────┐ ┌────────┐      │
-│  │ AMRAP  │ │  EMOM  │      │
-│  └────────┘ └────────┘      │
-│  ┌────────┐ ┌────────┐      │
-│  │Tabata /│ │For Time│      │
-│  │Interv. │ │        │      │
-│  └────────┘ └────────┘      │
-│                             │
-│  Últimos usados             │   ← lo que más se usa, a un tap.
-│  · Tabata 20/10 × 8         │      Persistido local. El segundo uso
-│  · EMOM 12'                 │      del cronómetro es de 1 tap, no de 5.
-└─────────────────────────────┘
+  MENÚ (nav visible, sin volver)   CONFIG (overlay, con volver)   RELOJ (overlay, con ✕)
+┌─────────────────────────────┐  ┌──────────────────────────┐  ┌────────────────────┐
+│ ENTRENAMIENTO               │  │ ‹  EMOM                  │  │ ✕   EMOM   🔊  💡  │
+│ Cronómetro                  │  │    Cada minuto una ronda │  │      Sonido Pantalla│
+│                             │  │                          │  │                    │
+│ ÚLTIMOS USADOS              │  │  Rondas        − 12 +    │  │   RONDA 4 DE 12    │
+│ ⏱ Tabata          20/10×8 › │  │  Intervalo   − 1:00 +    │  │      ╭─────╮       │
+│                             │  │  Cuenta atrás  Sin 5 10  │  │     │ 0:38  │      │
+│ ⏱ Cronómetro     libre    › │  │                          │  │      ╰─────╯       │
+│ ⚡ Tabata      20s/10s×8  › │  │  (explica el foquito)    │  │                    │
+│ ⏱ EMOM        cada min    › │  │                          │  │  ⟲      ▶      ⏭   │
+│ ↻ AMRAP       máx rondas  › │  ├──────────────────────────┤  │ Rein. Empezar Ronda│
+│ ⚡ Intervalos  a tu medida › │  │      EMOM 12 × 1 min     │  └────────────────────┘
+│ ⚑ For Time    lo más ráp. › │  │  ┌────────────────────┐  │
+│ ⧗ Cuenta atrás hasta cero › │  │  │      Empezar       │  │   Config y reloj son
+│ ↗ Death by    +1 por ronda› │  │  └────────────────────┘  │   overlays: tapan la
+└─────────────────────────────┘  └──────────────────────────┘   nav, así el botón
+                                                                nunca queda abajo.
 ```
+
+**Reglas que salieron de la primera prueba en el celu:**
+- El título del menú usa la jerarquía del resto de la app (eyebrow 11px + h1 26px,
+  igual que "Mis sesiones"). Antes era más chico y desentonaba.
+- **Una sola lista vertical.** Nada de secciones ni carruseles: en una app de una
+  columna, nada se mueve para el costado.
+- Los formatos con nombre propio (Tabata) son entradas directas, no una variante
+  escondida de "Intervalos". Que por debajo sean el mismo modo es problema nuestro.
+- **Volver solo donde hay a dónde volver:** el menú es destino de nav, no lleva flecha.
+  La configuración sí.
+- El cronómetro libre no tiene nada que configurar: va derecho al reloj.
+- **Reiniciar ≠ salir.** Del reloj se sale con la ✕ y con nada más.
+- Nada de cartel de "en pausa": el botón ya muestra play.
+- Los controles van con nombre debajo. Un ícono de "reiniciar" y otro de "saltar" no
+  se distinguen con el pulso a 170.
 
 ### Puerta 2 — Desde el bloque de la sesión
 En la pantalla de sesión, todo bloque cuyo `deriveTimerSpec` devuelva algo muestra un

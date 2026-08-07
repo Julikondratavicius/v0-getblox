@@ -104,51 +104,80 @@ export function timerModeMeta(mode: TimerMode): TimerModeMeta {
 /** Los modos que se muestran en la grilla del cronómetro suelto. */
 export const VISIBLE_MODES = TIMER_MODES.filter((m) => !m.hidden)
 
-// ── Presets ─────────────────────────────────────────────────────────────────
+// ── El menú ─────────────────────────────────────────────────────────────────
 
-export type TimerPreset = {
+export type TimerMenuItem = {
   id: string
   label: string
   detail: string
+  Icon: AppIcon
   spec: TimerSpec
 }
 
-export const TIMER_PRESETS: TimerPreset[] = [
+/**
+ * Una sola lista, en el orden en que se usan.
+ *
+ * Los formatos con nombre propio (Tabata) entran como entrada directa, no como
+ * una sección aparte: para el atleta "Tabata" no es una variante de
+ * "Intervalos", es la cosa que va a hacer. Que por debajo sean el mismo modo es
+ * problema nuestro, no suyo.
+ */
+export const TIMER_MENU: TimerMenuItem[] = [
+  {
+    id: 'stopwatch',
+    label: 'Cronómetro',
+    detail: 'Corre libre hasta que lo pares',
+    Icon: IconStopwatch,
+    spec: { mode: 'stopwatch', prepareSec: 0 },
+  },
   {
     id: 'tabata',
     label: 'Tabata',
-    detail: '20s / 10s × 8',
+    detail: '20s de trabajo, 10s de pausa, 8 rondas',
+    Icon: IconBolt,
     spec: { mode: 'intervals', rounds: 8, workSec: 20, restSec: 10, prepareSec: PREPARE, label: 'Tabata' },
   },
   {
-    id: 'emom-12',
-    label: 'EMOM 12',
-    detail: '12 rondas de 1:00',
-    spec: { mode: 'emom', rounds: 12, workSec: 60, prepareSec: PREPARE, label: 'EMOM 12' },
+    id: 'emom',
+    label: 'EMOM',
+    detail: 'Cada minuto arranca una ronda nueva',
+    Icon: IconClockPlay,
+    spec: { mode: 'emom', rounds: 12, workSec: 60, prepareSec: PREPARE },
   },
   {
-    id: 'amrap-20',
-    label: 'AMRAP 20',
-    detail: '20 minutos',
-    spec: { mode: 'amrap', totalSec: 20 * 60, prepareSec: PREPARE, label: 'AMRAP 20' },
+    id: 'amrap',
+    label: 'AMRAP',
+    detail: 'Máximas rondas en un tiempo fijo',
+    Icon: IconRepeat,
+    spec: { mode: 'amrap', totalSec: 20 * 60, prepareSec: PREPARE },
   },
   {
-    id: 'e2mom-10',
-    label: 'E2MOM 10',
-    detail: '10 rondas de 2:00',
-    spec: { mode: 'emom', rounds: 10, workSec: 120, prepareSec: PREPARE, label: 'E2MOM 10' },
+    id: 'intervals',
+    label: 'Intervalos',
+    detail: 'Trabajo y pausa, a tu medida',
+    Icon: IconBolt,
+    spec: { mode: 'intervals', rounds: 10, workSec: 30, restSec: 30, prepareSec: PREPARE },
   },
   {
-    id: 'series-30-30',
-    label: '30/30',
-    detail: '30s / 30s × 10',
-    spec: { mode: 'intervals', rounds: 10, workSec: 30, restSec: 30, prepareSec: PREPARE, label: '30/30' },
+    id: 'for_time',
+    label: 'For Time',
+    detail: 'Lo más rápido posible, con tope opcional',
+    Icon: IconFlagCheck,
+    spec: { mode: 'for_time', totalSec: 0, prepareSec: PREPARE },
   },
   {
-    id: 'fgb',
-    label: 'Fight Gone Bad',
-    detail: '1:00 / 1:00 × 15',
-    spec: { mode: 'intervals', rounds: 15, workSec: 60, restSec: 60, prepareSec: PREPARE, label: 'Fight Gone Bad' },
+    id: 'countdown',
+    label: 'Cuenta atrás',
+    detail: 'De un tiempo fijo hasta cero',
+    Icon: IconHourglass,
+    spec: { mode: 'countdown', totalSec: 60, prepareSec: 3 },
+  },
+  {
+    id: 'death_by',
+    label: 'Death by',
+    detail: 'Una rep más por ronda, hasta que no llegues',
+    Icon: IconTrendingUp,
+    spec: { mode: 'death_by', rounds: 60, workSec: 60, startReps: 1, repsStep: 1, prepareSec: PREPARE },
   },
 ]
 

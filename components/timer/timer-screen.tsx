@@ -40,6 +40,7 @@ export function TimerScreen({
 
   const meta = timerModeMeta(spec.mode)
   const title = spec.label || meta.label
+  const description = describeSpec(spec)
 
   // Pantalla encendida solo mientras corre de verdad.
   const wake = useWakeLock(isRunning && keepAwake)
@@ -49,10 +50,13 @@ export function TimerScreen({
       ? `Ronda ${position.round} de ${position.totalRounds}`
       : null
 
+  // En los modos por rondas, "saltar" es saltar de ronda: se llama así.
+  const hasRounds = timeline.totalRounds !== null
+
   useMediaSession({
     active: !isIdle,
     title,
-    subtitle: roundLine ?? describeSpec(spec),
+    subtitle: roundLine ?? description,
     playing: isRunning,
     onPlay: timer.resume,
     onPause: timer.pause,
@@ -105,17 +109,23 @@ export function TimerScreen({
 
         <div className="text-center">
           <p className="text-[15px] font-black text-(color:--app-text)">{title}</p>
-          <p className="text-[11px] font-semibold text-(color:--app-text-muted)">
-            {describeSpec(spec)}
-          </p>
+          {/* En el cronómetro libre la descripción es igual al título: no la
+              repetimos. */}
+          {description !== title && (
+            <p className="text-[11px] font-semibold text-(color:--app-text-muted)">
+              {description}
+            </p>
+          )}
         </div>
 
-        <div className="flex gap-1.5">
+        {/* Con ícono solo, nadie entiende qué hace el foquito. Van con nombre. */}
+        <div className="flex gap-1">
           <IconToggle
             on={!muted}
             onClick={() => setMuted(!muted)}
             OnIcon={IconVolume}
             OffIcon={IconVolumeOff}
+            caption="Sonido"
             label={muted ? 'Activar sonido' : 'Silenciar'}
           />
           <IconToggle
@@ -124,6 +134,7 @@ export function TimerScreen({
             onClick={() => setKeepAwake(!keepAwake)}
             OnIcon={IconBulb}
             OffIcon={IconBulbOff}
+            caption="Pantalla"
             label={keepAwake ? 'Dejar que la pantalla se apague' : 'Mantener la pantalla encendida'}
           />
         </div>
@@ -219,53 +230,51 @@ export function TimerScreen({
         </div>
       )}
 
-      {/* ── Controles ───────────────────────────────────────────────────── */}
+      {/* ── Controles ───────────────────────────────────────────────────────
+          Van con nombre debajo: un ícono de "reiniciar" y otro de "saltar" no
+          se distinguen con el pulso a 170. Y NO hay cartel de "en pausa": el
+          botón ya muestra play, decirlo dos veces es ruido. */}
       <div
-        className="flex items-center justify-center gap-8 px-4 pt-2"
-        style={{ paddingBottom: 'max(24px, env(safe-area-inset-bottom, 24px))' }}
+        className="flex items-end justify-center gap-7 px-4 pt-2"
+        style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom, 20px))' }}
       >
-        <button
-          type="button"
+        <CtrlButton
           onClick={timer.reset}
           disabled={isIdle}
-          className="flex size-12 items-center justify-center rounded-full bg-(--app-surface-3) text-(color:--app-text-muted) transition-opacity active:opacity-60 disabled:opacity-30"
-          aria-label="Reiniciar"
+          caption="Reiniciar"
         >
-          <IconRotate size={22} stroke={2} />
-        </button>
+          <IconRotate size={21} stroke={2} />
+        </CtrlButton>
 
-        <button
-          type="button"
-          onClick={timer.toggle}
-          disabled={isDone}
-          className={cn(
-            'flex size-[76px] items-center justify-center rounded-full transition-opacity active:opacity-80',
-            isDone && 'opacity-30',
-          )}
-          style={{ background: 'var(--app-accent)', color: 'var(--app-on-accent)' }}
-          aria-label={isRunning ? 'Pausar' : 'Empezar'}
-        >
-          {isRunning
-            ? <IconPlayerPauseFilled size={30} />
-            : <IconPlayerPlayFilled size={30} className="ml-1" />}
-        </button>
+        <div className="flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            onClick={timer.toggle}
+            disabled={isDone}
+            className={cn(
+              'flex size-[76px] items-center justify-center rounded-full transition-opacity active:opacity-80',
+              isDone && 'opacity-30',
+            )}
+            style={{ background: 'var(--app-accent)', color: 'var(--app-on-accent)' }}
+            aria-label={isRunning ? 'Pausar' : 'Empezar'}
+          >
+            {isRunning
+              ? <IconPlayerPauseFilled size={30} />
+              : <IconPlayerPlayFilled size={30} className="ml-1" />}
+          </button>
+          <span className="text-[10px] font-bold text-(color:--app-text-faint)">
+            {isRunning ? 'Pausar' : isPaused ? 'Seguir' : 'Empezar'}
+          </span>
+        </div>
 
-        <button
-          type="button"
+        <CtrlButton
           onClick={timer.skip}
           disabled={isIdle || isDone || timeline.segments.length <= 1}
-          className="flex size-12 items-center justify-center rounded-full bg-(--app-surface-3) text-(color:--app-text-muted) transition-opacity active:opacity-60 disabled:opacity-30"
-          aria-label="Saltar al siguiente tramo"
+          caption={hasRounds ? 'Ronda' : 'Saltar'}
         >
-          <IconPlayerTrackNextFilled size={20} />
-        </button>
+          <IconPlayerTrackNextFilled size={19} />
+        </CtrlButton>
       </div>
-
-      {isPaused && (
-        <p className="pb-3 text-center text-[12px] font-bold uppercase tracking-[0.16em] text-(color:--app-text-faint)">
-          En pausa
-        </p>
-      )}
     </div>
   )
 }
@@ -273,13 +282,14 @@ export function TimerScreen({
 // ── Piezas ──────────────────────────────────────────────────────────────────
 
 function IconToggle({
-  on, onClick, OnIcon, OffIcon, label, disabled,
+  on, onClick, OnIcon, OffIcon, label, caption, disabled,
 }: {
   on: boolean
   onClick: () => void
   OnIcon: typeof IconVolume
   OffIcon: typeof IconVolume
   label: string
+  caption: string
   disabled?: boolean
 }) {
   const Icon = on ? OnIcon : OffIcon
@@ -289,12 +299,38 @@ function IconToggle({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
+      title={label}
       className={cn(
-        'flex size-10 items-center justify-center rounded-xl bg-(--app-surface) active:opacity-70 disabled:opacity-30',
+        'flex w-[52px] flex-col items-center gap-0.5 rounded-xl bg-(--app-surface) py-1.5 active:opacity-70 disabled:opacity-30',
         on ? 'text-(color:--app-accent-fg)' : 'text-(color:--app-text-faint)',
       )}
     >
-      <Icon size={19} stroke={2} />
+      <Icon size={18} stroke={2} />
+      <span className="text-[8.5px] font-bold leading-none">{caption}</span>
     </button>
+  )
+}
+
+function CtrlButton({
+  children, onClick, disabled, caption,
+}: {
+  children: React.ReactNode
+  onClick: () => void
+  disabled?: boolean
+  caption: string
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={caption}
+        className="flex size-12 items-center justify-center rounded-full bg-(--app-surface-3) text-(color:--app-text-muted) transition-opacity active:opacity-60 disabled:opacity-30"
+      >
+        {children}
+      </button>
+      <span className="text-[10px] font-bold text-(color:--app-text-faint)">{caption}</span>
+    </div>
   )
 }
