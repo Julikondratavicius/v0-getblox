@@ -21,7 +21,14 @@ export type FeatureFlags = {
 
   // ── Comunicación ──────────────────────────────────────────────
   mensajes:        boolean   // chat coach ↔ cliente
-  notas:           boolean   // notas internas del cuerpo técnico (panel de club)
+  // Notas del cuerpo técnico (panel de club). En testing.
+  //
+  // NO va en GLOBAL_DISABLED_FEATURES: esa lista se aplica DESPUÉS del merge y
+  // pisaría el override por cuenta, así que prenderla en `trainers.features` no
+  // haría nada y el único acceso quedaría por `is_superadmin` — justo lo que no
+  // queremos. Queda en `false` en BASE (o sea, en todos los planes) y solo la
+  // ve la cuenta que tenga `{"notas": true}` en `trainers.features`.
+  notas:           boolean
   notificaciones:  boolean   // alertas de vencimiento, etc.
 
   // ── Negocio ───────────────────────────────────────────────────
@@ -195,7 +202,6 @@ export const ALL_FEATURES: FeatureFlags = Object.fromEntries(
 export const GLOBAL_DISABLED_FEATURES: ReadonlyArray<keyof FeatureFlags> = [
   'editarCliente',
   'mensajes',
-  'notas',    // en testing — se prende por cuenta en trainers.features
   'wods',
   'referidos',
   'programas',

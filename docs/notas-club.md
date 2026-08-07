@@ -113,7 +113,16 @@ sin contexto es una nota válida.
 No se gatea por `is_superadmin`: el founder entra a su club con su cuenta de
 coach, así que gatear por ahí le esconde justo lo que quiere probar.
 
-**Para prender:** `{"notas": true}` en `trainers.features` de la cuenta.
+**Para prender:** `supabase/scripts/enable-notas-getbloxapp.sql` — pone
+`{"notas": true}` en `trainers.features` de esa cuenta y la apaga en cualquier
+otra.
+
+> ⚠️ **`notas` NO puede ir en `GLOBAL_DISABLED_FEATURES`.** Esa lista se aplica
+> *después* del merge en `resolveFeatures()`, así que pisa el override por
+> cuenta: el flag en `trainers.features` no haría nada y el único acceso
+> quedaría por `is_superadmin`, que es justo lo que no queremos. Queda en
+> `false` en `BASE` (o sea, en todos los planes), que consigue lo mismo sin
+> romper el override.
 
 El que no tiene acceso: no ve la sección en el menú, la API le devuelve **404 y
 no 403** (no le confirmamos que la feature existe), y la pantalla no le renderiza
