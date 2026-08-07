@@ -60,6 +60,7 @@ const FEATURE_LABELS: Record<keyof FeatureFlags, string> = {
   gruposClientes:  'Grupos de atletas',
   colaboradores:   'Colaboradores',
   plantillas:      'Plantillas (mesociclos)',
+  cronometro:      'Cronómetro',
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

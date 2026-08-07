@@ -66,6 +66,19 @@ export type FeatureFlags = {
   // Templates de mesociclo, progresión semanal, periodización y
   // asignaciones programadas con fecha futura.
   plantillas:      boolean
+
+  // ── Cronómetro ────────────────────────────────────────────────
+  // Cronómetro de entrenamiento en la app del atleta (Tabata, EMOM,
+  // AMRAP, For Time…).
+  //
+  // Prendido en TODOS los planes, free incluido: es adquisición, no
+  // monetización — la única parte del producto que tiene valor sin
+  // coach (docs/cronometros.md §2).
+  //
+  // NO está en GLOBAL_DISABLED_FEATURES a propósito: así un
+  // `{"cronometro": false}` en `trainers.features` funciona como
+  // interruptor de emergencia por cuenta, sin necesidad de deploy.
+  cronometro:      boolean
 }
 
 // ── Defaults base (todo apagado salvo lo absolutamente básico) ──
@@ -90,6 +103,7 @@ const BASE: FeatureFlags = {
   gruposClientes:  false,   // solo superadmin por ahora
   colaboradores:   false,   // solo superadmin por ahora
   plantillas:      false,
+  cronometro:      true,    // para todos, free incluido — es adquisición
 }
 
 // ── Feature bundles por plan ────────────────────────────────────
