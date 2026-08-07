@@ -13,8 +13,9 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useParams } from 'next/navigation'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { IconBriefcase as Briefcase, IconCalendarMonth as CalendarDays, IconBarbell as Dumbbell, IconFileText as FileText, IconLayoutDashboard as LayoutDashboard, IconTemplate as LayoutTemplate, IconUser as UserRound, IconUsers as Users, IconUserCircle as UserCircle2 } from '@tabler/icons-react'
+import { IconBriefcase as Briefcase, IconCalendarMonth as CalendarDays, IconBarbell as Dumbbell, IconFileText as FileText, IconLayoutDashboard as LayoutDashboard, IconTemplate as LayoutTemplate, IconNotebook as NotebookPen, IconUser as UserRound, IconUsers as Users, IconUserCircle as UserCircle2 } from '@tabler/icons-react'
 import { type LucideIcon } from 'lucide-react'
+import { useFeatures } from '@/hooks/useFeatures'
 import { cn } from '@/lib/utils'
 import { BloxLogoLink } from '@/components/blox-logo-link'
 import { ClubTag } from '@/components/club/brand'
@@ -65,9 +66,17 @@ const MOBILE_SECTIONS: Section[] = [
 
 const LIBRARY_KEYS = new Set(LIBRARY_SECTIONS.map((s) => s.key))
 
-// Secciones que se detectan para el breadcrumb pero no aparecen en la nav
+/**
+ * Notas vive detrás de un flag por cuenta (`trainers.features.notas`), así que
+ * no puede ir en la lista estática: el que no la tiene no la ve en el menú, y
+ * la pantalla tampoco le renderiza nada.
+ */
+const NOTAS_SECTION: Section = { key: 'notas', label: 'Notas', icon: NotebookPen }
+
+// Secciones que se detectan para el breadcrumb aunque no estén en la nav
 const ALL_SECTIONS: Section[] = [
   ...MAIN_SECTIONS,
+  NOTAS_SECTION,
   ...LIBRARY_SECTIONS,
   { key: 'biblioteca', label: 'Biblioteca', icon: LayoutTemplate },
   { key: 'perfil', label: 'Mi perfil', icon: UserCircle2 },
@@ -104,6 +113,13 @@ function ClubShellInner({
   const slug = typeof params?.slug === 'string' ? params.slug : null
 
   const current = ALL_SECTIONS.find((s) => pathname.includes(`/${s.key}`)) ?? null
+
+  // Notas se suma al nav solo si la cuenta la tiene prendida.
+  const features = useFeatures()
+  const mainSections   = features.notas ? [...MAIN_SECTIONS, NOTAS_SECTION] : MAIN_SECTIONS
+  const mobileSections = features.notas
+    ? [...MOBILE_SECTIONS.slice(0, 3), NOTAS_SECTION]   // la barra se banca 4
+    : MOBILE_SECTIONS
 
   // ¿El usuario tiene cuenta de coach individual? Solo si existe su fila en
   // `trainers` (misma señal que usa el resto del código para "coach activo de
@@ -144,7 +160,7 @@ function ClubShellInner({
           </div>
           <nav className="flex flex-1 flex-col gap-3">
             <div className="flex flex-col gap-0">
-              {MAIN_SECTIONS.map((s) => (
+              {mainSections.map((s) => (
                 <SidebarItem
                   key={s.key}
                   href={sectionHref(s.key)}
@@ -206,7 +222,7 @@ function ClubShellInner({
           className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-[#E7EAE6] bg-white"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          {MOBILE_SECTIONS.map((s) => {
+          {mobileSections.map((s) => {
             // Estando adentro de rutinas/plantillas/ejercicios el tab que queda
             // encendido es Biblioteca, que es la puerta por la que se entró.
             const active =

@@ -21,6 +21,7 @@ export type FeatureFlags = {
 
   // ── Comunicación ──────────────────────────────────────────────
   mensajes:        boolean   // chat coach ↔ cliente
+  notas:           boolean   // notas internas del cuerpo técnico (panel de club)
   notificaciones:  boolean   // alertas de vencimiento, etc.
 
   // ── Negocio ───────────────────────────────────────────────────
@@ -68,6 +69,7 @@ const BASE: FeatureFlags = {
   ejercicios:      false,
   sesiones:        false,
   mensajes:        false,
+  notas:           false,
   notificaciones:  false,
   planesDePago:    false,
   miNegocio:       false,
@@ -193,6 +195,7 @@ export const ALL_FEATURES: FeatureFlags = Object.fromEntries(
 export const GLOBAL_DISABLED_FEATURES: ReadonlyArray<keyof FeatureFlags> = [
   'editarCliente',
   'mensajes',
+  'notas',    // en testing — se prende por cuenta en trainers.features
   'wods',
   'referidos',
   'programas',

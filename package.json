@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "check:notas": "tsx scripts/check-notas-context.ts",
     "seed:exercises": "node scripts/import-exercises-from-xlsx.mjs",
     "fix:exercises": "node scripts/fix-exercise-names.mjs",
     "classify:exercises": "node scripts/classify-exercise-measurement.mjs"

@@ -46,6 +46,7 @@ const FEATURE_LABELS: Record<keyof FeatureFlags, string> = {
   ejercicios:      'Ejercicios',
   sesiones:        'Sesiones (RPE)',
   mensajes:        'Mensajes',
+  notas:           'Notas del cuerpo técnico',
   notificaciones:  'Notificaciones',
   planesDePago:    'Planes de pago',
   miNegocio:       'Dashboard',
