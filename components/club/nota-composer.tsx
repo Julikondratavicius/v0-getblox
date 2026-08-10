@@ -16,7 +16,7 @@
  */
 
 import * as React from 'react'
-import { IconAt as At, IconX as X } from '@tabler/icons-react'
+import { IconAt as At, IconEyeOff as EyeOff, IconX as X } from '@tabler/icons-react'
 import {
   detectEvent, detectPlayers,
   type ContextEvent, type ContextPlayer,
@@ -210,7 +210,8 @@ export function NotaComposer({
           onClick={() => setPicker((v) => !v)}
           aria-label="Vincular a un atleta"
           aria-expanded={picker}
-          className="flex size-11 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white"
+          title="Vincular a un atleta"
+          className="flex size-11 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white transition-colors hover:bg-[#FAFBF8]"
         >
           <At className="size-5 text-[#667069]" aria-hidden />
         </button>
@@ -221,14 +222,22 @@ export function NotaComposer({
           type="button"
           onClick={() => void save()}
           disabled={!body.trim() || saving}
-          className="h-11 rounded-xl bg-[#2A6B4A] px-6 text-base font-semibold text-white disabled:opacity-40"
+          className="h-11 rounded-xl bg-[#2A6B4A] px-6 text-base font-semibold text-white transition-colors hover:bg-[#235A3E] disabled:opacity-40"
         >
           Guardar
         </button>
       </div>
 
       {picker && (
-        <div className="mt-2 max-h-52 overflow-y-auto rounded-xl border border-[#E7EAE6] bg-white">
+        <div className="mt-2 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white">
+          {/* La duda que aparece siempre al arrobar a alguien. Se contesta acá
+              mismo, no en la documentación. */}
+          <p className="flex items-start gap-2 border-b border-[#E7EAE6] bg-[#FAFBF8] px-4 py-2.5 text-xs leading-relaxed text-[#5C655E]">
+            <EyeOff className="mt-0.5 size-4 shrink-0" aria-hidden />
+            Conecta la nota con su ficha para el cuerpo técnico. El atleta no la
+            ve en su app.
+          </p>
+          <div className="max-h-52 overflow-y-auto">
           {available.length === 0 ? (
             <p className="px-4 py-3 text-sm text-[#8A928C]">No queda nadie para agregar.</p>
           ) : available.map((p) => (
@@ -240,12 +249,13 @@ export function NotaComposer({
                 setDropped((prev) => { const next = new Set(prev); next.delete(p.id); return next })
                 setPicker(false)
               }}
-              className="flex h-11 w-full items-center px-4 text-left text-sm text-[#1A1D1B]"
+              className="flex h-11 w-full items-center px-4 text-left text-sm text-[#1A1D1B] transition-colors hover:bg-[#FAFBF8]"
             >
               {p.fullName}
               {p.jerseyNumber != null && <span className="ml-2 text-[#8A928C]">#{p.jerseyNumber}</span>}
             </button>
           ))}
+          </div>
         </div>
       )}
     </div>

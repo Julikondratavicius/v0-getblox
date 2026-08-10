@@ -7,28 +7,30 @@
  * coach siente que deja un post-it; Blox va guardando en silencio a qué evento,
  * a qué atleta y a qué momento pertenece cada cosa.
  *
- * Board y Timeline son DOS LECTURAS DEL MISMO DATO, no dos features. Board para
- * recorrer, colorear y fijar; Timeline para leer la historia en orden. El pin
- * es un concepto del tablero: en Timeline no reordena nada, porque el tiempo no
- * se reordena.
+ * Board y Timeline son DOS LECTURAS DEL MISMO DATO, no dos features. El pin es
+ * un concepto del tablero: en el historial no reordena nada, porque el tiempo
+ * no se reordena.
  *
- * El escenario que sigue mandando: un coach en el medio de la cancha, sin
- * señal. Escribir funciona siempre.
+ * Tocar una nota NAVEGA a su pantalla. Acá no hay modales apilados: el hilo se
+ * lee en `/notas/[id]`, que además le da URL propia a cada nota.
  */
 
 import * as React from 'react'
-import { useParams } from 'next/navigation'
+import Link from 'next/link'
+import { useParams, useRouter } from 'next/navigation'
 import {
   IconAlertTriangle as AlertTriangle,
   IconCircleDashed as CircleDashed,
   IconCornerDownRight as CornerDownRight,
+  IconEyeOff as EyeOff,
   IconLayoutGrid as LayoutGrid,
   IconPalette as Palette,
+  IconPencil as Pencil,
   IconPin as Pin,
   IconPlus as Plus,
   IconSearch as Search,
   IconTimeline as TimelineIcon,
-  IconX as X,
+  IconTrash as Trash,
 } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
@@ -36,30 +38,25 @@ import { NotaCard } from '@/components/club/nota-card'
 import { NotaComposer } from '@/components/club/nota-composer'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { useFeatures } from '@/hooks/useFeatures'
-import { NOTE_COLORS, NOTE_COLOR_KEYS, noteColor, type NoteColor } from '@/lib/club/notas-colors'
+import { NOTE_COLORS, NOTE_COLOR_KEYS, noteColor } from '@/lib/club/notas-colors'
 import type { ContextEvent, ContextPlayer } from '@/lib/club/notas-context'
+import { fmtDate, fmtTime, roleLabel, CLUB_TZ } from '@/lib/club/notas-format'
 import { flush, pending } from '@/lib/club/notas-outbox'
 import type { ClubNote, PendingNote } from '@/lib/club/notas-types'
-
-const TZ = 'America/Argentina/Buenos_Aires'
 
 type View = 'board' | 'timeline'
 
 function dayKey(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-CA', { timeZone: TZ })
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: CLUB_TZ })
 }
 
 function dayLabel(iso: string): string {
   const key = dayKey(iso)
-  if (key === new Date().toLocaleDateString('en-CA', { timeZone: TZ })) return 'Hoy'
-  if (key === new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: TZ })) return 'Ayer'
+  if (key === new Date().toLocaleDateString('en-CA', { timeZone: CLUB_TZ })) return 'Hoy'
+  if (key === new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', { timeZone: CLUB_TZ })) return 'Ayer'
   return new Date(iso).toLocaleDateString('es-AR', {
-    weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ,
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: CLUB_TZ,
   })
-}
-
-function time(iso: string): string {
-  return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })
 }
 
 export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
@@ -68,24 +65,23 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
   const { supabase, session } = useClubCtx()
   const { setItems } = useBreadcrumb()
   const features = useFeatures()
+  const router = useRouter()
 
-  const [clubId, setClubId]   = React.useState<string | null>(null)
-  const [notes, setNotes]     = React.useState<ClubNote[]>([])
+  const [clubId, setClubId]      = React.useState<string | null>(null)
+  const [notes, setNotes]        = React.useState<ClubNote[]>([])
   const [pinnedNotes, setPinned] = React.useState<ClubNote[]>([])
-  const [queue, setQueue]     = React.useState<PendingNote[]>([])
-  const [roster, setRoster]   = React.useState<ContextPlayer[]>([])
-  const [events, setEvents]   = React.useState<ContextEvent[]>([])
-  const [cursor, setCursor]   = React.useState<string | null>(null)
-  const [loading, setLoading] = React.useState(true)
-  const [error, setError]     = React.useState<string | null>(null)
-  const [online, setOnline]   = React.useState(true)
+  const [queue, setQueue]        = React.useState<PendingNote[]>([])
+  const [roster, setRoster]      = React.useState<ContextPlayer[]>([])
+  const [events, setEvents]      = React.useState<ContextEvent[]>([])
+  const [cursor, setCursor]      = React.useState<string | null>(null)
+  const [loading, setLoading]    = React.useState(true)
+  const [error, setError]        = React.useState<string | null>(null)
+  const [online, setOnline]      = React.useState(true)
 
-  const [view, setView]       = React.useState<View>('board')
-  const [query, setQuery]     = React.useState('')
+  const [view, setView]          = React.useState<View>('board')
+  const [query, setQuery]        = React.useState('')
   const [composing, setComposing] = React.useState(false)
-  const [replyTo, setReplyTo] = React.useState<ClubNote | null>(null)
-  const [editing, setEditing] = React.useState<ClubNote | null>(null)
-  const [detail, setDetail]   = React.useState<ClubNote | null>(null)
+  const [menuFor, setMenuFor]    = React.useState<ClubNote | null>(null)
 
   React.useEffect(() => {
     setItems([{ label: 'Notas' }])
@@ -123,7 +119,6 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
     return json as { notes: ClubNote[]; pinned: ClubNote[]; nextCursor: string | null }
   }, [authHeader])
 
-  // ── Carga inicial ─────────────────────────────────────────────────────────
   React.useEffect(() => {
     let cancelled = false
 
@@ -141,8 +136,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
         if (cancelled) return
         setClubId(id)
 
-        // La cola primero: abrir sin señal tiene que mostrar algo útil, no una
-        // pantalla vacía con un error.
+        // La cola primero: abrir sin señal tiene que mostrar algo útil.
         const queued = await pending(id)
         if (!cancelled) setQueue(queued)
 
@@ -184,7 +178,6 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
     setCursor(fresh.nextCursor)
   }, [fetchNotes])
 
-  // ── Subir lo pendiente ────────────────────────────────────────────────────
   const sync = React.useCallback(async () => {
     if (!clubId || !navigator.onLine) return
     const headers = authHeader()
@@ -212,8 +205,6 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
     return () => window.removeEventListener('online', sync)
   }, [clubId, sync])
 
-  // Buscar vuelve al servidor: el hilo está paginado y filtrar en memoria solo
-  // buscaría dentro de la página cargada.
   React.useEffect(() => {
     if (!clubId) return
     const t = setTimeout(() => { void reload(clubId, query) }, 300)
@@ -221,34 +212,25 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
   }, [query, clubId, reload])
 
   // ── Acciones ──────────────────────────────────────────────────────────────
-  async function patch(id: string, payload: Record<string, unknown>) {
-    const headers = authHeader()
-    if (!headers) return
-    const res = await fetch('/api/club/notas', {
-      method: 'PATCH',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, ...payload }),
-    })
-    if (!res.ok) {
-      const json = await res.json().catch(() => ({}))
-      throw new Error(json.error ?? 'No pudimos guardar el cambio.')
-    }
-  }
-
-  /** Optimista, y revierte si falla: mostrar un cambio que no se guardó es peor. */
   async function apply(note: ClubNote, payload: Record<string, unknown>, local: Partial<ClubNote>) {
     const before = { notes, pinnedNotes }
-    const patchLocal = (list: ClubNote[]) =>
-      list.map((n) => (n.id === note.id ? { ...n, ...local } : n))
-
+    const patchLocal = (list: ClubNote[]) => list.map((n) => (n.id === note.id ? { ...n, ...local } : n))
     setNotes(patchLocal)
     setPinned(patchLocal)
-    setDetail((d) => (d && d.id === note.id ? { ...d, ...local } : d))
+
+    const headers = authHeader()
+    if (!headers) return
 
     try {
-      await patch(note.id, payload)
-      if (clubId && 'pinned' in local) await reload(clubId, query)
+      const res = await fetch('/api/club/notas', {
+        method: 'PATCH',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: note.id, ...payload }),
+      })
+      if (!res.ok) throw new Error('No pudimos guardar el cambio.')
+      if (clubId && 'pinned' in payload) await reload(clubId, query)
     } catch (err) {
+      // Revierte: mostrar un cambio que no se guardó es peor que no mostrarlo.
       setNotes(before.notes)
       setPinned(before.pinnedNotes)
       setError(err instanceof Error ? err.message : 'No pudimos guardar el cambio.')
@@ -265,7 +247,6 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
       if (!res.ok) throw new Error('No pudimos borrar la nota.')
       setNotes((prev) => prev.filter((n) => n.id !== note.id))
       setPinned((prev) => prev.filter((n) => n.id !== note.id))
-      setDetail(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos borrar la nota.')
     }
@@ -280,7 +261,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
 
   if (!features.notas) return null
 
-  // ── Armado de las vistas ──────────────────────────────────────────────────
+  // ── Armado ────────────────────────────────────────────────────────────────
   const replyCount = new Map<string, number>()
   for (const n of notes) {
     if (n.parentId) replyCount.set(n.parentId, (replyCount.get(n.parentId) ?? 0) + 1)
@@ -291,28 +272,26 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
   const roots = notes.filter((n) => !n.parentId)
   const boardRoots = roots.filter((n) => !pinnedIds.has(n.id))
 
-  const days: { label: string; notes: ClubNote[] }[] = []
-  for (const note of boardRoots) {
-    const label = dayLabel(note.createdAt)
-    const last = days[days.length - 1]
-    if (last?.label === label) last.notes.push(note)
-    else days.push({ label, notes: [note] })
+  const group = (list: ClubNote[]) => {
+    const out: { label: string; notes: ClubNote[] }[] = []
+    for (const note of list) {
+      const label = dayLabel(note.createdAt)
+      const last = out[out.length - 1]
+      if (last?.label === label) last.notes.push(note)
+      else out.push({ label, notes: [note] })
+    }
+    return out
   }
 
-  const isMine = (n: ClubNote) => n.author.id === session?.user?.id
+  const href = (n: ClubNote) => `/club/${slug}/notas/${n.id}`
 
   function cardProps(note: ClubNote) {
     return {
       note,
       replies: replyCount.get(note.id) ?? 0,
-      isMine: isMine(note),
-      onOpen: () => setDetail(note),
-      onMenu: () => setDetail(note),
-      onTogglePin: () => void apply(
-        note,
-        { pinned: !note.pinned },
-        { pinned: !note.pinned, pinUntil: null },
-      ),
+      href: href(note),
+      onMenu: () => setMenuFor(note),
+      onTogglePin: () => void apply(note, { pinned: !note.pinned }, { pinned: !note.pinned, pinUntil: null }),
     }
   }
 
@@ -321,7 +300,6 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
       <ClubPageHeader title="Notas" subtitle="Lo que ve el cuerpo técnico. El atleta no." />
 
       <div className="mx-auto w-full max-w-6xl px-4 pb-32 sm:px-6">
-        {/* Buscar + vista */}
         <div className="mb-4 flex gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8A928C]" aria-hidden />
@@ -330,7 +308,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar…"
               aria-label="Buscar en las notas"
-              className="h-11 w-full rounded-xl border border-[#E7EAE6] bg-white pl-9 pr-3 text-base text-[#1A1D1B] placeholder:text-[#8A928C]"
+              className="h-11 w-full rounded-xl border border-[#E7EAE6] bg-white pl-9 pr-3 text-base text-[#1A1D1B] transition-colors placeholder:text-[#8A928C] hover:border-[#D8DCD6]"
             />
           </div>
 
@@ -344,8 +322,8 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
                   aria-label={label}
                   title={label}
                   onClick={() => setView(key)}
-                  className={`flex size-9 items-center justify-center rounded-lg ${
-                    view === key ? 'bg-white text-[#1A1D1B]' : 'text-[#8A928C]'
+                  className={`flex size-9 items-center justify-center rounded-lg transition-colors ${
+                    view === key ? 'bg-white text-[#1A1D1B]' : 'text-[#8A928C] hover:text-[#5C655E]'
                   }`}
                 >
                   <Icon className="size-5" aria-hidden />
@@ -386,25 +364,19 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
           <>
             {queue.length > 0 && (
               <Section label="Sin subir">
-                <Masonry>
-                  {queue.map((n) => <PendingCard key={n.clientKey} note={n} />)}
-                </Masonry>
+                <Masonry>{queue.map((n) => <PendingCard key={n.clientKey} note={n} />)}</Masonry>
               </Section>
             )}
 
             {pinnedNotes.length > 0 && (
               <Section label="Fijadas" icon={<Pin className="size-3.5" aria-hidden />}>
-                <Masonry>
-                  {pinnedNotes.map((n) => <NotaCard key={n.id} {...cardProps(n)} />)}
-                </Masonry>
+                <Masonry>{pinnedNotes.map((n) => <NotaCard key={n.id} {...cardProps(n)} />)}</Masonry>
               </Section>
             )}
 
-            {days.map((day) => (
+            {group(boardRoots).map((day) => (
               <Section key={day.label} label={day.label}>
-                <Masonry>
-                  {day.notes.map((n) => <NotaCard key={n.id} {...cardProps(n)} />)}
-                </Masonry>
+                <Masonry>{day.notes.map((n) => <NotaCard key={n.id} {...cardProps(n)} />)}</Masonry>
               </Section>
             ))}
           </>
@@ -422,45 +394,35 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
               </Section>
             )}
 
-            {(() => {
-              const tl: { label: string; notes: ClubNote[] }[] = []
-              for (const note of roots) {
-                const label = dayLabel(note.createdAt)
-                const last = tl[tl.length - 1]
-                if (last?.label === label) last.notes.push(note)
-                else tl.push({ label, notes: [note] })
-              }
-              return tl.map((day) => (
-                <Section key={day.label} label={day.label}>
-                  <ol className="border-l border-[#E7EAE6] pl-4">
-                    {day.notes.map((note) => (
-                      <li key={note.id} className="relative py-2">
-                        <span
-                          className="absolute -left-[21px] top-4 size-2.5 rounded-full border-2 border-white"
-                          style={{ background: NOTE_COLORS[noteColor(note.color)].border }}
-                          aria-hidden
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setDetail(note)}
-                          className="w-full text-left"
-                        >
-                          <p className="text-xs text-[#8A928C]">
-                            {time(note.createdAt)} · {note.author.roleLabel ?? note.author.name}
+            {group(roots).map((day) => (
+              <Section key={day.label} label={day.label}>
+                <ol className="border-l border-[#E7EAE6] pl-4">
+                  {day.notes.map((note) => (
+                    <li key={note.id} className="relative">
+                      <span
+                        className="absolute -left-[21px] top-4 size-2.5 rounded-full border-2 border-white"
+                        style={{ background: NOTE_COLORS[noteColor(note.color)].border }}
+                        aria-hidden
+                      />
+                      <Link
+                        href={href(note)}
+                        className="-mx-2 block rounded-lg px-2 py-2 transition-colors hover:bg-[#FAFBF8]"
+                      >
+                        <p className="text-xs text-[#8A928C]">
+                          {fmtTime(note.createdAt)} · {roleLabel(note.author.role) ?? note.author.name}
+                        </p>
+                        <p className="text-[15px] leading-relaxed text-[#1A1D1B]">{note.body}</p>
+                        {note.players.length > 0 && (
+                          <p className="mt-0.5 text-xs font-semibold text-[#2A6B4A]">
+                            {note.players.map((p) => `@ ${p.name}`).join(' · ')}
                           </p>
-                          <p className="text-[15px] leading-relaxed text-[#1A1D1B]">{note.body}</p>
-                          {note.players.length > 0 && (
-                            <p className="mt-0.5 text-xs font-semibold text-[#2A6B4A]">
-                              {note.players.map((p) => `@ ${p.name}`).join(' · ')}
-                            </p>
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                </Section>
-              ))
-            })()}
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </Section>
+            ))}
           </div>
         )}
 
@@ -468,73 +430,60 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
           <button
             type="button"
             onClick={() => void loadMore()}
-            className="mt-5 h-11 w-full rounded-xl border border-[#E7EAE6] bg-white text-sm font-semibold text-[#1A1D1B]"
+            className="mt-5 h-11 w-full rounded-xl border border-[#E7EAE6] bg-white text-sm font-semibold text-[#1A1D1B] transition-colors hover:bg-[#FAFBF8]"
           >
             Ver anteriores
           </button>
         )}
       </div>
 
-      {/* ── FAB ─────────────────────────────────────────────────────────
-          Escribir tiene que estar a un tap desde cualquier scroll. */}
-      {!composing && !detail && (
+      {/* ── FAB ─────────────────────────────────────────────────────── */}
+      {!composing && !menuFor && (
         <button
           type="button"
-          onClick={() => { setEditing(null); setReplyTo(null); setComposing(true) }}
+          onClick={() => setComposing(true)}
           aria-label="Escribir una nota"
-          className="fixed bottom-24 right-4 z-30 flex size-14 items-center justify-center rounded-full bg-[#2A6B4A] text-white lg:bottom-8 lg:right-8"
+          title="Escribir una nota"
+          className="fixed bottom-24 right-4 z-30 flex size-14 items-center justify-center rounded-full bg-[#2A6B4A] text-white transition-colors hover:bg-[#235A3E] lg:bottom-8 lg:right-8"
         >
           <Plus className="size-7" strokeWidth={2.5} aria-hidden />
         </button>
       )}
 
-      {/* ── Compositor ──────────────────────────────────────────────── */}
       {composing && clubId && (
-        <Sheet onClose={() => { setComposing(false); setEditing(null); setReplyTo(null) }}>
+        <Sheet onClose={() => setComposing(false)}>
           <NotaComposer
             clubId={clubId}
             roster={roster}
             events={events}
-            replyTo={replyTo}
-            editing={editing}
             autoFocus
-            onQueued={async (note) => {
+            onQueued={async () => {
               setQueue(await pending(clubId))
               setComposing(false)
               void sync()
             }}
-            onEdited={async (id, body) => {
-              await patch(id, { body })
-              const stamp = new Date().toISOString()
-              const upd = (list: ClubNote[]) =>
-                list.map((n) => (n.id === id ? { ...n, body, editedAt: stamp } : n))
-              setNotes(upd)
-              setPinned(upd)
-              setComposing(false)
-            }}
-            onCancel={() => { setComposing(false); setEditing(null); setReplyTo(null) }}
+            onEdited={async () => {}}
+            onCancel={() => setComposing(false)}
           />
         </Sheet>
       )}
 
-      {/* ── Detalle ─────────────────────────────────────────────────── */}
-      {detail && (
-        <NotaDetail
-          note={detail}
-          replies={notes.filter((n) => n.parentId === detail.id)}
-          isMine={isMine(detail)}
+      {/* ── Menú de opciones ───────────────────────────────────────── */}
+      {menuFor && (
+        <OptionsSheet
+          note={menuFor}
           events={events}
-          onClose={() => setDetail(null)}
-          onColor={(color) => void apply(detail, { color }, { color })}
-          onPin={(until) => void apply(
-            detail,
-            { pinned: true, pin_until: until },
-            { pinned: true, pinUntil: until },
-          )}
-          onUnpin={() => void apply(detail, { pinned: false }, { pinned: false, pinUntil: null })}
-          onReply={() => { setReplyTo(detail); setEditing(null); setDetail(null); setComposing(true) }}
-          onEdit={() => { setEditing(detail); setReplyTo(null); setDetail(null); setComposing(true) }}
-          onDelete={() => void remove(detail)}
+          isMine={menuFor.author.id === session?.user?.id}
+          onClose={() => setMenuFor(null)}
+          onColor={(color) => { void apply(menuFor, { color }, { color }); setMenuFor(null) }}
+          onPin={(until) => {
+            void apply(menuFor, { pinned: true, pin_until: until }, { pinned: true, pinUntil: until })
+            setMenuFor(null)
+          }}
+          onUnpin={() => { void apply(menuFor, { pinned: false }, { pinned: false, pinUntil: null }); setMenuFor(null) }}
+          onReply={() => router.push(href(menuFor))}
+          onEdit={() => router.push(`${href(menuFor)}?editar=1`)}
+          onDelete={() => { const n = menuFor; setMenuFor(null); void remove(n) }}
         />
       )}
     </>
@@ -566,7 +515,7 @@ function Section({ label, icon, children }: { label: string; icon?: React.ReactN
 function PendingCard({ note }: { note: PendingNote }) {
   return (
     <article className="break-inside-avoid rounded-2xl border border-dashed border-[#D8DCD6] bg-white p-4">
-      <p className="mb-2 flex items-center gap-1.5 text-xs text-[#667069]">
+      <p className="mb-2 flex items-center gap-1.5 text-xs text-[#5C655E]">
         <CircleDashed className="size-3.5" aria-hidden />
         Sube cuando vuelva la señal
       </p>
@@ -577,7 +526,6 @@ function PendingCard({ note }: { note: PendingNote }) {
   )
 }
 
-/** Hoja de abajo. En desktop queda centrada; en mobile es la altura natural. */
 function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
   React.useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -600,176 +548,123 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
   )
 }
 
-function NotaDetail({
-  note, replies, isMine, events,
+/**
+ * Las opciones de una nota. Una sola hoja, sin modal encima de modal: lo que
+ * necesita más espacio (el hilo, editar) se va a la pantalla de la nota.
+ */
+function OptionsSheet({
+  note, events, isMine,
   onClose, onColor, onPin, onUnpin, onReply, onEdit, onDelete,
 }: {
   note: ClubNote
-  replies: ClubNote[]
-  isMine: boolean
   events: ContextEvent[]
+  isMine: boolean
   onClose: () => void
-  onColor: (color: NoteColor) => void
+  onColor: (color: string) => void
   onPin: (until: string | null) => void
   onUnpin: () => void
   onReply: () => void
   onEdit: () => void
   onDelete: () => void
 }) {
-  const [palette, setPalette] = React.useState(false)
   const [pinMenu, setPinMenu] = React.useState(false)
 
   // "Hasta el próximo entrenamiento" se resuelve a una fecha ACÁ, al fijar. Si
-  // después mueven el entrenamiento el pin no lo sigue — es una simplificación
-  // consciente, y la UI dice la fecha para que no sorprenda.
-  const next = (type: 'entrenamiento' | 'partido') =>
+  // después mueven el entrenamiento el pin no lo sigue: simplificación
+  // consciente, y por eso la UI muestra la fecha.
+  const nextEvent = (type: 'entrenamiento' | 'partido') =>
     events.find((e) => new Date(e.startsAt) > new Date() && e.title.toLowerCase().includes(type))
     ?? events.find((e) => new Date(e.startsAt) > new Date())
 
   return (
     <Sheet onClose={onClose}>
-      <p className="text-xs font-bold uppercase tracking-wider text-[#667069]">
-        {note.author.roleLabel ?? 'Cuerpo técnico'}
-      </p>
+      <p className="mb-3 line-clamp-2 text-sm text-[#667069]">{note.body}</p>
 
-      <p className="mt-2 whitespace-pre-wrap break-words text-[17px] leading-relaxed text-[#1A1D1B]">
-        {note.body}
-      </p>
+      {/* El color primero: es lo que más se toca. Círculos, sin dropdown. */}
+      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8A928C]">Color</p>
+      <div className="mb-4 flex flex-wrap gap-2">
+        {NOTE_COLOR_KEYS.map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onColor(key)}
+            aria-label={NOTE_COLORS[key].label}
+            title={NOTE_COLORS[key].label}
+            className={`size-11 rounded-full border-2 transition-transform hover:scale-105 ${
+              noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E7EAE6]'
+            }`}
+            style={{ background: NOTE_COLORS[key].bg }}
+          />
+        ))}
+      </div>
 
-      {note.players.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {note.players.map((p) => (
-            <span key={p.id} className="rounded-full bg-[#F0F9F4] px-2.5 py-1 text-xs font-semibold text-[#2A6B4A]">
-              @ {p.name}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="overflow-hidden rounded-xl border border-[#E7EAE6]">
+        {note.pinned ? (
+          <Row icon={<Pin className="size-5" aria-hidden />} label="Despegar" onClick={onUnpin} />
+        ) : (
+          <Row icon={<Pin className="size-5" aria-hidden />} label="Fijar" onClick={() => setPinMenu((v) => !v)} />
+        )}
 
-      <p className="mt-3 text-sm text-[#667069]">
-        {[note.event?.title, `${note.author.name} · ${time(note.createdAt)}`].filter(Boolean).join(' · ')}
-      </p>
+        {pinMenu && !note.pinned && (
+          <div className="border-t border-[#E7EAE6] bg-[#FAFBF8]">
+            <Row label="Hasta que la despegue" inset onClick={() => onPin(null)} />
+            {(['entrenamiento', 'partido'] as const).map((type) => {
+              const ev = nextEvent(type)
+              if (!ev) return null
+              return (
+                <Row
+                  key={type}
+                  label={`Hasta el próximo ${type}`}
+                  hint={fmtDate(ev.startsAt)}
+                  inset
+                  onClick={() => onPin(ev.startsAt)}
+                />
+              )
+            })}
+          </div>
+        )}
 
-      {note.pinned && (
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-[#2A6B4A]">
-          <Pin className="size-4" aria-hidden />
-          {note.pinUntil
-            ? `Fijada hasta el ${new Date(note.pinUntil).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: TZ })}`
-            : 'Fijada'}
-        </p>
-      )}
-
-      {replies.length > 0 && (
-        <div className="mt-4 flex flex-col gap-3 border-l-2 border-[#E7EAE6] pl-3">
-          {replies.map((r) => (
-            <div key={r.id}>
-              <p className="text-xs text-[#8A928C]">{r.author.name} · {time(r.createdAt)}</p>
-              <p className="whitespace-pre-wrap text-sm text-[#1A1D1B]">{r.body}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Acciones. El color va primero porque es lo que más se toca. */}
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#E7EAE6] pt-4">
-        <IconBtn label="Cambiar color" onClick={() => { setPalette((v) => !v); setPinMenu(false) }}>
-          <Palette className="size-5" aria-hidden />
-        </IconBtn>
-
-        <IconBtn
-          label={note.pinned ? 'Despegar' : 'Fijar arriba'}
-          onClick={() => (note.pinned ? onUnpin() : (setPinMenu((v) => !v), setPalette(false)))}
-        >
-          <Pin className={`size-5 ${note.pinned ? 'text-[#2A6B4A]' : ''}`} aria-hidden />
-        </IconBtn>
-
-        <button
-          type="button"
-          onClick={onReply}
-          className="flex h-11 items-center gap-1.5 rounded-xl border border-[#E7EAE6] px-4 text-sm font-semibold text-[#1A1D1B]"
-        >
-          <CornerDownRight className="size-4" aria-hidden />
-          Responder
-        </button>
-
-        <div className="flex-1" />
+        <Row icon={<CornerDownRight className="size-5" aria-hidden />} label="Responder" onClick={onReply} />
 
         {isMine && (
           <>
-            <button type="button" onClick={onEdit} className="h-11 px-3 text-sm font-semibold text-[#1A1D1B]">
-              Editar
-            </button>
-            <button type="button" onClick={onDelete} className="h-11 px-3 text-sm font-semibold text-[#9F1239]">
-              Borrar
-            </button>
+            <Row icon={<Pencil className="size-5" aria-hidden />} label="Editar" onClick={onEdit} />
+            <Row icon={<Trash className="size-5" aria-hidden />} label="Borrar" danger onClick={onDelete} />
           </>
         )}
       </div>
 
-      {/* Paleta: círculos y listo. Sin dropdown, sin "seleccionar propiedad". */}
-      {palette && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {NOTE_COLOR_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => { onColor(key); setPalette(false) }}
-              aria-label={NOTE_COLORS[key].label}
-              title={NOTE_COLORS[key].label}
-              className={`size-11 rounded-full border-2 ${
-                noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E7EAE6]'
-              }`}
-              style={{ background: NOTE_COLORS[key].bg }}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Fijar CON VENCIMIENTO — lo que evita que el tablero se llene de cosas
-          fijadas que ya no importan, que es donde Keep se queda corto. */}
-      {pinMenu && (
-        <div className="mt-3 overflow-hidden rounded-xl border border-[#E7EAE6]">
-          <PinOption label="Fijada hasta que la despegue" onClick={() => { onPin(null); setPinMenu(false) }} />
-          {(['entrenamiento', 'partido'] as const).map((type) => {
-            const ev = next(type)
-            if (!ev) return null
-            return (
-              <PinOption
-                key={type}
-                label={`Hasta el próximo ${type}`}
-                hint={new Date(ev.startsAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: TZ })}
-                onClick={() => { onPin(ev.startsAt); setPinMenu(false) }}
-              />
-            )
-          })}
-        </div>
-      )}
+      {/* Se dice en pantalla, no solo en la doc: el que escribe tiene que saber
+          quién lo lee. Es lo que hace que alguien anote lo que importa. */}
+      <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-[#8A928C]">
+        <EyeOff className="mt-0.5 size-4 shrink-0" aria-hidden />
+        Nombrar a un atleta conecta la nota con su ficha para el cuerpo técnico.
+        El atleta no ve esta nota en su app.
+      </p>
     </Sheet>
   )
 }
 
-function IconBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+function Row({
+  icon, label, hint, danger, inset, onClick,
+}: {
+  icon?: React.ReactNode
+  label: string
+  hint?: string
+  danger?: boolean
+  inset?: boolean
+  onClick: () => void
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
-      title={label}
-      className="flex size-11 items-center justify-center rounded-xl border border-[#E7EAE6] text-[#667069]"
+      className={`flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left text-sm font-medium transition-colors hover:bg-[#FAFBF8] ${
+        inset ? 'pl-12' : ''
+      } ${danger ? 'text-[#9F1239]' : 'text-[#1A1D1B]'}`}
     >
-      {children}
-    </button>
-  )
-}
-
-function PinOption({ label, hint, onClick }: { label: string; hint?: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm text-[#1A1D1B]"
-    >
-      {label}
+      {icon}
+      <span className="flex-1">{label}</span>
       {hint && <span className="shrink-0 text-xs text-[#8A928C]">{hint}</span>}
     </button>
   )

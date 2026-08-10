@@ -13,107 +13,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getClubAdmin } from '@/lib/club/access'
 import { canUseNotas } from '@/lib/club/notas-access'
-import { ROLE_LABELS, type StaffRole } from '@/lib/club/staff-roles'
 import { NOTE_COLOR_KEYS } from '@/lib/club/notas-colors'
-import type { ClubNote } from '@/lib/club/notas-types'
+import { NOTE_COLUMNS, decorateNotes, getNotasUser } from '@/lib/club/notas-server'
 
 export const runtime = 'nodejs'
 
 const PAGE_SIZE = 30
 const MAX_BODY  = 4000
 
-const COLUMNS =
-  'id, club_id, body, author_id, created_at, edited_at, client_key, parent_id, color, pinned, pin_until, club_events(id, title)'
-
-async function getUser(req: NextRequest) {
-  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '')
-  if (!token) return null
-
-  const supabase = getClubAdmin()
-  const { data: { user }, error } = await supabase.auth.getUser(token)
-  return error || !user ? null : user
-}
-
-/** Autores + jugadores nombrados de un conjunto de notas, en dos consultas. */
-async function decorate(
-  supabase: ReturnType<typeof getClubAdmin>,
-  rows: Record<string, unknown>[],
-): Promise<ClubNote[]> {
-  if (rows.length === 0) return []
-
-  const noteIds   = rows.map((r) => r.id as string)
-  const authorIds = [...new Set(rows.map((r) => r.author_id as string))]
-  const clubId    = rows[0]?.club_id as string | undefined
-
-  const [authorsRes, playersRes, staffRes] = await Promise.all([
-    supabase.from('trainers').select('id, name, avatar_url').in('id', authorIds),
-    supabase
-      .from('club_note_players')
-      .select('note_id, player_id, players!inner(full_name)')
-      .in('note_id', noteIds),
-    // En qué carácter escribió cada autor. La misma frase significa cosas
-    // distintas si la dice el PF o el kinesiólogo.
-    clubId
-      ? supabase
-          .from('squad_staff')
-          .select('user_id, role, squads!inner(club_id)')
-          .in('user_id', authorIds)
-          .eq('squads.club_id', clubId)
-      : Promise.resolve({ data: [], error: null }),
-  ])
-
-  const authors = new Map(
-    ((authorsRes.data ?? []) as { id: string; name: string | null; avatar_url: string | null }[])
-      .map((a) => [a.id, a]),
-  )
-
-  const roles = new Map<string, string>()
-  for (const row of (staffRes.data ?? []) as { user_id: string; role: string }[]) {
-    if (!roles.has(row.user_id)) roles.set(row.user_id, ROLE_LABELS[row.role as StaffRole] ?? '')
-  }
-
-  const players = new Map<string, { id: string; name: string }[]>()
-  for (const row of (playersRes.data ?? []) as {
-    note_id: string; player_id: string; players: { full_name: string } | { full_name: string }[]
-  }[]) {
-    const player = Array.isArray(row.players) ? row.players[0] : row.players
-    const list = players.get(row.note_id) ?? []
-    list.push({ id: row.player_id, name: player?.full_name ?? 'Atleta' })
-    players.set(row.note_id, list)
-  }
-
-  return rows.map((row) => ({
-    id:         row.id as string,
-    body:       row.body as string,
-    createdAt:  row.created_at as string,
-    editedAt:   (row.edited_at as string | null) ?? null,
-    clientKey:  row.client_key as string,
-    parentId:   (row.parent_id as string | null) ?? null,
-    color: (row.color as string) ?? 'neutral',
-    // El vencimiento se resuelve al leer: así la nota se despega sola cuando
-    // pasa el partido, sin depender de ningún job que la limpie.
-    pinned: row.pinned === true
-      && (!row.pin_until || new Date(row.pin_until as string).getTime() > Date.now()),
-    pinUntil: (row.pin_until as string | null) ?? null,
-    author: {
-      id:        row.author_id as string,
-      name:      authors.get(row.author_id as string)?.name ?? 'Alguien del staff',
-      avatar:    authors.get(row.author_id as string)?.avatar_url ?? null,
-      roleLabel: roles.get(row.author_id as string) || null,
-    },
-    event: row.club_events
-      ? {
-          id:    (row.club_events as { id: string }).id,
-          title: (row.club_events as { title: string }).title,
-        }
-      : null,
-    players: players.get(row.id as string) ?? [],
-  }))
-}
-
 export async function GET(req: NextRequest) {
   try {
-    const user = await getUser(req)
+    const user = await getNotasUser(req)
     if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const clubId   = req.nextUrl.searchParams.get('club_id')?.trim()
@@ -130,7 +40,7 @@ export async function GET(req: NextRequest) {
 
     let q = supabase
       .from('club_notes')
-      .select(COLUMNS)
+      .select(NOTE_COLUMNS)
       .eq('club_id', clubId)
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
@@ -162,7 +72,7 @@ export async function GET(req: NextRequest) {
       ? Promise.resolve({ data: [], error: null })
       : supabase
           .from('club_notes')
-          .select(COLUMNS)
+          .select(NOTE_COLUMNS)
           .eq('club_id', clubId)
           .eq('pinned', true)
           .is('deleted_at', null)
@@ -178,8 +88,8 @@ export async function GET(req: NextRequest) {
     const page    = rows.slice(0, PAGE_SIZE)
 
     const [notes, pinned] = await Promise.all([
-      decorate(supabase, page),
-      decorate(supabase, (pinnedRes.data ?? []) as Record<string, unknown>[]),
+      decorateNotes(supabase, page),
+      decorateNotes(supabase, (pinnedRes.data ?? []) as Record<string, unknown>[]),
     ])
 
     return NextResponse.json({
@@ -195,7 +105,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getUser(req)
+    const user = await getNotasUser(req)
     if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const payload = await req.json().catch(() => ({}))
@@ -286,7 +196,7 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const user = await getUser(req)
+    const user = await getNotasUser(req)
     if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const payload = await req.json().catch(() => ({}))
@@ -358,7 +268,7 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const user = await getUser(req)
+    const user = await getNotasUser(req)
     if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const id = req.nextUrl.searchParams.get('id')?.trim()

@@ -5,11 +5,10 @@ export type NoteAuthor = {
   name: string
   avatar: string | null
   /**
-   * En qué carácter escribió: "Preparador Físico", "Kinesiólogo".
-   * Es lo que da sentido a la observación — la misma frase significa cosas
-   * distintas según quién la haya visto.
+   * El rol crudo (`strength_coach`, `physio`…). Se manda sin traducir para que
+   * la pantalla decida cuál mostrar — ver `roleLabel()` en notas-format.
    */
-  roleLabel: string | null
+  role: string | null
 }
 
 export type NotePlayer = {

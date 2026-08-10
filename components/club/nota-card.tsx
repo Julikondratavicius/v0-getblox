@@ -14,9 +14,13 @@
  *
  * Nada más entra acá. Cada campo nuevo que alguien quiera sumar compite con la
  * observación, que es lo que el coach vino a leer.
+ *
+ * Tocar la card NAVEGA a la pantalla de la nota, no abre un modal: un hilo
+ * puede tener cien respuestas y apilar modales para leerlas es injugable.
  */
 
 import * as React from 'react'
+import Link from 'next/link'
 import {
   IconDotsVertical as Dots,
   IconMessageCircle as MessageCircle,
@@ -24,15 +28,8 @@ import {
   IconPinnedFilled as PinFilled,
 } from '@tabler/icons-react'
 import { NOTE_COLORS, NOTE_INK_MUTED, noteColor } from '@/lib/club/notas-colors'
+import { fmtTime, roleLabel } from '@/lib/club/notas-format'
 import type { ClubNote } from '@/lib/club/notas-types'
-
-const TZ = 'America/Argentina/Buenos_Aires'
-
-function time(iso: string): string {
-  return new Date(iso).toLocaleTimeString('es-AR', {
-    hour: '2-digit', minute: '2-digit', timeZone: TZ,
-  })
-}
 
 /** Iniciales del autor. Con una sola palabra alcanza una letra. */
 function initials(name: string): string {
@@ -47,74 +44,61 @@ function initials(name: string): string {
 export function NotaCard({
   note,
   replies,
-  isMine,
-  onOpen,
+  href,
   onMenu,
   onTogglePin,
 }: {
   note: ClubNote
   replies: number
-  isMine: boolean
-  onOpen: () => void
-  onMenu: (e: React.MouseEvent) => void
+  href: string
+  onMenu: () => void
   onTogglePin: () => void
 }) {
   const palette = NOTE_COLORS[noteColor(note.color)]
+  const role = roleLabel(note.author.role)
 
   return (
     <article
-      className="break-inside-avoid rounded-2xl border transition-shadow"
+      className="group relative break-inside-avoid rounded-2xl border transition-colors hover:border-[#2A6B4A]/40"
       style={{ background: palette.bg, borderColor: palette.border }}
     >
-      {/* Toda la card abre el detalle. Los controles de arriba se detienen
-          antes de propagar para no abrirlo sin querer. */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onOpen}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}
-        className="w-full cursor-pointer p-4 text-left"
+      {/* Los controles van FUERA del link: un <button> adentro de un <a> es
+          HTML inválido y en algunos navegadores el click se lo come el link. */}
+      <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5">
+        <IconAction
+          label={note.pinned ? 'Despegar' : 'Fijar'}
+          pressed={note.pinned}
+          onClick={onTogglePin}
+        >
+          {note.pinned
+            ? <PinFilled className="size-4 text-[#2A6B4A]" aria-hidden />
+            : <Pin className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />}
+        </IconAction>
+
+        <IconAction label="Ver más opciones" onClick={onMenu}>
+          <Dots className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />
+        </IconAction>
+      </div>
+
+      <Link
+        href={href}
+        className="block p-4 pr-20"
         // La tinta secundaria se setea UNA vez y todo lo de adentro la hereda;
-        // la observación la pisa con su propio color. Así ningún texto de la
-        // card puede quedarse con un gris que no despeja sobre fondo de color.
+        // la observación la pisa. Así ningún texto de la card puede quedarse
+        // con un gris que no despeja sobre fondo de color.
         style={{ color: NOTE_INK_MUTED }}
       >
-        {/* Fila de control: quién escribió, en qué carácter, y las acciones */}
-        <header className="mb-2 flex items-start gap-2">
-          <p className="min-w-0 flex-1 truncate text-xs font-bold uppercase tracking-wider">
-            {note.author.roleLabel ?? 'Cuerpo técnico'}
-          </p>
+        {/* En qué carácter se escribió. Solo cuando aporta: ver roleLabel(). */}
+        {role && (
+          <p className="mb-2 truncate text-xs font-bold uppercase tracking-wider">{role}</p>
+        )}
 
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onTogglePin() }}
-            aria-label={note.pinned ? 'Despegar la nota' : 'Fijar la nota arriba'}
-            aria-pressed={note.pinned}
-            className="-my-2 flex size-11 shrink-0 items-center justify-center"
-          >
-            {note.pinned
-              ? <PinFilled className="size-4 text-[#2A6B4A]" aria-hidden />
-              : <Pin className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />}
-          </button>
-
-          {isMine && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); onMenu(e) }}
-              aria-label="Opciones de la nota"
-              className="-my-2 -mr-2 flex size-11 shrink-0 items-center justify-center"
-            >
-              <Dots className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />
-            </button>
-          )}
-        </header>
-
-        {/* NIVEL 1 — la observación. Lo más grande y lo primero que se lee. */}
+        {/* NIVEL 1 — la observación. Lo primero y lo más grande. */}
         <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-[#1A1D1B]">
           {note.body}
         </p>
 
-        {/* NIVEL 2 — a quién. Chips, que es lo que dice el significado. */}
+        {/* NIVEL 2 — a quién */}
         {note.players.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {note.players.map((p) => (
@@ -130,19 +114,22 @@ export function NotaCard({
 
         {/* NIVEL 3 — dónde y cuándo */}
         <p className="mt-3 truncate text-xs">
-          {[note.event?.title, time(note.createdAt)].filter(Boolean).join(' · ')}
+          {[note.event?.title, fmtTime(note.createdAt)].filter(Boolean).join(' · ')}
           {note.editedAt && ' · editada'}
         </p>
 
-        {/* NIVEL 4 — autor e interacción */}
-        <footer className="mt-2 flex items-center gap-2">
+        {/* NIVEL 4 — quién la creó */}
+        <footer className="mt-3 flex items-center gap-2">
           <span
-            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/80 text-[10px] font-bold"
-            title={note.author.name}
+            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/80 text-[10px] font-bold"
+            aria-hidden
           >
             {initials(note.author.name)}
           </span>
-          <span className="min-w-0 flex-1 truncate text-xs">{note.author.name}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10px] uppercase tracking-wider">Creado por</span>
+            <span className="block truncate text-xs font-medium">{note.author.name}</span>
+          </span>
 
           {replies > 0 && (
             <span className="flex shrink-0 items-center gap-1 text-xs font-medium">
@@ -151,7 +138,35 @@ export function NotaCard({
             </span>
           )}
         </footer>
-      </div>
+      </Link>
     </article>
+  )
+}
+
+/**
+ * Botón de ícono con hover y etiqueta.
+ *
+ * `title` para el mouse, `aria-label` para lector de pantalla: un ícono solo,
+ * sin ninguna de las dos, es un botón que nadie sabe qué hace.
+ */
+function IconAction({
+  label, pressed, onClick, children,
+}: {
+  label: string
+  pressed?: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      className="flex size-11 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] active:bg-black/10"
+    >
+      {children}
+    </button>
   )
 }
