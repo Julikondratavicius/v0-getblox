@@ -34,7 +34,7 @@ import { AthleteCommentsFeed } from '@/components/shared/athlete-comments-feed'
 import type { AthleteComment } from '@/lib/feedback/athlete-comments'
 import { esBaja } from '@/lib/intelligence/thresholds'
 import { ClubAttentionPanel } from '@/components/club/club-attention-panel'
-import { useFeatures } from '@/hooks/useFeatures'
+import { useCoach } from '@/components/blox-admin/coach-context'
 import { useSplashGate } from '@/lib/ui/splash-gate'
 import { cn } from '@/lib/utils'
 
@@ -497,7 +497,15 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   // El panel de atención está en testing: se prende por cuenta con
   // `{"atencion": true}` en `trainers.features`. Apagado, queda el bloque de
   // siempre (fichas + bajas), que no se borra hasta que el nuevo esté validado.
-  const { atencion: atencionEnabled } = useFeatures()
+  //
+  // Se lee `dbFeatures` CRUDO y no `useFeatures()` a propósito: el hook pasa
+  // por `resolveFeatures`, que le devuelve TODAS las features a una cuenta
+  // superadmin (features.config.ts). El servidor, en cambio, exige el flag
+  // explícito en el JSONB (`hasAtencionFeature`). Con el hook, una cuenta
+  // superadmin sin el flag montaba el panel y comía un 404 en cada carga.
+  // Acá cliente y servidor tienen que preguntar exactamente lo mismo.
+  const { dbFeatures } = useCoach()
+  const atencionEnabled = dbFeatures.atencion === true
   // Lo decide el panel después de consultar al motor, y de eso depende si el
   // grid va a una o dos columnas.
   const [attentionHasCases, setAttentionHasCases] = React.useState(false)
