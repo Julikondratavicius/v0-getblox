@@ -4,6 +4,12 @@ export type NoteAuthor = {
   id: string
   name: string
   avatar: string | null
+  /**
+   * En qué carácter escribió: "Preparador Físico", "Kinesiólogo".
+   * Es lo que da sentido a la observación — la misma frase significa cosas
+   * distintas según quién la haya visto.
+   */
+  roleLabel: string | null
 }
 
 export type NotePlayer = {
@@ -21,6 +27,11 @@ export type ClubNote = {
   author: NoteAuthor
   event: { id: string; title: string } | null
   players: NotePlayer[]
+  /** Organización personal, no significado. Ver notas-colors.ts. */
+  color: string
+  pinned: boolean
+  /** Cuándo se despega sola. null = hasta que la despeguen a mano. */
+  pinUntil: string | null
 }
 
 /**

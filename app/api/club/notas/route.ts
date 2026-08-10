@@ -13,12 +13,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getClubAdmin } from '@/lib/club/access'
 import { canUseNotas } from '@/lib/club/notas-access'
+import { ROLE_LABELS, type StaffRole } from '@/lib/club/staff-roles'
+import { NOTE_COLOR_KEYS } from '@/lib/club/notas-colors'
 import type { ClubNote } from '@/lib/club/notas-types'
 
 export const runtime = 'nodejs'
 
 const PAGE_SIZE = 30
 const MAX_BODY  = 4000
+
+const COLUMNS =
+  'id, club_id, body, author_id, created_at, edited_at, client_key, parent_id, color, pinned, pin_until, club_events(id, title)'
 
 async function getUser(req: NextRequest) {
   const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '')
@@ -38,19 +43,34 @@ async function decorate(
 
   const noteIds   = rows.map((r) => r.id as string)
   const authorIds = [...new Set(rows.map((r) => r.author_id as string))]
+  const clubId    = rows[0]?.club_id as string | undefined
 
-  const [authorsRes, playersRes] = await Promise.all([
+  const [authorsRes, playersRes, staffRes] = await Promise.all([
     supabase.from('trainers').select('id, name, avatar_url').in('id', authorIds),
     supabase
       .from('club_note_players')
       .select('note_id, player_id, players!inner(full_name)')
       .in('note_id', noteIds),
+    // En qué carácter escribió cada autor. La misma frase significa cosas
+    // distintas si la dice el PF o el kinesiólogo.
+    clubId
+      ? supabase
+          .from('squad_staff')
+          .select('user_id, role, squads!inner(club_id)')
+          .in('user_id', authorIds)
+          .eq('squads.club_id', clubId)
+      : Promise.resolve({ data: [], error: null }),
   ])
 
   const authors = new Map(
     ((authorsRes.data ?? []) as { id: string; name: string | null; avatar_url: string | null }[])
       .map((a) => [a.id, a]),
   )
+
+  const roles = new Map<string, string>()
+  for (const row of (staffRes.data ?? []) as { user_id: string; role: string }[]) {
+    if (!roles.has(row.user_id)) roles.set(row.user_id, ROLE_LABELS[row.role as StaffRole] ?? '')
+  }
 
   const players = new Map<string, { id: string; name: string }[]>()
   for (const row of (playersRes.data ?? []) as {
@@ -69,10 +89,17 @@ async function decorate(
     editedAt:   (row.edited_at as string | null) ?? null,
     clientKey:  row.client_key as string,
     parentId:   (row.parent_id as string | null) ?? null,
+    color: (row.color as string) ?? 'neutral',
+    // El vencimiento se resuelve al leer: así la nota se despega sola cuando
+    // pasa el partido, sin depender de ningún job que la limpie.
+    pinned: row.pinned === true
+      && (!row.pin_until || new Date(row.pin_until as string).getTime() > Date.now()),
+    pinUntil: (row.pin_until as string | null) ?? null,
     author: {
-      id:     row.author_id as string,
-      name:   authors.get(row.author_id as string)?.name ?? 'Alguien del staff',
-      avatar: authors.get(row.author_id as string)?.avatar_url ?? null,
+      id:        row.author_id as string,
+      name:      authors.get(row.author_id as string)?.name ?? 'Alguien del staff',
+      avatar:    authors.get(row.author_id as string)?.avatar_url ?? null,
+      roleLabel: roles.get(row.author_id as string) || null,
     },
     event: row.club_events
       ? {
@@ -103,7 +130,7 @@ export async function GET(req: NextRequest) {
 
     let q = supabase
       .from('club_notes')
-      .select('id, body, author_id, created_at, edited_at, client_key, parent_id, club_events(id, title)')
+      .select(COLUMNS)
       .eq('club_id', clubId)
       .is('deleted_at', null)
       .order('created_at', { ascending: false })
@@ -125,15 +152,39 @@ export async function GET(req: NextRequest) {
       q = q.in('id', ids)
     }
 
-    const { data, error } = await q
+    // Las fijadas van aparte y sin cursor: una nota fijada hace tres semanas
+    // tiene que seguir arriba, y con la paginación normal caería fuera de la
+    // página y desaparecería justo cuando más importa.
+    //
+    // Solo en la primera página: al pedir "ver anteriores" ya están arriba.
+    const now = new Date().toISOString()
+    const pinnedReq = cursor
+      ? Promise.resolve({ data: [], error: null })
+      : supabase
+          .from('club_notes')
+          .select(COLUMNS)
+          .eq('club_id', clubId)
+          .eq('pinned', true)
+          .is('deleted_at', null)
+          .or(`pin_until.is.null,pin_until.gt.${now}`)
+          .order('created_at', { ascending: false })
+          .limit(20)
+
+    const [{ data, error }, pinnedRes] = await Promise.all([q, pinnedReq])
     if (error) throw error
 
     const rows    = (data ?? []) as Record<string, unknown>[]
     const hasMore = rows.length > PAGE_SIZE
     const page    = rows.slice(0, PAGE_SIZE)
 
+    const [notes, pinned] = await Promise.all([
+      decorate(supabase, page),
+      decorate(supabase, (pinnedRes.data ?? []) as Record<string, unknown>[]),
+    ])
+
     return NextResponse.json({
-      notes: await decorate(supabase, page),
+      notes,
+      pinned,
       nextCursor: hasMore ? (page[page.length - 1]?.created_at as string) ?? null : null,
     })
   } catch (error) {
@@ -239,16 +290,11 @@ export async function PATCH(req: NextRequest) {
     if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
     const payload = await req.json().catch(() => ({}))
-    const id   = String(payload.id ?? '').trim()
-    const body = String(payload.body ?? '').trim()
-    if (!id || !body) return NextResponse.json({ error: 'Faltan datos.' }, { status: 400 })
-    if (body.length > MAX_BODY) {
-      return NextResponse.json({ error: 'La nota es demasiado larga.' }, { status: 400 })
-    }
+    const id = String(payload.id ?? '').trim()
+    if (!id) return NextResponse.json({ error: 'Faltan datos.' }, { status: 400 })
 
     const supabase = getClubAdmin()
 
-    // Solo el autor. Un head coach no reescribe la observación de su PF.
     const { data: note } = await supabase
       .from('club_notes')
       .select('author_id, club_id')
@@ -256,18 +302,52 @@ export async function PATCH(req: NextRequest) {
       .maybeSingle()
 
     const row = note as { author_id: string; club_id: string } | null
-    if (!row || row.author_id !== user.id) {
-      return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
-    }
+    if (!row) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
     if (!(await canUseNotas(supabase, user.id, row.club_id))) {
       return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
     }
 
-    const { error } = await supabase
-      .from('club_notes')
-      .update({ body, edited_at: new Date().toISOString() })
-      .eq('id', id)
+    const patch: Record<string, unknown> = {}
 
+    // El TEXTO es del autor y de nadie más. Un head coach no reescribe la
+    // observación de su preparador físico.
+    if (payload.body !== undefined) {
+      const body = String(payload.body).trim()
+      if (!body) return NextResponse.json({ error: 'La nota está vacía.' }, { status: 400 })
+      if (body.length > MAX_BODY) {
+        return NextResponse.json({ error: 'La nota es demasiado larga.' }, { status: 400 })
+      }
+      if (row.author_id !== user.id) {
+        return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
+      }
+      patch.body = body
+      patch.edited_at = new Date().toISOString()
+    }
+
+    // El COLOR y el FIJADO son del tablero, y el tablero es de todos. Es el
+    // orden compartido del cuerpo técnico: si solo el autor pudiera fijar,
+    // nadie podría subir arriba lo que le importa al equipo hoy.
+    if (payload.color !== undefined) {
+      if (!NOTE_COLOR_KEYS.includes(payload.color)) {
+        return NextResponse.json({ error: 'Color inválido.' }, { status: 400 })
+      }
+      patch.color = payload.color
+    }
+
+    if (payload.pinned !== undefined) {
+      patch.pinned = payload.pinned === true
+      // Despegar limpia el vencimiento: si no, volver a fijar heredaría en
+      // silencio una fecha vieja y la nota se caería sola sin motivo.
+      patch.pin_until = payload.pinned === true
+        ? (payload.pin_until ? String(payload.pin_until) : null)
+        : null
+    }
+
+    if (Object.keys(patch).length === 0) {
+      return NextResponse.json({ error: 'Nada para cambiar.' }, { status: 400 })
+    }
+
+    const { error } = await supabase.from('club_notes').update(patch).eq('id', id)
     if (error) throw error
     return NextResponse.json({ ok: true })
   } catch (error) {
