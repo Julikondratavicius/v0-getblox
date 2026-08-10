@@ -11,8 +11,44 @@ import type { NextRequest } from 'next/server'
 import { getClubAdmin } from '@/lib/club/access'
 import type { ClubNote } from '@/lib/club/notas-types'
 
+/** Lo que trajo la primera migración. Siempre existe. */
+export const NOTE_COLUMNS_BASE =
+  'id, club_id, body, author_id, created_at, edited_at, client_key, parent_id, club_events(id, title)'
+
+/** Base + lo que agregó la migración del tablero (color y fijado). */
 export const NOTE_COLUMNS =
   'id, club_id, body, author_id, created_at, edited_at, client_key, parent_id, color, pinned, pin_until, club_events(id, title)'
+
+/**
+ * Traduce un error de schema a algo accionable.
+ *
+ * Las migraciones de este proyecto se corren a mano, así que "falta una
+ * columna" no es un caso raro: es el estado normal justo después de un deploy.
+ * Un 500 pelado en ese momento cuesta media hora de debug para algo que se
+ * resuelve pegando un SQL.
+ */
+export function schemaHint(error: unknown): string | null {
+  const e = error as { code?: string; message?: string } | null
+  const code = e?.code ?? ''
+  const msg  = e?.message ?? ''
+
+  // 42P01 = tabla inexistente
+  if (code === '42P01' || msg.includes('club_notes" does not exist')) {
+    return 'Falta correr la migración 20260807120000_club_notes.sql en Supabase.'
+  }
+  // 42703 / PGRST204 = columna inexistente
+  if (code === '42703' || code === 'PGRST204' || /column .* does not exist/i.test(msg)) {
+    return 'Falta correr la migración 20260808120000_club_notes_board.sql en Supabase.'
+  }
+  return null
+}
+
+/** ¿El error es "esa columna no existe"? Sirve para reintentar sin ellas. */
+export function isMissingColumn(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null
+  return e?.code === '42703' || e?.code === 'PGRST204'
+    || /column .* does not exist/i.test(e?.message ?? '')
+}
 
 export async function getNotasUser(req: NextRequest) {
   const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '')

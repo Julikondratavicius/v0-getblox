@@ -13,7 +13,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getClubAdmin } from '@/lib/club/access'
 import { canUseNotas } from '@/lib/club/notas-access'
-import { NOTE_COLUMNS, decorateNotes, getNotasUser } from '@/lib/club/notas-server'
+import { NOTE_COLUMNS, decorateNotes, getNotasUser, schemaHint } from '@/lib/club/notas-server'
 
 export const runtime = 'nodejs'
 
@@ -93,6 +93,7 @@ export async function GET(
     })
   } catch (error) {
     console.error('[club/notas/[id] GET]', error)
-    return NextResponse.json({ error: 'No pudimos cargar la nota.' }, { status: 500 })
+    const hint = schemaHint(error)
+    return NextResponse.json({ error: hint ?? 'No pudimos cargar la nota.' }, { status: hint ? 503 : 500 })
   }
 }

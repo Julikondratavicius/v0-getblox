@@ -14,7 +14,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getClubAdmin } from '@/lib/club/access'
 import { canUseNotas } from '@/lib/club/notas-access'
 import { NOTE_COLOR_KEYS } from '@/lib/club/notas-colors'
-import { NOTE_COLUMNS, decorateNotes, getNotasUser } from '@/lib/club/notas-server'
+import {
+  NOTE_COLUMNS, NOTE_COLUMNS_BASE, decorateNotes, getNotasUser,
+  isMissingColumn, schemaHint,
+} from '@/lib/club/notas-server'
 
 export const runtime = 'nodejs'
 
@@ -38,28 +41,34 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
     }
 
-    let q = supabase
-      .from('club_notes')
-      .select(NOTE_COLUMNS)
-      .eq('club_id', clubId)
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false })
-      .limit(PAGE_SIZE + 1)
-
-    if (cursor) q = q.lt('created_at', cursor)
-    // Insensible a mayúsculas y a acentos no: `ilike` alcanza para el volumen
-    // de hoy y no obliga a instalar `unaccent`. Se revisa si molesta.
-    if (query) q = q.ilike('body', `%${query}%`)
-
+    let taggedIds: string[] | null = null
     if (playerId) {
       const { data: tagged } = await supabase
         .from('club_note_players')
         .select('note_id')
         .eq('player_id', playerId)
 
-      const ids = (tagged ?? []).map((r) => (r as { note_id: string }).note_id)
-      if (ids.length === 0) return NextResponse.json({ notes: [], nextCursor: null })
-      q = q.in('id', ids)
+      taggedIds = (tagged ?? []).map((r) => (r as { note_id: string }).note_id)
+      if (taggedIds.length === 0) {
+        return NextResponse.json({ notes: [], pinned: [], nextCursor: null })
+      }
+    }
+
+    const listQuery = (columns: string) => {
+      let q = supabase
+        .from('club_notes')
+        .select(columns)
+        .eq('club_id', clubId)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(PAGE_SIZE + 1)
+
+      if (cursor) q = q.lt('created_at', cursor)
+      // Insensible a mayúsculas; a acentos no: `ilike` alcanza para el volumen
+      // de hoy y no obliga a instalar `unaccent`. Se revisa si molesta.
+      if (query) q = q.ilike('body', `%${query}%`)
+      if (taggedIds) q = q.in('id', taggedIds)
+      return q
     }
 
     // Las fijadas van aparte y sin cursor: una nota fijada hace tres semanas
@@ -68,38 +77,58 @@ export async function GET(req: NextRequest) {
     //
     // Solo en la primera página: al pedir "ver anteriores" ya están arriba.
     const now = new Date().toISOString()
-    const pinnedReq = cursor
-      ? Promise.resolve({ data: [], error: null })
-      : supabase
-          .from('club_notes')
-          .select(NOTE_COLUMNS)
-          .eq('club_id', clubId)
-          .eq('pinned', true)
-          .is('deleted_at', null)
-          .or(`pin_until.is.null,pin_until.gt.${now}`)
-          .order('created_at', { ascending: false })
-          .limit(20)
+    const pinnedQuery = () => supabase
+      .from('club_notes')
+      .select(NOTE_COLUMNS)
+      .eq('club_id', clubId)
+      .eq('pinned', true)
+      .is('deleted_at', null)
+      .or(`pin_until.is.null,pin_until.gt.${now}`)
+      .order('created_at', { ascending: false })
+      .limit(20)
 
-    const [{ data, error }, pinnedRes] = await Promise.all([q, pinnedReq])
+    let { data, error } = await listQuery(NOTE_COLUMNS)
+    let pinnedRows: Record<string, unknown>[] = []
+    let warning: string | null = null
+
+    if (error && isMissingColumn(error)) {
+      // La migración del tablero no está corrida. Antes esto era un 500 pelado
+      // y las Notas quedaban inusables; ahora se degradan: se ven todas, sin
+      // color ni fijado, y se dice qué falta correr.
+      warning = schemaHint(error)
+      ;({ data, error } = await listQuery(NOTE_COLUMNS_BASE))
+    } else if (!cursor) {
+      const pinnedRes = await pinnedQuery()
+      pinnedRows = (pinnedRes.data ?? []) as Record<string, unknown>[]
+    }
+
     if (error) throw error
 
-    const rows    = (data ?? []) as Record<string, unknown>[]
+    // Doble cast: al reintentar con otro set de columnas, el tipo que infiere
+    // supabase-js deja de coincidir con el de la primera consulta.
+    const rows    = (data ?? []) as unknown as Record<string, unknown>[]
     const hasMore = rows.length > PAGE_SIZE
     const page    = rows.slice(0, PAGE_SIZE)
 
     const [notes, pinned] = await Promise.all([
       decorateNotes(supabase, page),
-      decorateNotes(supabase, (pinnedRes.data ?? []) as Record<string, unknown>[]),
+      decorateNotes(supabase, pinnedRows),
     ])
 
     return NextResponse.json({
       notes,
       pinned,
+      warning,
       nextCursor: hasMore ? (page[page.length - 1]?.created_at as string) ?? null : null,
     })
   } catch (error) {
     console.error('[club/notas GET]', error)
-    return NextResponse.json({ error: 'No pudimos cargar las notas.' }, { status: 500 })
+    // El mensaje tiene que decir qué hacer, no "algo salió mal".
+    const hint = schemaHint(error)
+    return NextResponse.json(
+      { error: hint ?? 'No pudimos cargar las notas.' },
+      { status: hint ? 503 : 500 },
+    )
   }
 }
 
@@ -190,7 +219,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ id: noteId })
   } catch (error) {
     console.error('[club/notas POST]', error)
-    return NextResponse.json({ error: 'No pudimos guardar la nota.' }, { status: 500 })
+    const hint = schemaHint(error)
+    return NextResponse.json({ error: hint ?? 'No pudimos guardar la nota.' }, { status: hint ? 503 : 500 })
   }
 }
 
@@ -262,7 +292,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ ok: true })
   } catch (error) {
     console.error('[club/notas PATCH]', error)
-    return NextResponse.json({ error: 'No pudimos editar la nota.' }, { status: 500 })
+    const hint = schemaHint(error)
+    return NextResponse.json({ error: hint ?? 'No pudimos editar la nota.' }, { status: hint ? 503 : 500 })
   }
 }
 

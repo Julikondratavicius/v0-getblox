@@ -73,6 +73,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
   const [loading, setLoading]    = React.useState(true)
   const [error, setError]        = React.useState<string | null>(null)
   const [online, setOnline]      = React.useState(true)
+  const [warning, setWarning]    = React.useState<string | null>(null)
 
   const [view, setView]          = React.useState<View>('board')
   const [query, setQuery]        = React.useState('')
@@ -114,7 +115,12 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
     const res  = await fetch(url.toString(), { headers })
     const json = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(json.error ?? 'No pudimos cargar las notas.')
-    return json as { notes: ClubNote[]; pinned: ClubNote[]; nextCursor: string | null }
+    return json as {
+      notes: ClubNote[]
+      pinned: ClubNote[]
+      warning: string | null
+      nextCursor: string | null
+    }
   }, [authHeader])
 
   React.useEffect(() => {
@@ -155,6 +161,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
         setNotes(notesRes.notes)
         setPinned(notesRes.pinned ?? [])
         setCursor(notesRes.nextCursor)
+        setWarning(notesRes.warning ?? null)
         setRoster(((playersRes.data ?? []) as { id: string; full_name: string; jersey_number: number | null }[])
           .map((p) => ({ id: p.id, fullName: p.full_name, jerseyNumber: p.jersey_number })))
         setEvents(((eventsRes.data ?? []) as { id: string; title: string; starts_at: string; ends_at: string | null }[])
@@ -174,6 +181,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
     setNotes(fresh.notes)
     setPinned(fresh.pinned ?? [])
     setCursor(fresh.nextCursor)
+    setWarning(fresh.warning ?? null)
   }, [fetchNotes])
 
   const sync = React.useCallback(async () => {
@@ -354,6 +362,20 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
             <AlertTriangle className="size-4 shrink-0" aria-hidden />
             {error}
           </p>
+        )}
+
+        {/* Falta una migración: las notas se ven igual, pero sin color ni
+            fijado. Se dice qué correr en vez de dejar media feature muda. */}
+        {warning && (
+          <div className="mb-4 rounded-xl bg-[#FFF7ED] px-4 py-3 text-sm text-[#9A3412]">
+            <p className="flex items-center gap-2 font-semibold">
+              <AlertTriangle className="size-4 shrink-0" aria-hidden />
+              Falta una migración
+            </p>
+            <p className="mt-1 leading-relaxed">
+              {warning} Mientras tanto las notas funcionan, pero sin color ni fijado.
+            </p>
+          </div>
         )}
 
         {loading && <p className="py-16 text-center text-sm text-[#8A928C]">Cargando…</p>}
