@@ -22,11 +22,22 @@
 import * as React from 'react'
 import Link from 'next/link'
 import {
+  IconCornerDownRight as CornerDownRight,
   IconDotsVertical as Dots,
   IconMessageCircle as MessageCircle,
+  IconPalette as Palette,
+  IconPencil as Pencil,
   IconPin as Pin,
   IconPinnedFilled as PinFilled,
+  IconTrash as Trash,
 } from '@tabler/icons-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { NOTE_COLORS, NOTE_INK_MUTED, noteColor } from '@/lib/club/notas-colors'
 import { fmtTime, roleLabel } from '@/lib/club/notas-format'
 import type { ClubNote } from '@/lib/club/notas-types'
@@ -41,17 +52,28 @@ function initials(name: string): string {
   ).toUpperCase()
 }
 
+export type NotaCardMenu = {
+  onColor: () => void
+  onPin: () => void
+  onUnpin: () => void
+  onReply: () => void
+  onEdit: () => void
+  onDelete: () => void
+}
+
 export function NotaCard({
   note,
   replies,
   href,
-  onMenu,
+  isMine,
+  menu,
   onTogglePin,
 }: {
   note: ClubNote
   replies: number
   href: string
-  onMenu: () => void
+  isMine: boolean
+  menu: NotaCardMenu
   onTogglePin: () => void
 }) {
   const palette = NOTE_COLORS[noteColor(note.color)]
@@ -75,9 +97,51 @@ export function NotaCard({
             : <Pin className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />}
         </IconAction>
 
-        <IconAction label="Ver más opciones" onClick={onMenu}>
-          <Dots className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />
-        </IconAction>
+        {/* Menú contextual anclado al botón, no una hoja que tapa la pantalla:
+            el coach tiene que ver de qué nota son las opciones. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label="Ver más opciones"
+              title="Ver más opciones"
+              className="flex size-11 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] active:bg-black/10"
+            >
+              <Dots className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />
+            </button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onClick={menu.onColor}>
+              <Palette className="size-4" aria-hidden />
+              Cambiar color
+            </DropdownMenuItem>
+
+            <DropdownMenuItem onClick={note.pinned ? menu.onUnpin : menu.onPin}>
+              <Pin className="size-4" aria-hidden />
+              {note.pinned ? 'Despegar' : 'Fijar arriba'}
+            </DropdownMenuItem>
+
+            <DropdownMenuItem onClick={menu.onReply}>
+              <CornerDownRight className="size-4" aria-hidden />
+              Responder
+            </DropdownMenuItem>
+
+            {isMine && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={menu.onEdit}>
+                  <Pencil className="size-4" aria-hidden />
+                  Editar
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onClick={menu.onDelete}>
+                  <Trash className="size-4" aria-hidden />
+                  Borrar
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <Link

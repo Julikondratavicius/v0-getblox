@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
+import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { IconArchive as Archive, IconChartBar as BarChart3, IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconCopy as Copy, IconBarbell as Dumbbell, IconLink as Link2, IconLoader2 as Loader2, IconLock as Lock, IconPlus as Plus, IconSearch as Search, IconSettings as Settings2, IconStopwatch as Timer, IconTrendingUp as TrendingUp, IconTrash as Trash2, IconX as X } from '@tabler/icons-react'
 import { IconFlame, IconHeartbeat, IconTarget, IconStretching, IconCheck as Check, IconBolt, IconRun, IconRepeat, IconClockHour4 } from '@tabler/icons-react'
 import { computePeriodization } from '@/lib/blox-admin/periodization'
@@ -1955,6 +1956,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     initialData?.days.length ? structuredClone(initialData.days) : [newDay()],
   )
   const [activeDayIdx, setActiveDayIdx] = React.useState(0)
+  const [confirmRemoveDay, setConfirmRemoveDay] = React.useState<number | null>(null)
 
   /* ─── Draft: banner de recuperación + indicador de guardado ─── */
   const [pendingDraft, setPendingDraft] = React.useState<DraftData | null>(null)
@@ -2106,8 +2108,15 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     if (days.length <= 1) { toast.error('Necesitás al menos un día'); return }
     const d = days[idx]
     if (!d) return
+    // Con contenido se pregunta, pero con un diálogo propio: el `window.confirm`
+    // del navegador dice "coach.getblox.io dice…" y se ve como una alerta de
+    // sistema, no como Blox.
     const hasContent = d.sections.some((s) => s.exercises.length > 0)
-    if (hasContent && !window.confirm('¿Eliminar este día y todo su contenido?')) return
+    if (hasContent) { setConfirmRemoveDay(idx); return }
+    doRemoveDay(idx)
+  }
+
+  function doRemoveDay(idx: number) {
     setDays((p) => {
       const next = p.filter((_, i) => i !== idx)
       setActiveDayIdx(Math.min(idx, next.length - 1))
@@ -2612,6 +2621,20 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmRemoveDay !== null}
+        onOpenChange={(open) => { if (!open) setConfirmRemoveDay(null) }}
+        title="¿Eliminar este día?"
+        description="Se van también todos los ejercicios que cargaste en él."
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={() => {
+          const idx = confirmRemoveDay
+          setConfirmRemoveDay(null)
+          if (idx !== null) doRemoveDay(idx)
+        }}
+      />
     </div>
   )
 }

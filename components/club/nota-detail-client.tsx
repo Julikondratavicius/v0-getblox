@@ -23,6 +23,7 @@ import {
 } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { NotaComposer } from '@/components/club/nota-composer'
+import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { useFeatures } from '@/hooks/useFeatures'
 import { NOTE_COLORS, NOTE_COLOR_KEYS, noteColor, type NoteColor } from '@/lib/club/notas-colors'
@@ -52,9 +53,20 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
   // Se lee de `window.location` y no con `useSearchParams` para no obligar a
   // envolver esta pantalla en un Suspense que no necesita para nada más.
   const [editing, setEditing] = React.useState(false)
+  const [focusReply, setFocusReply] = React.useState(false)
+
+  // El menú del tablero manda `?editar=1` o `?responder=1`: la acción tiene que
+  // dejarte escribiendo, no dejarte en la pantalla buscando el botón.
+  //
+  // Se lee de `window.location` y no con `useSearchParams` para no obligar a
+  // envolver esta pantalla en un Suspense que no necesita para nada más.
   React.useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('editar') === '1') setEditing(true)
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('editar') === '1') setEditing(true)
+    if (q.get('responder') === '1') setFocusReply(true)
   }, [])
+
+  const [confirmDelete, setConfirmDelete] = React.useState(false)
   const [palette, setPalette] = React.useState(false)
   const [pinMenu, setPinMenu] = React.useState(false)
 
@@ -93,22 +105,32 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
           { label: data.note.body.slice(0, 32) + (data.note.body.length > 32 ? '…' : '') },
         ])
 
-        // El compositor de respuestas necesita plantel y eventos para el
-        // contexto automático, igual que el del tablero.
+        // El club sale de la nota misma.
+        //
+        // Antes se buscaba con `from('clubs').eq('slug', …)` y RLS lo bloquea,
+        // así que clubId quedaba en null — y como el compositor y el editor
+        // están detrás de esa condición, no se podía ni responder ni editar.
+        // Un bug invisible: la pantalla cargaba bien, solo faltaban los dos
+        // botones que importan.
+        const id = data.note.clubId
+        setClubId(id)
+
+        // El compositor necesita plantel y eventos para el contexto automático.
+        // Van filtrados por club: sin el filtro se traía el plantel de TODOS
+        // los clubes y la detección de nombres cruzaba jugadores ajenos.
         const now = new Date()
-        const [{ data: club }, playersRes, eventsRes] = await Promise.all([
-          supabase.from('clubs').select('id').eq('slug', slug).maybeSingle(),
-          supabase.from('players').select('id, full_name, jersey_number'),
+        const [playersRes, eventsRes] = await Promise.all([
+          supabase.from('players').select('id, full_name, jersey_number').eq('club_id', id),
           supabase
             .from('club_events')
             .select('id, title, starts_at, ends_at')
+            .eq('club_id', id)
             .gte('starts_at', new Date(now.getTime() - 12 * 3_600_000).toISOString())
             .lte('starts_at', new Date(now.getTime() + 30 * 86_400_000).toISOString())
             .order('starts_at'),
         ])
 
         if (cancelled) return
-        setClubId((club?.id as string | undefined) ?? null)
         setRoster(((playersRes.data ?? []) as { id: string; full_name: string; jersey_number: number | null }[])
           .map((p) => ({ id: p.id, fullName: p.full_name, jerseyNumber: p.jersey_number })))
         setEvents(((eventsRes.data ?? []) as { id: string; title: string; starts_at: string; ends_at: string | null }[])
@@ -150,7 +172,6 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
   }
 
   async function remove() {
-    if (!window.confirm('¿Borrar esta nota? Se va del tablero para todo el cuerpo técnico.')) return
     const headers = authHeader()
     try {
       const res = await fetch(`/api/club/notas?id=${encodeURIComponent(noteId)}`, {
@@ -195,7 +216,9 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
     ?? events.find((e) => new Date(e.startsAt) > new Date())
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pb-40 sm:px-6">
+    // pt-6: pegado al header la nota se lee como parte del chrome y no como
+    // contenido. Necesita aire arriba.
+    <div className="mx-auto w-full max-w-2xl px-4 pb-40 pt-6 sm:px-6">
       {error && (
         <p role="alert" className="mb-4 flex items-center gap-2 rounded-xl bg-[#FEF2F2] px-4 py-3 text-sm text-[#9F1239]">
           <AlertTriangle className="size-4 shrink-0" aria-hidden />
@@ -284,7 +307,7 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
             <Action label="Editar" onClick={() => setEditing(true)}>
               <Pencil className="size-5" aria-hidden />
             </Action>
-            <Action label="Borrar" danger onClick={() => void remove()}>
+            <Action label="Borrar" danger onClick={() => setConfirmDelete(true)}>
               <Trash className="size-5" aria-hidden />
             </Action>
           </>
@@ -368,6 +391,16 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
         </ol>
       </section>
 
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="¿Borrar esta nota?"
+        description="Se va del tablero para todo el cuerpo técnico. Las respuestas del hilo también."
+        confirmLabel="Borrar"
+        destructive
+        onConfirm={() => { setConfirmDelete(false); void remove() }}
+      />
+
       {/* ── Responder ──────────────────────────────────────────────────── */}
       {clubId && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E7EAE6] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
@@ -377,11 +410,14 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
               roster={roster}
               events={events}
               replyTo={note}
+              autoFocus={focusReply}
+              hideContextBanner
               onQueued={(pendingNote) => {
                 // Se ve al toque, aunque todavía no haya subido: el hilo tiene
                 // que responder como una conversación, no como un formulario.
                 setReplies((prev) => [...prev, {
                   id: `pending:${pendingNote.clientKey}`,
+                  clubId: note.clubId,
                   body: pendingNote.body,
                   createdAt: pendingNote.createdAt,
                   editedAt: null,

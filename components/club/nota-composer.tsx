@@ -34,6 +34,11 @@ export function NotaComposer({
   forcedEventId,
   forcedPlayerIds,
   autoFocus,
+  /**
+   * En la pantalla de la nota el compositor vive fijo al pie: ahí "Respondiendo
+   * a X" sobra, porque la nota está arriba a la vista.
+   */
+  hideContextBanner,
   onQueued,
   onEdited,
   onCancel,
@@ -46,6 +51,7 @@ export function NotaComposer({
   forcedEventId?: string | null
   forcedPlayerIds?: string[]
   autoFocus?: boolean
+  hideContextBanner?: boolean
   onQueued: (note: PendingNote) => void
   onEdited: (id: string, body: string) => Promise<void>
   onCancel: () => void
@@ -164,7 +170,7 @@ export function NotaComposer({
 
   return (
     <div>
-      {(replyTo || editing) && (
+      {(replyTo || editing) && !hideContextBanner && (
         <div className="mb-2 flex items-center gap-2 rounded-lg bg-[#F2F4F1] px-3 py-2 text-sm">
           <span className="min-w-0 flex-1 truncate text-[#667069]">
             {editing ? 'Editando tu nota' : `Respondiendo a ${replyTo!.author.name}`}

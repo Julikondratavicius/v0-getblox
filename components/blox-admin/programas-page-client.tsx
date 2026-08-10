@@ -19,6 +19,7 @@
 
 import * as React from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { toast } from 'sonner'
 import { IconLock, IconLoader2, IconDatabaseOff } from '@tabler/icons-react'
 
 import { useCoach } from '@/components/blox-admin/coach-context'
@@ -284,7 +285,9 @@ export function ProgramasPageClient() {
       navigate({ programa: newId }, { replace: true })
     } catch (err) {
       console.error('[programas] create', err)
-      alert('No se pudo crear el programa. Revisá que la migración esté aplicada.')
+      // Nada de alert(): el diálogo del navegador dice "coach.getblox.io
+      // dice…" y se ve como una alerta de sistema, no como Blox.
+      toast.error('No se pudo crear el programa. Revisá que la migración esté aplicada.')
     } finally {
       setSubmitting(false)
     }

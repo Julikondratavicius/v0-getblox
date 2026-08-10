@@ -73,6 +73,7 @@ export async function decorateNotes(
 
   return rows.map((row) => ({
     id:        row.id as string,
+    clubId:    row.club_id as string,
     body:      row.body as string,
     createdAt: row.created_at as string,
     editedAt:  (row.edited_at as string | null) ?? null,

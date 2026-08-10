@@ -18,6 +18,8 @@ export type NotePlayer = {
 
 export type ClubNote = {
   id: string
+  /** El club al que pertenece. Lo necesita el compositor de respuestas. */
+  clubId: string
   body: string
   createdAt: string
   editedAt: string | null

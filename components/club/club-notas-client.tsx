@@ -21,21 +21,17 @@ import { useParams, useRouter } from 'next/navigation'
 import {
   IconAlertTriangle as AlertTriangle,
   IconCircleDashed as CircleDashed,
-  IconCornerDownRight as CornerDownRight,
-  IconEyeOff as EyeOff,
   IconLayoutGrid as LayoutGrid,
-  IconPalette as Palette,
-  IconPencil as Pencil,
   IconPin as Pin,
   IconPlus as Plus,
   IconSearch as Search,
   IconTimeline as TimelineIcon,
-  IconTrash as Trash,
 } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { ClubPageHeader } from '@/components/club/club-shell'
 import { NotaCard } from '@/components/club/nota-card'
 import { NotaComposer } from '@/components/club/nota-composer'
+import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
 import { useFeatures } from '@/hooks/useFeatures'
 import { NOTE_COLORS, NOTE_COLOR_KEYS, noteColor } from '@/lib/club/notas-colors'
@@ -81,7 +77,9 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
   const [view, setView]          = React.useState<View>('board')
   const [query, setQuery]        = React.useState('')
   const [composing, setComposing] = React.useState(false)
-  const [menuFor, setMenuFor]    = React.useState<ClubNote | null>(null)
+  const [colorFor, setColorFor]   = React.useState<ClubNote | null>(null)
+  const [pinFor, setPinFor]       = React.useState<ClubNote | null>(null)
+  const [deleteFor, setDeleteFor] = React.useState<ClubNote | null>(null)
 
   React.useEffect(() => {
     setItems([{ label: 'Notas' }])
@@ -238,7 +236,6 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
   }
 
   async function remove(note: ClubNote) {
-    if (!window.confirm('¿Borrar esta nota? Se va del tablero para todo el cuerpo técnico.')) return
     const headers = authHeader()
     try {
       const res = await fetch(`/api/club/notas?id=${encodeURIComponent(note.id)}`, {
@@ -290,8 +287,20 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
       note,
       replies: replyCount.get(note.id) ?? 0,
       href: href(note),
-      onMenu: () => setMenuFor(note),
-      onTogglePin: () => void apply(note, { pinned: !note.pinned }, { pinned: !note.pinned, pinUntil: null }),
+      isMine: note.author.id === session?.user?.id,
+      menu: {
+        onColor:  () => setColorFor(note),
+        onPin:    () => setPinFor(note),
+        onUnpin:  () => void apply(note, { pinned: false }, { pinned: false, pinUntil: null }),
+        // Responder y editar viven en la pantalla de la nota, y llegan con el
+        // cursor puesto: la acción tiene que dejarte escribiendo.
+        onReply:  () => router.push(`${href(note)}?responder=1`),
+        onEdit:   () => router.push(`${href(note)}?editar=1`),
+        onDelete: () => setDeleteFor(note),
+      },
+      onTogglePin: () => note.pinned
+        ? void apply(note, { pinned: false }, { pinned: false, pinUntil: null })
+        : setPinFor(note),
     }
   }
 
@@ -438,7 +447,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
       </div>
 
       {/* ── FAB ─────────────────────────────────────────────────────── */}
-      {!composing && !menuFor && (
+      {!composing && !colorFor && !pinFor && (
         <button
           type="button"
           onClick={() => setComposing(true)}
@@ -468,24 +477,37 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
         </Sheet>
       )}
 
-      {/* ── Menú de opciones ───────────────────────────────────────── */}
-      {menuFor && (
-        <OptionsSheet
-          note={menuFor}
-          events={events}
-          isMine={menuFor.author.id === session?.user?.id}
-          onClose={() => setMenuFor(null)}
-          onColor={(color) => { void apply(menuFor, { color }, { color }); setMenuFor(null) }}
-          onPin={(until) => {
-            void apply(menuFor, { pinned: true, pin_until: until }, { pinned: true, pinUntil: until })
-            setMenuFor(null)
-          }}
-          onUnpin={() => { void apply(menuFor, { pinned: false }, { pinned: false, pinUntil: null }); setMenuFor(null) }}
-          onReply={() => router.push(href(menuFor))}
-          onEdit={() => router.push(`${href(menuFor)}?editar=1`)}
-          onDelete={() => { const n = menuFor; setMenuFor(null); void remove(n) }}
+      {/* Cambiar color abre su propio modal: son ocho targets de 44 px y
+          dentro del dropdown quedan apretados. */}
+      {colorFor && (
+        <ColorDialog
+          note={colorFor}
+          onClose={() => setColorFor(null)}
+          onPick={(color) => { void apply(colorFor, { color }, { color }); setColorFor(null) }}
         />
       )}
+
+      {pinFor && (
+        <PinDialog
+          note={pinFor}
+          events={events}
+          onClose={() => setPinFor(null)}
+          onPin={(until) => {
+            void apply(pinFor, { pinned: true, pin_until: until }, { pinned: true, pinUntil: until })
+            setPinFor(null)
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        open={!!deleteFor}
+        onOpenChange={(open) => { if (!open) setDeleteFor(null) }}
+        title="¿Borrar esta nota?"
+        description="Se va del tablero para todo el cuerpo técnico. Las respuestas del hilo también."
+        confirmLabel="Borrar"
+        destructive
+        onConfirm={() => { const n = deleteFor; setDeleteFor(null); if (n) void remove(n) }}
+      />
     </>
   )
 }
@@ -548,123 +570,99 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
   )
 }
 
-/**
- * Las opciones de una nota. Una sola hoja, sin modal encima de modal: lo que
- * necesita más espacio (el hilo, editar) se va a la pantalla de la nota.
- */
-function OptionsSheet({
-  note, events, isMine,
-  onClose, onColor, onPin, onUnpin, onReply, onEdit, onDelete,
+
+/** Paleta en su propio modal: ocho targets de 44 px necesitan espacio. */
+function ColorDialog({
+  note, onClose, onPick,
 }: {
   note: ClubNote
-  events: ContextEvent[]
-  isMine: boolean
   onClose: () => void
-  onColor: (color: string) => void
-  onPin: (until: string | null) => void
-  onUnpin: () => void
-  onReply: () => void
-  onEdit: () => void
-  onDelete: () => void
+  onPick: (color: string) => void
 }) {
-  const [pinMenu, setPinMenu] = React.useState(false)
-
-  // "Hasta el próximo entrenamiento" se resuelve a una fecha ACÁ, al fijar. Si
-  // después mueven el entrenamiento el pin no lo sigue: simplificación
-  // consciente, y por eso la UI muestra la fecha.
-  const nextEvent = (type: 'entrenamiento' | 'partido') =>
-    events.find((e) => new Date(e.startsAt) > new Date() && e.title.toLowerCase().includes(type))
-    ?? events.find((e) => new Date(e.startsAt) > new Date())
-
   return (
     <Sheet onClose={onClose}>
-      <p className="mb-3 line-clamp-2 text-sm text-[#667069]">{note.body}</p>
-
-      {/* El color primero: es lo que más se toca. Círculos, sin dropdown. */}
-      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8A928C]">Color</p>
-      <div className="mb-4 flex flex-wrap gap-2">
+      <p className="mb-1 text-base font-semibold text-[#1A1D1B]">Color de la nota</p>
+      <p className="mb-4 text-sm leading-relaxed text-[#667069]">
+        Sirve para ordenar el tablero a tu manera. No cambia lo que la nota significa.
+      </p>
+      <div className="flex flex-wrap gap-2">
         {NOTE_COLOR_KEYS.map((key) => (
           <button
             key={key}
             type="button"
-            onClick={() => onColor(key)}
+            onClick={() => onPick(key)}
             aria-label={NOTE_COLORS[key].label}
             title={NOTE_COLORS[key].label}
-            className={`size-11 rounded-full border-2 transition-transform hover:scale-105 ${
+            className={`size-12 rounded-full border-2 transition-transform hover:scale-105 ${
               noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E7EAE6]'
             }`}
             style={{ background: NOTE_COLORS[key].bg }}
           />
         ))}
       </div>
+    </Sheet>
+  )
+}
 
-      <div className="overflow-hidden rounded-xl border border-[#E7EAE6]">
-        {note.pinned ? (
-          <Row icon={<Pin className="size-5" aria-hidden />} label="Despegar" onClick={onUnpin} />
-        ) : (
-          <Row icon={<Pin className="size-5" aria-hidden />} label="Fijar" onClick={() => setPinMenu((v) => !v)} />
-        )}
+/**
+ * Fijar CON VENCIMIENTO — la vuelta de tuerca sobre Keep, donde todo lo fijado
+ * termina siendo ruido permanente.
+ */
+function PinDialog({
+  note, events, onClose, onPin,
+}: {
+  note: ClubNote
+  events: ContextEvent[]
+  onClose: () => void
+  onPin: (until: string | null) => void
+}) {
+  // Se resuelve a una fecha ACÁ, al fijar. Si después mueven el entrenamiento
+  // el pin no lo sigue: simplificación consciente, y por eso se muestra la
+  // fecha en vez de solo "hasta el próximo entrenamiento".
+  const nextEvent = (type: 'entrenamiento' | 'partido') =>
+    events.find((e) => new Date(e.startsAt) > new Date() && e.title.toLowerCase().includes(type))
+    ?? events.find((e) => new Date(e.startsAt) > new Date())
 
-        {pinMenu && !note.pinned && (
-          <div className="border-t border-[#E7EAE6] bg-[#FAFBF8]">
-            <Row label="Hasta que la despegue" inset onClick={() => onPin(null)} />
-            {(['entrenamiento', 'partido'] as const).map((type) => {
-              const ev = nextEvent(type)
-              if (!ev) return null
-              return (
-                <Row
-                  key={type}
-                  label={`Hasta el próximo ${type}`}
-                  hint={fmtDate(ev.startsAt)}
-                  inset
-                  onClick={() => onPin(ev.startsAt)}
-                />
-              )
-            })}
-          </div>
-        )}
-
-        <Row icon={<CornerDownRight className="size-5" aria-hidden />} label="Responder" onClick={onReply} />
-
-        {isMine && (
-          <>
-            <Row icon={<Pencil className="size-5" aria-hidden />} label="Editar" onClick={onEdit} />
-            <Row icon={<Trash className="size-5" aria-hidden />} label="Borrar" danger onClick={onDelete} />
-          </>
-        )}
-      </div>
-
-      {/* Se dice en pantalla, no solo en la doc: el que escribe tiene que saber
-          quién lo lee. Es lo que hace que alguien anote lo que importa. */}
-      <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-[#8A928C]">
-        <EyeOff className="mt-0.5 size-4 shrink-0" aria-hidden />
-        Nombrar a un atleta conecta la nota con su ficha para el cuerpo técnico.
-        El atleta no ve esta nota en su app.
+  return (
+    <Sheet onClose={onClose}>
+      <p className="mb-1 text-base font-semibold text-[#1A1D1B]">Fijar arriba</p>
+      <p className="mb-4 text-sm leading-relaxed text-[#667069]">
+        Queda al principio del tablero. Con vencimiento se despega sola y no se
+        acumula.
       </p>
+      <div className="overflow-hidden rounded-xl border border-[#E7EAE6]">
+        <Row label="Hasta que la despegue" onClick={() => onPin(null)} />
+        {(['entrenamiento', 'partido'] as const).map((type) => {
+          const ev = nextEvent(type)
+          if (!ev) return null
+          return (
+            <Row
+              key={type}
+              label={`Hasta el próximo ${type}`}
+              hint={fmtDate(ev.startsAt)}
+              onClick={() => onPin(ev.startsAt)}
+            />
+          )
+        })}
+      </div>
     </Sheet>
   )
 }
 
 function Row({
-  icon, label, hint, danger, inset, onClick,
+  label, hint, onClick,
 }: {
-  icon?: React.ReactNode
   label: string
   hint?: string
-  danger?: boolean
-  inset?: boolean
   onClick: () => void
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left text-sm font-medium transition-colors hover:bg-[#FAFBF8] ${
-        inset ? 'pl-12' : ''
-      } ${danger ? 'text-[#9F1239]' : 'text-[#1A1D1B]'}`}
+      className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#E7EAE6] px-4 py-2 text-left text-sm font-medium text-[#1A1D1B] transition-colors last:border-0 hover:bg-[#FAFBF8]"
     >
-      {icon}
-      <span className="flex-1">{label}</span>
+      <span>{label}</span>
       {hint && <span className="shrink-0 text-xs text-[#8A928C]">{hint}</span>}
     </button>
   )
