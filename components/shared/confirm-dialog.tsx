@@ -54,7 +54,7 @@ export function ConfirmDialog({
         <AlertDialogHeader>
           <AlertDialogTitle className="text-[#1A1D1B]">{title}</AlertDialogTitle>
           {description && (
-            <AlertDialogDescription className="leading-relaxed text-[#667069]">
+            <AlertDialogDescription className="leading-relaxed text-[#525252]">
               {description}
             </AlertDialogDescription>
           )}
@@ -63,7 +63,7 @@ export function ConfirmDialog({
         {/* Cancelar primero en mobile: la acción destructiva no puede quedar
             bajo el pulgar por defecto. */}
         <AlertDialogFooter className="gap-2">
-          <AlertDialogCancel className="h-11 rounded-xl border-[#E7EAE6] font-semibold">
+          <AlertDialogCancel className="h-11 rounded-xl border-[#E5E5E5] font-semibold">
             {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction

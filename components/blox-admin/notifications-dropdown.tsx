@@ -52,7 +52,7 @@ export function NotificationsDropdown({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="relative flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
+              className="relative flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#525252] transition-colors hover:bg-[#F5F5F5] hover:text-[#525252]"
               aria-label="Notificaciones"
             >
               <Bell className="size-5" strokeWidth={2} />
@@ -67,7 +67,7 @@ export function NotificationsDropdown({
         <TooltipContent
           side="bottom"
           sideOffset={6}
-          className="rounded-lg bg-[#0C0E0C] px-2.5 py-1.5 text-[12px] font-medium text-white"
+          className="rounded-lg bg-[#0A0A0A] px-2.5 py-1.5 text-[12px] font-medium text-white"
         >
           {unreadCount > 0 ? `Tenés ${unreadCount} sin leer` : 'Notificaciones'}
         </TooltipContent>
@@ -78,8 +78,8 @@ export function NotificationsDropdown({
         className="w-[380px] max-w-[calc(100vw-2rem)] rounded-xl border-0 bg-white p-0 shadow-[0px_12px_16px_-4px_rgba(10,13,18,0.08),0px_4px_6px_-2px_rgba(10,13,18,0.03)]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-4 py-3">
-          <h3 className="text-[15px] font-semibold text-[#0C0E0C]">Notificaciones</h3>
+        <div className="flex items-center justify-between border-b border-[#E5E5E5] px-4 py-3">
+          <h3 className="text-[15px] font-semibold text-[#0A0A0A]">Notificaciones</h3>
           {unreadCount > 0 && (
             <button
               type="button"
@@ -96,7 +96,7 @@ export function NotificationsDropdown({
         <div className="max-h-[360px] overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center py-10">
-              <div className="size-5 animate-spin rounded-full border-2 border-[#E7EAE6] border-t-[#2a6b4a]" />
+              <div className="size-5 animate-spin rounded-full border-2 border-[#E5E5E5] border-t-[#2a6b4a]" />
             </div>
           ) : recent.length === 0 ? (
             <div className="px-4 py-10 text-center">
@@ -115,7 +115,7 @@ export function NotificationsDropdown({
                   type="button"
                   onClick={() => void onDismiss(n.id)}
                   className={cn(
-                    'flex w-full items-start gap-3 border-b border-[#f3f4f6] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[#FAFBF8]',
+                    'flex w-full items-start gap-3 border-b border-[#f3f4f6] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[#FAFAFA]',
                     n.status === 'unread' ? 'bg-[#f4f9f4]/60' : 'bg-white',
                   )}
                   style={{ borderLeft: `3px solid ${accentColor}` }}
@@ -136,13 +136,13 @@ export function NotificationsDropdown({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className={cn(
-                      'text-[13px] leading-snug text-[#0C0E0C]',
+                      'text-[13px] leading-snug text-[#0A0A0A]',
                       n.status === 'unread' && 'font-semibold',
                     )}>
                       {isKickoff ? n.message : n.client_name}
                     </p>
                     {!isKickoff && (
-                      <p className="mt-0.5 truncate text-[12px] text-[#667069]">
+                      <p className="mt-0.5 truncate text-[12px] text-[#525252]">
                         {n.routine_name}
                         {days !== null && (
                           <span className={cn(
@@ -154,7 +154,7 @@ export function NotificationsDropdown({
                         )}
                       </p>
                     )}
-                    <p className="mt-0.5 text-[11px] text-[#8A928C]">
+                    <p className="mt-0.5 text-[11px] text-[#737373]">
                       {formatRelativeDate(n.created_at)}
                     </p>
                   </div>

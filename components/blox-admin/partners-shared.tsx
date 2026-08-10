@@ -21,7 +21,7 @@ export function categoryLabel(value: string | null | undefined): string {
 }
 
 export const OFFER_STATUS_STYLES: Record<OfferStatus, string> = {
-  draft:     'bg-[#F3F4F2] text-[#667069]',
+  draft:     'bg-[#F3F4F2] text-[#525252]',
   active:    'bg-[#EAF7EF] text-[#216B43]',
   paused:    'bg-[#FFF7E6] text-[#9A5B00]',
   scheduled: 'bg-[#EEF5FF] text-[#245EA8]',
@@ -101,19 +101,19 @@ export function AthletePreviewCard({
     <section className="rounded-xl border border-[#DDE3DE] bg-[#EEF1EE] p-3 sm:p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold text-[#0C0E0C]">Vista previa del atleta</p>
+          <p className="text-[11px] font-bold text-[#0A0A0A]">Vista previa del atleta</p>
           <p className="text-[10px] text-[#7A847D]">Así se vería en la app · 390 px</p>
         </div>
-        <span className="flex size-8 items-center justify-center rounded-full bg-white text-[#2A6B4A] ring-1 ring-[#E7EAE6]">
+        <span className="flex size-8 items-center justify-center rounded-full bg-white text-[#2A6B4A] ring-1 ring-[#E5E5E5]">
           <Gift className="size-4" strokeWidth={2} />
         </span>
       </div>
 
-      <div className="mx-auto max-w-[360px] overflow-hidden rounded-[24px] border border-black/10 bg-[#FAFBF8] shadow-[0_16px_44px_rgba(12,30,20,0.10)]">
-        <div className="flex items-center justify-between border-b border-[#E7EAE6] bg-white px-4 py-3">
+      <div className="mx-auto max-w-[360px] overflow-hidden rounded-[24px] border border-black/10 bg-[#FAFAFA] shadow-[0_16px_44px_rgba(12,30,20,0.10)]">
+        <div className="flex items-center justify-between border-b border-[#E5E5E5] bg-white px-4 py-3">
           <div>
             <p className="text-[9px] font-black uppercase tracking-[0.14em] text-[#2A6B4A]">BLOX Partners</p>
-            <p className="mt-0.5 text-[15px] font-black text-[#0C0E0C]">Beneficios para vos</p>
+            <p className="mt-0.5 text-[15px] font-black text-[#0A0A0A]">Beneficios para vos</p>
           </div>
           <span className="flex size-8 items-center justify-center rounded-full bg-[#EDF7F1] text-[#2A6B4A]">
             <Gift className="size-4" strokeWidth={2} />
@@ -138,10 +138,10 @@ export function AthletePreviewCard({
               </div>
             </div>
             <div className="p-4">
-              <p className="text-[12px] leading-[1.55] text-[#667069]">
+              <p className="text-[12px] leading-[1.55] text-[#525252]">
                 {description || 'Contale al atleta, en una línea, qué gana con este beneficio.'}
               </p>
-              <div className="mt-4 space-y-2 border-t border-[#EFF1EE] pt-3 text-[10px] text-[#667069]">
+              <div className="mt-4 space-y-2 border-t border-[#EFF1EE] pt-3 text-[10px] text-[#525252]">
                 <p className="flex items-center gap-2"><Users className="size-3.5 text-[#2A6B4A]" /> Todos los atletas</p>
                 <p className="flex items-center gap-2"><Calendar className="size-3.5 text-[#2A6B4A]" /> {validity}</p>
                 <p className="flex items-center gap-2"><Ticket className="size-3.5 text-[#2A6B4A]" /> Con código único</p>
@@ -155,7 +155,7 @@ export function AthletePreviewCard({
               </button>
             </div>
           </article>
-          <p className="px-2 pb-1 pt-3 text-center text-[9px] leading-4 text-[#8A928C]">
+          <p className="px-2 pb-1 pt-3 text-center text-[9px] leading-4 text-[#737373]">
             Beneficio provisto por {partnerName || 'la marca'}. Aplican términos y condiciones.
           </p>
         </div>

@@ -101,8 +101,8 @@ export function UnsavedChangesDialog({
         aria-label={title}
         className="w-full rounded-t-2xl bg-white p-5 sm:max-w-md sm:rounded-2xl"
       >
-        <p className="text-[17px] font-black text-[#0C0E0C]">{title}</p>
-        <p className="mt-2 text-[13px] leading-5 text-[#667069]">{message}</p>
+        <p className="text-[17px] font-black text-[#0A0A0A]">{title}</p>
+        <p className="mt-2 text-[13px] leading-5 text-[#525252]">{message}</p>
 
         <div className="mt-5 flex flex-col gap-2">
           <button

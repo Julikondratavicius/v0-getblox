@@ -163,12 +163,12 @@ export function PastePlanModal({ open, onClose, onImport }: Props) {
         style={{ maxHeight: '90vh' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4">
           <div className="flex items-center gap-3">
             <Sparkles className="size-5 text-[#2a6b4a]" />
             <div>
-              <h2 className="text-[16px] font-bold text-[#0C0E0C]">Pegar plan</h2>
-              <p className="text-[12px] text-[#667069]">
+              <h2 className="text-[16px] font-bold text-[#0A0A0A]">Pegar plan</h2>
+              <p className="text-[12px] text-[#525252]">
                 {step === 'paste'
                   ? 'Pegá el plan como esté y lo ordenamos'
                   : 'Revisá lo que entendimos antes de pasarlo al armador'}
@@ -178,7 +178,7 @@ export function PastePlanModal({ open, onClose, onImport }: Props) {
           <button
             type="button"
             onClick={handleClose}
-            className="flex size-8 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#FAFBF8]"
+            className="flex size-8 items-center justify-center rounded-lg text-[#525252] transition-colors hover:bg-[#FAFAFA]"
             aria-label="Cerrar"
           >
             <X className="size-4" />
@@ -196,10 +196,10 @@ export function PastePlanModal({ open, onClose, onImport }: Props) {
                 onChange={(e) => setText(e.target.value)}
                 placeholder={EXAMPLE}
                 spellCheck={false}
-                className="w-full resize-y rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-3 font-mono text-[12px] leading-relaxed text-[#0C0E0C] outline-none placeholder:text-[#a8a7a3] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
+                className="w-full resize-y rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3 font-mono text-[12px] leading-relaxed text-[#0A0A0A] outline-none placeholder:text-[#a8a7a3] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a]"
                 style={{ minHeight: '280px' }}
               />
-              <div className="flex items-center justify-between text-[12px] text-[#667069]">
+              <div className="flex items-center justify-between text-[12px] text-[#525252]">
                 <span>De WhatsApp, de un PDF, de una planilla. No hace falta que esté prolijo.</span>
                 <button
                   type="button"
@@ -218,7 +218,7 @@ export function PastePlanModal({ open, onClose, onImport }: Props) {
               <div className="flex items-center gap-3 rounded-xl bg-[#f4faf6] px-4 py-3">
                 <Check className="size-5 shrink-0 text-[#2a6b4a]" />
                 <div>
-                  <p className="text-[13px] font-semibold text-[#0C0E0C]">
+                  <p className="text-[13px] font-semibold text-[#0A0A0A]">
                     {days.length} {days.length === 1 ? 'día' : 'días'} · {matched} del catálogo
                     {unmatched > 0 && ` · ${unmatched} a revisar`}
                   </p>
@@ -242,16 +242,16 @@ export function PastePlanModal({ open, onClose, onImport }: Props) {
 
               <div className="space-y-3">
                 {days.map((day, dayIndex) => (
-                  <div key={dayIndex} className="overflow-hidden rounded-xl border border-[#E7EAE6]">
+                  <div key={dayIndex} className="overflow-hidden rounded-xl border border-[#E5E5E5]">
                     <div className="bg-[#f4faf6] px-4 py-2.5">
                       <p className="text-[13px] font-bold text-[#2a6b4a]">{day.name}</p>
                     </div>
                     {day.blocks.map((block, blockIndex) => {
                       const meta = block.type ? blockTypeMeta(block.type) : null
                       return (
-                        <div key={blockIndex} className="border-t border-[#E7EAE6] px-4 py-2.5">
+                        <div key={blockIndex} className="border-t border-[#E5E5E5] px-4 py-2.5">
                           <div className="mb-1.5 flex items-center gap-2">
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#525252]">
                               {block.name}
                             </p>
                             {meta && (
@@ -278,7 +278,7 @@ export function PastePlanModal({ open, onClose, onImport }: Props) {
                                     opacity: isSkipped ? 0.45 : 1,
                                   }}
                                 >
-                                  <span className="min-w-0 flex-1 text-[13px] text-[#0C0E0C]">
+                                  <span className="min-w-0 flex-1 text-[13px] text-[#0A0A0A]">
                                     <span className={isSkipped ? 'line-through' : ''}>
                                       {item.match?.name ?? item.name}
                                     </span>
@@ -289,7 +289,7 @@ export function PastePlanModal({ open, onClose, onImport }: Props) {
                                     )}
                                   </span>
                                   {prescription && (
-                                    <span className="shrink-0 text-[12px] font-semibold text-[#667069]">
+                                    <span className="shrink-0 text-[12px] font-semibold text-[#525252]">
                                       {prescription}
                                     </span>
                                   )}
@@ -301,7 +301,7 @@ export function PastePlanModal({ open, onClose, onImport }: Props) {
                                   <button
                                     type="button"
                                     onClick={() => toggleSkip(key)}
-                                    className="shrink-0 text-[11px] font-semibold text-[#667069] hover:text-[#2a6b4a]"
+                                    className="shrink-0 text-[11px] font-semibold text-[#525252] hover:text-[#2a6b4a]"
                                   >
                                     {isSkipped ? 'Recuperar' : 'Sacar'}
                                   </button>
@@ -327,11 +327,11 @@ export function PastePlanModal({ open, onClose, onImport }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[#E7EAE6] px-5 py-4">
+        <div className="flex items-center justify-between border-t border-[#E5E5E5] px-5 py-4">
           <button
             type="button"
             onClick={step === 'paste' ? handleClose : () => setStep('paste')}
-            className="rounded-xl border border-[#E7EAE6] bg-white px-5 py-2 text-[13px] font-medium text-[#667069] transition-colors hover:bg-[#FAFBF8]"
+            className="rounded-xl border border-[#E5E5E5] bg-white px-5 py-2 text-[13px] font-medium text-[#525252] transition-colors hover:bg-[#FAFAFA]"
           >
             {step === 'paste' ? 'Cancelar' : '← Volver'}
           </button>

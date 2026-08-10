@@ -91,11 +91,11 @@ export function BloxAdminSidebar({
           'flex h-12 w-full items-center gap-3 px-6 py-3 text-base font-medium transition-all duration-150',
           active
             ? 'rounded-xl bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
-            : 'rounded-xl text-[#8A928C] hover:bg-[#FAFBF8] hover:text-[#667069]',
+            : 'rounded-xl text-[#737373] hover:bg-[#FAFAFA] hover:text-[#525252]',
         )}
       >
         <Icon
-          className={cn('size-6 shrink-0', active ? 'text-[var(--admin-btn-fg)]' : 'text-[#8A928C]')}
+          className={cn('size-6 shrink-0', active ? 'text-[var(--admin-btn-fg)]' : 'text-[#737373]')}
           strokeWidth={2}
           aria-hidden
         />
@@ -129,7 +129,7 @@ export function BloxAdminSidebar({
 
         {libraryItems.length > 0 && (
           <div className="px-4 pt-2">
-            <p className="text-xs font-medium text-[#8A928C]">Biblioteca</p>
+            <p className="text-xs font-medium text-[#737373]">Biblioteca</p>
           </div>
         )}
         <div className="flex flex-col gap-0">
@@ -140,7 +140,7 @@ export function BloxAdminSidebar({
         {is_superadmin && (
           <div className="flex flex-col gap-0">
             <div className="px-4 pt-2">
-              <p className="text-xs font-medium text-[#8A928C]">Superadmin</p>
+              <p className="text-xs font-medium text-[#737373]">Superadmin</p>
             </div>
             <Link
               href="/blox/admin/brief"
@@ -149,11 +149,11 @@ export function BloxAdminSidebar({
                 'flex h-12 w-full items-center gap-3 px-6 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/brief')
                   ? 'rounded-xl bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
-                  : 'rounded-xl text-[#8A928C] hover:bg-[#FAFBF8] hover:text-[#667069]',
+                  : 'rounded-xl text-[#737373] hover:bg-[#FAFAFA] hover:text-[#525252]',
               )}
             >
               <Sparkles
-                className={cn('size-6 shrink-0', isActive('/blox/admin/brief') ? 'text-[var(--admin-btn-fg)]' : 'text-[#8A928C]')}
+                className={cn('size-6 shrink-0', isActive('/blox/admin/brief') ? 'text-[var(--admin-btn-fg)]' : 'text-[#737373]')}
                 strokeWidth={2}
                 aria-hidden
               />
@@ -166,11 +166,11 @@ export function BloxAdminSidebar({
                 'flex h-12 w-full items-center gap-3 px-6 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/partners')
                   ? 'rounded-xl bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
-                  : 'rounded-xl text-[#8A928C] hover:bg-[#FAFBF8] hover:text-[#667069]',
+                  : 'rounded-xl text-[#737373] hover:bg-[#FAFAFA] hover:text-[#525252]',
               )}
             >
               <BuildingStore
-                className={cn('size-6 shrink-0', isActive('/blox/admin/partners') ? 'text-[var(--admin-btn-fg)]' : 'text-[#8A928C]')}
+                className={cn('size-6 shrink-0', isActive('/blox/admin/partners') ? 'text-[var(--admin-btn-fg)]' : 'text-[#737373]')}
                 strokeWidth={2}
                 aria-hidden
               />
@@ -183,11 +183,11 @@ export function BloxAdminSidebar({
                 'flex h-12 w-full items-center gap-3 px-6 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/organizaciones')
                   ? 'rounded-xl bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
-                  : 'rounded-xl text-[#8A928C] hover:bg-[#FAFBF8] hover:text-[#667069]',
+                  : 'rounded-xl text-[#737373] hover:bg-[#FAFAFA] hover:text-[#525252]',
               )}
             >
               <Building2
-                className={cn('size-6 shrink-0', isActive('/blox/admin/organizaciones') ? 'text-[var(--admin-btn-fg)]' : 'text-[#8A928C]')}
+                className={cn('size-6 shrink-0', isActive('/blox/admin/organizaciones') ? 'text-[var(--admin-btn-fg)]' : 'text-[#737373]')}
                 strokeWidth={2}
                 aria-hidden
               />
@@ -200,11 +200,11 @@ export function BloxAdminSidebar({
                 'flex h-12 w-full items-center gap-3 px-6 py-3 text-base font-medium transition-all duration-150',
                 isActive('/blox/admin/clubs')
                   ? 'rounded-xl bg-[var(--admin-btn)] font-medium text-[var(--admin-btn-fg)]'
-                  : 'rounded-xl text-[#8A928C] hover:bg-[#FAFBF8] hover:text-[#667069]',
+                  : 'rounded-xl text-[#737373] hover:bg-[#FAFAFA] hover:text-[#525252]',
               )}
             >
               <Building2
-                className={cn('size-6 shrink-0', isActive('/blox/admin/clubs') ? 'text-[var(--admin-btn-fg)]' : 'text-[#8A928C]')}
+                className={cn('size-6 shrink-0', isActive('/blox/admin/clubs') ? 'text-[var(--admin-btn-fg)]' : 'text-[#737373]')}
                 strokeWidth={2}
                 aria-hidden
               />
@@ -216,8 +216,8 @@ export function BloxAdminSidebar({
 
       {/* Cambio de espacio: otros contextos del mismo usuario (club, app de atleta) */}
       {(clubs.length > 0 || athleteToken) && (
-        <div className="mt-auto flex flex-col gap-2 pt-4" style={{ borderTop: '1px solid #E7EAE6' }}>
-          <p className="px-2 text-xs font-medium text-[#8A928C]">Espacios</p>
+        <div className="mt-auto flex flex-col gap-2 pt-4" style={{ borderTop: '1px solid #E5E5E5' }}>
+          <p className="px-2 text-xs font-medium text-[#737373]">Espacios</p>
 
           {/* Panel de club si el coach es parte del cuerpo técnico de uno */}
           {clubs.length > 0 && (

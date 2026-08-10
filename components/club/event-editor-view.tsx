@@ -829,10 +829,10 @@ export function EventEditorView({
               <Check className="size-7" strokeWidth={2.5} />
             </span>
             <div>
-              <p className="text-[17px] font-black text-[#0C0E0C]">
+              <p className="text-[17px] font-black text-[#0A0A0A]">
                 {editing ? 'Ya guardamos los cambios' : 'Ya está el partido'}
               </p>
-              <p className="mt-1 text-[13px] leading-5 text-[#667069]">
+              <p className="mt-1 text-[13px] leading-5 text-[#525252]">
                 Pasale este link al plantel para que respondan si están. Si todavía
                 no definiste categoría u horario, podés completarlos más adelante.
               </p>
@@ -840,7 +840,7 @@ export function EventEditorView({
           </div>
 
           <div className="flex flex-col gap-2">
-            <code className="truncate rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] px-3 py-2.5 text-[12px] text-[#667069]">
+            <code className="truncate rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2.5 text-[12px] text-[#525252]">
               {link}
             </code>
             <button
@@ -860,14 +860,14 @@ export function EventEditorView({
             <button
               type="button"
               onClick={() => router.push(`/club/${slug}/calendario/${createdMatchId}/convocatoria`)}
-              className="min-h-11 rounded-lg border border-[#E7EAE6] text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#f0efea]"
+              className="min-h-11 rounded-lg border border-[#E5E5E5] text-[14px] font-bold text-[#0A0A0A] transition-colors hover:bg-[#f0efea]"
             >
               Ir a la convocatoria
             </button>
             <button
               type="button"
               onClick={() => { router.push(backHref); router.refresh() }}
-              className="text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
+              className="text-[13px] font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
             >
               Volver al calendario
             </button>
@@ -881,7 +881,7 @@ export function EventEditorView({
     return (
       <>
         <ClubPageHeader title={editing ? 'Editar evento' : 'Nuevo evento'} />
-        <div className="flex min-h-[60vh] items-center justify-center gap-2 text-[14px] font-semibold text-[#667069]">
+        <div className="flex min-h-[60vh] items-center justify-center gap-2 text-[14px] font-semibold text-[#525252]">
           <Loader2 className="size-5 animate-spin text-[#2a6b4a]" />
           Cargando evento...
         </div>
@@ -894,9 +894,9 @@ export function EventEditorView({
       <>
         <ClubPageHeader title="Calendario" />
         <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-16 text-center">
-          <CalendarClock className="size-8 text-[#8A928C]" />
-          <p className="text-[15px] font-black text-[#0C0E0C]">No tenés permiso para crear eventos</p>
-          <p className="text-[13px] leading-5 text-[#667069]">{error || 'Pedile al admin del club que revise tus permisos.'}</p>
+          <CalendarClock className="size-8 text-[#737373]" />
+          <p className="text-[15px] font-black text-[#0A0A0A]">No tenés permiso para crear eventos</p>
+          <p className="text-[13px] leading-5 text-[#525252]">{error || 'Pedile al admin del club que revise tus permisos.'}</p>
         </div>
       </>
     )
@@ -927,7 +927,7 @@ export function EventEditorView({
           </div>
         )}
 
-        <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+        <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
           <SectionTitle icon={<CalendarPlus className="size-4" />} title="Tipo y datos principales" />
           <div className="mt-4 flex flex-wrap gap-2">
             {availableTypes.map((type) => {
@@ -942,7 +942,7 @@ export function EventEditorView({
                     'inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-[13px] font-bold transition-[border-color,background-color,transform] active:scale-[0.98]',
                     active
                       ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
-                      : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#cfd8cf]',
+                      : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#cfd8cf]',
                   )}
                 >
                   <Icon className="size-4" />
@@ -1035,7 +1035,7 @@ export function EventEditorView({
         </section>
 
         {supportsAgenda && (
-          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+          <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               {/* El botón de agregar vive al final de las filas, que es donde está
                   la mano del coach cuando termina de escribir la última. */}
@@ -1044,9 +1044,9 @@ export function EventEditorView({
             {supportsRoutineLink && (
               <div id="event-routineAssignments" tabIndex={-1} className="mt-4 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] p-3.5 outline-none">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-[12px] font-black text-[#0C0E0C]">
+                  <span className="flex items-center gap-2 text-[12px] font-black text-[#0A0A0A]">
                     <Dumbbell className="size-4 text-[#2a6b4a]" />
-                    Rutinas por grupo <span className="font-semibold text-[#667069]">(opcional)</span>
+                    Rutinas por grupo <span className="font-semibold text-[#525252]">(opcional)</span>
                   </span>
                   <button
                     type="button"
@@ -1060,7 +1060,7 @@ export function EventEditorView({
                 </div>
 
                 {form.routineAssignments.length === 0 ? (
-                  <p className="mt-3 rounded-lg border border-dashed border-[#b9dfca] bg-white/70 px-3 py-3 text-[12px] text-[#667069]">
+                  <p className="mt-3 rounded-lg border border-dashed border-[#b9dfca] bg-white/70 px-3 py-3 text-[12px] text-[#525252]">
                     Todavía no hay una rutina incluida en este evento.
                   </p>
                 ) : (
@@ -1073,7 +1073,7 @@ export function EventEditorView({
                           className="grid gap-2 rounded-lg border border-[#dcebe2] bg-white p-3 sm:grid-cols-[minmax(150px,0.65fr)_minmax(220px,1.35fr)_40px] sm:items-end"
                         >
                           <label className="block">
-                            <span className="mb-1.5 block text-[11px] font-bold text-[#667069]">Quién la ve</span>
+                            <span className="mb-1.5 block text-[11px] font-bold text-[#525252]">Quién la ve</span>
                             <select
                               value={currentAudience}
                               onChange={(event) => changeRoutineAudience(assignment.id, event.target.value)}
@@ -1091,7 +1091,7 @@ export function EventEditorView({
                             </select>
                           </label>
                           <label className="block">
-                            <span className="mb-1.5 block text-[11px] font-bold text-[#667069]">Rutina</span>
+                            <span className="mb-1.5 block text-[11px] font-bold text-[#525252]">Rutina</span>
                             <select
                               value={assignment.routineId}
                               onChange={(event) => updateRoutineAssignment(assignment.id, { routineId: event.target.value })}
@@ -1117,7 +1117,7 @@ export function EventEditorView({
                   </div>
                 )}
 
-                <p className="mt-2 text-[12px] leading-5 text-[#667069]">
+                <p className="mt-2 text-[12px] leading-5 text-[#525252]">
                   Cada atleta abre una sola rutina. La de su grupo tiene prioridad; usá Todo el plantel como respaldo.
                 </p>
                 {fieldErrors.routineAssignments && (
@@ -1130,13 +1130,13 @@ export function EventEditorView({
                 <button
                   type="button"
                   onClick={() => patchForm({ planItems: [newPlanItem()] })}
-                  className="w-full rounded-lg border border-dashed border-[#d8d7d2] px-4 py-6 text-[13px] font-bold text-[#667069] hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
+                  className="w-full rounded-lg border border-dashed border-[#d8d7d2] px-4 py-6 text-[13px] font-bold text-[#525252] hover:border-[#2a6b4a] hover:text-[#2a6b4a]"
                 >
                   Agregar el primer bloque
                 </button>
               ) : (
-                <div className="overflow-hidden rounded-lg border border-[#E7EAE6] bg-[#FAFBF8]">
-                  <div className="hidden grid-cols-[86px_minmax(180px,1.1fr)_minmax(120px,0.55fr)_minmax(180px,1fr)_96px_88px] gap-2 border-b border-[#E7EAE6] px-3 py-2 text-[11px] font-black uppercase tracking-widest text-[#667069] lg:grid">
+                <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-[#FAFAFA]">
+                  <div className="hidden grid-cols-[86px_minmax(180px,1.1fr)_minmax(120px,0.55fr)_minmax(180px,1fr)_96px_88px] gap-2 border-b border-[#E5E5E5] px-3 py-2 text-[11px] font-black uppercase tracking-widest text-[#525252] lg:grid">
                     <span>Min</span>
                     <span>Actividad</span>
                     <span>Grupo</span>
@@ -1144,7 +1144,7 @@ export function EventEditorView({
                     <span>Video</span>
                     <span />
                   </div>
-                  <div className="divide-y divide-[#E7EAE6]">
+                  <div className="divide-y divide-[#E5E5E5]">
                     {form.planItems.map((item, index) => (
                       <PlanItemEditor
                         key={item.id ?? index}
@@ -1162,10 +1162,10 @@ export function EventEditorView({
                   <button
                     type="button"
                     onClick={() => addPlanItemAfter(form.planItems.length - 1)}
-                    className="flex w-full items-center gap-2 border-t border-[#E7EAE6] px-3 py-2.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                    className="flex w-full items-center gap-2 border-t border-[#E5E5E5] px-3 py-2.5 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                   >
                     <Plus className="size-4" /> Agregar bloque
-                    <span className="ml-auto text-[11px] font-semibold text-[#8A928C]">
+                    <span className="ml-auto text-[11px] font-semibold text-[#737373]">
                       o apretá Enter en cualquier fila
                     </span>
                   </button>
@@ -1176,7 +1176,7 @@ export function EventEditorView({
         )}
 
         {form.type === 'partido' && (
-          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+          <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
             <SectionTitle icon={<Trophy className="size-4" />} title="Partido" />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Field label="Rival">
@@ -1194,7 +1194,7 @@ export function EventEditorView({
                       onClick={() => patchForm({ isHome: option.value })}
                       className={cn(
                         'h-11 rounded-lg border text-[13px] font-bold',
-                        form.isHome === option.value ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]' : 'border-[#E7EAE6] text-[#667069]',
+                        form.isHome === option.value ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]' : 'border-[#E5E5E5] text-[#525252]',
                       )}
                     >
                       {option.label}
@@ -1220,18 +1220,18 @@ export function EventEditorView({
             </div>
 
             {multiCategory && (
-              <div className="mt-5 border-t border-[#E7EAE6] pt-4">
+              <div className="mt-5 border-t border-[#E5E5E5] pt-4">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-[13px] font-black text-[#0C0E0C]">
-                    Categorías y horarios <span className="font-semibold text-[#667069]">(opcional)</span>
+                  <p className="text-[13px] font-black text-[#0A0A0A]">
+                    Categorías y horarios <span className="font-semibold text-[#525252]">(opcional)</span>
                   </p>
                   <IconTooltip label="Podés crear el partido sin definir categorías ni horarios y completarlos más adelante.">
-                    <button type="button" aria-label="Cómo funcionan las categorías" className="text-[#8A928C] hover:text-[#2a6b4a]">
+                    <button type="button" aria-label="Cómo funcionan las categorías" className="text-[#737373] hover:text-[#2a6b4a]">
                       <HelpCircle className="size-3.5" />
                     </button>
                   </IconTooltip>
                 </div>
-                <p className="mt-1 text-[12px] text-[#667069]">
+                <p className="mt-1 text-[12px] text-[#525252]">
                   Si lo dejás vacío, el link funciona para todo el plantel. También podés elegir una categoría sin saber todavía la hora.
                 </p>
                 <ul className="mt-3 flex flex-col gap-2">
@@ -1242,7 +1242,7 @@ export function EventEditorView({
                         key={squad.id}
                         className={cn(
                           'flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2.5 transition-[border-color,background-color] sm:flex-nowrap',
-                          selected ? 'border-[#2a6b4a] bg-[#f0f9f4]' : 'border-[#E7EAE6] bg-white',
+                          selected ? 'border-[#2a6b4a] bg-[#f0f9f4]' : 'border-[#E5E5E5] bg-white',
                         )}
                       >
                         <button
@@ -1260,8 +1260,8 @@ export function EventEditorView({
                             {selected && <Check className="size-3" strokeWidth={3} />}
                           </span>
                           <span className="min-w-0">
-                            <span className="block truncate text-[14px] font-bold text-[#0C0E0C]">{squad.name}</span>
-                            <span className="block text-[11px] text-[#667069]">{squad.player_count} jugadores</span>
+                            <span className="block truncate text-[14px] font-bold text-[#0A0A0A]">{squad.name}</span>
+                            <span className="block text-[11px] text-[#525252]">{squad.player_count} jugadores</span>
                           </span>
                         </button>
                         <input
@@ -1270,7 +1270,7 @@ export function EventEditorView({
                           disabled={!selected}
                           onChange={(e) => setMatchCategoryTime(squad.id, e.target.value)}
                           aria-label={`Horario de ${squad.name}`}
-                          className="h-10 w-full rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#0C0E0C] outline-none focus:border-[#2a6b4a] disabled:bg-[#F4F4F2] disabled:text-[#b8b7b2] sm:w-[118px] sm:shrink-0"
+                          className="h-10 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] font-bold text-[#0A0A0A] outline-none focus:border-[#2a6b4a] disabled:bg-[#F4F4F2] disabled:text-[#b8b7b2] sm:w-[118px] sm:shrink-0"
                         />
                       </li>
                     )
@@ -1281,7 +1281,7 @@ export function EventEditorView({
 
             <div className="mt-5 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] px-3.5 py-3">
               <p className="text-[12px] font-black text-[#2a6b4a]">La disponibilidad se comparte por link</p>
-              <p className="mt-1 text-[12px] leading-5 text-[#667069]">
+              <p className="mt-1 text-[12px] leading-5 text-[#525252]">
                 Al guardar te damos un link para enviar por WhatsApp. El plantel no recibe una pregunta automática por crear el evento.
               </p>
             </div>
@@ -1290,7 +1290,7 @@ export function EventEditorView({
 
         {/* En el partido no hay recurrencia: cada fecha se carga aparte. */}
         {!editing && !matchV2 && (
-          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+          <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
             <SectionTitle icon={<CalendarClock className="size-4" />} title="Recurrencia" />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Field label="Repetición">
@@ -1323,7 +1323,7 @@ export function EventEditorView({
                       'h-10 rounded-lg border px-3 text-[13px] font-bold',
                       form.recurrenceWeekdays.includes(day.value)
                         ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
-                        : 'border-[#E7EAE6] bg-white text-[#667069]',
+                        : 'border-[#E5E5E5] bg-white text-[#525252]',
                     )}
                   >
                     {day.label}
@@ -1336,7 +1336,7 @@ export function EventEditorView({
 
         {/* El partido comunica por convocatoria, no por mensaje libre del evento. */}
         {!matchV2 && (
-          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+          <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
             <SectionTitle icon={<ClipboardList className="size-4" />} title="Mensaje para compartir" />
             <Field label="Texto sugerido para WhatsApp" className="mt-4">
               <textarea value={form.shareMessage} onChange={(e) => patchForm({ shareMessage: e.target.value })} rows={3} className={textareaClass} />
@@ -1346,7 +1346,7 @@ export function EventEditorView({
 
         {/* En el partido, cancha y citación viven en el bloque de arriba. */}
         {!matchV2 && (
-          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+          <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
             <SectionTitle icon={<MapPin className="size-4" />} title="Información opcional" />
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Field label="Lugar">
@@ -1366,7 +1366,7 @@ export function EventEditorView({
         )}
 
         {supportsOperationalLinks && (
-          <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+          <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
           <SectionTitle icon={<Link2 className="size-4" />} title="Vínculos operativos" />
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             <Field label="Evento objetivo">
@@ -1411,15 +1411,15 @@ export function EventEditorView({
   )
 }
 
-const inputClass = 'h-11 w-full rounded-lg border border-[#E7EAE6] bg-white px-3 text-[15px] text-[#0C0E0C] outline-none transition-colors placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]'
+const inputClass = 'h-11 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 text-[15px] text-[#0A0A0A] outline-none transition-colors placeholder:text-[#737373] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]'
 const invalidInputClass = 'border-[#dc2626] focus:border-[#dc2626] focus:ring-[#dc2626]'
-const textareaClass = 'w-full resize-none rounded-lg border border-[#E7EAE6] bg-white px-3 py-3 text-[15px] text-[#0C0E0C] outline-none transition-colors placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]'
+const textareaClass = 'w-full resize-none rounded-lg border border-[#E5E5E5] bg-white px-3 py-3 text-[15px] text-[#0A0A0A] outline-none transition-colors placeholder:text-[#737373] focus:border-[#2a6b4a] focus:ring-1 focus:ring-[#2a6b4a] sm:text-[14px]'
 
 function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
     <div className="flex items-center gap-2">
       <span className="flex size-8 items-center justify-center rounded-lg bg-[#f0f9f4] text-[#2a6b4a]">{icon}</span>
-      <h2 className="text-[15px] font-black text-[#0C0E0C]">{title}</h2>
+      <h2 className="text-[15px] font-black text-[#0A0A0A]">{title}</h2>
     </div>
   )
 }
@@ -1441,9 +1441,9 @@ function Field({
 }) {
   return (
     <label className={cn('block', className)}>
-      <span className="mb-1.5 block text-[12px] font-black text-[#0C0E0C]">
+      <span className="mb-1.5 block text-[12px] font-black text-[#0A0A0A]">
         {label}{required && <span className="text-[#dc2626]"> *</span>}
-        {hint && <span className="ml-1 font-semibold text-[#667069]">({hint})</span>}
+        {hint && <span className="ml-1 font-semibold text-[#525252]">({hint})</span>}
       </span>
       {children}
       {error && <span className="mt-1.5 block text-[12px] font-bold text-[#dc2626]">{error}</span>}
@@ -1485,7 +1485,7 @@ function PlanItemEditor({
     <div className="p-3">
       <div className="grid gap-2 lg:grid-cols-[86px_minmax(180px,1.1fr)_minmax(120px,0.55fr)_minmax(180px,1fr)_96px_88px] lg:items-center">
         <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#667069] lg:hidden">Min</span>
+          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#525252] lg:hidden">Min</span>
           <div className="relative">
             <input
               type="number"
@@ -1499,19 +1499,19 @@ function PlanItemEditor({
               placeholder="10"
               aria-label={`Minutos del bloque ${index + 1}`}
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[#8A928C]">min</span>
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[#737373]">min</span>
           </div>
         </label>
         <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#667069] lg:hidden">Actividad</span>
+          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#525252] lg:hidden">Actividad</span>
           <input ref={activityRef} value={item.activity} onChange={(e) => onChange({ activity: e.target.value })} onKeyDown={handleEnter} className={inputClass} placeholder={`Bloque ${index + 1}`} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#667069] lg:hidden">Grupo</span>
+          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#525252] lg:hidden">Grupo</span>
           <input value={item.group ?? ''} onChange={(e) => onChange({ group: e.target.value })} onKeyDown={handleEnter} className={inputClass} placeholder="Todos" />
         </label>
         <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#667069] lg:hidden">Notas</span>
+          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#525252] lg:hidden">Notas</span>
           <input value={item.notes ?? ''} onChange={(e) => onChange({ notes: e.target.value })} onKeyDown={handleEnter} className={inputClass} placeholder="Consigna breve" />
         </label>
         <button
@@ -1521,7 +1521,7 @@ function PlanItemEditor({
             'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-[12px] font-black transition-[background-color,border-color,color,transform] active:scale-[0.98]',
             item.video_url || showVideo
               ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
-              : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#cfd8cf]',
+              : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#cfd8cf]',
           )}
         >
           <Link2 className="size-4" />
@@ -1529,7 +1529,7 @@ function PlanItemEditor({
         </button>
         <div className="flex items-center">
           <IconTooltip label="Duplicar bloque">
-            <button type="button" onClick={onDuplicate} aria-label="Duplicar bloque" className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-[#667069] hover:bg-[#f0efea] hover:text-[#0C0E0C]">
+            <button type="button" onClick={onDuplicate} aria-label="Duplicar bloque" className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-[#525252] hover:bg-[#f0efea] hover:text-[#0A0A0A]">
               <Copy className="size-4" />
             </button>
           </IconTooltip>
@@ -1549,7 +1549,7 @@ function PlanItemEditor({
             className={inputClass}
             placeholder="https://youtube.com/... o https://vimeo.com/..."
           />
-          <p className="mt-1 text-[11px] font-bold text-[#8A928C]">Solo links de video. Si no hay video, dejalo vacío.</p>
+          <p className="mt-1 text-[11px] font-bold text-[#737373]">Solo links de video. Si no hay video, dejalo vacío.</p>
         </div>
       )}
     </div>

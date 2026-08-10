@@ -319,13 +319,13 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
       <div className="mx-auto w-full max-w-6xl px-4 pb-32 sm:px-6">
         <div className="mb-4 flex gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8A928C]" aria-hidden />
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#737373]" aria-hidden />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar…"
               aria-label="Buscar en las notas"
-              className="h-11 w-full rounded-xl border border-[#E7EAE6] bg-white pl-9 pr-3 text-base text-[#1A1D1B] transition-colors placeholder:text-[#8A928C] hover:border-[#D8DCD6]"
+              className="h-11 w-full rounded-xl border border-[#E5E5E5] bg-white pl-9 pr-3 text-base text-[#1A1D1B] transition-colors placeholder:text-[#737373] hover:border-[#D8DCD6]"
             />
           </div>
 
@@ -340,7 +340,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
                   title={label}
                   onClick={() => setView(key)}
                   className={`flex size-9 items-center justify-center rounded-lg transition-colors ${
-                    view === key ? 'bg-white text-[#1A1D1B]' : 'text-[#8A928C] hover:text-[#5C655E]'
+                    view === key ? 'bg-white text-[#1A1D1B]' : 'text-[#737373] hover:text-[#5C655E]'
                   }`}
                 >
                   <Icon className="size-5" aria-hidden />
@@ -378,12 +378,12 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
           </div>
         )}
 
-        {loading && <p className="py-16 text-center text-sm text-[#8A928C]">Cargando…</p>}
+        {loading && <p className="py-16 text-center text-sm text-[#737373]">Cargando…</p>}
 
         {!loading && roots.length === 0 && queue.length === 0 && (
-          <div className="rounded-2xl border border-[#E7EAE6] bg-white p-8 text-center">
+          <div className="rounded-2xl border border-[#E5E5E5] bg-white p-8 text-center">
             <p className="font-semibold text-[#1A1D1B]">El tablero está vacío</p>
-            <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-[#667069]">
+            <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-[#525252]">
               Lo que escribas lo ve el cuerpo técnico del club, y nadie más. Sirve para
               lo que hoy termina en el bloc de notas del celular.
             </p>
@@ -427,7 +427,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
 
             {group(roots).map((day) => (
               <Section key={day.label} label={day.label}>
-                <ol className="border-l border-[#E7EAE6] pl-4">
+                <ol className="border-l border-[#E5E5E5] pl-4">
                   {day.notes.map((note) => (
                     <li key={note.id} className="relative">
                       <span
@@ -437,9 +437,9 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
                       />
                       <Link
                         href={href(note)}
-                        className="-mx-2 block rounded-lg px-2 py-2 transition-colors hover:bg-[#FAFBF8]"
+                        className="-mx-2 block rounded-lg px-2 py-2 transition-colors hover:bg-[#FAFAFA]"
                       >
-                        <p className="text-xs text-[#8A928C]">
+                        <p className="text-xs text-[#737373]">
                           {fmtTime(note.createdAt)} · {roleLabel(note.author.role) ?? note.author.name}
                         </p>
                         <p className="text-[15px] leading-relaxed text-[#1A1D1B]">{note.body}</p>
@@ -461,7 +461,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
           <button
             type="button"
             onClick={() => void loadMore()}
-            className="mt-5 h-11 w-full rounded-xl border border-[#E7EAE6] bg-white text-sm font-semibold text-[#1A1D1B] transition-colors hover:bg-[#FAFBF8]"
+            className="mt-5 h-11 w-full rounded-xl border border-[#E5E5E5] bg-white text-sm font-semibold text-[#1A1D1B] transition-colors hover:bg-[#FAFAFA]"
           >
             Ver anteriores
           </button>
@@ -548,7 +548,7 @@ function Masonry({ children }: { children: React.ReactNode }) {
 function Section({ label, icon, children }: { label: string; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="mb-6">
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#8A928C]">
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#737373]">
         {icon}{label}
       </p>
       {children}
@@ -585,7 +585,7 @@ function Sheet({ children, onClose }: { children: React.ReactNode; onClose: () =
         aria-modal="true"
         className="relative max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-white p-4 sm:max-w-lg sm:rounded-3xl"
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#E7EAE6] sm:hidden" aria-hidden />
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#E5E5E5] sm:hidden" aria-hidden />
         {children}
       </div>
     </div>
@@ -604,7 +604,7 @@ function ColorDialog({
   return (
     <Sheet onClose={onClose}>
       <p className="mb-1 text-base font-semibold text-[#1A1D1B]">Color de la nota</p>
-      <p className="mb-4 text-sm leading-relaxed text-[#667069]">
+      <p className="mb-4 text-sm leading-relaxed text-[#525252]">
         Sirve para ordenar el tablero a tu manera. No cambia lo que la nota significa.
       </p>
       <div className="flex flex-wrap gap-2">
@@ -616,7 +616,7 @@ function ColorDialog({
             aria-label={NOTE_COLORS[key].label}
             title={NOTE_COLORS[key].label}
             className={`size-12 rounded-full border-2 transition-transform hover:scale-105 ${
-              noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E7EAE6]'
+              noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E5E5E5]'
             }`}
             style={{ background: NOTE_COLORS[key].bg }}
           />
@@ -648,11 +648,11 @@ function PinDialog({
   return (
     <Sheet onClose={onClose}>
       <p className="mb-1 text-base font-semibold text-[#1A1D1B]">Fijar arriba</p>
-      <p className="mb-4 text-sm leading-relaxed text-[#667069]">
+      <p className="mb-4 text-sm leading-relaxed text-[#525252]">
         Queda al principio del tablero. Con vencimiento se despega sola y no se
         acumula.
       </p>
-      <div className="overflow-hidden rounded-xl border border-[#E7EAE6]">
+      <div className="overflow-hidden rounded-xl border border-[#E5E5E5]">
         <Row label="Hasta que la despegue" onClick={() => onPin(null)} />
         {(['entrenamiento', 'partido'] as const).map((type) => {
           const ev = nextEvent(type)
@@ -682,10 +682,10 @@ function Row({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#E7EAE6] px-4 py-2 text-left text-sm font-medium text-[#1A1D1B] transition-colors last:border-0 hover:bg-[#FAFBF8]"
+      className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#E5E5E5] px-4 py-2 text-left text-sm font-medium text-[#1A1D1B] transition-colors last:border-0 hover:bg-[#FAFAFA]"
     >
       <span>{label}</span>
-      {hint && <span className="shrink-0 text-xs text-[#8A928C]">{hint}</span>}
+      {hint && <span className="shrink-0 text-xs text-[#737373]">{hint}</span>}
     </button>
   )
 }

@@ -173,7 +173,7 @@ export function BloxAdminDashboardClient() {
     <div className="p-6" style={font}>
       {/* Saludo */}
       <div className="mb-6">
-        <h1 className="text-[24px] font-medium text-[#0C0E0C]">
+        <h1 className="text-[24px] font-medium text-[#0A0A0A]">
           {greeting}, {firstName}
         </h1>
         <p className="mt-0.5 text-[14px] text-[#9ca3af]">
@@ -187,7 +187,7 @@ export function BloxAdminDashboardClient() {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-28 animate-pulse rounded-lg border border-[#E7EAE6] bg-[#f7f7f5]"
+              className="h-28 animate-pulse rounded-lg border border-[#E5E5E5] bg-[#f7f7f5]"
             />
           ))}
         </div>
@@ -239,12 +239,12 @@ export function BloxAdminDashboardClient() {
               showYear
             />
           ) : (
-            <div className="flex items-center gap-3 rounded-lg border border-[#E7EAE6] bg-white p-5">
+            <div className="flex items-center gap-3 rounded-lg border border-[#E5E5E5] bg-white p-5">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4]">
                 <TrendingUp className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
               </span>
               <div className="min-w-0">
-                <p className="text-[14px] font-semibold text-[#0C0E0C]">Todavía sin datos de esfuerzo</p>
+                <p className="text-[14px] font-semibold text-[#0A0A0A]">Todavía sin datos de esfuerzo</p>
                 <p className="mt-0.5 text-[12px] text-[#9ca3af]">
                   Cuando tus atletas registren el RPE de sus sesiones desde la app, vas a ver acá el promedio y su evolución.
                 </p>
@@ -279,7 +279,7 @@ export function BloxAdminDashboardClient() {
           </Link>
           <Link
             href="/blox/admin/clientes"
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-5 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-5 text-[14px] font-semibold text-[#0A0A0A] transition-colors hover:bg-[#FAFAFA]"
           >
             <Users className="size-4" strokeWidth={2} />
             Ver atletas
@@ -341,7 +341,7 @@ export function BloxAdminDashboardClient() {
           <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[#9ca3af]">
             Actividad reciente
           </h2>
-          <div className="overflow-hidden rounded-lg border border-[#E7EAE6] bg-white">
+          <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white">
             {recentActivity.map((item, i) => {
               const ac = avatarColor(item.id)
               const s = item.lastSession!
@@ -383,7 +383,7 @@ export function BloxAdminDashboardClient() {
             <BookOpen className="size-8 text-[#2a6b4a]" strokeWidth={1.5} />
           </div>
           <div>
-            <p className="text-[17px] font-semibold text-[#0C0E0C]">
+            <p className="text-[17px] font-semibold text-[#0A0A0A]">
               Todo listo para arrancar
             </p>
             <p className="mt-1 max-w-xs text-[14px] text-[#9ca3af]">
@@ -423,12 +423,12 @@ function MetricCard({
   return (
     <div
       className={`flex flex-col gap-3 rounded-lg border p-5 transition-shadow hover:shadow-sm ${
-        highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#E7EAE6] bg-white'
+        highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#E5E5E5] bg-white'
       }`}
     >
       <span style={{ color: accent }}>{icon}</span>
       <div>
-        <p className="text-[28px] font-bold leading-none text-[#0C0E0C]">{value}</p>
+        <p className="text-[28px] font-bold leading-none text-[#0A0A0A]">{value}</p>
         <p className="mt-1 text-[12px] font-semibold uppercase tracking-wider text-[#9ca3af]">
           {label}
         </p>

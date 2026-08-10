@@ -27,7 +27,7 @@ export function BloxAppShell({ children }: { children: React.ReactNode }) {
 
       {!hideNav && (
         <nav
-          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E7EAE6] bg-white"
+          className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E5E5E5] bg-white"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
           aria-label="Navegación principal"
         >
@@ -40,7 +40,7 @@ export function BloxAppShell({ children }: { children: React.ReactNode }) {
                     href={href}
                     className={cn(
                       'flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold',
-                      active ? 'text-[#2a6b4a]' : 'text-[#667069]',
+                      active ? 'text-[#2a6b4a]' : 'text-[#525252]',
                     )}
                   >
                     <Icon className="size-6 shrink-0" strokeWidth={active ? 2.25 : 2} aria-hidden />

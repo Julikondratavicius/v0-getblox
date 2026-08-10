@@ -53,7 +53,7 @@ function UpgradeInner() {
 
   return (
     <div className="mx-auto max-w-[460px] px-5 py-8" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}>
-      <div className="overflow-hidden rounded-[28px] border border-[#E7EAE6] bg-white shadow-[0_20px_50px_-20px_rgba(42,107,74,0.35)]">
+      <div className="overflow-hidden rounded-[28px] border border-[#E5E5E5] bg-white shadow-[0_20px_50px_-20px_rgba(42,107,74,0.35)]">
         {/* ── Hero ─────────────────────────────────────────────────────────── */}
         <div
           className="relative overflow-hidden px-7 pb-8 pt-9 text-center"
@@ -84,19 +84,19 @@ function UpgradeInner() {
         <div className="px-7 py-7">
           {/* Comparativa de plan */}
           <div className="mb-6 flex items-center justify-center gap-2 text-[13px] font-semibold">
-            <span className="rounded-lg bg-[#F3F5F2] px-2.5 py-1 text-[#667069]">{currentMeta.label}</span>
+            <span className="rounded-lg bg-[#F5F5F5] px-2.5 py-1 text-[#525252]">{currentMeta.label}</span>
             <TrendingUp className="size-4 text-[#2a6b4a]" strokeWidth={2.5} />
             <span className="rounded-lg bg-[#f0f9f4] px-2.5 py-1 text-[#2a6b4a]">{planMeta.label}</span>
           </div>
 
-          <p className="mb-3 text-[11px] font-black uppercase tracking-[0.14em] text-[#667069]">Qué vas a desbloquear</p>
+          <p className="mb-3 text-[11px] font-black uppercase tracking-[0.14em] text-[#525252]">Qué vas a desbloquear</p>
           <ul className="space-y-3">
             {pitch.bullets.map((b) => (
               <li key={b} className="flex items-start gap-3">
                 <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--admin-btn)]">
                   <Check className="size-3 text-[var(--admin-btn-fg)]" strokeWidth={3.5} />
                 </span>
-                <span className="text-[14px] font-medium leading-snug text-[#0C0E0C]">{b}</span>
+                <span className="text-[14px] font-medium leading-snug text-[#0A0A0A]">{b}</span>
               </li>
             ))}
           </ul>
@@ -112,13 +112,13 @@ function UpgradeInner() {
             Quiero el plan {planMeta.label}
             <ArrowUpRight className="size-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={2.75} />
           </a>
-          <p className="mt-2.5 text-center text-[12px] text-[#667069]">
+          <p className="mt-2.5 text-center text-[12px] text-[#525252]">
             Coordinás una llamada de 15 min con el equipo de BLOX. Sin compromiso.
           </p>
 
           <Link
             href="/blox/admin/clientes"
-            className="mt-3 flex h-10 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[#8A928C] transition-colors hover:text-[#667069]"
+            className="mt-3 flex h-10 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[#737373] transition-colors hover:text-[#525252]"
           >
             Ahora no
           </Link>
@@ -130,7 +130,7 @@ function UpgradeInner() {
 
 export default function UpgradePage() {
   return (
-    <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><div className="size-7 animate-spin rounded-full border-[3px] border-[#E7EAE6] border-t-[#2a6b4a]" /></div>}>
+    <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><div className="size-7 animate-spin rounded-full border-[3px] border-[#E5E5E5] border-t-[#2a6b4a]" /></div>}>
       <UpgradeInner />
     </Suspense>
   )

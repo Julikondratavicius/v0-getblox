@@ -47,8 +47,8 @@ export function ListPagination({
 
   return (
     <div className="mt-3 flex items-center justify-between gap-3">
-      <p className="text-[13px] text-[#667069]">
-        Mostrando <span className="font-semibold text-[#0C0E0C]">{start}–{end}</span> de {total} {noun}
+      <p className="text-[13px] text-[#525252]">
+        Mostrando <span className="font-semibold text-[#0A0A0A]">{start}–{end}</span> de {total} {noun}
       </p>
       {pageCount > 1 && (
         <div className="flex items-center gap-1">
@@ -57,11 +57,11 @@ export function ListPagination({
             onClick={() => onPageChange(page - 1)}
             disabled={page <= 1}
             aria-label="Página anterior"
-            className="flex size-9 items-center justify-center rounded-lg border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#F3F5F2] disabled:opacity-40 disabled:hover:bg-white"
+            className="flex size-9 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white text-[#525252] transition-colors hover:bg-[#F5F5F5] disabled:opacity-40 disabled:hover:bg-white"
           >
             <ChevronLeft className="size-4" />
           </button>
-          <span className="min-w-[62px] text-center text-[13px] font-semibold tabular-nums text-[#0C0E0C]">
+          <span className="min-w-[62px] text-center text-[13px] font-semibold tabular-nums text-[#0A0A0A]">
             {page} / {pageCount}
           </span>
           <button
@@ -69,7 +69,7 @@ export function ListPagination({
             onClick={() => onPageChange(page + 1)}
             disabled={page >= pageCount}
             aria-label="Página siguiente"
-            className="flex size-9 items-center justify-center rounded-lg border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#F3F5F2] disabled:opacity-40 disabled:hover:bg-white"
+            className="flex size-9 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white text-[#525252] transition-colors hover:bg-[#F5F5F5] disabled:opacity-40 disabled:hover:bg-white"
           >
             <ChevronRight className="size-4" />
           </button>

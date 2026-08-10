@@ -108,11 +108,11 @@ export function ShareRoutineModal({
         {/* Header */}
         <div className="flex items-start justify-between px-6 pb-3 pt-6">
           <div className="min-w-0">
-            <h2 id="share-routine-title" className="flex items-center gap-2 text-[18px] font-bold text-[#0C0E0C]">
+            <h2 id="share-routine-title" className="flex items-center gap-2 text-[18px] font-bold text-[#0A0A0A]">
               <LinkIcon className="size-[18px] text-[#2a6b4a]" />
               Compartir rutina
             </h2>
-            <p className="mt-0.5 truncate text-[13px] text-[#667069]">{routineName}</p>
+            <p className="mt-0.5 truncate text-[13px] text-[#525252]">{routineName}</p>
           </div>
           <button
             type="button"
@@ -130,26 +130,26 @@ export function ShareRoutineModal({
               <Loader2 className="size-6 animate-spin text-[#2a6b4a]" />
             </div>
           ) : error ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl bg-[#FAFBF8] px-5 py-8 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-xl bg-[#FAFAFA] px-5 py-8 text-center">
               <AlertTriangle className="size-7 text-[#d97706]" />
-              <p className="text-[14px] font-semibold text-[#0C0E0C]">{error}</p>
+              <p className="text-[14px] font-semibold text-[#0A0A0A]">{error}</p>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar"
-                className="mt-1 rounded-xl px-5 py-2 text-[13px] font-semibold text-[#667069] hover:bg-white"
+                className="mt-1 rounded-xl px-5 py-2 text-[13px] font-semibold text-[#525252] hover:bg-white"
               >
                 Cerrar
               </button>
             </div>
           ) : (
             <>
-              <p className="mb-1.5 text-[12px] text-[#667069]">
+              <p className="mb-1.5 text-[12px] text-[#525252]">
                 Copiá el link y pegalo en el grupo. Quien lo abra queda con esta rutina.
               </p>
 
               {/* Link + copiar (ancho fijo del botón para que el input no se mueva) */}
-              <div className="flex items-center gap-2 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-1.5 pl-3.5">
+              <div className="flex items-center gap-2 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-1.5 pl-3.5">
                 <span className="min-w-0 flex-1 truncate text-[13px] text-[#374151]">{url}</span>
                 <button
                   type="button"
@@ -169,8 +169,8 @@ export function ShareRoutineModal({
               {/* Qué pasa cuando lo abren. Ocupa el lugar del viejo panel de
                   seguridad para que el modal no se achique, y de paso le dice
                   al coach que no tiene que hacer nada más después de pegarlo. */}
-              <div className="mt-4 rounded-xl bg-[#FAFBF8] px-4 py-3.5">
-                <p className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#8A928C]">
+              <div className="mt-4 rounded-xl bg-[#FAFAFA] px-4 py-3.5">
+                <p className="mb-2.5 text-[12px] font-bold uppercase tracking-wider text-[#737373]">
                   Cuando lo abren
                 </p>
                 <ol className="flex flex-col gap-2.5">
@@ -183,7 +183,7 @@ export function ShareRoutineModal({
                       <span className="mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[#eaf5ef] text-[10px] font-bold text-[#2a6b4a]">
                         {i + 1}
                       </span>
-                      <span className="text-[12px] leading-snug text-[#667069]">{step}</span>
+                      <span className="text-[12px] leading-snug text-[#525252]">{step}</span>
                     </li>
                   ))}
                 </ol>

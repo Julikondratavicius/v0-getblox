@@ -224,8 +224,8 @@ export function RoutineShareAccess({ token }: { token: string }) {
     <Screen>
       {hero && <HeroCard hero={hero} />}
       <div className="mt-6">
-        <p className="text-[14px] font-bold text-[#0C0E0C]">Entrá para empezar tu rutina</p>
-        <p className="mt-1 text-[12px] text-[#667069]">
+        <p className="text-[14px] font-bold text-[#0A0A0A]">Entrá para empezar tu rutina</p>
+        <p className="mt-1 text-[12px] text-[#525252]">
           Iniciá sesión o creá tu cuenta con tu documento. Es gratis.
         </p>
         <button
@@ -281,7 +281,7 @@ function FullScreen({ children }: { children: React.ReactNode }) {
 
 function Screen({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-[100dvh] bg-[#FAFBF8]" style={FONT}>
+    <div className="min-h-[100dvh] bg-[#FAFAFA]" style={FONT}>
       <div className="mx-auto w-full max-w-md px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-10">
         <p className="mb-5 text-center text-[13px] font-black uppercase tracking-[0.2em] text-[#2a6b4a]">BLOX</p>
         {children}
@@ -303,8 +303,8 @@ function Centered({
     <div className="mt-6 flex flex-col items-center gap-4 text-center">
       <span className="flex size-14 items-center justify-center rounded-2xl" style={{ background: bg }}>{icon}</span>
       <div>
-        <p className="text-[17px] font-black text-[#0C0E0C]">{title}</p>
-        <p className="mt-1.5 text-[13px] leading-5 text-[#667069]">{subtitle}</p>
+        <p className="text-[17px] font-black text-[#0A0A0A]">{title}</p>
+        <p className="mt-1.5 text-[13px] leading-5 text-[#525252]">{subtitle}</p>
       </div>
     </div>
   )

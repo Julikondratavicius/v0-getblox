@@ -84,7 +84,7 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
       <Screen>
         <div className="flex flex-col items-center gap-3 py-16">
           <Loader2 className="size-6 animate-spin text-[#2a6b4a]" />
-          <p className="text-[13px] font-semibold text-[#667069]">Abriendo el partido…</p>
+          <p className="text-[13px] font-semibold text-[#525252]">Abriendo el partido…</p>
         </div>
       </Screen>
     )
@@ -157,9 +157,9 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
         />
       ) : (
         <form onSubmit={submitEmail} className="mt-5">
-          <p className="text-[14px] font-bold text-[#0C0E0C]">¿Sos del plantel? Poné tu email para responder</p>
-          <p className="mt-1 text-[12px] text-[#667069]">Te mandamos tu acceso personal al correo que cargó tu coach.</p>
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-3">
+          <p className="text-[14px] font-bold text-[#0A0A0A]">¿Sos del plantel? Poné tu email para responder</p>
+          <p className="mt-1 text-[12px] text-[#525252]">Te mandamos tu acceso personal al correo que cargó tu coach.</p>
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-3">
             <Mail className="size-4 shrink-0 text-[#b8b7b2]" />
             <input
               type="email"
@@ -168,7 +168,7 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@email.com"
               autoComplete="email"
-              className="min-h-[48px] w-full bg-transparent text-[15px] text-[#0C0E0C] outline-none placeholder:text-[#b8b7b2]"
+              className="min-h-[48px] w-full bg-transparent text-[15px] text-[#0A0A0A] outline-none placeholder:text-[#b8b7b2]"
             />
           </div>
           <button
@@ -190,7 +190,7 @@ export function EventAccessClient({ eventId }: { eventId: string }) {
 
 function Screen({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#FAFBF8]" style={FONT}>
+    <div className="min-h-screen bg-[#FAFAFA]" style={FONT}>
       <div className="mx-auto w-full max-w-md px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-10">
         <p className="mb-5 text-center text-[13px] font-black uppercase tracking-[0.2em] text-[#2a6b4a]">BLOX</p>
         {children}
@@ -212,8 +212,8 @@ function Centered({
     <div className="mt-6 flex flex-col items-center gap-4 text-center">
       <span className="flex size-14 items-center justify-center rounded-2xl" style={{ background: bg }}>{icon}</span>
       <div>
-        <p className="text-[17px] font-black text-[#0C0E0C]">{title}</p>
-        <p className="mt-1.5 text-[13px] leading-5 text-[#667069]">{subtitle}</p>
+        <p className="text-[17px] font-black text-[#0A0A0A]">{title}</p>
+        <p className="mt-1.5 text-[13px] leading-5 text-[#525252]">{subtitle}</p>
       </div>
     </div>
   )

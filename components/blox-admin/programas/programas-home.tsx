@@ -48,12 +48,12 @@ export function ProgramasHome({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-[24px] font-bold text-[#0C0E0C]">Planificaciones</h1>
+            <h1 className="text-[24px] font-bold text-[#0A0A0A]">Planificaciones</h1>
             <span className="rounded-full bg-[#f0f9f4] px-2.5 py-1 text-[11px] font-bold uppercase text-[#2a6b4a]">
               Superadmin
             </span>
           </div>
-          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#667069]">
+          <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[#525252]">
             Programas y testeos de tus atletas, en un solo lugar.
           </p>
         </div>
@@ -113,19 +113,19 @@ function CategoryCard({
     <button
       type="button"
       onClick={onClick}
-      className="flex items-start gap-4 rounded-xl border border-[#E7EAE6] bg-white p-5 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
+      className="flex items-start gap-4 rounded-xl border border-[#E5E5E5] bg-white p-5 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
     >
       <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-[#eef7f1] text-[#2a6b4a]">
         <Icon className="size-6" strokeWidth={2} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 text-[16px] font-bold text-[#0C0E0C]">
+        <p className="flex items-center gap-2 text-[16px] font-bold text-[#0A0A0A]">
           {label}
           <span className="rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[12px] font-bold text-[#2a6b4a]">
             {count}
           </span>
         </p>
-        <p className="mt-1 text-[13px] leading-relaxed text-[#8A928C]">{desc}</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-[#737373]">{desc}</p>
       </div>
       <IconChevronRight className="size-5 shrink-0 self-center text-[#B4BBB2]" />
     </button>
@@ -134,13 +134,13 @@ function CategoryCard({
 
 function EmptyState() {
   return (
-    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-12 sm:px-8 sm:py-16">
+    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] px-6 py-12 sm:px-8 sm:py-16">
       <div className="mx-auto max-w-lg text-center">
         <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
           <IconSparkles className="size-6" strokeWidth={1.75} />
         </div>
-        <h2 className="mt-4 text-[20px] font-bold text-[#0C0E0C]">Todavía no hay planificaciones</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
+        <h2 className="mt-4 text-[20px] font-bold text-[#0A0A0A]">Todavía no hay planificaciones</h2>
+        <p className="mt-2 text-[14px] leading-relaxed text-[#525252]">
           Creá una planificación manual, partí de una base de Blox AI o prepará un testeo para tu
           grupo.
         </p>
@@ -172,8 +172,8 @@ export function ProgramasListView({
   return (
     <div className="flex w-full flex-col gap-5 p-5 pb-12 md:p-6" style={font}>
       <div>
-        <h1 className="text-[24px] font-bold text-[#0C0E0C]">Programas</h1>
-        <p className="mt-1 text-[14px] text-[#8A928C]">
+        <h1 className="text-[24px] font-bold text-[#0A0A0A]">Programas</h1>
+        <p className="mt-1 text-[14px] text-[#737373]">
           {programs.length} {programs.length === 1 ? 'programa' : 'programas'}
         </p>
       </div>
@@ -181,7 +181,7 @@ export function ProgramasListView({
       {queue.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-[16px] font-bold text-[#0C0E0C]">Requiere atención</h2>
+            <h2 className="text-[16px] font-bold text-[#0A0A0A]">Requiere atención</h2>
             <span className="rounded-full bg-[#fef2f2] px-2 py-0.5 text-[11px] font-bold text-[#b91c1c]">
               {queue.length}
             </span>
@@ -271,16 +271,16 @@ function AttentionRow({ item, onClick }: { item: AttentionItem; onClick: () => v
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-lg border border-[#E7EAE6] bg-white p-3 text-left transition-[border-color,transform] hover:border-[#cfd8cf] active:scale-[0.99]"
+      className="flex w-full items-center gap-3 rounded-lg border border-[#E5E5E5] bg-white p-3 text-left transition-[border-color,transform] hover:border-[#cfd8cf] active:scale-[0.99]"
     >
       <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-lg', toneStyles[item.tone])}>
         <Icon className="size-4" strokeWidth={2} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-bold text-[#0C0E0C]">{item.title}</span>
-        <span className="block truncate text-[12px] text-[#667069]">{item.subtitle}</span>
+        <span className="block truncate text-[14px] font-bold text-[#0A0A0A]">{item.title}</span>
+        <span className="block truncate text-[12px] text-[#525252]">{item.subtitle}</span>
       </span>
-      <IconChevronRight className="size-5 shrink-0 text-[#8A928C]" />
+      <IconChevronRight className="size-5 shrink-0 text-[#737373]" />
     </button>
   )
 }
@@ -294,33 +294,33 @@ function ProgramCard({ program, onSelect }: { program: ProgramOverview; onSelect
     <button
       type="button"
       onClick={onSelect}
-      className="w-full rounded-xl border border-[#E7EAE6] bg-white p-4 text-left transition-[border-color,transform] hover:border-[#cfd8cf] active:scale-[0.99]"
+      className="w-full rounded-xl border border-[#E5E5E5] bg-white p-4 text-left transition-[border-color,transform] hover:border-[#cfd8cf] active:scale-[0.99]"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[15px] font-bold text-[#0C0E0C]">{program.name}</p>
-          <p className="mt-1 text-[12px] text-[#667069]">
+          <p className="truncate text-[15px] font-bold text-[#0A0A0A]">{program.name}</p>
+          <p className="mt-1 text-[12px] text-[#525252]">
             {verticalFor(program.vertical).label}
             {program.event ? ` · ${program.event.city ?? program.event.name}` : ' · Por bloques'}
           </p>
         </div>
-        <IconChevronRight className="size-5 shrink-0 text-[#8A928C]" />
+        <IconChevronRight className="size-5 shrink-0 text-[#737373]" />
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2 text-[12px]">
         <div>
-          <p className="font-bold text-[#0C0E0C]">{program.athleteCount}</p>
-          <p className="text-[#8A928C]">atletas</p>
+          <p className="font-bold text-[#0A0A0A]">{program.athleteCount}</p>
+          <p className="text-[#737373]">atletas</p>
         </div>
         <div>
-          <p className="font-bold text-[#0C0E0C]">Sem. {Math.max(1, program.currentWeek)}</p>
-          <p className="text-[#8A928C]">de {program.duration_weeks}</p>
+          <p className="font-bold text-[#0A0A0A]">Sem. {Math.max(1, program.currentWeek)}</p>
+          <p className="text-[#737373]">de {program.duration_weeks}</p>
         </div>
         <div>
-          <p className="font-bold text-[#0C0E0C]">
+          <p className="font-bold text-[#0A0A0A]">
             {closing != null && closing >= 0 ? `${closing}d` : '—'}
           </p>
-          <p className="text-[#8A928C]">al cierre</p>
+          <p className="text-[#737373]">al cierre</p>
         </div>
       </div>
 
@@ -328,7 +328,7 @@ function ProgramCard({ program, onSelect }: { program: ProgramOverview; onSelect
         <ProgressBar value={pct} />
         <div className="flex flex-wrap items-center gap-2">
           <Pill className={readiness.className}>{readiness.label}</Pill>
-          <Pill className="bg-[#FAFBF8] text-[#667069]">{statusLabel(program.status)}</Pill>
+          <Pill className="bg-[#FAFAFA] text-[#525252]">{statusLabel(program.status)}</Pill>
           {program.openAlertCount > 0 && (
             <Pill className="bg-[#fff7ed] text-[#c2410c]">{program.openAlertCount} alertas</Pill>
           )}

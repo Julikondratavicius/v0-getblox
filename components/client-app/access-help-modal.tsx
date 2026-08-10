@@ -42,16 +42,16 @@ export function AccessHelpModal({ open, onClose }: { open: boolean; onClose: () 
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#F4F7F3] hover:text-[#0C0E0C]"
+            className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#737373] transition-colors hover:bg-[#F4F7F3] hover:text-[#0A0A0A]"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <h2 id="access-help-title" className="mt-4 text-[18px] font-black text-[#0C0E0C]">
+        <h2 id="access-help-title" className="mt-4 text-[18px] font-black text-[#0A0A0A]">
           No pudimos verificar tu documento
         </h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#667069]">
+        <p className="mt-2 text-[13px] leading-relaxed text-[#525252]">
           Revisá los datos ingresados o contactate con la persona que te compartió esta app para
           poder ingresar. Si ya tenés cuenta, probá recuperando tu contraseña.
         </p>
@@ -66,7 +66,7 @@ export function AccessHelpModal({ open, onClose }: { open: boolean; onClose: () 
         <button
           type="button"
           onClick={onClose}
-          className="mt-2 h-11 w-full cursor-pointer rounded-xl text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#F4F7F3]"
+          className="mt-2 h-11 w-full cursor-pointer rounded-xl text-[13px] font-bold text-[#525252] transition-colors hover:bg-[#F4F7F3]"
         >
           Volver
         </button>

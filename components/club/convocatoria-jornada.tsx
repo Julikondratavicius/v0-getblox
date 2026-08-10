@@ -619,7 +619,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
     return (
       <>
         <ClubPageHeader title="Convocatoria" />
-        <div className="flex min-h-[60vh] items-center justify-center gap-2 text-[14px] font-semibold text-[#667069]">
+        <div className="flex min-h-[60vh] items-center justify-center gap-2 text-[14px] font-semibold text-[#525252]">
           <Loader2 className="size-5 animate-spin text-[#2a6b4a]" />
           Cargando la jornada…
         </div>
@@ -632,9 +632,9 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
       <>
         <ClubPageHeader title="Convocatoria" />
         <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-16 text-center">
-          <AlertTriangle className="size-8 text-[#8A928C]" />
-          <p className="text-[15px] font-black text-[#0C0E0C]">No encontramos este partido</p>
-          <p className="text-[13px] text-[#667069]">{error || 'Puede que se haya eliminado.'}</p>
+          <AlertTriangle className="size-8 text-[#737373]" />
+          <p className="text-[15px] font-black text-[#0A0A0A]">No encontramos este partido</p>
+          <p className="text-[13px] text-[#525252]">{error || 'Puede que se haya eliminado.'}</p>
         </div>
       </>
     )
@@ -653,7 +653,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
             <button
               type="button"
               onClick={() => { void copy(convocatoriaUrl(), 'Link copiado') }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E7EAE6] px-3 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#f0efea]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E5E5E5] px-3 text-[13px] font-bold text-[#525252] transition-colors hover:bg-[#f0efea]"
             >
               <Link2 className="size-4" /> Copiar link
             </button>
@@ -678,7 +678,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         )}
 
         {/* Pulso de la jornada */}
-        <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+        <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
           <div className="grid grid-cols-4 gap-2">
             {RESPONSE_STATS.map((stat) => {
               const active = filter === stat.key
@@ -700,11 +700,11 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
               )
             })}
           </div>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E7EAE6]">
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E5E5E5]">
             <div className="h-full rounded-full bg-[#2a6b4a] transition-[width]" style={{ width: `${answeredPct}%` }} />
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[12px] text-[#667069]">
+            <p className="text-[12px] text-[#525252]">
               {answeredPct}% respondió
               {counts.molestia > 0 && (
                 <span className="ml-2 font-bold text-[#B76A00]">· {counts.molestia} con molestia</span>
@@ -727,7 +727,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
           están arriba y la respuesta de cada jugador viaja con su nombre en la
           lista de la derecha, que es donde el coach la necesita para decidir.
         */}
-        <p className="text-[15px] font-black text-[#0C0E0C]">Definir equipo</p>
+        <p className="text-[15px] font-black text-[#0A0A0A]">Definir equipo</p>
 
         {/* Categorías del partido */}
             <div className="flex flex-wrap gap-1.5">
@@ -741,7 +741,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                     className={`min-h-10 rounded-lg px-3 text-[13px] font-bold transition-colors ${
                       activeEvent.id === event.id
                         ? 'bg-[#0c1e14] text-[#72e0a0]'
-                        : 'bg-white text-[#667069] hover:bg-[#f0efea]'
+                        : 'bg-white text-[#525252] hover:bg-[#f0efea]'
                     }`}
                   >
                     {squadLabel(event)} · {event.time_tbd ? 'A definir' : format(new Date(event.starts_at), 'HH:mm')} ({total})
@@ -750,11 +750,11 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
               })}
             </div>
 
-            <section className="rounded-lg border border-[#E7EAE6] bg-white p-4 sm:p-5">
+            <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[15px] font-black text-[#0C0E0C]">{squadLabel(activeEvent)}</p>
-                  <p className="mt-0.5 text-[12px] text-[#667069]">
+                  <p className="text-[15px] font-black text-[#0A0A0A]">{squadLabel(activeEvent)}</p>
+                  <p className="mt-0.5 text-[12px] text-[#525252]">
                     {cap(format(
                       new Date(activeEvent.starts_at),
                       activeEvent.time_tbd ? "EEE d 'de' MMM · 'Horario a definir'" : "EEE d 'de' MMM · HH:mm 'hs'",
@@ -777,11 +777,11 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                     const list = assignedTo(activeEvent.id, role)
                     return (
                       <div key={role}>
-                        <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
+                        <p className="text-[11px] font-black uppercase tracking-widest text-[#737373]">
                           {role === 'titular' ? 'Titulares' : 'Suplentes'} · {list.length}
                         </p>
                         {list.length === 0 ? (
-                          <p className="mt-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
+                          <p className="mt-2 rounded-lg bg-[#FAFAFA] px-3 py-3 text-[12px] text-[#525252]">
                             {role === 'titular'
                               ? 'Tocá un jugador de la derecha y entra acá, en orden.'
                               : 'Sin suplentes.'}
@@ -818,8 +818,8 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                 </div>
 
                 {/* Derecha: a quién puedo poner */}
-                <div className="lg:border-l lg:border-[#E7EAE6] lg:pl-4">
-                  <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
+                <div className="lg:border-l lg:border-[#E5E5E5] lg:pl-4">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-[#737373]">
                     Jugadores · {benchForActive.length}
                   </p>
 
@@ -846,13 +846,13 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                     ))}
                   </div>
 
-                  <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5">
+                  <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-2.5">
                     <Search className="size-4 shrink-0 text-[#b8b7b2]" />
                     <input
                       value={benchSearch}
                       onChange={(e) => setBenchSearch(e.target.value)}
                       placeholder="Buscar jugador…"
-                      className="min-h-10 w-full bg-transparent text-[14px] text-[#0C0E0C] outline-none placeholder:text-[#b8b7b2]"
+                      className="min-h-10 w-full bg-transparent text-[14px] text-[#0A0A0A] outline-none placeholder:text-[#b8b7b2]"
                     />
                     {benchSearch && (
                       <button type="button" onClick={() => setBenchSearch('')} aria-label="Limpiar" className="text-[#b8b7b2]">
@@ -862,7 +862,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                   </div>
 
                   {benchForActive.length === 0 ? (
-                    <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#FAFBF8] px-3 py-3 text-[12px] text-[#667069]">
+                    <p className="mt-2 flex items-center gap-2 rounded-lg bg-[#FAFAFA] px-3 py-3 text-[12px] text-[#525252]">
                       <Users className="size-4 shrink-0" />
                       {benchSearch.trim()
                         ? 'Nadie con ese nombre.'
@@ -903,7 +903,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
         <button
           type="button"
           onClick={() => unsaved.guard(() => router.push(`/club/${slug}/calendario`))}
-          className="self-start text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
+          className="self-start text-[13px] font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
         >
           Volver al calendario
         </button>
@@ -955,7 +955,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
 
             {/* Una fila por categoría, con el vistazo de lo que se va a mandar */}
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-              <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">
+              <p className="text-[11px] font-black uppercase tracking-widest text-[#737373]">
                 Pasala al grupo del equipo
               </p>
               <div className="mt-3 flex flex-col gap-3">
@@ -965,14 +965,14 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                   const total = titulares.length + suplentes.length
                   if (total === 0) return null
                   return (
-                    <div key={event.id} className="flex gap-3 rounded-xl border border-[#E7EAE6] p-3">
+                    <div key={event.id} className="flex gap-3 rounded-xl border border-[#E5E5E5] p-3">
                       {/* Miniatura viva de la imagen: se ve lo que se va a mandar,
                           no un botón que baja un archivo sorpresa. */}
                       <button
                         type="button"
                         onClick={() => { void downloadImage(event) }}
                         aria-label={`Descargar la imagen de ${squadLabel(event)}`}
-                        className="relative h-[120px] w-[96px] shrink-0 overflow-hidden rounded-lg ring-1 ring-[#E7EAE6] transition-opacity hover:opacity-90"
+                        className="relative h-[120px] w-[96px] shrink-0 overflow-hidden rounded-lg ring-1 ring-[#E5E5E5] transition-opacity hover:opacity-90"
                       >
                         <div style={{ transform: 'scale(0.0889)', transformOrigin: 'top left' }}>
                           <ConvocatoriaShareCard
@@ -993,10 +993,10 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                       </button>
 
                       <div className="flex min-w-0 flex-1 flex-col">
-                        <p className="truncate text-[15px] font-black text-[#0C0E0C]">
+                        <p className="truncate text-[15px] font-black text-[#0A0A0A]">
                           {squadLabel(event)}
                         </p>
-                        <p className="mt-0.5 text-[12px] text-[#667069]">
+                        <p className="mt-0.5 text-[12px] text-[#525252]">
                           {event.time_tbd ? 'Horario a definir' : `${format(new Date(event.starts_at), 'HH:mm')} hs`} ·{' '}
                           {total === 1 ? '1 convocado' : `${total} convocados`}
                         </p>
@@ -1014,7 +1014,7 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
                           <button
                             type="button"
                             onClick={() => { void copy(buildListText(event), 'Lista copiada') }}
-                            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-[12px] font-bold text-[#667069] transition-colors hover:bg-[#f0efea]"
+                            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg text-[12px] font-bold text-[#525252] transition-colors hover:bg-[#f0efea]"
                           >
                             <Copy className="size-3.5" /> Copiar como texto
                           </button>
@@ -1026,11 +1026,11 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
               </div>
             </div>
 
-            <div className="border-t border-[#E7EAE6] px-5 py-3">
+            <div className="border-t border-[#E5E5E5] px-5 py-3">
               <button
                 type="button"
                 onClick={() => setShareOpen(false)}
-                className="flex min-h-11 w-full items-center justify-center rounded-lg border border-[#E7EAE6] text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#f0efea]"
+                className="flex min-h-11 w-full items-center justify-center rounded-lg border border-[#E5E5E5] text-[14px] font-bold text-[#0A0A0A] transition-colors hover:bg-[#f0efea]"
               >
                 Listo
               </button>
@@ -1106,13 +1106,13 @@ function FilterChip({
       className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12px] font-bold transition-colors ${
         active
           ? 'bg-[#0c1e14] text-white'
-          : 'bg-[#f0efea] text-[#667069] hover:bg-[#e7e6e1] hover:text-[#0C0E0C]'
+          : 'bg-[#f0efea] text-[#525252] hover:bg-[#e7e6e1] hover:text-[#0A0A0A]'
       }`}
     >
       {label}
       <span
         className={`tabular-nums text-[11px] font-black ${
-          active ? 'text-[#72e0a0]' : 'text-[#8A928C]'
+          active ? 'text-[#72e0a0]' : 'text-[#737373]'
         }`}
       >
         {count}
@@ -1157,13 +1157,13 @@ function PlayerRow({
         <Avatar
           src={player.avatar_url}
           alt={player.full_name}
-          className="size-9 shrink-0 rounded-full bg-[#E7EAE6] text-[12px] font-black tracking-tight text-[#667069]"
+          className="size-9 shrink-0 rounded-full bg-[#E5E5E5] text-[12px] font-black tracking-tight text-[#525252]"
         >
           {avatarInitials(player.full_name)}
         </Avatar>
       )}
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-1.5 text-[14px] font-bold text-[#0C0E0C]">
+        <p className="flex flex-wrap items-center gap-1.5 text-[14px] font-bold text-[#0A0A0A]">
           <span className="truncate">{player.full_name}</span>
           {isOtherSquad && squadName && (
             <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#ede9fe] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide text-[#5b21b6]">
@@ -1182,7 +1182,7 @@ function PlayerRow({
           )}
         </p>
         {(player.playing_position || player.availability_reason || assignedLabel) && (
-          <p className="mt-0.5 truncate text-[11px] text-[#667069]">
+          <p className="mt-0.5 truncate text-[11px] text-[#525252]">
             {[
               player.playing_position,
               player.availability_reason ? AVAILABILITY_REASON_LABEL[player.availability_reason] : null,
@@ -1191,7 +1191,7 @@ function PlayerRow({
           </p>
         )}
         {player.availability_note && (
-          <p className="mt-0.5 truncate text-[11px] italic text-[#8A928C]" title={player.availability_note}>
+          <p className="mt-0.5 truncate text-[11px] italic text-[#737373]" title={player.availability_note}>
             “{player.availability_note}”
           </p>
         )}
@@ -1212,7 +1212,7 @@ function PlayerRow({
 
   if (!onClick) {
     return (
-      <div className="flex w-full items-center gap-3 rounded-xl border border-[#E7EAE6] bg-white px-3 py-2.5">
+      <div className="flex w-full items-center gap-3 rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5">
         {content}
       </div>
     )
@@ -1222,7 +1222,7 @@ function PlayerRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-xl border border-[#E7EAE6] bg-white px-3 py-2.5 text-left transition-[background-color,border-color,transform] hover:border-[#cfd8cf] active:scale-[0.99]"
+      className="flex w-full items-center gap-3 rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-left transition-[background-color,border-color,transform] hover:border-[#cfd8cf] active:scale-[0.99]"
     >
       {content}
     </button>
@@ -1249,9 +1249,9 @@ function MoveMenu({
   onClose: () => void
 }) {
   return (
-    <div className="mt-1.5 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-2.5">
+    <div className="mt-1.5 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-2.5">
       <div className="flex items-center justify-between">
-        <p className="text-[11px] font-black uppercase tracking-widest text-[#8A928C]">Mover a</p>
+        <p className="text-[11px] font-black uppercase tracking-widest text-[#737373]">Mover a</p>
         <button type="button" onClick={onClose} aria-label="Cerrar" className="text-[#b8b7b2]">
           <X className="size-3.5" />
         </button>

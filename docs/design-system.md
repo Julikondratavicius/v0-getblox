@@ -165,20 +165,39 @@ Colores crudos de Blox. No se usan directamente en componentes salvo excepciones
 
 ## Neutral primitives
 
+> **v1.1 — los neutros dejaron de ser verdes.** La rampa original tenía tinte
+> verde (`#667069`, `#8A928C`, `#E7EAE6`…). Ese verde en el *neutro* era lo que
+> hacía leer la interfaz como vieja: el ojo lo registra como gris sucio, no como
+> marca. La rampa nueva es acromática y con más contraste en los dos grises de
+> texto. **El verde sigue siendo la marca, pero solo como acento y señal —
+> nunca como neutro.**
+
 | Token                   |       Hex | Uso base                       |
 | ----------------------- | --------: | ------------------------------ |
-| `primitive.neutral.950` | `#171A18` | Superficie dark / texto fuerte |
-| `primitive.neutral.900` | `#202520` | Superficie elevada dark        |
-| `primitive.neutral.800` | `#303631` | Bordes fuertes dark            |
-| `primitive.neutral.700` | `#454D47` | Texto bajo dark                |
-| `primitive.neutral.600` | `#667069` | Texto secundario light         |
-| `primitive.neutral.500` | `#8A928C` | Texto terciario light          |
-| `primitive.neutral.400` | `#AEB5AF` | Texto secundario dark          |
-| `primitive.neutral.300` | `#D9DED9` | Bordes fuertes light           |
-| `primitive.neutral.200` | `#E7EAE6` | Bordes suaves light            |
-| `primitive.neutral.100` | `#F3F5F2` | Fondo secundario light         |
-| `primitive.neutral.50`  | `#FAFBF8` | Fondo app light                |
+| `primitive.neutral.950` | `#0A0A0A` | Texto primario light / negro   |
+| `primitive.neutral.900` | `#171717` | Superficie elevada dark        |
+| `primitive.neutral.800` | `#262626` | Bordes fuertes dark            |
+| `primitive.neutral.700` | `#404040` | Texto bajo dark                |
+| `primitive.neutral.600` | `#525252` | Texto secundario light         |
+| `primitive.neutral.500` | `#737373` | Texto terciario light          |
+| `primitive.neutral.400` | `#A3A3A3` | Texto deshabilitado            |
+| `primitive.neutral.300` | `#D4D4D4` | Bordes fuertes light           |
+| `primitive.neutral.200` | `#E5E5E5` | Bordes suaves light            |
+| `primitive.neutral.100` | `#F5F5F5` | Fondo secundario light         |
+| `primitive.neutral.50`  | `#FAFAFA` | Fondo app light                |
 | `primitive.white`       | `#FFFFFF` | Superficie / texto inverso     |
+
+Equivalencias con la rampa vieja, por si aparece un HEX suelto:
+
+| Verdoso (v1.0) | Puro (v1.1) | Rol                |
+| -------------- | ----------- | ------------------ |
+| `#0C0E0C`      | `#0A0A0A`   | texto primario     |
+| `#667069`      | `#525252`   | texto secundario   |
+| `#8A928C`      | `#737373`   | texto terciario    |
+| `#D9DED9`      | `#D4D4D4`   | borde default      |
+| `#E7EAE6`      | `#E5E5E5`   | borde suave        |
+| `#F3F5F2`      | `#F5F5F5`   | fondo secundario   |
+| `#FAFBF8`      | `#FAFAFA`   | fondo app          |
 
 ## Semantic colors primitives
 
@@ -203,7 +222,7 @@ Colores crudos de Blox. No se usan directamente en componentes salvo excepciones
 
 | Token                 |                    Value |
 | --------------------- | -----------------------: |
-| `bg.app`              |                `#FAFBF8` |
+| `bg.app`              |                `#FAFAFA` |
 | `bg.surface`          |                `#FFFFFF` |
 | `bg.surface.soft`     |                `#F4FEF7` |
 | `bg.surface.brand`    |                `#CFFCDE` |
@@ -215,10 +234,10 @@ Colores crudos de Blox. No se usan directamente en componentes salvo excepciones
 
 | Token            |     Value |
 | ---------------- | --------: |
-| `text.primary`   | `#0C0E0C` |
-| `text.secondary` | `#667069` |
-| `text.tertiary`  | `#8A928C` |
-| `text.disabled`  | `#AEB5AF` |
+| `text.primary`   | `#0A0A0A` |
+| `text.secondary` | `#525252` |
+| `text.tertiary`  | `#737373` |
+| `text.disabled`  | `#A3A3A3` |
 | `text.inverse`   | `#FFFFFF` |
 | `text.brand`     | `#004C15` |
 | `text.live`      | `#007633` |
@@ -229,9 +248,9 @@ Colores crudos de Blox. No se usan directamente en componentes salvo excepciones
 
 | Token            |     Value |
 | ---------------- | --------: |
-| `border.subtle`  | `#E7EAE6` |
-| `border.default` | `#D9DED9` |
-| `border.strong`  | `#AEB5AF` |
+| `border.subtle`  | `#E5E5E5` |
+| `border.default` | `#D4D4D4` |
+| `border.strong`  | `#A3A3A3` |
 | `border.focus`   | `#004C15` |
 | `border.brand`   | `#CFFCDE` |
 | `border.danger`  | `#F5B5B0` |

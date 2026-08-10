@@ -1,13 +1,13 @@
 /* App cliente /blox/app — tokens alineados al spec; tipografía DM Sans (DS v1.0). */
 .blox-app {
-  --blox-app-bg: #FAFBF8;
+  --blox-app-bg: #FAFAFA;
   --blox-app-surface: #ffffff;
-  --blox-app-border: #E7EAE6;
+  --blox-app-border: #E5E5E5;
   --blox-app-primary: #2a6b4a;
   --blox-app-primary-light: #f4f9f4;
-  --blox-app-text-title: #0C0E0C;
-  --blox-app-text-body: #667069;
-  --blox-app-text-muted: #667069;
+  --blox-app-text-title: #0A0A0A;
+  --blox-app-text-body: #525252;
+  --blox-app-text-muted: #525252;
   font-family: var(--font-dm-sans), system-ui, sans-serif;
   background: var(--blox-app-bg);
   color: var(--blox-app-text-body);

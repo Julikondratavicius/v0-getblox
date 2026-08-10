@@ -80,7 +80,7 @@ export function AthleteComments({
   }
 
   return (
-    <div className="rounded-2xl border border-[#E7EAE6] bg-white p-5">
+    <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
       {/* Input */}
       {canComment && (
         <div className="mb-4">
@@ -93,7 +93,7 @@ export function AthleteComments({
             onKeyDown={(e) => {
               if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); void handleSend() }
             }}
-            className="w-full resize-none rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-3.5 py-2.5 text-[13px] text-[#0C0E0C] placeholder:text-[#a8a7a3] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+            className="w-full resize-none rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-3.5 py-2.5 text-[13px] text-[#0A0A0A] placeholder:text-[#a8a7a3] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
           />
           <div className="mt-2 flex justify-end">
             <button
@@ -110,12 +110,12 @@ export function AthleteComments({
       {/* Lista */}
       {comments === null ? (
         <div className="flex justify-center py-6">
-          <div className="size-5 animate-spin rounded-full border-2 border-[#E7EAE6] border-t-[#2a6b4a]" />
+          <div className="size-5 animate-spin rounded-full border-2 border-[#E5E5E5] border-t-[#2a6b4a]" />
         </div>
       ) : comments.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-8 text-center">
-          <MessageSquare className="size-7 text-[#8A928C]" strokeWidth={1.5} />
-          <p className="mt-2 text-[13px] text-[#667069]">
+          <MessageSquare className="size-7 text-[#737373]" strokeWidth={1.5} />
+          <p className="mt-2 text-[13px] text-[#525252]">
             {canComment ? 'Sé el primero en comentar.' : 'Todavía no hay comentarios.'}
           </p>
         </div>
@@ -130,20 +130,20 @@ export function AthleteComments({
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="text-[13px] font-bold text-[#0C0E0C]">{mine ? 'Vos' : (c.author_name ?? 'Colaborador')}</p>
-                    <span className="text-[11px] text-[#8A928C]">{formatRelative(c.created_at)}</span>
+                    <p className="text-[13px] font-bold text-[#0A0A0A]">{mine ? 'Vos' : (c.author_name ?? 'Colaborador')}</p>
+                    <span className="text-[11px] text-[#737373]">{formatRelative(c.created_at)}</span>
                     {mine && (
                       <button
                         onClick={() => handleDelete(c.id)}
                         disabled={deleting === c.id}
-                        className="ml-auto text-[#8A928C] transition-colors hover:text-[#dc2626] disabled:opacity-50"
+                        className="ml-auto text-[#737373] transition-colors hover:text-[#dc2626] disabled:opacity-50"
                         aria-label="Borrar comentario"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
                     )}
                   </div>
-                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[#667069]">{c.body}</p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[#525252]">{c.body}</p>
                 </div>
               </div>
             )

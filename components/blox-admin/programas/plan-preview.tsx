@@ -22,27 +22,27 @@ export function PlanPreview({
   return (
     <div
       className={cn(
-        'space-y-2 overflow-auto rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-3',
+        'space-y-2 overflow-auto rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3',
         maxHeightClass,
         className,
       )}
     >
       {plan.map((week) => (
-        <div key={week.week_index} className="rounded-lg border border-[#E7EAE6] bg-white p-3">
+        <div key={week.week_index} className="rounded-lg border border-[#E5E5E5] bg-white p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] font-bold text-[#0C0E0C]">Semana {week.week_index}</p>
+            <p className="text-[13px] font-bold text-[#0A0A0A]">Semana {week.week_index}</p>
             <span
               className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', phaseMeta(week.phase).className)}
             >
               {phaseLabel(week.phase)}
             </span>
           </div>
-          {week.focus && <p className="mt-1 text-[12px] text-[#667069]">{week.focus}</p>}
+          {week.focus && <p className="mt-1 text-[12px] text-[#525252]">{week.focus}</p>}
           <div className="mt-2 flex flex-wrap gap-1.5">
             {week.sessions.map((s, i) => (
               <span
                 key={i}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#FAFBF8] px-2 py-1 text-[11px] font-semibold text-[#667069] ring-1 ring-[#E7EAE6]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FAFAFA] px-2 py-1 text-[11px] font-semibold text-[#525252] ring-1 ring-[#E5E5E5]"
               >
                 <IntensityDot intensity={s.intensity} />
                 <SessionTypeIcon type={s.session_type} className="size-3" />

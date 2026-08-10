@@ -65,7 +65,7 @@ function CaseRow({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#FAFBF8]"
+        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#FAFAFA]"
       >
         <span
           className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black"
@@ -76,7 +76,7 @@ function CaseRow({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{item.athlete.name}</p>
+            <p className="truncate text-[14px] font-bold text-[#0A0A0A]">{item.athlete.name}</p>
             {/* La gravedad nunca va solo por color: siempre lleva la etiqueta. */}
             <span
               className="rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide"
@@ -85,24 +85,24 @@ function CaseRow({
               {meta.label}
             </span>
           </div>
-          <p className="truncate text-[12px] text-[#667069]">{item.headline}</p>
+          <p className="truncate text-[12px] text-[#525252]">{item.headline}</p>
         </div>
 
         {open
-          ? <ChevronUp className="size-4 shrink-0 text-[#8A928C]" />
-          : <ChevronDown className="size-4 shrink-0 text-[#8A928C]" />}
+          ? <ChevronUp className="size-4 shrink-0 text-[#737373]" />
+          : <ChevronDown className="size-4 shrink-0 text-[#737373]" />}
       </button>
 
       {open && (
-        <div className="border-t border-[#F3F5F2] bg-[#FCFDFB] px-4 py-3.5">
+        <div className="border-t border-[#F5F5F5] bg-[#FCFDFB] px-4 py-3.5">
           {/* Evidencia: por qué Blox elevó esto. Sin esto la tarjeta es una
               opinión sin respaldo y el staff no la puede evaluar. */}
           <ul className="flex flex-col gap-2">
             {item.signals.flatMap((s) => s.evidence).map((ev) => (
               <li key={ev.id} className="flex flex-wrap items-baseline gap-x-2 text-[12px]">
-                <span className="font-bold text-[#0C0E0C]">{ev.label}:</span>
+                <span className="font-bold text-[#0A0A0A]">{ev.label}:</span>
                 <span className="text-[#302f2b]">{ev.value}</span>
-                <span className="text-[#8A928C]">
+                <span className="text-[#737373]">
                   {SOURCE_LABEL[ev.source] ?? ev.source} · {fmtRelative(ev.observedAt)}
                 </span>
               </li>
@@ -213,13 +213,13 @@ export function ClubAttentionPanel({
             Requiere tu atención
           </h2>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
+        <div className="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white">
           {[0, 1].map((i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-3.5">
-              <div className="size-8 shrink-0 animate-pulse rounded-lg bg-[#E7EAE6]" />
+              <div className="size-8 shrink-0 animate-pulse rounded-lg bg-[#E5E5E5]" />
               <div className="flex-1 space-y-2">
-                <div className="h-3 w-28 animate-pulse rounded bg-[#E7EAE6]" />
-                <div className="h-3 w-40 animate-pulse rounded bg-[#E7EAE6]" />
+                <div className="h-3 w-28 animate-pulse rounded bg-[#E5E5E5]" />
+                <div className="h-3 w-40 animate-pulse rounded bg-[#E5E5E5]" />
               </div>
             </div>
           ))}
@@ -244,27 +244,27 @@ export function ClubAttentionPanel({
           Requiere tu atención
         </h2>
         {cases.length > 0 && (
-          <span className="text-[11px] font-semibold text-[#8A928C]">
+          <span className="text-[11px] font-semibold text-[#737373]">
             {cases.length} {cases.length === 1 ? 'atleta' : 'atletas'}
           </span>
         )}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white">
         {cases.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
             <div className="flex size-11 items-center justify-center rounded-2xl bg-[#F0F9F4]">
               <MoodCheck className="size-5 text-[#2A6B4A]" stroke={1.5} />
             </div>
-            <p className="text-[14px] font-semibold text-[#0C0E0C]">Nada que revisar hoy</p>
-            <p className="max-w-[320px] text-[12px] leading-5 text-[#667069]">
+            <p className="text-[14px] font-semibold text-[#0A0A0A]">Nada que revisar hoy</p>
+            <p className="max-w-[320px] text-[12px] leading-5 text-[#525252]">
               Ningún atleta del plantel disparó señales. Cuando alguno reporte bienestar bajo,
               esfuerzo alto, un cambio de disponibilidad o tenga la ficha por vencer, lo vas a ver acá.
             </p>
           </div>
         ) : (
           <>
-            <div className="divide-y divide-[#F3F5F2]">
+            <div className="divide-y divide-[#F5F5F5]">
               {visible.map((item) => (
                 <CaseRow
                   key={item.id}
@@ -281,7 +281,7 @@ export function ClubAttentionPanel({
             {restantes > 0 && (
               <Link
                 href={`/club/${slug}/plantel`}
-                className="flex items-center justify-center border-t border-[#F3F5F2] px-4 py-3 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#FAFBF8]"
+                className="flex items-center justify-center border-t border-[#F5F5F5] px-4 py-3 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#FAFAFA]"
               >
                 Ver {restantes} {restantes === 1 ? 'atleta más' : 'atletas más'} en el plantel
               </Link>
@@ -296,7 +296,7 @@ export function ClubAttentionPanel({
       {snapshot.metrics.totalAthletes > 0 && (
         <p className={cn(
           'mt-2 px-1 text-[11px] leading-4',
-          snapshot.metrics.pulseCoveragePercent < 40 ? 'text-[#B76A00]' : 'text-[#8A928C]',
+          snapshot.metrics.pulseCoveragePercent < 40 ? 'text-[#B76A00]' : 'text-[#737373]',
         )}>
           {snapshot.metrics.pulseCoveragePercent < 40 && (
             <AlertTriangle className="mr-1 inline size-3 align-[-1px]" stroke={2} />

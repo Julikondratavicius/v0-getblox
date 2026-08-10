@@ -98,25 +98,25 @@ export function TestBatteryPicker({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4">
           <div>
-            <h3 className="text-[16px] font-bold text-[#0C0E0C]">¿Qué vamos a testear?</h3>
-            <p className="text-[12px] text-[#8A928C]">Elegí los tests de esta jornada.</p>
+            <h3 className="text-[16px] font-bold text-[#0A0A0A]">¿Qué vamos a testear?</h3>
+            <p className="text-[12px] text-[#737373]">Elegí los tests de esta jornada.</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-[#8A928C] hover:bg-[#f3f3f0]" aria-label="Cerrar">
+          <button type="button" onClick={onClose} className="rounded-lg p-2 text-[#737373] hover:bg-[#f3f3f0]" aria-label="Cerrar">
             <X className="size-5" />
           </button>
         </div>
 
         {/* Buscador */}
-        <div className="border-b border-[#E7EAE6] px-5 py-3">
-          <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E7EAE6] px-3">
-            <Search className="size-4 text-[#8A928C]" />
+        <div className="border-b border-[#E5E5E5] px-5 py-3">
+          <div className="flex h-10 items-center gap-2 rounded-xl border border-[#E5E5E5] px-3">
+            <Search className="size-4 text-[#737373]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar test…"
-              className="flex-1 bg-transparent text-[14px] text-[#0C0E0C] outline-none placeholder:text-[#8A928C]"
+              className="flex-1 bg-transparent text-[14px] text-[#0A0A0A] outline-none placeholder:text-[#737373]"
             />
           </div>
         </div>
@@ -124,15 +124,15 @@ export function TestBatteryPicker({
         {/* Lista */}
         <div className="flex-1 overflow-y-auto px-5 py-3">
           {loading ? (
-            <div className="flex items-center justify-center py-10 text-[#8A928C]"><Loader className="size-5 animate-spin" /></div>
+            <div className="flex items-center justify-center py-10 text-[#737373]"><Loader className="size-5 animate-spin" /></div>
           ) : error ? (
             <p className="rounded-xl bg-[#fef2f2] px-4 py-3 text-[13px] text-[#b91c1c]">{error}</p>
           ) : filtered.length === 0 ? (
-            <p className="py-10 text-center text-[13px] text-[#8A928C]">No hay tests que coincidan.</p>
+            <p className="py-10 text-center text-[13px] text-[#737373]">No hay tests que coincidan.</p>
           ) : (
             filtered.map(([cat, ms]) => (
               <div key={cat} className="mb-4">
-                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[#8A928C]">{categoryLabel(cat)}</p>
+                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[#737373]">{categoryLabel(cat)}</p>
                 <div className="flex flex-col gap-1">
                   {ms.map((m) => {
                     const on = selected.has(m.id)
@@ -142,7 +142,7 @@ export function TestBatteryPicker({
                         type="button"
                         onClick={() => toggle(m)}
                         className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                          on ? 'border-[#caa300] bg-[#fffbeb]' : 'border-[#E7EAE6] hover:bg-[#FAFBF8]'
+                          on ? 'border-[#caa300] bg-[#fffbeb]' : 'border-[#E5E5E5] hover:bg-[#FAFAFA]'
                         }`}
                       >
                         <span
@@ -152,8 +152,8 @@ export function TestBatteryPicker({
                         >
                           {on && <Check className="size-3.5" strokeWidth={3} />}
                         </span>
-                        <span className="flex-1 text-[14px] font-medium text-[#0C0E0C]">{m.name}</span>
-                        <span className="text-[11px] text-[#8A928C]">
+                        <span className="flex-1 text-[14px] font-medium text-[#0A0A0A]">{m.name}</span>
+                        <span className="text-[11px] text-[#737373]">
                           {m.direction === 'lower_better' ? 'menos mejor' : 'más mejor'}
                         </span>
                       </button>
@@ -166,8 +166,8 @@ export function TestBatteryPicker({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-[#E7EAE6] px-5 py-4">
-          <span className="text-[13px] font-medium text-[#667069]">
+        <div className="flex items-center justify-between gap-3 border-t border-[#E5E5E5] px-5 py-4">
+          <span className="text-[13px] font-medium text-[#525252]">
             {selected.size} {selected.size === 1 ? 'test elegido' : 'tests elegidos'}
           </span>
           <button

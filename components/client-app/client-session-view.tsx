@@ -750,7 +750,7 @@ export function ClientSessionView({
           </Link>
 
           {/* Timer — absolutamente centrado */}
-          <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-[#0C0E0C] px-4 py-1.5 text-white">
+          <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-[#0A0A0A] px-4 py-1.5 text-white">
             <Clock className="size-3.5 opacity-60" />
             <span className="text-[14px] font-black tabular-nums">{formatMmSs(elapsed)}</span>
           </div>

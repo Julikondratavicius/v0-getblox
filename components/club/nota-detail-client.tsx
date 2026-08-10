@@ -194,7 +194,7 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
   if (!features.notas) return null
 
   if (loading) {
-    return <p className="py-20 text-center text-sm text-[#8A928C]">Cargando…</p>
+    return <p className="py-20 text-center text-sm text-[#737373]">Cargando…</p>
   }
 
   if (error && !note) {
@@ -324,7 +324,7 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
               aria-label={NOTE_COLORS[key].label}
               title={NOTE_COLORS[key].label}
               className={`size-11 rounded-full border-2 transition-transform hover:scale-105 ${
-                noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E7EAE6]'
+                noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E5E5E5]'
               }`}
               style={{ background: NOTE_COLORS[key].bg }}
             />
@@ -333,7 +333,7 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
       )}
 
       {pinMenu && (
-        <div className="mt-3 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white">
+        <div className="mt-3 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white">
           <PinOption
             label="Fijada hasta que la despegue"
             onClick={() => { void apply({ pinned: true, pin_until: null }, { pinned: true, pinUntil: null }); setPinMenu(false) }}
@@ -358,7 +358,7 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
 
       {/* ── El hilo ────────────────────────────────────────────────────── */}
       <section className="mt-8">
-        <p className="mb-3 text-xs font-bold uppercase tracking-wider text-[#8A928C]">
+        <p className="mb-3 text-xs font-bold uppercase tracking-wider text-[#737373]">
           {total === 0 ? 'Sin respuestas' : total === 1 ? '1 respuesta' : `${total} respuestas`}
         </p>
 
@@ -367,7 +367,7 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
           <button
             type="button"
             onClick={() => void loadOlder()}
-            className="mb-3 h-11 w-full rounded-xl border border-[#E7EAE6] bg-white text-sm font-semibold text-[#1A1D1B] transition-colors hover:bg-[#FAFBF8]"
+            className="mb-3 h-11 w-full rounded-xl border border-[#E5E5E5] bg-white text-sm font-semibold text-[#1A1D1B] transition-colors hover:bg-[#FAFAFA]"
           >
             Ver respuestas anteriores
           </button>
@@ -377,8 +377,8 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
           {replies.map((r) => {
             const rRole = roleLabel(r.author.role)
             return (
-              <li key={r.id} className="border-l-2 border-[#E7EAE6] pl-4">
-                <p className="text-xs text-[#8A928C]">
+              <li key={r.id} className="border-l-2 border-[#E5E5E5] pl-4">
+                <p className="text-xs text-[#737373]">
                   <span className="font-semibold text-[#1A1D1B]">{r.author.name}</span>
                   {rRole && ` · ${rRole}`} · {fmtTime(r.createdAt)}
                 </p>
@@ -403,7 +403,7 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
 
       {/* ── Responder ──────────────────────────────────────────────────── */}
       {clubId && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E7EAE6] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E5E5E5] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
           <div className="mx-auto max-w-2xl">
             <NotaComposer
               clubId={clubId}
@@ -463,7 +463,7 @@ function Action({
       aria-label={label}
       title={label}
       aria-pressed={pressed}
-      className={`flex h-11 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-sm font-semibold transition-colors hover:bg-[#FAFBF8] ${
+      className={`flex h-11 items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 text-sm font-semibold transition-colors hover:bg-[#FAFAFA] ${
         danger ? 'text-[#9F1239]' : 'text-[#1A1D1B]'
       }`}
     >
@@ -478,10 +478,10 @@ function PinOption({ label, hint, onClick }: { label: string; hint?: string; onC
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm text-[#1A1D1B] transition-colors hover:bg-[#FAFBF8]"
+      className="flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm text-[#1A1D1B] transition-colors hover:bg-[#FAFAFA]"
     >
       {label}
-      {hint && <span className="shrink-0 text-xs text-[#8A928C]">{hint}</span>}
+      {hint && <span className="shrink-0 text-xs text-[#737373]">{hint}</span>}
     </button>
   )
 }

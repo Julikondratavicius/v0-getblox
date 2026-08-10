@@ -196,9 +196,9 @@ export function EjerciciosPageClient() {
       {/* Header */}
       <div className="mb-5 flex items-center justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold text-[#0C0E0C]">Ejercicios</h1>
+          <h1 className="text-[22px] font-semibold text-[#0A0A0A]">Ejercicios</h1>
           {!loading && (
-            <p className="mt-0.5 text-[13px] text-[#667069]">
+            <p className="mt-0.5 text-[13px] text-[#525252]">
               {rows.length} ejercicios en el catálogo
             </p>
           )}
@@ -228,12 +228,12 @@ export function EjerciciosPageClient() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         {/* Search */}
         <div className="relative flex-1 min-w-[200px] max-w-[400px]">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#667069]" />
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#525252]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar ejercicio…"
-            className="h-10 w-full rounded-xl border border-[#E7EAE6] bg-white pl-9 pr-4 text-[14px] text-[#0C0E0C] placeholder:text-[#667069] focus:border-[#2a6b4a] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#E5E5E5] bg-white pl-9 pr-4 text-[14px] text-[#0A0A0A] placeholder:text-[#525252] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
 
@@ -246,7 +246,7 @@ export function EjerciciosPageClient() {
               'flex h-10 items-center gap-2 rounded-xl border px-4 text-[14px] transition-colors',
               muscleFilter
                 ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a] font-semibold'
-                : 'border-[#E7EAE6] bg-white text-[#667069]',
+                : 'border-[#E5E5E5] bg-white text-[#525252]',
             )}
           >
             {muscleFilter || 'Grupo muscular'}
@@ -254,13 +254,13 @@ export function EjerciciosPageClient() {
           </button>
 
           {filterOpen && (
-            <div className="absolute left-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white shadow-lg">
+            <div className="absolute left-0 top-full z-20 mt-1 w-52 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white shadow-lg">
               <button
                 type="button"
                 onClick={() => { setMuscleFilter(''); setFilterOpen(false) }}
                 className={cn(
-                  'flex w-full items-center px-3 py-2 text-[13px] transition-colors hover:bg-[#FAFBF8]',
-                  !muscleFilter ? 'font-semibold text-[#2a6b4a]' : 'text-[#667069]',
+                  'flex w-full items-center px-3 py-2 text-[13px] transition-colors hover:bg-[#FAFAFA]',
+                  !muscleFilter ? 'font-semibold text-[#2a6b4a]' : 'text-[#525252]',
                 )}
               >
                 Todos los grupos
@@ -273,8 +273,8 @@ export function EjerciciosPageClient() {
                     type="button"
                     onClick={() => { setMuscleFilter(g); setFilterOpen(false) }}
                     className={cn(
-                      'flex w-full items-center gap-2 px-3 py-2 text-[13px] transition-colors hover:bg-[#FAFBF8]',
-                      muscleFilter === g ? 'font-semibold' : 'text-[#667069]',
+                      'flex w-full items-center gap-2 px-3 py-2 text-[13px] transition-colors hover:bg-[#FAFAFA]',
+                      muscleFilter === g ? 'font-semibold' : 'text-[#525252]',
                     )}
                     style={muscleFilter === g ? { color: text } : {}}
                   >
@@ -291,7 +291,7 @@ export function EjerciciosPageClient() {
           <button
             type="button"
             onClick={() => setMuscleFilter('')}
-            className="text-[13px] text-[#667069] hover:text-[#0C0E0C]"
+            className="text-[13px] text-[#525252] hover:text-[#0A0A0A]"
           >
             Limpiar filtro
           </button>
@@ -299,20 +299,20 @@ export function EjerciciosPageClient() {
       </div>
 
       {/* Tabla */}
-      <div className="overflow-hidden rounded-xl border border-[#E7EAE6]">
+      <div className="overflow-hidden rounded-xl border border-[#E5E5E5]">
         <table className="w-full border-collapse">
           <thead>
-            <tr className="border-b border-[#E7EAE6] bg-[#FAFBF8]">
-              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#667069]">
+            <tr className="border-b border-[#E5E5E5] bg-[#FAFAFA]">
+              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#525252]">
                 Ejercicio
               </th>
-              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#667069]">
+              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#525252]">
                 Grupo muscular
               </th>
-              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#667069]">
+              <th className="px-4 py-3 text-left text-[12px] font-semibold uppercase tracking-wide text-[#525252]">
                 Medición
               </th>
-              <th className="w-16 px-4 py-3 text-right text-[12px] font-semibold uppercase tracking-wide text-[#667069]">
+              <th className="w-16 px-4 py-3 text-right text-[12px] font-semibold uppercase tracking-wide text-[#525252]">
                 Video
               </th>
               <th className="w-14 px-4 py-3" />
@@ -322,7 +322,7 @@ export function EjerciciosPageClient() {
             {loading ? (
               /* Skeleton */
               Array.from({ length: 8 }).map((_, i) => (
-                <tr key={i} className="border-b border-[#E7EAE6] last:border-0">
+                <tr key={i} className="border-b border-[#E5E5E5] last:border-0">
                   <td className="px-4 py-3">
                     <div className="h-4 w-48 animate-pulse rounded bg-[#f0efe9]" />
                   </td>
@@ -339,7 +339,7 @@ export function EjerciciosPageClient() {
             ) : filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-12 text-center">
-                  <p className="text-[14px] text-[#667069]">
+                  <p className="text-[14px] text-[#525252]">
                     {rows.length === 0
                       ? 'No hay ejercicios en el catálogo todavía.'
                       : 'Ningún ejercicio coincide con la búsqueda.'}
@@ -360,12 +360,12 @@ export function EjerciciosPageClient() {
               filtered.map((row) => {
                 const { bg, text } = muscleColor(row.muscleGroup)
                 return (
-                  <tr key={row.id} className="group border-b border-[#E7EAE6] last:border-0 hover:bg-[#FAFBF8]">
+                  <tr key={row.id} className="group border-b border-[#E5E5E5] last:border-0 hover:bg-[#FAFAFA]">
                     {/* Nombre + descripción */}
                     <td className="px-4 py-3">
-                      <p className="text-[14px] font-medium text-[#0C0E0C]">{row.name}</p>
+                      <p className="text-[14px] font-medium text-[#0A0A0A]">{row.name}</p>
                       {row.description && (
-                        <p className="mt-0.5 line-clamp-1 text-[12px] text-[#667069]">
+                        <p className="mt-0.5 line-clamp-1 text-[12px] text-[#525252]">
                           {row.description}
                         </p>
                       )}
@@ -383,7 +383,7 @@ export function EjerciciosPageClient() {
 
                     {/* Medición */}
                     <td className="px-4 py-3">
-                      <span className="text-[12px] text-[#667069]">
+                      <span className="text-[12px] text-[#525252]">
                         {MEASUREMENT_LABELS[row.measurementType] ?? row.measurementType}
                       </span>
                     </td>
@@ -412,9 +412,9 @@ export function EjerciciosPageClient() {
                           <button
                             type="button"
                             className={cn(
-                              'inline-flex size-8 items-center justify-center rounded-lg text-[#667069] outline-none',
+                              'inline-flex size-8 items-center justify-center rounded-lg text-[#525252] outline-none',
                               'opacity-0 transition-all group-hover:opacity-100',
-                              'hover:bg-[#f0efe9] hover:text-[#0C0E0C] focus-visible:opacity-100',
+                              'hover:bg-[#f0efe9] hover:text-[#0A0A0A] focus-visible:opacity-100',
                             )}
                             aria-label={`Acciones: ${row.name}`}
                           >
@@ -424,7 +424,7 @@ export function EjerciciosPageClient() {
                         <DropdownMenuContent
                           align="end"
                           sideOffset={4}
-                          className="min-w-[160px] rounded-xl border border-[#E7EAE6] bg-white p-1 shadow-lg"
+                          className="min-w-[160px] rounded-xl border border-[#E5E5E5] bg-white p-1 shadow-lg"
                         >
                           {row.videoUrl && (
                             <DropdownMenuItem asChild>
@@ -432,7 +432,7 @@ export function EjerciciosPageClient() {
                                 href={row.videoUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-[14px] text-[#0C0E0C] hover:bg-[#FAFBF8]"
+                                className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-[14px] text-[#0A0A0A] hover:bg-[#FAFAFA]"
                               >
                                 <ExternalLink className="size-4 shrink-0" />
                                 Ver video
@@ -440,7 +440,7 @@ export function EjerciciosPageClient() {
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem
-                            className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[14px] text-[#0C0E0C] focus:bg-[#FAFBF8]"
+                            className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[14px] text-[#0A0A0A] focus:bg-[#FAFAFA]"
                             onSelect={(e) => {
                               e.preventDefault()
                               openEdit(row)
@@ -472,14 +472,14 @@ export function EjerciciosPageClient() {
 
       {/* Footer contador */}
       {!loading && rows.length > 0 && (
-        <div className="mt-3 flex items-center justify-between px-1 text-[13px] text-[#667069]">
+        <div className="mt-3 flex items-center justify-between px-1 text-[13px] text-[#525252]">
           <span>
-            Mostrando <strong className="text-[#0C0E0C]">{filtered.length}</strong> de{' '}
-            <strong className="text-[#0C0E0C]">{rows.length}</strong> ejercicios
+            Mostrando <strong className="text-[#0A0A0A]">{filtered.length}</strong> de{' '}
+            <strong className="text-[#0A0A0A]">{rows.length}</strong> ejercicios
           </span>
           {muscleFilter && (
             <span>
-              Filtrado por <strong className="text-[#0C0E0C]">{muscleFilter}</strong>
+              Filtrado por <strong className="text-[#0A0A0A]">{muscleFilter}</strong>
             </span>
           )}
         </div>

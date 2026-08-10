@@ -48,19 +48,19 @@ export function BaseDetalleModal({
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div className="relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white sm:max-w-2xl sm:rounded-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#E7EAE6] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E5E5E5] px-5 py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[18px] font-bold text-[#0C0E0C]">{def.label}</h2>
+              <h2 className="text-[18px] font-bold text-[#0A0A0A]">{def.label}</h2>
               <BloxAIBadge />
             </div>
-            <p className="mt-0.5 text-[13px] text-[#667069]">{def.description}</p>
+            <p className="mt-0.5 text-[13px] text-[#525252]">{def.description}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-9 shrink-0 items-center justify-center rounded-xl text-[#667069] transition-colors hover:bg-[#FAFBF8]"
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl text-[#525252] transition-colors hover:bg-[#FAFAFA]"
           >
             <IconX className="size-5" strokeWidth={2} />
           </button>
@@ -69,7 +69,7 @@ export function BaseDetalleModal({
         {/* Cuerpo */}
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {/* Duración */}
-          <p className="text-[12px] font-bold uppercase tracking-wide text-[#8A928C]">Duración</p>
+          <p className="text-[12px] font-bold uppercase tracking-wide text-[#737373]">Duración</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {def.weekOptions.map((w) => (
               <button
@@ -79,8 +79,8 @@ export function BaseDetalleModal({
                 className={cn(
                   'h-10 rounded-xl border px-4 text-[13px] font-bold transition-[border-color]',
                   weeks === w
-                    ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#0C0E0C]'
-                    : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#cfd8cf]',
+                    ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#0A0A0A]'
+                    : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#cfd8cf]',
                 )}
               >
                 {w} semanas
@@ -89,7 +89,7 @@ export function BaseDetalleModal({
           </div>
 
           {/* Fases del ciclo */}
-          <p className="mt-5 text-[12px] font-bold uppercase tracking-wide text-[#8A928C]">
+          <p className="mt-5 text-[12px] font-bold uppercase tracking-wide text-[#737373]">
             Fases del ciclo
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -110,14 +110,14 @@ export function BaseDetalleModal({
           </div>
 
           {/* El programa por dentro */}
-          <p className="mt-5 text-[12px] font-bold uppercase tracking-wide text-[#8A928C]">
+          <p className="mt-5 text-[12px] font-bold uppercase tracking-wide text-[#737373]">
             El programa por dentro
           </p>
           <PlanPreview plan={plan} className="mt-2" maxHeightClass="max-h-[320px]" />
         </div>
 
         {/* CTA */}
-        <div className="border-t border-[#E7EAE6] px-5 py-3.5">
+        <div className="border-t border-[#E5E5E5] px-5 py-3.5">
           <button
             type="button"
             onClick={() => onUse(weeks)}

@@ -174,7 +174,7 @@ function WeekBlock({
     <div
       className={cn(
         'rounded-xl border',
-        isCurrent ? 'border-[#2a6b4a] bg-[#f7fcf9]' : 'border-[#E7EAE6] bg-white',
+        isCurrent ? 'border-[#2a6b4a] bg-[#f7fcf9]' : 'border-[#E5E5E5] bg-white',
       )}
     >
       {/* Header de la semana */}
@@ -186,10 +186,10 @@ function WeekBlock({
           aria-expanded={!collapsed}
         >
           <IconChevronDown
-            className={cn('size-4 text-[#8A928C] transition-transform', collapsed && '-rotate-90')}
+            className={cn('size-4 text-[#737373] transition-transform', collapsed && '-rotate-90')}
             strokeWidth={2.5}
           />
-          <span className="text-[14px] font-bold text-[#0C0E0C]">Semana {week.week_index}</span>
+          <span className="text-[14px] font-bold text-[#0A0A0A]">Semana {week.week_index}</span>
         </button>
         {isCurrent && (
           <span className="rounded-full bg-[#2a6b4a] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
@@ -217,7 +217,7 @@ function WeekBlock({
             <button
               type="button"
               onClick={() => setConfirmingDelete(false)}
-              className="h-11 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[12px] font-bold text-[#667069] lg:h-7 lg:px-2.5 lg:text-[11px]"
+              className="h-11 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[12px] font-bold text-[#525252] lg:h-7 lg:px-2.5 lg:text-[11px]"
             >
               Cancelar
             </button>
@@ -227,7 +227,7 @@ function WeekBlock({
             type="button"
             onClick={() => setConfirmingDelete(true)}
             aria-label="Borrar semana"
-            className="flex size-11 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c] lg:size-7"
+            className="flex size-11 items-center justify-center rounded-lg text-[#737373] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c] lg:size-7"
           >
             <IconTrash className="size-4" strokeWidth={2} />
           </button>
@@ -244,13 +244,13 @@ function WeekBlock({
               if (e.target.value !== (week.focus ?? '')) callbacks.onWeekFocus(week.id, e.target.value)
             }}
             placeholder="Foco de la semana…"
-            className="mt-1.5 h-11 w-full rounded-lg border border-transparent bg-transparent px-2 text-[16px] text-[#667069] outline-none transition-colors placeholder:text-[#B3BAB4] hover:border-[#E7EAE6] focus:border-[#2a6b4a] focus:bg-white lg:h-8 lg:px-1 lg:text-[12px]"
+            className="mt-1.5 h-11 w-full rounded-lg border border-transparent bg-transparent px-2 text-[16px] text-[#525252] outline-none transition-colors placeholder:text-[#B3BAB4] hover:border-[#E5E5E5] focus:border-[#2a6b4a] focus:bg-white lg:h-8 lg:px-1 lg:text-[12px]"
           />
 
           {/* Bandeja de sesiones sin día (datos previos a la migración) */}
           {unscheduled.length > 0 && (
-            <div className="mb-2 mt-1 rounded-lg border border-dashed border-[#D5DAD2] bg-[#FAFBF8] p-2">
-              <p className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wide text-[#8A928C]">
+            <div className="mb-2 mt-1 rounded-lg border border-dashed border-[#D5DAD2] bg-[#FAFAFA] p-2">
+              <p className="px-1 pb-1 text-[10px] font-bold uppercase tracking-wide text-[#737373]">
                 Sin día asignado
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -303,10 +303,10 @@ function DayCell({
     <div
       className={cn(
         'group flex min-h-[44px] flex-row items-center gap-1.5 rounded-lg border p-1.5 lg:min-h-[96px] lg:flex-col lg:items-stretch',
-        empty ? 'border-dashed border-[#EAEDE9] bg-[#FCFDFB]' : 'border-[#E7EAE6] bg-white',
+        empty ? 'border-dashed border-[#EAEDE9] bg-[#FCFDFB]' : 'border-[#E5E5E5] bg-white',
       )}
     >
-      <p className="w-16 shrink-0 px-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8A928C] lg:w-auto">
+      <p className="w-16 shrink-0 px-0.5 text-[10px] font-bold uppercase tracking-wide text-[#737373] lg:w-auto">
         {label}
       </p>
       <div className="flex min-w-0 flex-1 flex-row flex-wrap gap-1 lg:flex-col lg:flex-nowrap">
@@ -319,7 +319,7 @@ function DayCell({
         onClick={onAdd}
         aria-label={`Agregar sesión el día ${day}`}
         className={cn(
-          'flex h-11 shrink-0 items-center justify-center gap-1 rounded-md text-[11px] font-bold text-[#8A928C] transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a] lg:mt-auto lg:h-7',
+          'flex h-11 shrink-0 items-center justify-center gap-1 rounded-md text-[11px] font-bold text-[#737373] transition-colors hover:bg-[#f0f9f4] hover:text-[#2a6b4a] lg:mt-auto lg:h-7',
           empty ? 'w-11 lg:w-full' : 'w-11 lg:w-full lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100',
         )}
       >
@@ -348,11 +348,11 @@ function SessionCard({
     <button
       type="button"
       onClick={() => onOpen(session)}
-      className="flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-md border border-[#E7EAE6] bg-white px-2 py-1.5 text-left transition-[border-color,transform] hover:border-[#2a6b4a] active:scale-[0.99] lg:min-h-0"
+      className="flex min-h-11 w-full min-w-0 items-center gap-1.5 rounded-md border border-[#E5E5E5] bg-white px-2 py-1.5 text-left transition-[border-color,transform] hover:border-[#2a6b4a] active:scale-[0.99] lg:min-h-0"
     >
       <IntensityDot intensity={session.intensity} />
       <SessionTypeIcon type={session.session_type} className="size-3.5 shrink-0 text-[#2a6b4a]" />
-      <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[#0C0E0C]">
+      <span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[#0A0A0A]">
         {session.title}
       </span>
       {linked && <IconLink className="size-3 shrink-0 text-[#2a6b4a]" strokeWidth={2.25} />}

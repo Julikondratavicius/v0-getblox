@@ -97,7 +97,7 @@ export function NotificacionesPageClient() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] font-semibold text-[#0C0E0C]">Notificaciones</h1>
+          <h1 className="text-[24px] font-semibold text-[#0A0A0A]">Notificaciones</h1>
           <p className="mt-0.5 text-[13px] text-[#9ca3af]">
             {unreadCount > 0
               ? `${unreadCount} sin leer`
@@ -128,7 +128,7 @@ export function NotificacionesPageClient() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre de atleta..."
-            className="h-9 w-full rounded-lg border border-[#e5e7eb] bg-white pl-9 pr-3 text-[13px] text-[#0C0E0C] placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25 sm:w-[280px]"
+            className="h-9 w-full rounded-lg border border-[#e5e7eb] bg-white pl-9 pr-3 text-[13px] text-[#0A0A0A] placeholder:text-[#737373] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25 sm:w-[280px]"
           />
         </div>
         <div className="flex items-center gap-1.5">
@@ -164,7 +164,7 @@ export function NotificacionesPageClient() {
       <div className="mt-5 space-y-3">
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <div className="size-6 animate-spin rounded-full border-2 border-[#E7EAE6] border-t-[#2a6b4a]" />
+            <div className="size-6 animate-spin rounded-full border-2 border-[#E5E5E5] border-t-[#2a6b4a]" />
           </div>
         ) : filtered.length === 0 ? (
           <EmptyState tab={activeTab} hasSearch={search.trim().length > 0} />
@@ -209,7 +209,7 @@ function NotificationCard({
     <div
       className={cn(
         'flex items-start gap-4 rounded-xl border border-[#e5e7eb] p-4 transition-all',
-        n.status === 'unread' ? 'bg-[#FAFBF8]' : 'bg-white',
+        n.status === 'unread' ? 'bg-[#FAFAFA]' : 'bg-white',
       )}
       style={{ borderLeft: `4px solid ${borderColor}` }}
     >
@@ -227,7 +227,7 @@ function NotificationCard({
           <div>
             {isSession ? (
               <p className={cn(
-                'text-[14px] leading-snug text-[#0C0E0C]',
+                'text-[14px] leading-snug text-[#0A0A0A]',
                 n.status === 'unread' && 'font-semibold',
               )}>
                 {n.message}
@@ -235,12 +235,12 @@ function NotificationCard({
             ) : (
               <>
                 <p className={cn(
-                  'text-[14px] leading-snug text-[#0C0E0C]',
+                  'text-[14px] leading-snug text-[#0A0A0A]',
                   n.status === 'unread' && 'font-semibold',
                 )}>
                   {n.client_name}
                 </p>
-                <p className="mt-0.5 text-[13px] text-[#667069]">
+                <p className="mt-0.5 text-[13px] text-[#525252]">
                   {n.routine_name}
                 </p>
               </>
@@ -270,11 +270,11 @@ function NotificationCard({
               </span>
             )}
             {n.end_date && (
-              <span className="text-[12px] text-[#8A928C]">
+              <span className="text-[12px] text-[#737373]">
                 Fin: {formatDate(n.end_date)}
               </span>
             )}
-            <span className="text-[12px] text-[#8A928C]">
+            <span className="text-[12px] text-[#737373]">
               {formatRelativeDate(n.created_at)}
             </span>
           </div>
@@ -282,7 +282,7 @@ function NotificationCard({
 
         {/* Timestamp para sesiones */}
         {isSession && (
-          <p className="mt-1 text-[12px] text-[#8A928C]">
+          <p className="mt-1 text-[12px] text-[#737373]">
             {formatRelativeDate(n.created_at)}
           </p>
         )}
@@ -339,7 +339,7 @@ function EmptyState({ tab, hasSearch }: { tab: FilterTab; hasSearch: boolean }) 
   return (
     <div className="rounded-xl border border-[#e5e7eb] bg-white px-6 py-16 text-center">
       <Bell className="mx-auto size-10 text-[#d1d0cb]" strokeWidth={1.5} />
-      <p className="mt-3 text-[15px] font-semibold text-[#0C0E0C]">
+      <p className="mt-3 text-[15px] font-semibold text-[#0A0A0A]">
         {hasSearch ? 'Sin resultados' : messages[tab]}
       </p>
       <p className="mt-1 text-[13px] text-[#9ca3af]">

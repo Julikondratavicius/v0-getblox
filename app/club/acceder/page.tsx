@@ -4,7 +4,7 @@
  * /club/acceder — Login del staff del club (email + contraseña).
  *
  * Visual unificada con el resto de los paneles BLOX (tarjeta clara sobre
- * #FAFBF8, ver components/blox-admin/blox-admin-access-gate.tsx). La lógica de
+ * #FAFAFA, ver components/blox-admin/blox-admin-access-gate.tsx). La lógica de
  * auth es propia del club: Supabase Auth (equipo session) + recupero por OTP.
  *
  * Flujo de recuperación de contraseña:
@@ -22,17 +22,17 @@ import { BloxLogoLink } from '@/components/blox-logo-link'
 const FONT = { fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' } as const
 
 const INPUT_CLS =
-  'h-11 w-full rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#667069] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+  'h-11 w-full rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-4 text-[14px] text-[#0A0A0A] placeholder:text-[#525252] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
 const BTN_CLS =
   'mt-1 flex h-11 w-full items-center justify-center rounded-xl bg-[var(--admin-btn)] text-[15px] font-semibold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-95 disabled:opacity-50'
-const LABEL_CLS = 'mb-1 block text-[12px] font-semibold text-[#0C0E0C]'
+const LABEL_CLS = 'mb-1 block text-[12px] font-semibold text-[#0A0A0A]'
 
 type View = 'login' | 'forgot' | 'reset'
 
 function Loading() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FAFBF8]" style={FONT}>
-      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#E7EAE6] border-t-[#2a6b4a]" />
+    <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA]" style={FONT}>
+      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#E5E5E5] border-t-[#2a6b4a]" />
     </div>
   )
 }
@@ -149,8 +149,8 @@ function AccederInner() {
   if (!ready || session?.user) return <Loading />
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FAFBF8] px-4 py-10" style={FONT}>
-      <div className="w-full max-w-[400px] rounded-lg border border-[#E7EAE6] bg-white p-8">
+    <div className="flex min-h-screen items-center justify-center bg-[#FAFAFA] px-4 py-10" style={FONT}>
+      <div className="w-full max-w-[400px] rounded-lg border border-[#E5E5E5] bg-white p-8">
 
         {/* Logo */}
         <div className="mb-6 flex justify-center">
@@ -160,7 +160,7 @@ function AccederInner() {
         {/* ── LOGIN ───────────────────────────────────────────────────── */}
         {view === 'login' && (
           <>
-            <p className="mb-5 text-center text-[15px] font-semibold text-[#0C0E0C]">Panel de club</p>
+            <p className="mb-5 text-center text-[15px] font-semibold text-[#0A0A0A]">Panel de club</p>
 
             {info && (
               <div className="mb-4 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-4 py-3">
@@ -186,7 +186,7 @@ function AccederInner() {
                     className={INPUT_CLS + ' pr-11'} autoComplete="current-password" />
                   <button type="button" onClick={() => setShowPwd((v) => !v)} tabIndex={-1}
                     aria-label={showPwd ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667069] hover:text-[#0C0E0C]">
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#525252] hover:text-[#0A0A0A]">
                     {showPwd ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                   </button>
                 </div>
@@ -210,12 +210,12 @@ function AccederInner() {
         {view === 'forgot' && (
           <>
             <button onClick={goBack}
-              className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#667069] transition-colors hover:text-[#0C0E0C]">
+              className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#525252] transition-colors hover:text-[#0A0A0A]">
               <ArrowLeft className="size-4" /> Volver al inicio de sesión
             </button>
 
-            <h2 className="text-[18px] font-bold text-[#0C0E0C]">Recuperar acceso</h2>
-            <p className="mt-1 text-[13px] text-[#667069]">
+            <h2 className="text-[18px] font-bold text-[#0A0A0A]">Recuperar acceso</h2>
+            <p className="mt-1 text-[13px] text-[#525252]">
               Ingresá tu email y te enviamos un código de 6 dígitos.
             </p>
 
@@ -241,14 +241,14 @@ function AccederInner() {
         {view === 'reset' && (
           <>
             <button onClick={() => { setView('forgot'); setError(null); setInfo(null) }}
-              className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#667069] transition-colors hover:text-[#0C0E0C]">
+              className="mb-5 flex items-center gap-1.5 text-[13px] font-medium text-[#525252] transition-colors hover:text-[#0A0A0A]">
               <ArrowLeft className="size-4" /> Cambiar email
             </button>
 
-            <h2 className="text-[18px] font-bold text-[#0C0E0C]">Nueva contraseña</h2>
-            <p className="mt-1 text-[13px] text-[#667069]">
+            <h2 className="text-[18px] font-bold text-[#0A0A0A]">Nueva contraseña</h2>
+            <p className="mt-1 text-[13px] text-[#525252]">
               Revisá tu casilla y copiá el código de 6 dígitos que enviamos a{' '}
-              <span className="font-semibold text-[#0C0E0C]">{resetEmail}</span>.
+              <span className="font-semibold text-[#0A0A0A]">{resetEmail}</span>.
             </p>
 
             {info && (
@@ -278,7 +278,7 @@ function AccederInner() {
                     className={INPUT_CLS + ' pr-11'} autoComplete="new-password" />
                   <button type="button" onClick={() => setShowNewPwd((v) => !v)} tabIndex={-1}
                     aria-label={showNewPwd ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667069] hover:text-[#0C0E0C]">
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#525252] hover:text-[#0A0A0A]">
                     {showNewPwd ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
                   </button>
                 </div>
@@ -299,7 +299,7 @@ function AccederInner() {
           </>
         )}
 
-        <p className="mt-6 text-center text-[11px] font-medium tracking-wide text-[#8A928C]">
+        <p className="mt-6 text-center text-[11px] font-medium tracking-wide text-[#737373]">
           BLOX · Panel de Club
         </p>
       </div>

@@ -73,17 +73,17 @@ export function LogoutConfirmDialog({
 
           {/* Text */}
           <div className="space-y-1.5">
-            <h2 id="logout-title" className="text-[21px] font-black leading-tight tracking-[-0.3px] text-[#0C0E0C]">
+            <h2 id="logout-title" className="text-[21px] font-black leading-tight tracking-[-0.3px] text-[#0A0A0A]">
               ¿Cerrar sesión?
             </h2>
-            <p id="logout-desc" className="text-[14px] leading-[1.45] text-[#667069]">
+            <p id="logout-desc" className="text-[14px] leading-[1.45] text-[#525252]">
               {description}
             </p>
           </div>
         </div>
 
         {/* Divider */}
-        <div className="mx-6 mt-6 h-px bg-[#E7EAE6]" />
+        <div className="mx-6 mt-6 h-px bg-[#E5E5E5]" />
 
         {/* Actions — el CTA primario (Cerrar sesión) domina en tamaño y peso
             visual sobre el secundario (Cancelar). */}
@@ -92,7 +92,7 @@ export function LogoutConfirmDialog({
             type="button"
             disabled={loading}
             onClick={() => onOpenChange(false)}
-            className="h-12 flex-[2] cursor-pointer rounded-xl border border-[#e5e4e0] bg-[#FAFBF8] text-[15px] font-bold text-[#667069] transition-colors hover:bg-[#E7EAE6] hover:text-[#0C0E0C] disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-12 flex-[2] cursor-pointer rounded-xl border border-[#e5e4e0] bg-[#FAFAFA] text-[15px] font-bold text-[#525252] transition-colors hover:bg-[#E5E5E5] hover:text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancelar
           </button>

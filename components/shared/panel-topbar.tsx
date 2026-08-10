@@ -72,7 +72,7 @@ export function PanelTopbar({
             disabled={!canGoBack}
             className={cn(
               'flex size-9 items-center justify-center rounded-lg transition-colors',
-              canGoBack ? 'cursor-pointer text-[#0C0E0C] hover:bg-[#F3F5F2]' : 'cursor-not-allowed text-[#8A928C]',
+              canGoBack ? 'cursor-pointer text-[#0A0A0A] hover:bg-[#F5F5F5]' : 'cursor-not-allowed text-[#737373]',
             )}
             aria-label="Atrás"
             onClick={goBack}
@@ -86,7 +86,7 @@ export function PanelTopbar({
             disabled={!canGoForward}
             className={cn(
               'flex size-9 items-center justify-center rounded-lg transition-colors',
-              canGoForward ? 'cursor-pointer text-[#0C0E0C] hover:bg-[#F3F5F2]' : 'cursor-not-allowed text-[#8A928C]',
+              canGoForward ? 'cursor-pointer text-[#0A0A0A] hover:bg-[#F5F5F5]' : 'cursor-not-allowed text-[#737373]',
             )}
             aria-label="Adelante"
             onClick={goForward}
@@ -99,27 +99,27 @@ export function PanelTopbar({
       {/* Breadcrumb navegable */}
       {breadcrumbItems.length > 0 && (
         <div className="flex min-w-0 flex-1 items-center gap-1.5 pl-2">
-          <div className="mx-1 h-4 w-px shrink-0 bg-[#E7EAE6]" aria-hidden />
+          <div className="mx-1 h-4 w-px shrink-0 bg-[#E5E5E5]" aria-hidden />
           {breadcrumbItems.map((item, i) => (
             <React.Fragment key={i}>
-              {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-[#8A928C]" aria-hidden />}
+              {i > 0 && <ChevronRight className="size-3.5 shrink-0 text-[#737373]" aria-hidden />}
               {item.onClick ? (
                 <button
                   type="button"
                   onClick={item.onClick}
-                  className="truncate text-[13px] font-medium text-[#667069] transition-colors hover:text-[#0C0E0C]"
+                  className="truncate text-[13px] font-medium text-[#525252] transition-colors hover:text-[#0A0A0A]"
                 >
                   {item.label}
                 </button>
               ) : item.href ? (
                 <Link
                   href={item.href}
-                  className="truncate text-[13px] font-medium text-[#667069] transition-colors hover:text-[#0C0E0C]"
+                  className="truncate text-[13px] font-medium text-[#525252] transition-colors hover:text-[#0A0A0A]"
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span className="truncate text-[13px] font-semibold text-[#0C0E0C]">{item.label}</span>
+                <span className="truncate text-[13px] font-semibold text-[#0A0A0A]">{item.label}</span>
               )}
             </React.Fragment>
           ))}
@@ -131,7 +131,7 @@ export function PanelTopbar({
           <IconTooltip label="No hay notificaciones nuevas">
             <button
               type="button"
-              className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
+              className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#525252] transition-colors hover:bg-[#F5F5F5] hover:text-[#525252]"
               aria-label="Notificaciones"
             >
               <Bell className="size-5" strokeWidth={2} />
@@ -139,12 +139,12 @@ export function PanelTopbar({
           </IconTooltip>
         )}
         <div className="flex items-center gap-4">
-          <div className="h-8 w-px bg-[#E7EAE6]" aria-hidden />
+          <div className="h-8 w-px bg-[#E5E5E5]" aria-hidden />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex max-w-[min(100vw-8rem,260px)] items-center gap-2 rounded-lg p-2 text-left outline-none transition-colors hover:bg-[#FAFBF8] focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:max-w-[280px]"
+                className="flex max-w-[min(100vw-8rem,260px)] items-center gap-2 rounded-lg p-2 text-left outline-none transition-colors hover:bg-[#FAFAFA] focus-visible:ring-2 focus-visible:ring-[#2a6b4a]/25 sm:max-w-[280px]"
                 aria-label="Menú de perfil"
               >
                 <span
@@ -159,12 +159,12 @@ export function PanelTopbar({
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-medium leading-[22px] text-[#0C0E0C]">
+                  <span className="block truncate text-base font-medium leading-[22px] text-[#0A0A0A]">
                     {displayName}
                   </span>
-                  <span className="block truncate text-sm leading-5 text-[#667069]">{email}</span>
+                  <span className="block truncate text-sm leading-5 text-[#525252]">{email}</span>
                 </span>
-                <ChevronDown className="size-5 shrink-0 text-[#667069]" aria-hidden />
+                <ChevronDown className="size-5 shrink-0 text-[#525252]" aria-hidden />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -176,18 +176,18 @@ export function PanelTopbar({
                 <>
                   <DropdownMenuItem
                     asChild
-                    className="cursor-pointer gap-2 rounded-lg px-[14px] py-2.5 text-[17px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
+                    className="cursor-pointer gap-2 rounded-lg px-[14px] py-2.5 text-[17px] font-medium text-[#525252] focus:bg-[#FAFAFA]"
                   >
                     <Link href={profileHref}>
                       <User className="size-5 shrink-0" strokeWidth={2} aria-hidden />
                       Perfil
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="my-0 bg-[#E7EAE6]" />
+                  <DropdownMenuSeparator className="my-0 bg-[#E5E5E5]" />
                 </>
               )}
               <DropdownMenuItem
-                className="cursor-pointer gap-3 rounded-lg px-4 py-3 text-[17px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
+                className="cursor-pointer gap-3 rounded-lg px-4 py-3 text-[17px] font-medium text-[#525252] focus:bg-[#FAFAFA]"
                 onSelect={(e) => {
                   e.preventDefault()
                   setConfirmOpen(true)

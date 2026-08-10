@@ -759,7 +759,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
   if (uiState.kind === 'error') {
     return (
       <div className="flex h-full min-h-[400px] flex-col items-center justify-center p-6 text-center" style={font}>
-        <p className="text-[16px] font-semibold text-[#0C0E0C]">Ocurrió un error de nuestro lado</p>
+        <p className="text-[16px] font-semibold text-[#0A0A0A]">Ocurrió un error de nuestro lado</p>
         <p className="mt-1.5 max-w-xs text-[13px] text-[#6b7280]">
           Si el problema persiste, contactá con soporte.
         </p>
@@ -778,7 +778,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
     return (
       <div className="p-6" style={font}>
         <div className="flex items-center justify-between">
-          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0C0E0C]">Mis atletas</h1>}
+          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0A0A0A]">Mis atletas</h1>}
           <button
             type="button"
             onClick={() => setModalOpen(true)}
@@ -790,7 +790,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
         </div>
 
         <div className="flex flex-col items-center justify-center py-32 text-center">
-          <p className="text-[17px] font-semibold text-[#0C0E0C]">
+          <p className="text-[17px] font-semibold text-[#0A0A0A]">
             Todavía no agregaste atletas
           </p>
           <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-[#6b7280]">
@@ -825,7 +825,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
       {/* Encabezado */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0C0E0C]">Mis atletas</h1>}
+          {!hideHeading && <h1 className="text-[24px] font-medium text-[#0A0A0A]">Mis atletas</h1>}
           <p className="mt-0.5 text-[13px] text-[#9ca3af]">
             {clients.length} {clients.length === 1 ? 'atleta' : 'atletas'}
             {statsAtRisk > 0 && (
@@ -1025,7 +1025,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                       {(() => {
                         const s = sessionMap.get(client.id)
                         return (
-                          <span className="text-[14px] font-medium text-[#0C0E0C]">
+                          <span className="text-[14px] font-medium text-[#0A0A0A]">
                             {formatWeeklyUA(s?.weekly_ua ?? 0)}
                           </span>
                         )
@@ -1038,7 +1038,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                         const s = sessionMap.get(client.id)
                         if (!s) return <span className="text-[14px] text-[#9ca3af]">—</span>
                         return (
-                          <span className="text-[14px] font-medium text-[#0C0E0C]">
+                          <span className="text-[14px] font-medium text-[#0A0A0A]">
                             {s.total_sessions}
                           </span>
                         )
@@ -1056,7 +1056,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
                         const isExpired = daysLeft !== null && daysLeft <= 0
                         return (
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[14px] font-medium text-[#0C0E0C]">
+                            <span className="text-[14px] font-medium text-[#0A0A0A]">
                               {new Date(a.assigned_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })}
                             </span>
                             {isExpired && (
@@ -1175,7 +1175,7 @@ export function ClientesPageClient({ hideHeading = false }: { hideHeading?: bool
             <div className="fixed inset-0 z-40" onClick={closeMenu} />
             {/* Menú */}
             <div
-              className="fixed z-50 w-52 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white shadow-xl"
+              className="fixed z-50 w-52 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white shadow-xl"
               style={{ top: menuAnchor.top, right: menuAnchor.right }}
             >
               {/* Ver rutina */}

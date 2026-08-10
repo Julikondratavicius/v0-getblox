@@ -116,7 +116,7 @@ export function ClubMobileTopbar({
         className="relative shrink-0 bg-white px-4"
         style={{
           fontFamily: "var(--font-dm-sans), system-ui, sans-serif",
-          borderBottom: '1px solid #E7EAE6',
+          borderBottom: '1px solid #E5E5E5',
           paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
@@ -125,7 +125,7 @@ export function ClubMobileTopbar({
             <button
               type="button"
               onClick={() => router.push(parentHref)}
-              className="flex size-9 items-center justify-center rounded-xl text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
+              className="flex size-9 items-center justify-center rounded-xl text-[#0A0A0A] transition-colors hover:bg-[#FAFAFA] active:bg-[#E5E5E5]"
               aria-label="Volver"
             >
               <ChevronLeft className="size-5" strokeWidth={2} />
@@ -138,7 +138,7 @@ export function ClubMobileTopbar({
           )}
 
           {parentHref && (
-            <p className="absolute left-1/2 -translate-x-1/2 truncate text-[16px] font-black text-[#0C0E0C]">
+            <p className="absolute left-1/2 -translate-x-1/2 truncate text-[16px] font-black text-[#0A0A0A]">
               {title}
             </p>
           )}
@@ -149,7 +149,7 @@ export function ClubMobileTopbar({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex items-center justify-center gap-1 rounded-full transition-colors hover:bg-[#FAFBF8] active:bg-[#E7EAE6]"
+                className="flex items-center justify-center gap-1 rounded-full transition-colors hover:bg-[#FAFAFA] active:bg-[#E5E5E5]"
                 aria-label="Menú de perfil"
               >
                 <div className="flex size-9 items-center justify-center overflow-hidden rounded-full">
@@ -165,7 +165,7 @@ export function ClubMobileTopbar({
                     </span>
                   )}
                 </div>
-                <ChevronDown className={cn("size-4 text-[#8A928C] transition-transform", dropdownOpen && "rotate-180")} strokeWidth={2} aria-hidden />
+                <ChevronDown className={cn("size-4 text-[#737373] transition-transform", dropdownOpen && "rotate-180")} strokeWidth={2} aria-hidden />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -174,10 +174,10 @@ export function ClubMobileTopbar({
               className="min-w-[220px] rounded-xl border-0 bg-white p-1 shadow-[0px_12px_16px_-4px_rgba(10,13,18,0.08),0px_4px_6px_-2px_rgba(10,13,18,0.03)]"
             >
               <div className="px-3 py-2">
-                <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{user.displayName}</p>
-                <p className="truncate text-[12px] text-[#667069]">{user.email}</p>
+                <p className="truncate text-[14px] font-bold text-[#0A0A0A]">{user.displayName}</p>
+                <p className="truncate text-[12px] text-[#525252]">{user.email}</p>
               </div>
-              <div className="my-1 h-px bg-[#E7EAE6]" />
+              <div className="my-1 h-px bg-[#E5E5E5]" />
               {coachHref && (
                 <>
                   <DropdownMenuItem
@@ -189,14 +189,14 @@ export function ClubMobileTopbar({
                       Mi negocio
                     </a>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="my-0 bg-[#E7EAE6]" />
+                  <DropdownMenuSeparator className="my-0 bg-[#E5E5E5]" />
                 </>
               )}
               {slug && (
                 <>
                   <DropdownMenuItem
                     asChild
-                    className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
+                    className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#525252] focus:bg-[#FAFAFA]"
                   >
                     <Link href={`/club/${slug}/perfil`}>
                       <User className="size-5 shrink-0" strokeWidth={2} aria-hidden />
@@ -205,18 +205,18 @@ export function ClubMobileTopbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     asChild
-                    className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
+                    className="cursor-pointer gap-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#525252] focus:bg-[#FAFAFA]"
                   >
                     <Link href={`/club/${slug}/usuarios`}>
                       <Users className="size-5 shrink-0" strokeWidth={2} aria-hidden />
                       Usuarios
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="my-0 bg-[#E7EAE6]" />
+                  <DropdownMenuSeparator className="my-0 bg-[#E5E5E5]" />
                 </>
               )}
               <DropdownMenuItem
-                className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#667069] focus:bg-[#FAFBF8]"
+                className="cursor-pointer gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium text-[#525252] focus:bg-[#FAFAFA]"
                 onSelect={(e) => {
                   e.preventDefault()
                   setConfirmOpen(true)

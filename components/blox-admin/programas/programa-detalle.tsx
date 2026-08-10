@@ -91,7 +91,7 @@ export function ProgramaDetalle({
   if (loading || !detail) {
     return (
       <div className="flex w-full flex-col p-5 md:p-6" style={font}>
-        <div className="mt-10 flex items-center justify-center gap-2 text-[14px] text-[#8A928C]">
+        <div className="mt-10 flex items-center justify-center gap-2 text-[14px] text-[#737373]">
           <IconLoader2 className="size-5 animate-spin" /> Cargando programa
         </div>
       </div>
@@ -106,17 +106,17 @@ export function ProgramaDetalle({
   return (
     <div className="flex w-full flex-col gap-4 p-5 pb-12 md:p-6" style={font}>
       {/* Header */}
-      <div className="rounded-2xl border border-[#E7EAE6] bg-white p-4 sm:p-5">
+      <div className="rounded-2xl border border-[#E5E5E5] bg-white p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[12px] font-bold uppercase text-[#8A928C]">
+              <p className="text-[12px] font-bold uppercase text-[#737373]">
                 {verticalFor(detail.vertical).label}
               </p>
-              <Pill className="bg-[#FAFBF8] text-[#667069]">{statusLabel(detail.status)}</Pill>
+              <Pill className="bg-[#FAFAFA] text-[#525252]">{statusLabel(detail.status)}</Pill>
             </div>
-            <h1 className="mt-1 text-[22px] font-bold leading-tight text-[#0C0E0C]">{detail.name}</h1>
-            <p className="mt-1 text-[13px] text-[#667069]">
+            <h1 className="mt-1 text-[22px] font-bold leading-tight text-[#0A0A0A]">{detail.name}</h1>
+            <p className="mt-1 text-[13px] text-[#525252]">
               {detail.event
                 ? `${detail.event.name} · ${dateLabel(detail.event.event_date)}${detail.event.city ? ` · ${detail.event.city}` : ''}`
                 : 'Programa por bloques'}
@@ -129,13 +129,13 @@ export function ProgramaDetalle({
             <div className="text-left sm:text-right">
               {closing != null && closing >= 0 ? (
                 <>
-                  <p className="text-[28px] font-bold leading-none text-[#0C0E0C]">{closing}</p>
-                  <p className="text-[12px] font-semibold text-[#8A928C]">
+                  <p className="text-[28px] font-bold leading-none text-[#0A0A0A]">{closing}</p>
+                  <p className="text-[12px] font-semibold text-[#737373]">
                     {detail.event ? 'días al evento' : 'días al cierre'}
                   </p>
                 </>
               ) : (
-                <p className="text-[13px] font-semibold text-[#8A928C]">Sin fecha objetivo</p>
+                <p className="text-[13px] font-semibold text-[#737373]">Sin fecha objetivo</p>
               )}
             </div>
             <div className="relative">
@@ -143,14 +143,14 @@ export function ProgramaDetalle({
                 type="button"
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-label="Más acciones"
-                className="flex size-11 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#FAFBFA]"
+                className="flex size-11 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#525252] transition-colors hover:bg-[#FAFBFA]"
               >
                 <IconDotsVertical className="size-5" strokeWidth={2} />
               </button>
               {menuOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                  <div className="absolute right-0 top-10 z-20 w-48 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg">
+                  <div className="absolute right-0 top-10 z-20 w-48 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white py-1 shadow-lg">
                     <button
                       type="button"
                       onClick={() => {
@@ -158,9 +158,9 @@ export function ProgramaDetalle({
                         setRenameValue(detail.name)
                         setRenaming(true)
                       }}
-                      className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
+                      className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0A0A0A] hover:bg-[#FAFBFA]"
                     >
-                      <IconPencil className="size-4 text-[#667069]" strokeWidth={2} /> Renombrar
+                      <IconPencil className="size-4 text-[#525252]" strokeWidth={2} /> Renombrar
                     </button>
                     <button
                       type="button"
@@ -168,9 +168,9 @@ export function ProgramaDetalle({
                         setMenuOpen(false)
                         void actions.toggleArchive()
                       }}
-                      className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
+                      className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0A0A0A] hover:bg-[#FAFBFA]"
                     >
-                      <IconClipboardCheck className="size-4 text-[#667069]" strokeWidth={2} />
+                      <IconClipboardCheck className="size-4 text-[#525252]" strokeWidth={2} />
                       {detail.status === 'archived' ? 'Desarchivar' : 'Archivar'}
                     </button>
                     <button
@@ -191,7 +191,7 @@ export function ProgramaDetalle({
         </div>
 
         <div className="mt-4 space-y-2">
-          <div className="flex items-center justify-between text-[12px] font-semibold text-[#667069]">
+          <div className="flex items-center justify-between text-[12px] font-semibold text-[#525252]">
             <span>Semana {Math.max(1, detail.currentWeek)} de {detail.duration_weeks}</span>
             <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-bold', readiness.className)}>
               Readiness {readiness.label}
@@ -214,7 +214,7 @@ export function ProgramaDetalle({
                 onClick={() => setTab(id)}
                 className={cn(
                   'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-[background,color]',
-                  active ? 'bg-[#123528] text-white' : 'bg-[#FAFBF8] text-[#667069] hover:bg-[#eef1ec]',
+                  active ? 'bg-[#123528] text-white' : 'bg-[#FAFAFA] text-[#525252] hover:bg-[#eef1ec]',
                 )}
               >
                 <Icon className="size-4" strokeWidth={2} />
@@ -223,7 +223,7 @@ export function ProgramaDetalle({
                   <span
                     className={cn(
                       'rounded-full px-1.5 text-[11px] font-bold',
-                      active ? 'bg-white/20 text-white' : 'bg-white text-[#667069]',
+                      active ? 'bg-white/20 text-white' : 'bg-white text-[#525252]',
                     )}
                   >
                     {count}
@@ -254,17 +254,17 @@ export function ProgramaDetalle({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40" onClick={() => setRenaming(false)} />
           <div className="relative w-full max-w-md rounded-2xl bg-white p-5 sm:p-6">
-            <h2 className="text-[17px] font-bold text-[#0C0E0C]">Renombrar programa</h2>
+            <h2 className="text-[17px] font-bold text-[#0A0A0A]">Renombrar programa</h2>
             <input
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}
-              className="mt-4 w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+              className="mt-4 w-full rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
             />
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRenaming(false)}
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white px-4 text-[14px] font-bold text-[#0A0A0A] transition-colors hover:bg-[#FAFBFA]"
               >
                 Cancelar
               </button>
@@ -289,8 +289,8 @@ export function ProgramaDetalle({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40" onClick={() => setConfirmDelete(false)} />
           <div className="relative w-full max-w-md rounded-2xl bg-white p-5 sm:p-6">
-            <h2 className="text-[17px] font-bold text-[#0C0E0C]">¿Eliminar este programa?</h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
+            <h2 className="text-[17px] font-bold text-[#0A0A0A]">¿Eliminar este programa?</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-[#525252]">
               Se elimina “{detail.name}” con sus semanas, sesiones y miembros. Esta acción no se
               puede deshacer.
             </p>
@@ -298,7 +298,7 @@ export function ProgramaDetalle({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white px-4 text-[14px] font-bold text-[#0A0A0A] transition-colors hover:bg-[#FAFBFA]"
               >
                 Cancelar
               </button>
@@ -351,18 +351,18 @@ function AtletasTab({
       {picking ? (
         <div className="rounded-xl border border-[#2a6b4a] bg-[#f0f9f4] p-3">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[13px] font-bold text-[#0C0E0C]">Sumar atletas de tu cartera</p>
+            <p className="text-[13px] font-bold text-[#0A0A0A]">Sumar atletas de tu cartera</p>
             <button
               type="button"
               onClick={() => setPicking(false)}
               aria-label="Cerrar selector de atletas"
-              className="flex size-11 items-center justify-center rounded-xl text-[#8A928C] transition-colors hover:text-[#0C0E0C]"
+              className="flex size-11 items-center justify-center rounded-xl text-[#737373] transition-colors hover:text-[#0A0A0A]"
             >
               <IconX className="size-4" strokeWidth={2} />
             </button>
           </div>
           {availableClients.length === 0 ? (
-            <p className="text-[12px] text-[#667069]">
+            <p className="text-[12px] text-[#525252]">
               Todos tus atletas ya están en el programa. Podés invitar nuevos desde el wizard.
             </p>
           ) : (
@@ -376,10 +376,10 @@ function AtletasTab({
                     onClick={() => setPicked((cur) => (checked ? cur.filter((x) => x !== c.id) : [...cur, c.id]))}
                     className={cn(
                       'flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-[border-color]',
-                      checked ? 'border-[#2a6b4a] bg-white' : 'border-[#E7EAE6] bg-white hover:border-[#cfd8cf]',
+                      checked ? 'border-[#2a6b4a] bg-white' : 'border-[#E5E5E5] bg-white hover:border-[#cfd8cf]',
                     )}
                   >
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0C0E0C]">{c.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0A0A0A]">{c.name}</span>
                     <span
                       className={cn(
                         'flex size-5 items-center justify-center rounded-md border',
@@ -424,7 +424,7 @@ function AtletasTab({
         members.map((m) => {
           const readiness = m.readiness ? readinessMeta(m.readiness) : null
           return (
-            <div key={m.id} className="flex items-center gap-3 rounded-xl border border-[#E7EAE6] bg-white p-3">
+            <div key={m.id} className="flex items-center gap-3 rounded-xl border border-[#E5E5E5] bg-white p-3">
               <Avatar
                 src={m.avatar_url}
                 alt={m.name}
@@ -433,8 +433,8 @@ function AtletasTab({
                 {avatarInitials(m.name)}
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{m.name}</p>
-                <p className="text-[12px] text-[#8A928C]">
+                <p className="truncate text-[14px] font-bold text-[#0A0A0A]">{m.name}</p>
+                <p className="text-[12px] text-[#737373]">
                   {m.lastCheckinDate ? `Último check-in ${dateLabel(m.lastCheckinDate)}` : 'Sin check-in aún'}
                   {m.target_category ? ` · ${m.target_category}` : ''}
                 </p>
@@ -449,7 +449,7 @@ function AtletasTab({
                   type="button"
                   onClick={() => onRemoveMember(m.id)}
                   aria-label={`Sacar a ${m.name} del programa`}
-                  className="flex size-11 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
+                  className="flex size-11 items-center justify-center rounded-lg text-[#737373] transition-colors hover:bg-[#fef2f2] hover:text-[#b91c1c]"
                 >
                   <IconX className="size-4" strokeWidth={2} />
                 </button>
@@ -591,21 +591,21 @@ function AlertasTab({
   return (
     <div className="space-y-2">
       {alerts.map((a) => (
-        <div key={a.id} className="flex items-start gap-3 rounded-xl border border-[#E7EAE6] bg-white p-3">
+        <div key={a.id} className="flex items-start gap-3 rounded-xl border border-[#E5E5E5] bg-white p-3">
           <span className={cn('mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg', sevStyle[a.severity])}>
             <IconAlertTriangle className="size-4" strokeWidth={2} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-bold text-[#0C0E0C]">{a.title}</p>
-            <p className="text-[12px] text-[#667069]">
+            <p className="text-[14px] font-bold text-[#0A0A0A]">{a.title}</p>
+            <p className="text-[12px] text-[#525252]">
               {alertLabels[a.alert_type]} · {dateLabel(a.created_at.slice(0, 10))}
             </p>
-            {a.body && <p className="mt-1 text-[12px] text-[#667069]">{a.body}</p>}
+            {a.body && <p className="mt-1 text-[12px] text-[#525252]">{a.body}</p>}
           </div>
           <button
             type="button"
             onClick={() => onResolve(a.id)}
-            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[#E7EAE6] bg-white px-2.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+            className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg border border-[#E5E5E5] bg-white px-2.5 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
           >
             <IconCheck className="size-3.5" strokeWidth={2.5} /> Resolver
           </button>
@@ -631,10 +631,10 @@ function ReporteTab({
 
   if (detail.hasFinalReport) {
     return (
-      <div className="rounded-2xl border border-[#E7EAE6] bg-white p-5">
+      <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
         <div className="flex items-center gap-2 text-[#2a6b4a]">
           <IconCheck className="size-5" strokeWidth={2.5} />
-          <p className="text-[15px] font-bold text-[#0C0E0C]">Reporte de cierre generado</p>
+          <p className="text-[15px] font-bold text-[#0A0A0A]">Reporte de cierre generado</p>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <RecapTile label="Atletas" value={String(detail.athleteCount)} />
@@ -647,12 +647,12 @@ function ReporteTab({
   }
 
   return (
-    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] p-6 text-center">
+    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] p-6 text-center">
       <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4] text-[#2a6b4a]">
         <IconSparkles className="size-6" strokeWidth={1.75} />
       </div>
-      <h3 className="mt-3 text-[16px] font-bold text-[#0C0E0C]">Recap de cierre</h3>
-      <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-[#667069]">
+      <h3 className="mt-3 text-[16px] font-bold text-[#0A0A0A]">Recap de cierre</h3>
+      <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-[#525252]">
         {finished
           ? 'El programa llegó al final. Generá el recap para cerrar el ciclo con la cohorte.'
           : 'Cuando el programa termine vas a poder generar el recap. Ya podés adelantarlo si querés.'}
@@ -678,9 +678,9 @@ function ReporteTab({
 
 function RecapTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-[#E7EAE6] bg-white p-3 text-left">
-      <p className="text-[20px] font-bold leading-none text-[#0C0E0C]">{value}</p>
-      <p className="mt-1 text-[11px] font-semibold uppercase text-[#8A928C]">{label}</p>
+    <div className="rounded-xl border border-[#E5E5E5] bg-white p-3 text-left">
+      <p className="text-[20px] font-bold leading-none text-[#0A0A0A]">{value}</p>
+      <p className="mt-1 text-[11px] font-semibold uppercase text-[#737373]">{label}</p>
     </div>
   )
 }
@@ -689,7 +689,7 @@ function RecapTile({ label, value }: { label: string; value: string }) {
 
 function EmptyTab({ text }: { text: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] p-8 text-center text-[13px] text-[#667069]">
+    <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] p-8 text-center text-[13px] text-[#525252]">
       {text}
     </div>
   )

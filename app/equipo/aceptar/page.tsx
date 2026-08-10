@@ -109,8 +109,8 @@ function AceptarInner() {
           <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-[#fff7ed]">
             <span className="text-3xl">⏰</span>
           </div>
-          <p className="text-[20px] font-bold text-[#0C0E0C]">Este link venció</p>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
+          <p className="text-[20px] font-bold text-[#0A0A0A]">Este link venció</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#525252]">
             Pedile a quien te invitó que te reenvíe la invitación al equipo.
           </p>
         </div>
@@ -130,7 +130,7 @@ function AceptarInner() {
   const who = info?.coach_name?.trim() || 'Tu entrenador'
   const isCommenter = info?.role === 'commenter'
   const inputCls =
-    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#667069] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
+    'h-11 w-full rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-4 text-[14px] text-[#0A0A0A] placeholder:text-[#525252] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]'
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 pb-10 pt-12" style={EQUIPO_BG}>
@@ -143,17 +143,17 @@ function AceptarInner() {
         <div className="mb-4 overflow-hidden rounded-3xl bg-white shadow-xl shadow-black/10">
           <div className="h-1.5 w-full" style={{ background: info?.group_color ?? '#2a6b4a' }} />
           <div className="px-6 pt-6 text-center">
-            <p className="text-[13px] font-semibold text-[#667069]">
-              <span className="font-bold text-[#0C0E0C]">{who}</span> te invitó a colaborar en
+            <p className="text-[13px] font-semibold text-[#525252]">
+              <span className="font-bold text-[#0A0A0A]">{who}</span> te invitó a colaborar en
             </p>
-            <p className="mt-1 text-[24px] font-black leading-tight text-[#0C0E0C]">
+            <p className="mt-1 text-[24px] font-black leading-tight text-[#0A0A0A]">
               {info?.group_name ?? 'tu equipo'}
             </p>
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#f0f9f4] px-3 py-1.5 text-[12px] font-bold text-[#2a6b4a]">
               {isCommenter ? <MessageSquare className="size-3.5" /> : <EyeIcon className="size-3.5" />}
               {isCommenter ? 'Podés ver y comentar' : 'Acceso de solo lectura'}
             </div>
-            <p className="mx-auto mt-3 max-w-[15rem] text-[13px] leading-relaxed text-[#667069]">
+            <p className="mx-auto mt-3 max-w-[15rem] text-[13px] leading-relaxed text-[#525252]">
               {isCommenter
                 ? 'Vas a poder ver el progreso de los atletas del grupo y dejar comentarios.'
                 : 'Vas a poder ver el progreso y las rutinas de los atletas del grupo.'}
@@ -162,7 +162,7 @@ function AceptarInner() {
 
           {/* Contraseña opcional */}
           <form onSubmit={handleSubmit} className="px-6 pb-6 pt-5">
-            <p className="mb-2 text-[12px] font-semibold text-[#0C0E0C]">
+            <p className="mb-2 text-[12px] font-semibold text-[#0A0A0A]">
               Creá una contraseña <span className="font-normal text-[#a8a7a3]">(opcional)</span>
             </p>
             <div className="flex flex-col gap-2.5">
@@ -175,7 +175,7 @@ function AceptarInner() {
                   autoComplete="new-password"
                   className={`${inputCls} pr-11`}
                 />
-                <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#667069]">
+                <button type="button" tabIndex={-1} onClick={() => setShowPass(!showPass)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#525252]">
                   {showPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
               </div>
@@ -204,7 +204,7 @@ function AceptarInner() {
               <button
                 type="button"
                 onClick={skip}
-                className="mt-2.5 w-full text-center text-[12px] text-[#667069] hover:text-[#0C0E0C]"
+                className="mt-2.5 w-full text-center text-[12px] text-[#525252] hover:text-[#0A0A0A]"
               >
                 Prefiero entrar con Google o un link la próxima vez
               </button>

@@ -89,7 +89,7 @@ export function AssignRoutineModal({
               {subtitleOverride ?? (
                 <>
                   Seleccioná la rutina para{' '}
-                  <span className="font-medium text-[#0C0E0C]">{client.name}</span>
+                  <span className="font-medium text-[#0A0A0A]">{client.name}</span>
                 </>
               )}
             </p>
@@ -108,14 +108,14 @@ export function AssignRoutineModal({
         <div className="px-6 pb-6 pt-2">
           {loading && (
             <div className="flex items-center justify-center py-10">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#E7EAE6] border-t-[#2a6b4a]" />
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#E5E5E5] border-t-[#2a6b4a]" />
             </div>
           )}
 
           {noRoutines && !loading && (
-            <div className="rounded-xl bg-[#FAFBF8] px-5 py-6 text-center">
+            <div className="rounded-xl bg-[#FAFAFA] px-5 py-6 text-center">
               <BookOpen className="mx-auto size-8 text-[#9ca3af]" strokeWidth={1.5} />
-              <p className="mt-3 text-[15px] font-semibold text-[#0C0E0C]">
+              <p className="mt-3 text-[15px] font-semibold text-[#0A0A0A]">
                 Todavía no creaste ninguna rutina
               </p>
               <p className="mt-1 text-[13px] text-[#6b7280]">
@@ -172,7 +172,7 @@ export function AssignRoutineModal({
                 ))}
               </ul>
 
-              <div className="mt-4 rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 py-3">
+              <div className="mt-4 rounded-xl border border-[#e5e7eb] bg-[#FAFAFA] px-4 py-3">
                 <label className="block text-[13px] font-medium text-[#374151]">
                   Fecha de inicio
                 </label>
@@ -189,7 +189,7 @@ export function AssignRoutineModal({
                 </p>
               </div>
 
-              <div className="mt-3 rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 py-3">
+              <div className="mt-3 rounded-xl border border-[#e5e7eb] bg-[#FAFAFA] px-4 py-3">
                 <label htmlFor="duration-weeks" className="block text-[13px] font-medium text-[#374151]">
                   Duración (semanas)
                 </label>
@@ -200,7 +200,7 @@ export function AssignRoutineModal({
                   max={52}
                   value={durationWeeks}
                   onChange={(e) => onDurationChange(Math.max(1, Math.min(52, Number(e.target.value) || 1)))}
-                  className="mt-1.5 h-9 w-full rounded-lg border border-[#e5e7eb] bg-white px-3 text-[14px] text-[#0C0E0C] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
+                  className="mt-1.5 h-9 w-full rounded-lg border border-[#e5e7eb] bg-white px-3 text-[14px] text-[#0A0A0A] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
                 />
                 <p className="mt-1 text-[12px] text-[#9ca3af]">
                   Recibirás una alerta 3 días antes del vencimiento.

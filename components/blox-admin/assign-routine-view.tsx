@@ -384,18 +384,18 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
 
   return (
     <div className="blox-admin flex min-h-[100dvh] w-full flex-col" style={{ fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}>
-      <header className="sticky top-0 z-10 border-b border-[#E7EAE6] bg-white px-5 py-4">
+      <header className="sticky top-0 z-10 border-b border-[#E5E5E5] bg-white px-5 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h1 className="text-[22px] font-black text-[#0C0E0C]">
+            <h1 className="text-[22px] font-black text-[#0A0A0A]">
               {hasPrior ? 'Gestionar atletas' : 'Asignar rutina'}
             </h1>
-            <p className="mt-0.5 text-[14px] text-[#667069]">
+            <p className="mt-0.5 text-[14px] text-[#525252]">
               <span className="font-semibold text-[#2a6b4a]">{routineName || '...'}</span>
               {hasPrior ? ' · agregá o quitá atletas' : ' · elegí a qué atletas asignársela'}
             </p>
             {hasPrior && !noChanges && (
-              <p className="mt-1 text-[12px] text-[#8A928C]">
+              <p className="mt-1 text-[12px] text-[#737373]">
                 {addedCount > 0 && `${addedCount} nuevo${addedCount === 1 ? '' : 's'}`}
                 {addedCount > 0 && removedCount > 0 && ' · '}
                 {removedCount > 0 && `${removedCount} quitado${removedCount === 1 ? '' : 's'}`}
@@ -406,7 +406,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
           {!loading && (
             <div className="flex items-center gap-2 sm:ml-auto">
               <button type="button" onClick={() => setShareOpen(true)}
-                className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]">
+                className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 text-[14px] font-bold text-[#2a6b4a] transition-colors hover:border-[#2a6b4a]">
                 <Share className="size-4" />
                 <span className="hidden sm:inline">Compartir</span>
               </button>
@@ -428,20 +428,20 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
             {/* Programa */}
             <div className="mb-5 grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#667069]">Duración (semanas)</label>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#525252]">Duración (semanas)</label>
                 <input type="number" min={1} max={52} className="blox-input" style={{ borderRadius: 10 }}
                   value={durationWeeks} onChange={(e) => setDurationWeeks(Math.max(1, Math.min(52, Number(e.target.value) || 1)))} />
               </div>
               <div>
-                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#667069]">Fecha de inicio</label>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#525252]">Fecha de inicio</label>
                 <BloxDatePicker value={startDate} min={todayKey()} onChange={setStartDate} label="Fecha de inicio" />
               </div>
               <p className="col-span-2 -mt-1 text-[11px] font-medium text-[#2a6b4a]">{startLabel}</p>
 
               {/* Días de la semana — lo que ubica la rutina en la agenda del atleta */}
               <div className="col-span-2">
-                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#667069]">
-                  Días de la semana <span className="font-medium normal-case tracking-normal text-[#8A928C]">— opcional</span>
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#525252]">
+                  Días de la semana <span className="font-medium normal-case tracking-normal text-[#737373]">— opcional</span>
                 </label>
                 <div className="flex gap-1.5">
                   {WEEK_DAYS.map((d) => {
@@ -455,7 +455,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                         className={`h-10 flex-1 cursor-pointer rounded-lg border text-[13px] font-bold transition-colors ${
                           active
                             ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
-                            : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#2a6b4a]'
+                            : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#2a6b4a]'
                         }`}
                       >
                         {d.label}
@@ -463,7 +463,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                     )
                   })}
                 </div>
-                <p className="mt-1.5 text-[11px] text-[#8A928C]">{weekDaysHint}</p>
+                <p className="mt-1.5 text-[11px] text-[#737373]">{weekDaysHint}</p>
               </div>
             </div>
 
@@ -473,7 +473,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                 const active = filter === c.key
                 return (
                   <button key={c.key} type="button" onClick={() => setFilter(c.key)}
-                    className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${active ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#2a6b4a]'}`}>
+                    className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${active ? 'border-[#2a6b4a] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#2a6b4a]'}`}>
                     {c.label}
                     <span className={`rounded-full px-1.5 text-[10px] font-bold ${active ? 'bg-white/25' : 'bg-[#f0f9f4] text-[#2a6b4a]'}`}>{c.count}</span>
                   </button>
@@ -483,12 +483,12 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
 
             {/* Búsqueda + orden */}
             <div className="mb-3 flex items-center gap-2">
-              <div className="flex flex-1 items-center gap-2.5 rounded-xl border border-[#E7EAE6] bg-white px-4 py-2.5 focus-within:border-[#2a6b4a]">
-                <Search className="size-4 shrink-0 text-[#667069]" />
-                <input className="flex-1 bg-transparent text-[15px] text-[#0C0E0C] outline-none placeholder:text-[#8A928C]"
+              <div className="flex flex-1 items-center gap-2.5 rounded-xl border border-[#E5E5E5] bg-white px-4 py-2.5 focus-within:border-[#2a6b4a]">
+                <Search className="size-4 shrink-0 text-[#525252]" />
+                <input className="flex-1 bg-transparent text-[15px] text-[#0A0A0A] outline-none placeholder:text-[#737373]"
                   placeholder="Buscar atleta…" value={query} onChange={(e) => setQuery(e.target.value)} />
                 {query && (
-                  <button type="button" onClick={() => setQuery('')} aria-label="Borrar búsqueda" className="shrink-0 text-[#667069] hover:text-[#0C0E0C]"><X className="size-4" /></button>
+                  <button type="button" onClick={() => setQuery('')} aria-label="Borrar búsqueda" className="shrink-0 text-[#525252] hover:text-[#0A0A0A]"><X className="size-4" /></button>
                 )}
               </div>
               <select aria-label="Ordenar" className="blox-select shrink-0 text-[12px]" style={{ borderRadius: 10, height: 44, maxWidth: 150 }}
@@ -506,7 +506,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                   className="text-[12px] font-bold text-[#2a6b4a] transition-opacity hover:opacity-80 disabled:opacity-40">
                   {allFilteredSelected ? 'Deseleccionar' : `Seleccionar todos (${filteredIds.length})`}
                 </button>
-                {selected.size > 0 && <span className="text-[11px] font-bold text-[#667069]">{selected.size} seleccionado{selected.size === 1 ? '' : 's'}</span>}
+                {selected.size > 0 && <span className="text-[11px] font-bold text-[#525252]">{selected.size} seleccionado{selected.size === 1 ? '' : 's'}</span>}
               </div>
             )}
 
@@ -521,10 +521,10 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
             )}
 
             {athletes.length === 0 ? (
-              <div className="rounded-xl bg-[#FAFBF8] px-5 py-10 text-center">
-                <Users className="mx-auto size-8 text-[#8A928C]" stroke={1.5} />
-                <p className="mt-3 text-[15px] font-semibold text-[#0C0E0C]">Todavía no tenés atletas</p>
-                <p className="mt-1 text-[13px] text-[#667069]">Creá atletas en la sección Mis atletas para poder asignarles rutinas.</p>
+              <div className="rounded-xl bg-[#FAFAFA] px-5 py-10 text-center">
+                <Users className="mx-auto size-8 text-[#737373]" stroke={1.5} />
+                <p className="mt-3 text-[15px] font-semibold text-[#0A0A0A]">Todavía no tenés atletas</p>
+                <p className="mt-1 text-[13px] text-[#525252]">Creá atletas en la sección Mis atletas para poder asignarles rutinas.</p>
               </div>
             ) : (
               <ul className="space-y-1.5">
@@ -536,18 +536,18 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                   const activity = relDays(lastActivity.get(a.id))
                   return (
                     <li key={a.id}>
-                      <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors ${isSel ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#E7EAE6] bg-white hover:border-[#2a6b4a]/40'}`}>
+                      <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors ${isSel ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#E5E5E5] bg-white hover:border-[#2a6b4a]/40'}`}>
                         <input type="checkbox" checked={isSel} onChange={() => toggle(a.id)} className="size-4 shrink-0 rounded accent-[#2a6b4a]" />
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f4f9f4] text-[12px] font-bold text-[#2a6b4a]">{initials(a.name)}</span>
                         <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-1.5 truncate text-[14px] font-semibold text-[#0C0E0C]">
+                          <p className="flex items-center gap-1.5 truncate text-[14px] font-semibold text-[#0A0A0A]">
                             {a.name}
                             {a.group && <span className="shrink-0 rounded-full bg-[#f0f4f9] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#5b6b7a]">{a.group === 'Forwards' ? 'FWD' : '3/4'}</span>}
                           </p>
-                          <p className="truncate text-[12px] text-[#667069]">
+                          <p className="truncate text-[12px] text-[#525252]">
                             {hasThis ? <span className="font-semibold text-[#2a6b4a]">Ya tiene esta rutina</span>
                               : a.currentRoutineName ? `Rutina actual: ${a.currentRoutineName}` : 'Sin rutina'}
-                            {activity && <span className="text-[#8A928C]"> · entrenó {activity}</span>}
+                            {activity && <span className="text-[#737373]"> · entrenó {activity}</span>}
                           </p>
                         </div>
                         {willReplace && <span className="shrink-0 rounded-full bg-[#FFF4DE] px-2 py-0.5 text-[10px] font-bold text-[#B76A00]">reemplaza</span>}
@@ -556,7 +556,7 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
                     </li>
                   )
                 })}
-                {sorted.length === 0 && <li className="py-6 text-center text-[13px] text-[#667069]">Sin atletas para este filtro</li>}
+                {sorted.length === 0 && <li className="py-6 text-center text-[13px] text-[#525252]">Sin atletas para este filtro</li>}
               </ul>
             )}
           </div>

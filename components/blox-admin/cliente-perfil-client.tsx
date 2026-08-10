@@ -443,7 +443,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   if (loading) {
     return (
       <div className="flex min-h-[400px] items-center justify-center" style={font}>
-        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#E7EAE6] border-t-[#2a6b4a]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#E5E5E5] border-t-[#2a6b4a]" />
       </div>
     )
   }
@@ -451,7 +451,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
   if (!data) {
     return (
       <div className="flex min-h-[400px] flex-col items-center justify-center gap-3" style={font}>
-        <p className="text-[15px] font-semibold text-[#0C0E0C]">Atleta no encontrado</p>
+        <p className="text-[15px] font-semibold text-[#0A0A0A]">Atleta no encontrado</p>
         <Link href="/blox/admin/clientes" className="text-[13px] text-[#2a6b4a] hover:underline">
           ← Volver a atletas
         </Link>
@@ -496,7 +496,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
   // Adherencia visual
   const adherenciaColor =
-    adherencia == null ? '#667069'
+    adherencia == null ? '#525252'
     : adherencia >= 80 ? '#2a6b4a'
     : adherencia >= 50 ? '#d97706'
     : '#dc2626'
@@ -536,7 +536,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
     <div className="flex flex-col gap-5 p-5 pb-12 md:p-6" style={font}>
 
       {/* ── Hero del cliente ──────────────────────────────────────────────────── */}
-      <div className="overflow-hidden rounded-lg border border-[#E7EAE6] bg-white">
+      <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white">
         <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-start sm:gap-5">
           {/* Avatar */}
           <div
@@ -548,10 +548,10 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
           {/* Info */}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="text-[22px] font-black leading-tight text-[#0C0E0C] sm:text-[26px]">
+            <h1 className="text-[22px] font-black leading-tight text-[#0A0A0A] sm:text-[26px]">
               {client.name}
             </h1>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#667069]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#525252]">
               {client.email && (
                 <span className="flex items-center gap-1">
                   <Mail className="size-3.5 shrink-0" />
@@ -597,7 +597,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
         <div
           role="tablist"
           aria-label="Secciones del perfil"
-          className="inline-flex w-max min-w-full gap-1 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-1 sm:w-auto sm:min-w-0"
+          className="inline-flex w-max min-w-full gap-1 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-1 sm:w-auto sm:min-w-0"
         >
           {TABS.map(({ key, label }) => (
             <button
@@ -608,8 +608,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               onClick={() => setTab(key)}
               className={`flex-1 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-bold transition-colors ${
                 tab === key
-                  ? 'bg-white text-[#0C0E0C]'
-                  : 'text-[#667069] hover:text-[#0C0E0C]'
+                  ? 'bg-white text-[#0A0A0A]'
+                  : 'text-[#525252] hover:text-[#0A0A0A]'
               }`}
             >
               {label}
@@ -626,56 +626,56 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 
         {/* Adherencia */}
-        <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
+        <div className="flex flex-col gap-1 rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-3">
           <div className="flex items-center gap-1.5">
-            <TrendingUp className="size-3.5 shrink-0 text-[#667069]" />
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">Adherencia</span>
+            <TrendingUp className="size-3.5 shrink-0 text-[#525252]" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#525252]">Adherencia</span>
           </div>
           <p className="text-[22px] font-black leading-none" style={{ color: adherenciaColor }}>
             {adherencia !== null ? `${adherencia}%` : '—'}
           </p>
-          <p className="text-[10px] text-[#8A928C]">últimas 4 sem.</p>
+          <p className="text-[10px] text-[#737373]">últimas 4 sem.</p>
         </div>
 
         {/* Última sesión */}
-        <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
+        <div className="flex flex-col gap-1 rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-3">
           <div className="flex items-center gap-1.5">
-            <Clock className="size-3.5 shrink-0 text-[#667069]" />
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">Última sesión</span>
+            <Clock className="size-3.5 shrink-0 text-[#525252]" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#525252]">Última sesión</span>
           </div>
-          <p className="text-[17px] font-black leading-tight text-[#0C0E0C]">
+          <p className="text-[17px] font-black leading-tight text-[#0A0A0A]">
             {lastSession ? formatRelative(lastSession.logged_at) : '—'}
           </p>
-          <p className="text-[10px] text-[#8A928C]">
+          <p className="text-[10px] text-[#737373]">
             {lastSession ? formatFullDate(lastSession.logged_at) : 'sin registros'}
           </p>
         </div>
 
         {/* Total sesiones */}
-        <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
+        <div className="flex flex-col gap-1 rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-3">
           <div className="flex items-center gap-1.5">
-            <Dumbbell className="size-3.5 shrink-0 text-[#667069]" />
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">Sesiones</span>
+            <Dumbbell className="size-3.5 shrink-0 text-[#525252]" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#525252]">Sesiones</span>
           </div>
-          <p className="text-[22px] font-black leading-none text-[#0C0E0C]">
+          <p className="text-[22px] font-black leading-none text-[#0A0A0A]">
             {data.totalSessions}
           </p>
-          <p className="text-[10px] text-[#8A928C]">totales registradas</p>
+          <p className="text-[10px] text-[#737373]">totales registradas</p>
         </div>
 
         {/* RPE promedio */}
-        <div className="flex flex-col gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3.5 py-3">
+        <div className="flex flex-col gap-1 rounded-lg border border-[#E5E5E5] bg-white px-3.5 py-3">
           <div className="flex items-center gap-1.5">
-            <Zap className="size-3.5 shrink-0 text-[#667069]" />
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#667069]">RPE prom.</span>
+            <Zap className="size-3.5 shrink-0 text-[#525252]" />
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#525252]">RPE prom.</span>
           </div>
           <p
             className="text-[22px] font-black leading-none"
-            style={{ color: avgRpe ? rpeColor(parseFloat(avgRpe)) : '#8A928C' }}
+            style={{ color: avgRpe ? rpeColor(parseFloat(avgRpe)) : '#737373' }}
           >
             {avgRpe ?? '—'}
           </p>
-          <p className="text-[10px] text-[#8A928C]">últ. 10 sesiones</p>
+          <p className="text-[10px] text-[#737373]">últ. 10 sesiones</p>
         </div>
 
       </div>
@@ -694,30 +694,30 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             showFilter
           />
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-lg border border-[#E7EAE6] bg-white p-5 text-center">
-            <Zap className="size-8 text-[#8A928C]" strokeWidth={1.5} />
-            <p className="mt-2 text-[13px] font-semibold text-[#0C0E0C]">Sin RPE cargado</p>
-            <p className="mt-1 text-[12px] text-[#667069]">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-[#E5E5E5] bg-white p-5 text-center">
+            <Zap className="size-8 text-[#737373]" strokeWidth={1.5} />
+            <p className="mt-2 text-[13px] font-semibold text-[#0A0A0A]">Sin RPE cargado</p>
+            <p className="mt-1 text-[12px] text-[#525252]">
               Cuando el atleta registre el esfuerzo de sus sesiones, la tendencia aparece acá.
             </p>
           </div>
         )}
 
         {/* Carga semanal (UA = tiempo × RPE) — número simple que acompaña la tendencia */}
-        <div className="flex items-center justify-between rounded-lg border border-[#E7EAE6] bg-white px-4 py-3">
+        <div className="flex items-center justify-between rounded-lg border border-[#E5E5E5] bg-white px-4 py-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#667069]">Carga de la semana</p>
-            <p className="text-[10px] text-[#8A928C]">UA = tiempo × RPE · últ. 7 días</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#525252]">Carga de la semana</p>
+            <p className="text-[10px] text-[#737373]">UA = tiempo × RPE · últ. 7 días</p>
           </div>
-          <p className="text-[20px] font-black leading-none text-[#0C0E0C]">
+          <p className="text-[20px] font-black leading-none text-[#0A0A0A]">
             {weeklySessionsWithUA > 0 ? formatUA(weeklyUA) : '—'}
           </p>
         </div>
       </div>
 
       {/* Rutina actual */}
-      <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
-        <p className="mb-4 text-[13px] font-bold text-[#0C0E0C]">Rutina actual</p>
+      <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
+        <p className="mb-4 text-[13px] font-bold text-[#0A0A0A]">Rutina actual</p>
 
         {assignment ? (
           <div className="flex flex-col gap-3">
@@ -732,7 +732,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             <div className="flex flex-wrap gap-2">
               <Link
                 href={`/blox/admin/rutinas/${assignment.routine_id}`}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E7EAE6] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E5E5E5] bg-white py-2.5 text-[13px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
               >
                 Ver detalle →
               </Link>
@@ -749,7 +749,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               <button
                 type="button"
                 onClick={openChangeRoutine}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#667069] transition-colors hover:border-[#2a6b4a] hover:bg-[#f0f9f4] hover:text-[#2a6b4a]"
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#525252] transition-colors hover:border-[#2a6b4a] hover:bg-[#f0f9f4] hover:text-[#2a6b4a]"
                 title="Cambiar rutina"
               >
                 <ArrowLeftRight className="size-3.5" />
@@ -759,9 +759,9 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center py-6 text-center">
-            <BookOpen className="mx-auto size-8 text-[#8A928C]" strokeWidth={1.5} />
-            <p className="mt-3 text-[14px] font-semibold text-[#0C0E0C]">Sin rutina asignada</p>
-            <p className="mt-1 text-[12px] text-[#667069]">
+            <BookOpen className="mx-auto size-8 text-[#737373]" strokeWidth={1.5} />
+            <p className="mt-3 text-[14px] font-semibold text-[#0A0A0A]">Sin rutina asignada</p>
+            <p className="mt-1 text-[12px] text-[#525252]">
               Elegí una rutina existente para este alumno.
             </p>
             <button
@@ -779,10 +779,10 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
 
           {/* Heatmap 12 semanas */}
-          <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
+          <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
-              <p className="text-[13px] font-bold text-[#0C0E0C]">Actividad — últimas 12 semanas</p>
-              <div className="flex items-center gap-3 text-[11px] text-[#667069]">
+              <p className="text-[13px] font-bold text-[#0A0A0A]">Actividad — últimas 12 semanas</p>
+              <div className="flex items-center gap-3 text-[11px] text-[#525252]">
                 <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[var(--admin-btn)]" />Entrenó</span>
                 <span className="flex items-center gap-1"><span className="block size-2.5 rounded-sm bg-[#eeecea]" />Sin registro</span>
               </div>
@@ -791,7 +791,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             {/* Labels días */}
             <div className="flex gap-1.5">
               {DOW_LABELS.map((label) => (
-                <div key={label} className="w-[18px] text-center text-[10px] font-semibold text-[#8A928C]">
+                <div key={label} className="w-[18px] text-center text-[10px] font-semibold text-[#737373]">
                   {label}
                 </div>
               ))}
@@ -815,11 +815,11 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           </div>
 
           {/* Historial de sesiones */}
-          <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
-            <p className="mb-4 text-[13px] font-bold text-[#0C0E0C]">
+          <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
+            <p className="mb-4 text-[13px] font-bold text-[#0A0A0A]">
               Historial de sesiones
               {sessions.length > 0 && (
-                <span className="ml-2 text-[12px] font-normal text-[#667069]">
+                <span className="ml-2 text-[12px] font-normal text-[#525252]">
                   ({sessions.length} cargadas)
                 </span>
               )}
@@ -827,8 +827,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
 
             {sessions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
-                <Clock className="size-8 text-[#8A928C]" strokeWidth={1.5} />
-                <p className="mt-2 text-[13px] text-[#667069]">Sin sesiones registradas todavía</p>
+                <Clock className="size-8 text-[#737373]" strokeWidth={1.5} />
+                <p className="mt-2 text-[13px] text-[#525252]">Sin sesiones registradas todavía</p>
               </div>
             ) : (
               <div className="flex flex-col gap-2">
@@ -839,20 +839,20 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                     className="flex items-center justify-between gap-3 rounded-xl border border-[#f3f4f6] px-4 py-3 transition-colors hover:border-[#e5e5e0]"
                   >
                     <div className="min-w-0">
-                      <p className="text-[13px] font-semibold text-[#0C0E0C]">
+                      <p className="text-[13px] font-semibold text-[#0A0A0A]">
                         {formatRelative(s.logged_at)}
                       </p>
                       <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <p className="text-[11px] text-[#667069]">{formatFullDate(s.logged_at)}</p>
+                        <p className="text-[11px] text-[#525252]">{formatFullDate(s.logged_at)}</p>
                         {s.duration_minutes != null && s.duration_minutes > 0 && (
-                          <span className="flex items-center gap-1 text-[11px] text-[#667069]">
+                          <span className="flex items-center gap-1 text-[11px] text-[#525252]">
                             <Clock className="size-3" strokeWidth={1.75} />
                             {formatDuration(s.duration_minutes)}
                           </span>
                         )}
                       </div>
                       {s.comments && (
-                        <p className="mt-0.5 truncate text-[12px] text-[#667069]">
+                        <p className="mt-0.5 truncate text-[12px] text-[#525252]">
                           &ldquo;{s.comments}&rdquo;
                         </p>
                       )}
@@ -885,9 +885,9 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
       <div className="flex flex-col gap-4">
 
           {/* Info del cliente */}
-          <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
+          <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[13px] font-bold text-[#0C0E0C]">Datos del atleta</p>
+              <p className="text-[13px] font-bold text-[#0A0A0A]">Datos del atleta</p>
               {features.editarCliente && (
                 <button
                   type="button"
@@ -910,26 +910,26 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                 { label: 'Días/semana', value: `${trainingDaysPerWeek} días`, readOnly: false },
                 { label: 'Atleta desde', value: formatFullDate(client.created_at), readOnly: true },
               ].map(({ label, value, readOnly }) => (
-                <div key={label} className="flex items-baseline justify-between gap-2 border-b border-[#F3F5F2] py-1.5 last:border-0">
-                  <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-[#667069]">
+                <div key={label} className="flex items-baseline justify-between gap-2 border-b border-[#F5F5F5] py-1.5 last:border-0">
+                  <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-[#525252]">
                     {label}
-                    {readOnly && <Lock className="size-3 shrink-0 text-[#8A928C]" />}
+                    {readOnly && <Lock className="size-3 shrink-0 text-[#737373]" />}
                   </span>
-                  <span className="truncate text-right text-[13px] font-semibold text-[#0C0E0C]">{value}</span>
+                  <span className="truncate text-right text-[13px] font-semibold text-[#0A0A0A]">{value}</span>
                 </div>
               ))}
             </div>
 
-            <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-[#FAFBF8] px-3 py-2.5 text-[11px] leading-snug text-[#667069]">
+            <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-[#FAFAFA] px-3 py-2.5 text-[11px] leading-snug text-[#525252]">
               <Lock className="mt-px size-3.5 shrink-0" />
               Los datos personales son <span className="font-semibold">solo vista</span>. Únicamente el atleta puede editarlos desde su app.
             </p>
           </div>
 
           {/* Notas del coach */}
-          <div className="rounded-lg border border-[#E7EAE6] bg-white p-5">
+          <div className="rounded-lg border border-[#E5E5E5] bg-white p-5">
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-[13px] font-bold text-[#0C0E0C]">Notas del coach</p>
+              <p className="text-[13px] font-bold text-[#0A0A0A]">Notas del coach</p>
               {!notesEditing ? (
                 <button
                   type="button"
@@ -943,7 +943,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                   <button
                     type="button"
                     onClick={() => { setNotes(data.client.notes ?? ''); setNotesEditing(false) }}
-                    className="flex size-7 items-center justify-center rounded-lg border border-[#E7EAE6] text-[#667069] transition-colors hover:bg-[#FAFBF8]"
+                    className="flex size-7 items-center justify-center rounded-lg border border-[#E5E5E5] text-[#525252] transition-colors hover:bg-[#FAFAFA]"
                   >
                     <XIcon className="size-4" />
                   </button>
@@ -970,13 +970,13 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                 placeholder="Objetivos, preferencias, contexto, anécdotas relevantes…"
                 rows={5}
                 maxLength={800}
-                className="w-full resize-none rounded-xl border border-[#E7EAE6] px-3 py-2.5 text-[13px] text-[#0C0E0C] placeholder:text-[#8A928C] focus:border-[#2a6b4a] focus:outline-none"
+                className="w-full resize-none rounded-xl border border-[#E5E5E5] px-3 py-2.5 text-[13px] text-[#0A0A0A] placeholder:text-[#737373] focus:border-[#2a6b4a] focus:outline-none"
                 autoFocus
               />
             ) : notes ? (
-              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#667069]">{notes}</p>
+              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[#525252]">{notes}</p>
             ) : (
-              <p className="text-[13px] italic text-[#8A928C]">
+              <p className="text-[13px] italic text-[#737373]">
                 Sin notas. Escribí objetivos, preferencias, contexto…
               </p>
             )}
@@ -985,7 +985,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           {/* ── Zona de peligro ─────────────────────────────────────────────── */}
           <div className="rounded-lg border border-[#fee2e2] bg-[#fff8f8] p-5">
             <p className="mb-1 text-[13px] font-bold text-[#dc2626]">Zona de peligro</p>
-            <p className="mb-4 text-[12px] text-[#667069]">
+            <p className="mb-4 text-[12px] text-[#525252]">
               Al eliminar al atleta dejás de verlo en tu panel. Sus datos quedan guardados y pueden reactivarse.
             </p>
             <button
@@ -1017,12 +1017,12 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             style={font}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-[#F3F5F2] px-5 py-4 sm:px-6">
+            <div className="flex items-start justify-between border-b border-[#F5F5F5] px-5 py-4 sm:px-6">
               <div>
-                <h3 id="edit-client-title" className="text-[18px] font-black text-[#0C0E0C]">
+                <h3 id="edit-client-title" className="text-[18px] font-black text-[#0A0A0A]">
                   Editar datos del atleta
                 </h3>
-                <p className="mt-1 text-[13px] text-[#667069]">
+                <p className="mt-1 text-[13px] text-[#525252]">
                   Los datos personales los administra el atleta desde su app.
                 </p>
               </div>
@@ -1030,7 +1030,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                 type="button"
                 onClick={() => setClientEditing(false)}
                 disabled={clientSaving}
-                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#FAFBF8] disabled:opacity-50"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#525252] transition-colors hover:bg-[#FAFAFA] disabled:opacity-50"
                 aria-label="Cerrar"
               >
                 <XIcon className="size-4" />
@@ -1041,13 +1041,13 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               <div className="flex flex-col gap-4">
 
                 {/* Datos personales — solo vista */}
-                <div className="rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-4">
+                <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
                   <div className="mb-3 flex items-center gap-2">
-                    <Lock className="size-3.5 shrink-0 text-[#667069]" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#667069]">
+                    <Lock className="size-3.5 shrink-0 text-[#525252]" />
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#525252]">
                       Datos personales
                     </span>
-                    <span className="rounded-full bg-[#E7EAE6] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#667069]">
+                    <span className="rounded-full bg-[#E5E5E5] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#525252]">
                       Solo vista
                     </span>
                   </div>
@@ -1058,12 +1058,12 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                       { label: 'WhatsApp', value: client.whatsapp || '—' },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-baseline justify-between gap-2">
-                        <span className="shrink-0 text-[12px] text-[#667069]">{label}</span>
-                        <span className="truncate text-right text-[13px] font-semibold text-[#0C0E0C]">{value}</span>
+                        <span className="shrink-0 text-[12px] text-[#525252]">{label}</span>
+                        <span className="truncate text-right text-[13px] font-semibold text-[#0A0A0A]">{value}</span>
                       </div>
                     ))}
                   </div>
-                  <p className="mt-3 text-[11px] leading-snug text-[#8A928C]">
+                  <p className="mt-3 text-[11px] leading-snug text-[#737373]">
                     Solo el atleta puede modificar esta información desde su aplicación.
                   </p>
                 </div>
@@ -1082,14 +1082,14 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                         className={`h-11 w-11 rounded-xl text-[14px] font-bold transition-colors ${
                           editDays === d
                             ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
-                            : 'border border-[#E7EAE6] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
+                            : 'border border-[#E5E5E5] bg-white text-[#374151] hover:border-[#2a6b4a] hover:text-[#2a6b4a]'
                         }`}
                       >
                         {d}
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-[11px] text-[#8A928C]">
+                  <p className="mt-2 text-[11px] text-[#737373]">
                     Se usa para calcular la adherencia del atleta.
                   </p>
                 </div>
@@ -1097,12 +1097,12 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
               </div>
             </div>
 
-            <div className="flex gap-3 border-t border-[#F3F5F2] px-5 py-4 sm:px-6">
+            <div className="flex gap-3 border-t border-[#F5F5F5] px-5 py-4 sm:px-6">
               <button
                 type="button"
                 onClick={() => setClientEditing(false)}
                 disabled={clientSaving}
-                className="flex-1 rounded-xl border border-[#E7EAE6] py-2.5 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] disabled:opacity-50"
+                className="flex-1 rounded-xl border border-[#E5E5E5] py-2.5 text-[14px] font-semibold text-[#0A0A0A] transition-colors hover:bg-[#FAFAFA] disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -1141,8 +1141,8 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-[#fee2e2]">
               <AlertTriangle className="size-6 text-[#dc2626]" />
             </div>
-            <h3 className="text-[17px] font-bold text-[#0C0E0C]">¿Eliminar a {client.name}?</h3>
-            <p className="mt-2 text-[13px] leading-relaxed text-[#667069]">
+            <h3 className="text-[17px] font-bold text-[#0A0A0A]">¿Eliminar a {client.name}?</h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-[#525252]">
               Dejará de aparecer en tu panel. Sus rutinas, sesiones y mensajes quedan guardados y se puede reactivar en el futuro.
             </p>
             <div className="mt-5 flex gap-3">
@@ -1150,7 +1150,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
                 type="button"
                 onClick={() => setShowArchiveConfirm(false)}
                 disabled={archiving}
-                className="flex-1 rounded-xl border border-[#E7EAE6] py-2.5 text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8] disabled:opacity-50"
+                className="flex-1 rounded-xl border border-[#E5E5E5] py-2.5 text-[14px] font-semibold text-[#0A0A0A] transition-colors hover:bg-[#FAFAFA] disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -1191,7 +1191,7 @@ export function ClientePerfilClient({ clientId }: { clientId: string }) {
           title={assignment ? 'Cambiar rutina' : 'Asignar rutina'}
           subtitleOverride={
             assignment ? (
-              <>Reemplazará "<span className="font-medium text-[#0C0E0C]">{assignment.routine_name}</span>" como rutina activa.</>
+              <>Reemplazará "<span className="font-medium text-[#0A0A0A]">{assignment.routine_name}</span>" como rutina activa.</>
             ) : undefined
           }
         />

@@ -87,8 +87,8 @@ function CommentItem({
       <div className="min-w-0 flex-1">
         {/* Nombre + cuándo + señal */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-[14px] font-bold text-[#0C0E0C]">{item.athlete_name}</span>
-          <span className="text-[12px] text-[#8A928C]">{relativeTime(item.at)}</span>
+          <span className="text-[14px] font-bold text-[#0A0A0A]">{item.athlete_name}</span>
+          <span className="text-[12px] text-[#737373]">{relativeTime(item.at)}</span>
           {signal && (
             <span
               className="rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide"
@@ -123,7 +123,7 @@ function CommentItem({
         )}
 
         {/* Contexto: de dónde salió y con qué números */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8A928C]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#737373]">
           <span className="inline-flex items-center gap-1">
             {item.source === 'calendar'
               ? <><CalendarIcon className="size-3.5" stroke={1.75} />{item.event_title ?? 'Evento del calendario'}</>
@@ -157,7 +157,7 @@ function CommentItem({
           )}
           <Link
             href={profileHref}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[12px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[12px] font-semibold text-[#0A0A0A] transition-colors hover:bg-[#FAFAFA]"
           >
             Ver perfil
             <ChevronRight className="size-3.5" />
@@ -167,7 +167,7 @@ function CommentItem({
               href={whatsappHref(item.whatsapp)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[12px] font-semibold text-[#166534] transition-colors hover:bg-[#f0f9f4]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[12px] font-semibold text-[#166534] transition-colors hover:bg-[#f0f9f4]"
             >
               <WhatsappIcon className="size-3.5" stroke={1.75} />
               WhatsApp
@@ -203,36 +203,36 @@ export function AthleteCommentsFeed({
       <div className="mb-3 flex items-center justify-between px-1">
         <h2 className="text-[11px] font-black uppercase tracking-[0.1em] text-[#b7b6b1]">{title}</h2>
         {items.length > 0 && (
-          <span className="text-[11px] font-semibold text-[#8A928C]">últimos 14 días</span>
+          <span className="text-[11px] font-semibold text-[#737373]">últimos 14 días</span>
         )}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white">
         {loading ? (
-          <div className="divide-y divide-[#F3F5F2]">
+          <div className="divide-y divide-[#F5F5F5]">
             {[0, 1].map((i) => (
               <div key={i} className="flex gap-3 px-5 py-4">
-                <div className="size-10 shrink-0 animate-pulse rounded-xl bg-[#E7EAE6]" />
+                <div className="size-10 shrink-0 animate-pulse rounded-xl bg-[#E5E5E5]" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-3 w-32 animate-pulse rounded bg-[#E7EAE6]" />
-                  <div className="h-3 w-full animate-pulse rounded bg-[#E7EAE6]" />
+                  <div className="h-3 w-32 animate-pulse rounded bg-[#E5E5E5]" />
+                  <div className="h-3 w-full animate-pulse rounded bg-[#E5E5E5]" />
                 </div>
               </div>
             ))}
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
-            <div className="flex size-11 items-center justify-center rounded-2xl bg-[#F3F5F2]">
-              <MessageIcon className="size-5 text-[#8A928C]" stroke={1.5} />
+            <div className="flex size-11 items-center justify-center rounded-2xl bg-[#F5F5F5]">
+              <MessageIcon className="size-5 text-[#737373]" stroke={1.5} />
             </div>
-            <p className="text-[14px] font-semibold text-[#0C0E0C]">Todavía nadie dejó comentarios</p>
-            <p className="max-w-[320px] text-[12px] leading-5 text-[#667069]">
+            <p className="text-[14px] font-semibold text-[#0A0A0A]">Todavía nadie dejó comentarios</p>
+            <p className="max-w-[320px] text-[12px] leading-5 text-[#525252]">
               Cuando tus atletas escriban algo al cerrar una sesión, lo vas a ver acá sin tener que
               entrar al perfil de cada uno.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#F3F5F2]">
+          <div className="divide-y divide-[#F5F5F5]">
             {items.map((item) => (
               <CommentItem
                 key={item.id}

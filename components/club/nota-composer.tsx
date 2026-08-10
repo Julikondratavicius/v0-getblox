@@ -172,11 +172,11 @@ export function NotaComposer({
     <div>
       {(replyTo || editing) && !hideContextBanner && (
         <div className="mb-2 flex items-center gap-2 rounded-lg bg-[#F2F4F1] px-3 py-2 text-sm">
-          <span className="min-w-0 flex-1 truncate text-[#667069]">
+          <span className="min-w-0 flex-1 truncate text-[#525252]">
             {editing ? 'Editando tu nota' : `Respondiendo a ${replyTo!.author.name}`}
           </span>
           <button type="button" onClick={onCancel} aria-label="Cancelar" className="shrink-0 p-1">
-            <X className="size-4 text-[#667069]" aria-hidden />
+            <X className="size-4 text-[#525252]" aria-hidden />
           </button>
         </div>
       )}
@@ -188,7 +188,7 @@ export function NotaComposer({
         placeholder="¿Qué viste?"
         aria-label="Escribí una nota"
         rows={2}
-        className="w-full resize-none rounded-xl border border-[#E7EAE6] bg-white px-3 py-3 text-base leading-relaxed text-[#1A1D1B] placeholder:text-[#8A928C]"
+        className="w-full resize-none rounded-xl border border-[#E5E5E5] bg-white px-3 py-3 text-base leading-relaxed text-[#1A1D1B] placeholder:text-[#737373]"
       />
 
       {/* El contexto: siempre visible y siempre removible. Nunca se ancla en
@@ -217,9 +217,9 @@ export function NotaComposer({
           aria-label="Vincular a un atleta"
           aria-expanded={picker}
           title="Vincular a un atleta"
-          className="flex size-11 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white transition-colors hover:bg-[#FAFBF8]"
+          className="flex size-11 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white transition-colors hover:bg-[#FAFAFA]"
         >
-          <At className="size-5 text-[#667069]" aria-hidden />
+          <At className="size-5 text-[#525252]" aria-hidden />
         </button>
 
         <div className="flex-1" />
@@ -235,17 +235,17 @@ export function NotaComposer({
       </div>
 
       {picker && (
-        <div className="mt-2 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white">
+        <div className="mt-2 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white">
           {/* La duda que aparece siempre al arrobar a alguien. Se contesta acá
               mismo, no en la documentación. */}
-          <p className="flex items-start gap-2 border-b border-[#E7EAE6] bg-[#FAFBF8] px-4 py-2.5 text-xs leading-relaxed text-[#5C655E]">
+          <p className="flex items-start gap-2 border-b border-[#E5E5E5] bg-[#FAFAFA] px-4 py-2.5 text-xs leading-relaxed text-[#5C655E]">
             <EyeOff className="mt-0.5 size-4 shrink-0" aria-hidden />
             Conecta la nota con su ficha para el cuerpo técnico. El atleta no la
             ve en su app.
           </p>
           <div className="max-h-52 overflow-y-auto">
           {available.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-[#8A928C]">No queda nadie para agregar.</p>
+            <p className="px-4 py-3 text-sm text-[#737373]">No queda nadie para agregar.</p>
           ) : available.map((p) => (
             <button
               key={p.id}
@@ -255,10 +255,10 @@ export function NotaComposer({
                 setDropped((prev) => { const next = new Set(prev); next.delete(p.id); return next })
                 setPicker(false)
               }}
-              className="flex h-11 w-full items-center px-4 text-left text-sm text-[#1A1D1B] transition-colors hover:bg-[#FAFBF8]"
+              className="flex h-11 w-full items-center px-4 text-left text-sm text-[#1A1D1B] transition-colors hover:bg-[#FAFAFA]"
             >
               {p.fullName}
-              {p.jerseyNumber != null && <span className="ml-2 text-[#8A928C]">#{p.jerseyNumber}</span>}
+              {p.jerseyNumber != null && <span className="ml-2 text-[#737373]">#{p.jerseyNumber}</span>}
             </button>
           ))}
           </div>

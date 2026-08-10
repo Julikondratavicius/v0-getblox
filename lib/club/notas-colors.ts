@@ -29,7 +29,7 @@ export type NoteColor =
   | 'limon'
 
 export const NOTE_COLORS: Record<NoteColor, { bg: string; border: string; label: string }> = {
-  neutral: { bg: '#FFFFFF', border: '#E7EAE6', label: 'Sin color' },
+  neutral: { bg: '#FFFFFF', border: '#E5E5E5', label: 'Sin color' },
   verde:   { bg: '#E7F3E9', border: '#D3E7D7', label: 'Verde'     },
   agua:    { bg: '#E7F0F2', border: '#D2E4E8', label: 'Agua'      },
   arena:   { bg: '#F2EEDD', border: '#E5DEC5', label: 'Arena'     },
@@ -44,7 +44,7 @@ export const NOTE_COLOR_KEYS = Object.keys(NOTE_COLORS) as NoteColor[]
 /**
  * Tinta secundaria DENTRO de una card.
  *
- * No es el gris del resto del panel (`#8A928C`) y no puede serlo: sobre un
+ * No es el gris del resto del panel (`#737373`) y no puede serlo: sobre un
  * fondo de color ese gris cae a 2,6:1 y el nombre del autor se vuelve
  * ilegible. Es el defecto clásico de agregar color a algo diseñado en blanco —
  * se ve bien mientras nadie usa la feature.

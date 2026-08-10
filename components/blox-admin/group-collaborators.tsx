@@ -78,14 +78,14 @@ export function GroupCollaborators({
   }
 
   return (
-    <div className="mt-3 rounded-xl border border-[#D9DED9] bg-[#FAFBF8] p-3">
+    <div className="mt-3 rounded-xl border border-[#D4D4D4] bg-[#FAFAFA] p-3">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-2">
           <UserPlus className="size-4 text-[#2a6b4a]" strokeWidth={2} />
-          <span className="text-[13px] font-bold text-[#0C0E0C]">Colaboradores</span>
+          <span className="text-[13px] font-bold text-[#0A0A0A]">Colaboradores</span>
           {collabs && collabs.length > 0 && (
-            <span className="rounded-full bg-[#eef0ee] px-1.5 py-0.5 text-[11px] font-bold text-[#667069]">
+            <span className="rounded-full bg-[#eef0ee] px-1.5 py-0.5 text-[11px] font-bold text-[#525252]">
               {collabs.length}
             </span>
           )}
@@ -103,25 +103,25 @@ export function GroupCollaborators({
       {/* Lista */}
       {collabs === null ? (
         <div className="flex justify-center py-5">
-          <div className="size-5 animate-spin rounded-full border-2 border-[#E7EAE6] border-t-[#2a6b4a]" />
+          <div className="size-5 animate-spin rounded-full border-2 border-[#E5E5E5] border-t-[#2a6b4a]" />
         </div>
       ) : collabs.length === 0 ? (
-        <p className="px-1 py-4 text-[12px] leading-relaxed text-[#667069]">
+        <p className="px-1 py-4 text-[12px] leading-relaxed text-[#525252]">
           Sumá a tu head coach, kinesiólogo o quien quieras. Solo van a ver a los atletas de{' '}
-          <span className="font-semibold text-[#667069]">{groupName}</span>.
+          <span className="font-semibold text-[#525252]">{groupName}</span>.
         </p>
       ) : (
         <ul className="mt-2 space-y-1.5">
           {collabs.map((c) => (
             <li
               key={c.id}
-              className="flex items-center gap-3 rounded-xl border border-[#E7EAE6] bg-white px-3 py-2.5"
+              className="flex items-center gap-3 rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5"
             >
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f0f9f4] text-[13px] font-black text-[#2a6b4a]">
                 {emailInitial(c.email)}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-[#0C0E0C]">{c.email}</p>
+                <p className="truncate text-[13px] font-semibold text-[#0A0A0A]">{c.email}</p>
                 <div className="mt-0.5 flex items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#f4f9f4] px-1.5 py-0.5 text-[10px] font-bold text-[#2a6b4a]">
                     {c.role === 'viewer' ? <Eye className="size-2.5" /> : <MessageSquare className="size-2.5" />}
@@ -142,7 +142,7 @@ export function GroupCollaborators({
                 type="button"
                 onClick={() => handleRemove(c)}
                 disabled={removing === c.id}
-                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fef2f2] hover:text-[#dc2626] disabled:opacity-40"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#737373] transition-colors hover:bg-[#fef2f2] hover:text-[#dc2626] disabled:opacity-40"
                 aria-label="Quitar colaborador"
               >
                 <Trash2 className="size-4" />
@@ -222,22 +222,22 @@ function InviteModal({
       <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative w-full max-w-[420px] overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
         {/* Header */}
-        <div className="flex items-center gap-3 border-b border-[#E7EAE6] px-5 py-4">
+        <div className="flex items-center gap-3 border-b border-[#E5E5E5] px-5 py-4">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#f0f9f4]">
             <UserPlus className="size-5 text-[#2a6b4a]" strokeWidth={2} />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[17px] font-black leading-none text-[#0C0E0C]">Invitar colaborador</h2>
-            <p className="mt-1 truncate text-[12px] text-[#667069]">a {groupName}</p>
+            <h2 className="text-[17px] font-black leading-none text-[#0A0A0A]">Invitar colaborador</h2>
+            <p className="mt-1 truncate text-[12px] text-[#525252]">a {groupName}</p>
           </div>
-          <button onClick={onClose} aria-label="Cerrar" className="flex size-8 items-center justify-center rounded-full text-[#8A928C] hover:bg-[#F3F5F2]">
+          <button onClick={onClose} aria-label="Cerrar" className="flex size-8 items-center justify-center rounded-full text-[#737373] hover:bg-[#F5F5F5]">
             <X className="size-4" />
           </button>
         </div>
 
         <div className="px-5 py-5">
           {/* Email */}
-          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-[#667069]">Email</label>
+          <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.1em] text-[#525252]">Email</label>
           <div className="relative">
             <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#a8a7a3]" />
             <input
@@ -247,12 +247,12 @@ function InviteModal({
               placeholder="colega@email.com"
               autoComplete="email"
               autoFocus
-              className="h-11 w-full rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] pl-10 pr-4 text-[14px] text-[#0C0E0C] placeholder:text-[#a8a7a3] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
+              className="h-11 w-full rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] pl-10 pr-4 text-[14px] text-[#0A0A0A] placeholder:text-[#a8a7a3] focus:border-[#2a6b4a] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]"
             />
           </div>
 
           {/* Rol */}
-          <label className="mb-1.5 mt-5 block text-[11px] font-bold uppercase tracking-[0.1em] text-[#667069]">Permiso</label>
+          <label className="mb-1.5 mt-5 block text-[11px] font-bold uppercase tracking-[0.1em] text-[#525252]">Permiso</label>
           <div className="space-y-2">
             {ROLES.map((r) => {
               const active = role === r.value
@@ -263,15 +263,15 @@ function InviteModal({
                   type="button"
                   onClick={() => setRole(r.value)}
                   className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all ${
-                    active ? 'border-[#2a6b4a] bg-[#f0f9f4]' : 'border-[#E7EAE6] bg-white hover:border-[#c8eeda]'
+                    active ? 'border-[#2a6b4a] bg-[#f0f9f4]' : 'border-[#E5E5E5] bg-white hover:border-[#c8eeda]'
                   }`}
                 >
                   <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'bg-[#f4f9f4] text-[#2a6b4a]'}`}>
                     <Icon className="size-4" strokeWidth={2} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-bold text-[#0C0E0C]">{r.label}</span>
-                    <span className="block text-[12px] text-[#667069]">{r.desc}</span>
+                    <span className="block text-[14px] font-bold text-[#0A0A0A]">{r.label}</span>
+                    <span className="block text-[12px] text-[#525252]">{r.desc}</span>
                   </span>
                   <span className={`flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${active ? 'border-[#2a6b4a] bg-[var(--admin-btn)]' : 'border-[#d6d5d0]'}`}>
                     {active && <Check className="size-3 text-[var(--admin-btn-fg)]" strokeWidth={3} />}

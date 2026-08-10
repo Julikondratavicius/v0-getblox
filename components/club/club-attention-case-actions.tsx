@@ -50,8 +50,8 @@ function ActionButton({
       className={cn(
         'inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-bold transition-colors disabled:opacity-40',
         variant === 'primary' && 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]',
-        variant === 'default' && 'border border-[#E7EAE6] bg-white text-[#0C0E0C] hover:bg-[#FAFBF8]',
-        variant === 'quiet' && 'text-[#667069] hover:bg-[#F3F5F2] hover:text-[#0C0E0C]',
+        variant === 'default' && 'border border-[#E5E5E5] bg-white text-[#0A0A0A] hover:bg-[#FAFAFA]',
+        variant === 'quiet' && 'text-[#525252] hover:bg-[#F5F5F5] hover:text-[#0A0A0A]',
       )}
     >
       {children}
@@ -192,7 +192,7 @@ export function ClubAttentionCaseActions({
       {/* ── Elegir estado ─────────────────────────────────────────────────── */}
       {modo === 'estado' && (
         <div>
-          <p className="mb-2 text-[12px] font-bold text-[#0C0E0C]">
+          <p className="mb-2 text-[12px] font-bold text-[#0A0A0A]">
             ¿A qué estado lo pasás?
           </p>
           <div className="flex flex-wrap gap-2">
@@ -230,14 +230,14 @@ export function ClubAttentionCaseActions({
       {/* ── Escribir la nota ──────────────────────────────────────────────── */}
       {modo === 'nota' && (
         <div>
-          <p className="mb-2 text-[12px] font-bold text-[#0C0E0C]">Nota para el cuerpo técnico</p>
+          <p className="mb-2 text-[12px] font-bold text-[#0A0A0A]">Nota para el cuerpo técnico</p>
           {/* Viene con el caso escrito, pero editable y sin guardar: la ayuda
               está disponible, no es la primera puerta. */}
           <textarea
             value={notaBody}
             onChange={(e) => setNotaBody(e.target.value)}
             rows={5}
-            className="w-full resize-y rounded-xl border border-[#E7EAE6] bg-white p-3 text-[13px] leading-5 text-[#302f2b] outline-none focus:border-[#2a6b4a]"
+            className="w-full resize-y rounded-xl border border-[#E5E5E5] bg-white p-3 text-[13px] leading-5 text-[#302f2b] outline-none focus:border-[#2a6b4a]"
           />
           <div className="mt-2 flex flex-wrap gap-2">
             <ActionButton

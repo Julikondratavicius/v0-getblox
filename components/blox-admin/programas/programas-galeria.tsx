@@ -27,10 +27,10 @@ export function ProgramasGaleria({
     <div className="flex w-full flex-col gap-4 p-5 pb-12 md:p-6" style={font}>
       <div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-[22px] font-bold text-[#0C0E0C]">Programas de Blox AI</h1>
+          <h1 className="text-[22px] font-bold text-[#0A0A0A]">Programas de Blox AI</h1>
           <BloxAIBadge />
         </div>
-        <p className="mt-1 text-[13px] text-[#667069]">
+        <p className="mt-1 text-[13px] text-[#525252]">
           Bases prearmadas por disciplina. Revisá qué incluye cada una antes de usarla: fases,
           semanas y sesiones se ajustan libremente en el editor.
         </p>
@@ -72,28 +72,28 @@ function BaseCard({
 }) {
   const included = def.weeklyPattern.slice(0, 3).map((s) => s.title)
   return (
-    <div className="flex flex-col rounded-xl border border-[#E7EAE6] bg-white p-4 transition-[border-color] hover:border-[#cfd8cf]">
+    <div className="flex flex-col rounded-xl border border-[#E5E5E5] bg-white p-4 transition-[border-color] hover:border-[#cfd8cf]">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[15px] font-bold leading-snug text-[#0C0E0C]">{def.label}</p>
+        <p className="text-[15px] font-bold leading-snug text-[#0A0A0A]">{def.label}</p>
         <BloxAIBadge />
       </div>
-      <p className="mt-1 text-[12px] leading-relaxed text-[#667069]">{def.description}</p>
+      <p className="mt-1 text-[12px] leading-relaxed text-[#525252]">{def.description}</p>
 
-      <div className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold text-[#667069]">
+      <div className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold text-[#525252]">
         <IconCalendarStats className="size-4 text-[#2a6b4a]" strokeWidth={2} />
         {def.defaultWeeks} semanas · {def.weeklyPattern.length} sesiones por semana
       </div>
 
-      <div className="mt-2.5 rounded-lg bg-[#FAFBF8] p-2.5">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-[#8A928C]">Incluye</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-[#667069]">{included.join(' · ')}</p>
+      <div className="mt-2.5 rounded-lg bg-[#FAFAFA] p-2.5">
+        <p className="text-[10px] font-bold uppercase tracking-wide text-[#737373]">Incluye</p>
+        <p className="mt-1 text-[12px] leading-relaxed text-[#525252]">{included.join(' · ')}</p>
       </div>
 
       <div className="mt-auto flex gap-2 pt-3.5">
         <button
           type="button"
           onClick={onPreview}
-          className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E7EAE6] bg-white text-[13px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBF8]"
+          className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E5E5E5] bg-white text-[13px] font-bold text-[#0A0A0A] transition-colors hover:bg-[#FAFAFA]"
         >
           <IconInfoCircle className="size-4" strokeWidth={2} />
           Ver detalle

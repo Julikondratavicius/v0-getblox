@@ -105,20 +105,20 @@ export function BloxDatePicker({ value, onChange, min, label = 'Fecha' }: Props)
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-11 w-full items-center justify-between gap-3 rounded-[10px] border border-[#E7EAE6] bg-white px-3 text-left text-[14px] text-[#0C0E0C] transition-colors hover:border-[#2a6b4a] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
+        className="flex h-11 w-full items-center justify-between gap-3 rounded-[10px] border border-[#E5E5E5] bg-white px-3 text-left text-[14px] text-[#0A0A0A] transition-colors hover:border-[#2a6b4a] focus:border-[#2a6b4a] focus:outline-none focus:ring-2 focus:ring-[#2a6b4a]/15"
         aria-label={label}
       >
         <span className="flex min-w-0 items-center gap-2">
           <Calendar className="size-4 shrink-0 text-[#2a6b4a]" strokeWidth={1.8} />
           <span className="truncate font-semibold">{formatLabel(value)}</span>
         </span>
-        <span className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-[#8A928C]">
+        <span className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-[#737373]">
           {fromKey(value).getFullYear()}
         </span>
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[300px] max-w-[calc(100vw-2rem)] rounded-xl border border-[#E7EAE6] bg-white p-3 shadow-[0_18px_45px_rgba(12,30,20,0.16)]">
+        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[300px] max-w-[calc(100vw-2rem)] rounded-xl border border-[#E5E5E5] bg-white p-3 shadow-[0_18px_45px_rgba(12,30,20,0.16)]">
           <div className="mb-3 grid grid-cols-3 gap-1.5">
             {presets.map((preset) => (
               <button
@@ -139,18 +139,18 @@ export function BloxDatePicker({ value, onChange, min, label = 'Fecha' }: Props)
             <button
               type="button"
               onClick={() => setViewDate((d) => addMonths(d, -1))}
-              className="flex size-8 items-center justify-center rounded-lg text-[#667069] hover:bg-[#F3F5F2]"
+              className="flex size-8 items-center justify-center rounded-lg text-[#525252] hover:bg-[#F5F5F5]"
               aria-label="Mes anterior"
             >
               <ChevronLeft className="size-4" />
             </button>
-            <p className="text-[13px] font-black capitalize text-[#0C0E0C]">
+            <p className="text-[13px] font-black capitalize text-[#0A0A0A]">
               {MONTHS[viewDate.getMonth()]} {viewDate.getFullYear()}
             </p>
             <button
               type="button"
               onClick={() => setViewDate((d) => addMonths(d, 1))}
-              className="flex size-8 items-center justify-center rounded-lg text-[#667069] hover:bg-[#F3F5F2]"
+              className="flex size-8 items-center justify-center rounded-lg text-[#525252] hover:bg-[#F5F5F5]"
               aria-label="Mes siguiente"
             >
               <ChevronRight className="size-4" />
@@ -159,7 +159,7 @@ export function BloxDatePicker({ value, onChange, min, label = 'Fecha' }: Props)
 
           <div className="grid grid-cols-7 gap-1 text-center">
             {WEEKDAYS.map((day, index) => (
-              <span key={`${day}-${index}`} className="py-1 text-[10px] font-black text-[#8A928C]">
+              <span key={`${day}-${index}`} className="py-1 text-[10px] font-black text-[#737373]">
                 {day}
               </span>
             ))}
@@ -180,7 +180,7 @@ export function BloxDatePicker({ value, onChange, min, label = 'Fecha' }: Props)
                   className={`flex size-9 items-center justify-center rounded-lg text-[13px] font-bold transition-colors disabled:cursor-not-allowed disabled:text-[#d1d5db] ${
                     selected
                       ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
-                      : 'text-[#0C0E0C] hover:bg-[#f0faf4] hover:text-[#2a6b4a]'
+                      : 'text-[#0A0A0A] hover:bg-[#f0faf4] hover:text-[#2a6b4a]'
                   }`}
                 >
                   {day}

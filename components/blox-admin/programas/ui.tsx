@@ -105,12 +105,12 @@ export function MetricCard({
   icon: React.ComponentType<IconProps>
 }) {
   return (
-    <div className="rounded-lg border border-[#E7EAE6] bg-white p-4">
+    <div className="rounded-lg border border-[#E5E5E5] bg-white p-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[12px] font-semibold uppercase text-[#8A928C]">{label}</p>
+        <p className="text-[12px] font-semibold uppercase text-[#737373]">{label}</p>
         <Icon className="size-4 text-[#2a6b4a]" strokeWidth={2} />
       </div>
-      <p className="mt-2 text-[24px] font-bold leading-none text-[#0C0E0C]">{value}</p>
+      <p className="mt-2 text-[24px] font-bold leading-none text-[#0A0A0A]">{value}</p>
     </div>
   )
 }

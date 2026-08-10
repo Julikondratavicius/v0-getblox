@@ -51,7 +51,7 @@ export default function EquipoDashboard() {
   if (ov === null || groups === null) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#E7EAE6] border-t-[#2a6b4a]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#E5E5E5] border-t-[#2a6b4a]" />
       </div>
     )
   }
@@ -60,7 +60,7 @@ export default function EquipoDashboard() {
     <div className="p-5 md:p-6">
       {/* Saludo */}
       <div className="mb-5">
-        <h1 className="text-[22px] font-black text-[#0C0E0C] md:text-[24px]">{greeting}{firstName ? `, ${firstName}` : ''} 👋</h1>
+        <h1 className="text-[22px] font-black text-[#0A0A0A] md:text-[24px]">{greeting}{firstName ? `, ${firstName}` : ''} 👋</h1>
         <p className="mt-0.5 text-[13px] text-[#9ca3af] first-letter:uppercase">
           {new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
@@ -81,13 +81,13 @@ export default function EquipoDashboard() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {groups.map((g) => (
-              <Link key={g.group_id} href={`/equipo/${g.group_id}`} className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white px-4 py-3.5 transition-all hover:border-[#c8ecd8] hover:shadow-md">
+              <Link key={g.group_id} href={`/equipo/${g.group_id}`} className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white px-4 py-3.5 transition-all hover:border-[#c8ecd8] hover:shadow-md">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-[15px] font-black text-white" style={{ background: g.group_color }}>
                   {g.group_name.trim()[0]?.toUpperCase() ?? '?'}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="truncate text-[15px] font-black text-[#0C0E0C]">{g.group_name}</p>
+                    <p className="truncate text-[15px] font-black text-[#0A0A0A]">{g.group_name}</p>
                     {g.unread_comments > 0 && <UnreadBadge count={g.unread_comments} />}
                   </div>
                   <span className="mt-0.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[#2a6b4a]">
@@ -95,7 +95,7 @@ export default function EquipoDashboard() {
                     {g.role === 'commenter' ? 'Comentarios' : 'Vista'}
                   </span>
                 </div>
-                <ChevronRight className="size-5 shrink-0 text-[#8A928C] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
+                <ChevronRight className="size-5 shrink-0 text-[#737373] transition-transform group-hover:translate-x-0.5 group-hover:text-[#2a6b4a]" />
               </Link>
             ))}
           </div>
@@ -105,23 +105,23 @@ export default function EquipoDashboard() {
       {/* Comentarios del equipo */}
       {ov.recent_comments.length > 0 && (
         <Section title="Comentarios del equipo">
-          <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
+          <div className="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white">
             {ov.recent_comments.map((c, i) => {
               const mine = c.author_id === session.user.id
               return (
-                <Link key={c.id} href={`/equipo/${c.group_id}/atleta/${c.client_id}`} className={`flex gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAFBF8] ${i < ov.recent_comments.length - 1 ? 'border-b border-[#f3f4f6]' : ''}`}>
+                <Link key={c.id} href={`/equipo/${c.group_id}/atleta/${c.client_id}`} className={`flex gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAFAFA] ${i < ov.recent_comments.length - 1 ? 'border-b border-[#f3f4f6]' : ''}`}>
                   <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
                     {initials(c.author_name ?? '?')}
                     {c.is_unread && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-white bg-[var(--color-mint)]" />}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 text-[12px]">
-                      <span className="font-bold text-[#0C0E0C]">{mine ? 'Vos' : (c.author_name ?? 'Colaborador')}</span>
+                      <span className="font-bold text-[#0A0A0A]">{mine ? 'Vos' : (c.author_name ?? 'Colaborador')}</span>
                       <span className="text-[#9ca3af]">en</span>
                       <span className="truncate font-semibold text-[#2a6b4a]">{c.client_name}</span>
-                      <span className="ml-auto shrink-0 text-[#8A928C]">{formatRelative(c.created_at)}</span>
+                      <span className="ml-auto shrink-0 text-[#737373]">{formatRelative(c.created_at)}</span>
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-[#667069]">{c.body}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-[#525252]">{c.body}</p>
                   </div>
                 </Link>
               )
@@ -133,14 +133,14 @@ export default function EquipoDashboard() {
       {/* Actividad reciente (sesiones) */}
       {ov.recent_activity.length > 0 && (
         <Section title="Actividad reciente">
-          <div className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
+          <div className="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white">
             {ov.recent_activity.map((a, i) => (
               <div key={`${a.client_id}-${i}`} className={`flex items-center gap-3 px-4 py-3.5 ${i < ov.recent_activity.length - 1 ? 'border-b border-[#f3f4f6]' : ''}`}>
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-black text-[#2a6b4a]" style={{ background: '#e8f5ee' }}>
                   {initials(a.client_name)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold text-[#0C0E0C]">{a.client_name}</p>
+                  <p className="truncate text-[14px] font-semibold text-[#0A0A0A]">{a.client_name}</p>
                   <p className="text-[12px] text-[#9ca3af]">
                     <Dumbbell className="mr-1 inline size-3" />
                     Entrenó {formatRelative(a.logged_at).toLowerCase()}{a.rpe != null ? ` · RPE ${a.rpe}` : ''}
@@ -157,10 +157,10 @@ export default function EquipoDashboard() {
 
 function Metric({ icon, label, value, sub, accent, highlight = false }: { icon: React.ReactNode; label: string; value: number; sub: string; accent: string; highlight?: boolean }) {
   return (
-    <div className={`flex flex-col gap-3 rounded-2xl border p-4 transition-shadow hover:shadow-sm ${highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#E7EAE6] bg-white'}`}>
+    <div className={`flex flex-col gap-3 rounded-2xl border p-4 transition-shadow hover:shadow-sm ${highlight ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-[#E5E5E5] bg-white'}`}>
       <span style={{ color: accent }}>{icon}</span>
       <div>
-        <p className="text-[26px] font-black leading-none text-[#0C0E0C]">{value}</p>
+        <p className="text-[26px] font-black leading-none text-[#0A0A0A]">{value}</p>
         <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af]">{label}</p>
         <p className="mt-0.5 text-[11px] text-[#9ca3af]">{sub}</p>
       </div>
@@ -179,10 +179,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function EmptyCard({ icon, title, sub }: { icon: React.ReactNode; title: string; sub: string }) {
   return (
-    <div className="rounded-2xl border border-[#E7EAE6] bg-white px-5 py-10 text-center">
+    <div className="rounded-2xl border border-[#E5E5E5] bg-white px-5 py-10 text-center">
       <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-[#f0f9f4]">{icon}</div>
-      <p className="text-[15px] font-bold text-[#0C0E0C]">{title}</p>
-      <p className="mt-1 text-[13px] text-[#667069]">{sub}</p>
+      <p className="text-[15px] font-bold text-[#0A0A0A]">{title}</p>
+      <p className="mt-1 text-[13px] text-[#525252]">{sub}</p>
     </div>
   )
 }

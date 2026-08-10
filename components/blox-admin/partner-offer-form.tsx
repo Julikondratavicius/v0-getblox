@@ -185,17 +185,17 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
   if (!is_superadmin) return null
 
   return (
-    <div className="blox-admin min-h-screen bg-[#FAFBF8]" style={FONT}>
+    <div className="blox-admin min-h-screen bg-[#FAFAFA]" style={FONT}>
       <div className="mx-auto max-w-[1200px] px-4 py-5 sm:px-6 sm:py-7">
         <header className="pb-5">
-          <h1 className="text-[24px] font-black tracking-[-0.03em] text-[#0C0E0C] sm:text-[28px]">Nuevo beneficio</h1>
-          <p className="mt-1 text-[13px] text-[#667069]">Definí el beneficio, cómo se canjea y cuándo se activa. A la derecha ves cómo lo recibe el atleta.</p>
+          <h1 className="text-[24px] font-black tracking-[-0.03em] text-[#0A0A0A] sm:text-[28px]">Nuevo beneficio</h1>
+          <p className="mt-1 text-[13px] text-[#525252]">Definí el beneficio, cómo se canjea y cuándo se activa. A la derecha ves cómo lo recibe el atleta.</p>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0">
             {/* Pasos */}
-            <div className="mb-5 flex gap-1 overflow-x-auto rounded-xl border border-[#E7EAE6] bg-white p-1">
+            <div className="mb-5 flex gap-1 overflow-x-auto rounded-xl border border-[#E5E5E5] bg-white p-1">
               {STEPS.map((label, i) => (
                 <button
                   key={label}
@@ -214,7 +214,7 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
               ))}
             </div>
 
-            <div className="rounded-xl border border-[#E7EAE6] bg-white p-5 sm:p-6">
+            <div className="rounded-xl border border-[#E5E5E5] bg-white p-5 sm:p-6">
               {step === 0 && (
                 <div className="space-y-5">
                   <PartnerCombobox
@@ -238,9 +238,9 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
                           type="number" min={1} max={100} value={customDiscount}
                           onChange={(e) => setCustomDiscount(e.target.value)}
                           placeholder="Ej: 35"
-                          className="h-10 w-28 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] outline-none focus:border-[#2A6B4A]"
+                          className="h-10 w-28 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] outline-none focus:border-[#2A6B4A]"
                         />
-                        <span className="text-[13px] font-bold text-[#667069]">% de descuento</span>
+                        <span className="text-[13px] font-bold text-[#525252]">% de descuento</span>
                       </div>
                     )}
                   </Field>
@@ -249,7 +249,7 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
                     <textarea
                       value={description} onChange={(e) => setDescription(e.target.value)} rows={2}
                       placeholder="Un beneficio para acompañar los días de más carga."
-                      className="w-full resize-none rounded-lg border border-[#E7EAE6] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#2A6B4A]"
+                      className="w-full resize-none rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#2A6B4A]"
                     />
                   </Field>
 
@@ -257,11 +257,11 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
                     <div className="relative">
                       <select
                         value={category} onChange={(e) => setCategory(e.target.value)}
-                        className="h-10 w-full appearance-none rounded-lg border border-[#E7EAE6] bg-white px-3 pr-9 text-[13px] outline-none focus:border-[#2A6B4A]"
+                        className="h-10 w-full appearance-none rounded-lg border border-[#E5E5E5] bg-white px-3 pr-9 text-[13px] outline-none focus:border-[#2A6B4A]"
                       >
                         {PARTNER_CATEGORIES.map((c) => (<option key={c.value} value={c.value}>{c.label}</option>))}
                       </select>
-                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#8A928C]" />
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-[#737373]" />
                     </div>
                   </Field>
 
@@ -274,8 +274,8 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
                   <div className="flex items-center gap-3 rounded-xl border border-[#D6E5DC] bg-[#F7FBF8] p-4">
                     <span className="flex size-9 items-center justify-center rounded-xl bg-white text-[#2A6B4A] ring-1 ring-[#DDE6E0]"><Ticket className="size-5" /></span>
                     <div>
-                      <p className="text-[13px] font-bold text-[#0C0E0C]">Canje por código único</p>
-                      <p className="text-[11px] text-[#667069]">Por ahora todos los beneficios se entregan con un código.</p>
+                      <p className="text-[13px] font-bold text-[#0A0A0A]">Canje por código único</p>
+                      <p className="text-[11px] text-[#525252]">Por ahora todos los beneficios se entregan con un código.</p>
                     </div>
                   </div>
 
@@ -283,7 +283,7 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
                     <input
                       value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
                       placeholder="BLOX20"
-                      className="h-10 w-full rounded-lg border border-[#E7EAE6] bg-white px-3 font-mono text-[13px] uppercase tracking-wide outline-none focus:border-[#2A6B4A]"
+                      className="h-10 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 font-mono text-[13px] uppercase tracking-wide outline-none focus:border-[#2A6B4A]"
                     />
                   </Field>
 
@@ -291,7 +291,7 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
                     <textarea
                       value={terms} onChange={(e) => setTerms(e.target.value)} rows={3}
                       placeholder="Lo entrega la marca. Válido una vez por atleta. Consultas: soporte@marca.com"
-                      className="w-full resize-none rounded-lg border border-[#E7EAE6] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#2A6B4A]"
+                      className="w-full resize-none rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#2A6B4A]"
                     />
                   </Field>
                 </div>
@@ -309,17 +309,17 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
                   {schedule === 'scheduled' && (
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Field label="Inicio">
-                        <input type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className="h-10 w-full rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] outline-none focus:border-[#2A6B4A]" />
+                        <input type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className="h-10 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] outline-none focus:border-[#2A6B4A]" />
                       </Field>
                       <Field label="Fin">
-                        <input type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className="h-10 w-full rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] outline-none focus:border-[#2A6B4A]" />
+                        <input type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className="h-10 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] outline-none focus:border-[#2A6B4A]" />
                       </Field>
                     </div>
                   )}
 
-                  <div className="rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] p-4">
-                    <p className="text-[12px] font-bold text-[#0C0E0C]">Resumen</p>
-                    <p className="mt-1 text-[12px] leading-5 text-[#667069]">
+                  <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+                    <p className="text-[12px] font-bold text-[#0A0A0A]">Resumen</p>
+                    <p className="mt-1 text-[12px] leading-5 text-[#525252]">
                       <b>{title}</b> con {previewName || 'la marca'}. Lo reciben todos los atletas. {previewValidity}.
                     </p>
                   </div>
@@ -332,7 +332,7 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
               <button
                 type="button"
                 onClick={() => (step === 0 ? router.push('/blox/admin/partners') : setStep((s) => s - 1))}
-                className="h-11 rounded-xl border border-[#E0E4DF] bg-white px-4 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#F5F7F4]"
+                className="h-11 rounded-xl border border-[#E0E4DF] bg-white px-4 text-[13px] font-bold text-[#525252] transition-colors hover:bg-[#F5F7F4]"
               >
                 {step === 0 ? 'Cancelar' : 'Volver'}
               </button>
@@ -403,22 +403,22 @@ function PartnerCombobox({
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           placeholder="Nombre de la marca"
-          className="h-10 w-full rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] outline-none focus:border-[#2A6B4A]"
+          className="h-10 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] outline-none focus:border-[#2A6B4A]"
         />
         {open && (matches.length > 0 || (q && !exact)) && (
-          <div className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-[#E7EAE6] bg-white py-1 shadow-[0_12px_32px_rgba(12,30,20,0.12)]">
+          <div className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-[#E5E5E5] bg-white py-1 shadow-[0_12px_32px_rgba(12,30,20,0.12)]">
             {matches.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onMouseDown={(e) => { e.preventDefault(); onPick(p); setOpen(false) }}
-                className={cn('flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-[#FAFBF8]', partnerId === p.id && 'bg-[#F4FAF6]')}
+                className={cn('flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-[#FAFAFA]', partnerId === p.id && 'bg-[#F4FAF6]')}
               >
                 <span className="flex size-6 items-center justify-center rounded-md text-[9px] font-black text-white" style={{ backgroundColor: p.color || '#123528' }}>
                   {p.initials || initialsFrom(p.name)}
                 </span>
-                <span className="truncate font-semibold text-[#0C0E0C]">{p.name}</span>
-                <span className="ml-auto text-[11px] text-[#8A928C]">{categoryLabel(p.category)}</span>
+                <span className="truncate font-semibold text-[#0A0A0A]">{p.name}</span>
+                <span className="ml-auto text-[11px] text-[#737373]">{categoryLabel(p.category)}</span>
               </button>
             ))}
             {q && !exact && (
@@ -435,9 +435,9 @@ function PartnerCombobox({
 
 function AudienceNote() {
   return (
-    <div className="flex items-center gap-2.5 rounded-xl border border-[#E7EAE6] bg-[#FAFBF8] px-4 py-3">
+    <div className="flex items-center gap-2.5 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3">
       <Users className="size-4 text-[#2A6B4A]" />
-      <p className="text-[12px] text-[#667069]">Lo reciben <b className="text-[#0C0E0C]">todos los atletas</b>. La segmentación por plan llega más adelante.</p>
+      <p className="text-[12px] text-[#525252]">Lo reciben <b className="text-[#0A0A0A]">todos los atletas</b>. La segmentación por plan llega más adelante.</p>
     </div>
   )
 }
@@ -449,7 +449,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       onClick={onClick}
       className={cn(
         'h-9 rounded-lg border px-3.5 text-[13px] font-bold transition-colors duration-150',
-        active ? 'border-[#2A6B4A] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'border-[#E7EAE6] bg-white text-[#667069] hover:border-[#CDD4CE]',
+        active ? 'border-[#2A6B4A] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]' : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#CDD4CE]',
       )}
     >
       {children}
@@ -464,11 +464,11 @@ function OptionCard({ active, onClick, title, detail }: { active: boolean; onCli
       onClick={onClick}
       className={cn(
         'rounded-xl border p-4 text-left transition-colors duration-150',
-        active ? 'border-[#B8DCC7] bg-[#F4FAF6]' : 'border-[#E7EAE6] bg-white hover:bg-[#FAFBF8]',
+        active ? 'border-[#B8DCC7] bg-[#F4FAF6]' : 'border-[#E5E5E5] bg-white hover:bg-[#FAFAFA]',
       )}
     >
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-bold text-[#0C0E0C]">{title}</p>
+        <p className="text-[13px] font-bold text-[#0A0A0A]">{title}</p>
         <span className={cn('flex size-4 items-center justify-center rounded-full border', active ? 'border-[#2A6B4A] bg-[#2A6B4A] text-white' : 'border-[#CDD4CE]')}>
           {active && <Check className="size-3" strokeWidth={3} />}
         </span>
@@ -483,7 +483,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     <div>
       <span className="mb-1.5 block text-[12px] font-bold text-[#3F4B43]">{label}</span>
       {children}
-      {hint && <span className="mt-1.5 block text-[11px] text-[#8A928C]">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-[11px] text-[#737373]">{hint}</span>}
     </div>
   )
 }

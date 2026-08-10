@@ -36,7 +36,7 @@ export function PlanLimitModal({
         <button
           onClick={onClose}
           aria-label="Cerrar"
-          className="absolute right-3 top-3 flex size-7 items-center justify-center rounded-full text-[#8A928C] transition-colors hover:bg-[#F3F5F2]"
+          className="absolute right-3 top-3 flex size-7 items-center justify-center rounded-full text-[#737373] transition-colors hover:bg-[#F5F5F5]"
         >
           <X className="size-4" />
         </button>
@@ -45,10 +45,10 @@ export function PlanLimitModal({
           <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-lg bg-[#f0f9f4]">
             <Users className="size-7 text-[#2a6b4a]" strokeWidth={1.75} />
           </div>
-          <p className="text-[18px] font-black text-[#0C0E0C]">Llegaste al tope de tu plan</p>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#667069]">
-            Tu plan <span className="font-semibold text-[#0C0E0C]">{meta.label}</span> permite hasta{' '}
-            <span className="font-semibold text-[#0C0E0C]">{meta.maxClients} alumnos</span>.
+          <p className="text-[18px] font-black text-[#0A0A0A]">Llegaste al tope de tu plan</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-[#525252]">
+            Tu plan <span className="font-semibold text-[#0A0A0A]">{meta.label}</span> permite hasta{' '}
+            <span className="font-semibold text-[#0A0A0A]">{meta.maxClients} alumnos</span>.
             {nextMeta
               ? <> Para sumar más, eliminá uno o subí al plan {nextMeta.label}.</>
               : <> Para sumar más, eliminá uno o contactanos.</>}
@@ -77,7 +77,7 @@ export function PlanLimitModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-12 w-full items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[14px] font-semibold text-[#0C0E0C] transition-colors hover:bg-[#F3F5F2]"
+            className="flex h-12 w-full items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[14px] font-semibold text-[#0A0A0A] transition-colors hover:bg-[#F5F5F5]"
           >
             Entendido
           </button>

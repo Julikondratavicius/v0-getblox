@@ -77,27 +77,27 @@ function MultiFilter({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 transition-colors ${
-          active ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#E7EAE6] bg-white hover:border-[#cfd8cf]'
+          active ? 'border-[#2a6b4a] bg-[#f0faf4]' : 'border-[#E5E5E5] bg-white hover:border-[#cfd8cf]'
         }`}
       >
         <span
           className={`max-w-[140px] truncate text-[13px] font-semibold ${
-            active ? 'text-[#2a6b4a]' : 'text-[#667069]'
+            active ? 'text-[#2a6b4a]' : 'text-[#525252]'
           }`}
         >
           {text}
         </span>
         <ChevronDown
-          className={`size-3.5 shrink-0 transition-transform ${active ? 'text-[#2a6b4a]' : 'text-[#667069]'} ${
+          className={`size-3.5 shrink-0 transition-transform ${active ? 'text-[#2a6b4a]' : 'text-[#525252]'} ${
             open ? 'rotate-180' : ''
           }`}
         />
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-20 mt-1.5 max-h-[260px] w-[230px] overflow-y-auto overscroll-contain rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-xl">
+        <div className="absolute left-0 top-full z-20 mt-1.5 max-h-[260px] w-[230px] overflow-y-auto overscroll-contain rounded-xl border border-[#E5E5E5] bg-white py-1 shadow-xl">
           <div className="flex items-center justify-between px-3 py-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#8A928C]">{label}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#737373]">{label}</span>
             {active && (
               <button
                 type="button"
@@ -116,16 +116,16 @@ function MultiFilter({
                 type="button"
                 onClick={() => toggle(o)}
                 aria-pressed={on}
-                className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-[#FAFBF8]"
+                className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-[#FAFAFA]"
               >
                 <span
                   className={`flex size-[18px] shrink-0 items-center justify-center rounded-md border-2 transition-colors ${
-                    on ? 'border-[#2a6b4a] bg-[var(--admin-btn)]' : 'border-[#D9DED9] bg-white'
+                    on ? 'border-[#2a6b4a] bg-[var(--admin-btn)]' : 'border-[#D4D4D4] bg-white'
                   }`}
                 >
                   {on && <Check className="size-3 text-white" stroke={3} />}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#0C0E0C]">{o}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[#0A0A0A]">{o}</span>
               </button>
             )
           })}
@@ -273,10 +273,10 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
         className="flex h-full w-full max-w-full flex-col overflow-hidden bg-white sm:h-auto sm:max-h-[92vh] sm:min-h-[620px] sm:max-w-[680px] sm:rounded-2xl sm:shadow-2xl"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#E7EAE6] px-5 pb-3 pt-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E5E5E5] px-5 pb-3 pt-4">
           <div className="min-w-0">
-            <h2 className="text-[17px] font-bold text-[#0C0E0C]">Agregar ejercicios</h2>
-            <p className="truncate text-[12px] text-[#667069]">
+            <h2 className="text-[17px] font-bold text-[#0A0A0A]">Agregar ejercicios</h2>
+            <p className="truncate text-[12px] text-[#525252]">
               {sectionName ? <>a <span className="font-semibold text-[#2a6b4a]">{sectionName}</span></> : 'Elegí uno o varios'}
               {' · '}{exercises.length.toLocaleString('es-AR')} en tu biblioteca
             </p>
@@ -285,7 +285,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="-mr-1 shrink-0 rounded-lg p-1.5 text-[#667069] transition-colors hover:bg-[#f3f4f6] hover:text-[#0C0E0C]"
+            className="-mr-1 shrink-0 rounded-lg p-1.5 text-[#525252] transition-colors hover:bg-[#f3f4f6] hover:text-[#0A0A0A]"
           >
             <X className="size-5" />
           </button>
@@ -297,7 +297,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
             <Search className="size-4 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
             <input
               ref={inputRef}
-              className="flex-1 bg-transparent text-[15px] text-[#0C0E0C] outline-none placeholder:text-[#667069]"
+              className="flex-1 bg-transparent text-[15px] text-[#0A0A0A] outline-none placeholder:text-[#525252]"
               placeholder="Buscar por nombre o grupo muscular…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -311,7 +311,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
                 type="button"
                 onClick={() => { setQuery(''); inputRef.current?.focus() }}
                 aria-label="Borrar búsqueda"
-                className="shrink-0 rounded-full p-1 text-[#667069] transition-colors hover:text-[#0C0E0C]"
+                className="shrink-0 rounded-full p-1 text-[#525252] transition-colors hover:text-[#0A0A0A]"
               >
                 <X className="size-4" />
               </button>
@@ -341,7 +341,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="shrink-0 whitespace-nowrap px-1 text-[12px] font-semibold text-[#667069] underline-offset-2 transition-colors hover:text-[#0C0E0C] hover:underline"
+                  className="shrink-0 whitespace-nowrap px-1 text-[12px] font-semibold text-[#525252] underline-offset-2 transition-colors hover:text-[#0A0A0A] hover:underline"
                 >
                   Limpiar
                 </button>
@@ -350,7 +350,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
           )}
 
           <div className="mt-2 flex items-center justify-between gap-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#667069]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#525252]">
               {hasQuery || hasFilters
                 ? `${filtered.length.toLocaleString('es-AR')} resultado${filtered.length === 1 ? '' : 's'}`
                 : 'Biblioteca'}
@@ -378,8 +378,8 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white">
                 <Plus className="size-4 text-[#2a6b4a]" aria-hidden="true" />
               </span>
-              <p className="text-[13px] text-[#667069]">
-                Crear <span className="font-semibold text-[#0C0E0C]">"{query.trim()}"</span> como ejercicio nuevo
+              <p className="text-[13px] text-[#525252]">
+                Crear <span className="font-semibold text-[#0A0A0A]">"{query.trim()}"</span> como ejercicio nuevo
               </p>
             </button>
           )}
@@ -393,13 +393,13 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
                 onClick={() => toggle(ex)}
                 aria-pressed={isSel}
                 className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                  isSel ? 'bg-[#f0faf4]' : 'hover:bg-[#FAFBF8]'
+                  isSel ? 'bg-[#f0faf4]' : 'hover:bg-[#FAFAFA]'
                 }`}
               >
                 <Thumb />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold text-[#0C0E0C]">{ex.name}</p>
-                  <p className="truncate text-[12px] text-[#667069]">
+                  <p className="truncate text-[14px] font-semibold text-[#0A0A0A]">{ex.name}</p>
+                  <p className="truncate text-[12px] text-[#525252]">
                     {[ex.muscleGroup ?? ex.discipline ?? 'Sin grupo', ex.equipment]
                       .filter(Boolean)
                       .join(' · ')}
@@ -407,24 +407,24 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
                 </div>
                 <span
                   className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                    isSel ? 'border-[#2a6b4a] bg-[var(--admin-btn)]' : 'border-[#D9DED9] bg-white'
+                    isSel ? 'border-[#2a6b4a] bg-[var(--admin-btn)]' : 'border-[#D4D4D4] bg-white'
                   }`}
                   aria-hidden="true"
                 >
-                  {isSel ? <Check className="size-3.5 text-white" stroke={3} /> : <Plus className="size-3.5 text-[#667069]" />}
+                  {isSel ? <Check className="size-3.5 text-white" stroke={3} /> : <Plus className="size-3.5 text-[#525252]" />}
                 </span>
               </button>
             )
           })}
 
           {overflow > 0 && (
-            <p className="px-3 py-3 text-center text-[12px] text-[#8A928C]">
+            <p className="px-3 py-3 text-center text-[12px] text-[#737373]">
               Mostrando {shown.length} de {filtered.length.toLocaleString('es-AR')} · afiná con los filtros o la búsqueda
             </p>
           )}
           {filtered.length === 0 && hasFilters && (
             <div className="px-4 py-10 text-center">
-              <p className="text-[14px] text-[#8A928C]">Ningún ejercicio con esos filtros</p>
+              <p className="text-[14px] text-[#737373]">Ningún ejercicio con esos filtros</p>
               <button
                 type="button"
                 onClick={clearFilters}
@@ -435,13 +435,13 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
             </div>
           )}
           {filtered.length === 0 && !query.trim() && !hasFilters && (
-            <p className="px-4 py-10 text-center text-[14px] text-[#8A928C]">Sin ejercicios en la biblioteca</p>
+            <p className="px-4 py-10 text-center text-[14px] text-[#737373]">Sin ejercicios en la biblioteca</p>
           )}
         </div>
 
         {/* Bandeja de seleccionados */}
         {picked.length > 0 && (
-          <div className="border-t border-[#E7EAE6] bg-[#FAFBF8] px-4 py-2.5">
+          <div className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-4 py-2.5">
             <div className="mb-1.5 flex items-center justify-between">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#2a6b4a]">
                 Seleccionados · {picked.length}
@@ -449,7 +449,7 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
               <button
                 type="button"
                 onClick={() => setPicked([])}
-                className="text-[11px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
+                className="text-[11px] font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
               >
                 Limpiar
               </button>
@@ -458,14 +458,14 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
               {picked.map((p) => (
                 <span
                   key={p.id}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E7EAE6] bg-white py-1 pl-3 pr-1.5 text-[12px] font-medium text-[#0C0E0C]"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#E5E5E5] bg-white py-1 pl-3 pr-1.5 text-[12px] font-medium text-[#0A0A0A]"
                 >
                   <span className="max-w-[140px] truncate">{p.name}</span>
                   <button
                     type="button"
                     onClick={() => toggle(p)}
                     aria-label={`Quitar ${p.name}`}
-                    className="flex size-4 items-center justify-center rounded-full text-[#667069] transition-colors hover:bg-[#f3f4f6] hover:text-[#0C0E0C]"
+                    className="flex size-4 items-center justify-center rounded-full text-[#525252] transition-colors hover:bg-[#f3f4f6] hover:text-[#0A0A0A]"
                   >
                     <X className="size-3" />
                   </button>
@@ -476,11 +476,11 @@ export function ExercisePickerModal({ open, exercises, sectionName, onClose, onA
         )}
 
         {/* Footer */}
-        <div className="flex items-center gap-3 border-t border-[#E7EAE6] px-5 py-3">
+        <div className="flex items-center gap-3 border-t border-[#E5E5E5] px-5 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="text-[14px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
+            className="text-[14px] font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
           >
             Volver
           </button>

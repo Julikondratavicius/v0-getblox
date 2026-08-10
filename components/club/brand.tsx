@@ -45,8 +45,8 @@ export const STATUS_CONFIG: Record<string, StatusEntry> = {
   lesionado:              { label: 'Lesionado',       color: '#B42318', bg: '#FDECEC', border: '#F5B5B0', icon: IconBandage,       dot: '#B42318' },
   recuperacion:           { label: 'Recuperación',    color: '#B76A00', bg: '#FFF4DE', border: '#F7D69A', icon: IconReload,        dot: '#B76A00' },
   suspendido:             { label: 'Suspendido',      color: '#6941C6', bg: '#F1ECFF', border: '#D6BBFB', icon: IconBan,           dot: '#6941C6' },
-  ausente:                { label: 'Ausente',         color: '#667069', bg: '#F2F4F3', border: '#D9DED9', icon: IconHome,          dot: '#667069' },
-  no_seleccionado:        { label: 'No seleccionado', color: '#8A928C', bg: '#F7F8F6', border: '#E7EAE6', icon: IconCircleDashed,  dot: '#8A928C' },
+  ausente:                { label: 'Ausente',         color: '#525252', bg: '#F2F4F3', border: '#D4D4D4', icon: IconHome,          dot: '#525252' },
+  no_seleccionado:        { label: 'No seleccionado', color: '#737373', bg: '#F7F8F6', border: '#E5E5E5', icon: IconCircleDashed,  dot: '#737373' },
 }
 
 /**
@@ -67,7 +67,7 @@ export const AVAILABILITY_OPTIONS: {
   { value: 'lesionado',              label: 'Lesionado',       sublabel: 'No puedo jugar',          color: '#B42318', bg: '#FDECEC', border: '#F5B5B0', icon: IconBandage },
   { value: 'recuperacion',           label: 'En recuperación', sublabel: 'Todavía recuperándome',   color: '#B76A00', bg: '#FFF4DE', border: '#F7D69A', icon: IconReload },
   { value: 'suspendido',             label: 'Suspendido',      sublabel: 'Sanción vigente',         color: '#6941C6', bg: '#F1ECFF', border: '#D6BBFB', icon: IconBan },
-  { value: 'ausente',                label: 'Ausente',         sublabel: 'No voy a estar',          color: '#667069', bg: '#F2F4F3', border: '#D9DED9', icon: IconHome },
+  { value: 'ausente',                label: 'Ausente',         sublabel: 'No voy a estar',          color: '#525252', bg: '#F2F4F3', border: '#D4D4D4', icon: IconHome },
 ]
 
 /** Estado de la ficha federativa. Reusa la familia de status tokens del DS. */
@@ -75,7 +75,7 @@ export const FED_STATUS_CONFIG: Record<string, { label: string; color: string; b
   vigente:   { label: 'Al día',     color: '#007633', bg: '#E8F8EF', border: '#BCECCF', icon: IconCircleCheck },
   vencida:   { label: 'Vencida',    color: '#B76A00', bg: '#FFF4DE', border: '#F7D69A', icon: IconAlertTriangle },
   tramite:   { label: 'En trámite', color: '#0277A8', bg: '#E8F5FB', border: '#B8E1F2', icon: IconClock },
-  sin_ficha: { label: 'No fichado', color: '#8A928C', bg: '#F7F8F6', border: '#E7EAE6', icon: IconFileOff },
+  sin_ficha: { label: 'No fichado', color: '#737373', bg: '#F7F8F6', border: '#E5E5E5', icon: IconFileOff },
 }
 
 export function ClubTag() {

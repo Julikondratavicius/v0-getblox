@@ -100,17 +100,17 @@ export function PartnerDetail({ partnerId }: { partnerId: string }) {
 
   if (loading) {
     return (
-      <div className="blox-admin min-h-screen bg-[#FAFBF8]" style={FONT}>
-        <div className="mx-auto max-w-[1000px] px-4 py-8 sm:px-6"><p className="text-[13px] text-[#8A928C]">Cargando…</p></div>
+      <div className="blox-admin min-h-screen bg-[#FAFAFA]" style={FONT}>
+        <div className="mx-auto max-w-[1000px] px-4 py-8 sm:px-6"><p className="text-[13px] text-[#737373]">Cargando…</p></div>
       </div>
     )
   }
 
   if (!partner) {
     return (
-      <div className="blox-admin min-h-screen bg-[#FAFBF8]" style={FONT}>
+      <div className="blox-admin min-h-screen bg-[#FAFAFA]" style={FONT}>
         <div className="mx-auto max-w-[1000px] px-4 py-16 text-center sm:px-6">
-          <p className="text-[15px] font-black text-[#0C0E0C]">No encontramos esta marca</p>
+          <p className="text-[15px] font-black text-[#0A0A0A]">No encontramos esta marca</p>
           <p className="mt-1 text-[13px] text-[#7A847D]">Puede que se haya creado en otra sesión.</p>
           <Link href="/blox/admin/partners" className="mt-5 inline-flex h-10 items-center rounded-xl bg-[var(--admin-btn)] px-4 text-[12px] font-bold text-[var(--admin-btn-fg)]">Ir a Partners</Link>
         </div>
@@ -121,17 +121,17 @@ export function PartnerDetail({ partnerId }: { partnerId: string }) {
   const status = PARTNER_STATUS_STYLES[partner.status]
 
   return (
-    <div className="blox-admin min-h-screen bg-[#FAFBF8]" style={FONT}>
+    <div className="blox-admin min-h-screen bg-[#FAFAFA]" style={FONT}>
       <div className="mx-auto max-w-[1000px] px-4 py-5 sm:px-6 sm:py-7">
-        <header className="flex flex-col gap-4 border-b border-[#E7EAE6] pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <header className="flex flex-col gap-4 border-b border-[#E5E5E5] pb-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <PartnerMark name={partner.name} initials={partner.initials} color={partner.color} />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-[22px] font-black tracking-[-0.03em] text-[#0C0E0C] sm:text-[26px]">{partner.name}</h1>
+                <h1 className="text-[22px] font-black tracking-[-0.03em] text-[#0A0A0A] sm:text-[26px]">{partner.name}</h1>
                 <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', status.className)}>{status.label}</span>
               </div>
-              <p className="mt-0.5 text-[13px] text-[#667069]">{categoryLabel(partner.category)}</p>
+              <p className="mt-0.5 text-[13px] text-[#525252]">{categoryLabel(partner.category)}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -139,7 +139,7 @@ export function PartnerDetail({ partnerId }: { partnerId: string }) {
               type="button"
               onClick={toggleStatus}
               disabled={toggling}
-              className="h-10 rounded-xl border border-[#E0E4DF] bg-white px-4 text-[12px] font-bold text-[#667069] transition-colors hover:bg-[#F5F7F4] disabled:opacity-50"
+              className="h-10 rounded-xl border border-[#E0E4DF] bg-white px-4 text-[12px] font-bold text-[#525252] transition-colors hover:bg-[#F5F7F4] disabled:opacity-50"
             >
               {partner.status === 'active' ? 'Pausar' : 'Activar'}
             </button>
@@ -161,17 +161,17 @@ export function PartnerDetail({ partnerId }: { partnerId: string }) {
         </section>
 
         {/* Beneficios */}
-        <section className="mt-6 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white">
+        <section className="mt-6 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white">
           <div className="flex items-center justify-between border-b border-[#EFF1EE] px-4 py-4 sm:px-5">
             <div>
-              <h2 className="text-[15px] font-black text-[#0C0E0C]">Beneficios</h2>
-              <p className="mt-0.5 text-[12px] text-[#8A928C]">{offers.length} {offers.length === 1 ? 'beneficio' : 'beneficios'} de esta marca.</p>
+              <h2 className="text-[15px] font-black text-[#0A0A0A]">Beneficios</h2>
+              <p className="mt-0.5 text-[12px] text-[#737373]">{offers.length} {offers.length === 1 ? 'beneficio' : 'beneficios'} de esta marca.</p>
             </div>
           </div>
           {offers.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-14 text-center">
               <span className="flex size-11 items-center justify-center rounded-2xl bg-[#F3F6F3] text-[#4D6154]"><Gift className="size-5" /></span>
-              <p className="mt-3 text-[13px] font-bold text-[#0C0E0C]">Todavía no hay beneficios</p>
+              <p className="mt-3 text-[13px] font-bold text-[#0A0A0A]">Todavía no hay beneficios</p>
               <button
                 type="button"
                 onClick={() => router.push(`/blox/admin/partners/nuevo?partner=${partner.id}`)}
@@ -187,10 +187,10 @@ export function PartnerDetail({ partnerId }: { partnerId: string }) {
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF7F1] text-[#2A6B4A]"><Gift className="size-5" /></span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{o.title}</p>
+                      <p className="truncate text-[14px] font-bold text-[#0A0A0A]">{o.title}</p>
                       <OfferStatusPill status={o.status} />
                     </div>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-[#667069]">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[12px] text-[#525252]">
                       <span>{categoryLabel(o.category)}</span>
                       <span className="text-[#CDD4CE]">·</span>
                       <span>{validityLabel(o.starts_at, o.ends_at)}</span>
@@ -201,7 +201,7 @@ export function PartnerDetail({ partnerId }: { partnerId: string }) {
                         </>
                       )}
                     </p>
-                    {o.description && <p className="mt-1 line-clamp-1 text-[12px] text-[#8A928C]">{o.description}</p>}
+                    {o.description && <p className="mt-1 line-clamp-1 text-[12px] text-[#737373]">{o.description}</p>}
                   </div>
                 </article>
               ))}
@@ -215,12 +215,12 @@ export function PartnerDetail({ partnerId }: { partnerId: string }) {
 
 function DataCard({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-[#E7EAE6] bg-white p-4">
-      <div className="flex items-center gap-2 text-[#8A928C]">
+    <div className="rounded-xl border border-[#E5E5E5] bg-white p-4">
+      <div className="flex items-center gap-2 text-[#737373]">
         <Icon className="size-4" />
         <span className="text-[11px] font-bold uppercase tracking-[0.08em]">{label}</span>
       </div>
-      <p className="mt-2 truncate text-[13px] font-semibold text-[#0C0E0C]">{value}</p>
+      <p className="mt-2 truncate text-[13px] font-semibold text-[#0A0A0A]">{value}</p>
     </div>
   )
 }

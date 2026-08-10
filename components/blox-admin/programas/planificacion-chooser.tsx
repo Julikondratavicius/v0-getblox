@@ -56,7 +56,7 @@ export function PlanPathCard({ option }: { option: Option }) {
     <Link
       href={option.href}
       data-testid={`planning-path-${option.key}`}
-      className="group flex min-h-40 items-start gap-4 rounded-2xl border border-[#E7EAE6] bg-white p-5 text-left transition-[border-color,background-color,transform] hover:border-[#9DB9A8] hover:bg-[#FBFDFB] active:scale-[0.99]"
+      className="group flex min-h-40 items-start gap-4 rounded-2xl border border-[#E5E5E5] bg-white p-5 text-left transition-[border-color,background-color,transform] hover:border-[#9DB9A8] hover:bg-[#FBFDFB] active:scale-[0.99]"
     >
       <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#eef7f1] text-[#2a6b4a]">
         <option.icon className="size-6" strokeWidth={2} />
@@ -68,8 +68,8 @@ export function PlanPathCard({ option }: { option: Option }) {
           </span>
           {option.ai && <BloxAIBadge />}
         </div>
-        <p className="mt-1 text-[16px] font-bold text-[#0C0E0C]">{option.label}</p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[#667069]">{option.desc}</p>
+        <p className="mt-1 text-[16px] font-bold text-[#0A0A0A]">{option.label}</p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-[#525252]">{option.desc}</p>
       </div>
       <IconChevronRight className="mt-3 size-5 shrink-0 text-[#B4BBB2] transition-transform group-hover:translate-x-0.5" />
     </Link>
@@ -84,10 +84,10 @@ export function PlanificacionChooser() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col p-5 pb-12 md:p-6" style={font}>
       <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-[#2a6b4a]">Nuevo</p>
-      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.02em] text-[#0C0E0C]">
+      <h1 className="mt-1 text-[26px] font-bold tracking-[-0.02em] text-[#0A0A0A]">
         ¿Qué querés planificar?
       </h1>
-      <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[#667069]">
+      <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[#525252]">
         Elegí el punto de partida. Siempre vas a poder ajustar la estructura y los atletas antes de
         crearla.
       </p>

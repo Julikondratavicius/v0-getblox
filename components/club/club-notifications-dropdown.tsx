@@ -55,7 +55,7 @@ function describe(item: ClubActivityItem): Visual {
     case 'duda':
       return { icon: <QuestionMark className="size-4 text-[#f59e0b]" strokeWidth={2.5} />, bg: 'bg-[#fffbeb]', accent: '#f59e0b', title: `${name} está en duda`, sub: ev }
     default:
-      return { icon: <Bell className="size-4 text-[#667069]" strokeWidth={2} />, bg: 'bg-[#FAFBF8]', accent: '#8A928C', title: `${name} respondió`, sub: ev }
+      return { icon: <Bell className="size-4 text-[#525252]" strokeWidth={2} />, bg: 'bg-[#FAFAFA]', accent: '#737373', title: `${name} respondió`, sub: ev }
   }
 }
 
@@ -82,7 +82,7 @@ export function ClubNotificationsDropdown({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="relative flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#667069] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
+              className="relative flex size-9 cursor-pointer items-center justify-center rounded-lg text-[#525252] transition-colors hover:bg-[#F5F5F5] hover:text-[#525252]"
               aria-label="Notificaciones"
             >
               <Bell className="size-5" strokeWidth={2} />
@@ -97,7 +97,7 @@ export function ClubNotificationsDropdown({
         <TooltipContent
           side="bottom"
           sideOffset={6}
-          className="rounded-lg bg-[#0C0E0C] px-2.5 py-1.5 text-[12px] font-medium text-white"
+          className="rounded-lg bg-[#0A0A0A] px-2.5 py-1.5 text-[12px] font-medium text-white"
         >
           {unreadCount > 0 ? `Tenés ${unreadCount} novedades` : 'Actividad del club'}
         </TooltipContent>
@@ -107,14 +107,14 @@ export function ClubNotificationsDropdown({
         sideOffset={12}
         className="w-[380px] max-w-[calc(100vw-2rem)] rounded-xl border-0 bg-white p-0 shadow-[0px_12px_16px_-4px_rgba(10,13,18,0.08),0px_4px_6px_-2px_rgba(10,13,18,0.03)]"
       >
-        <div className="flex items-center justify-between border-b border-[#E7EAE6] px-4 py-3">
-          <h3 className="text-[15px] font-semibold text-[#0C0E0C]">Actividad del club</h3>
+        <div className="flex items-center justify-between border-b border-[#E5E5E5] px-4 py-3">
+          <h3 className="text-[15px] font-semibold text-[#0A0A0A]">Actividad del club</h3>
         </div>
 
         <div className="max-h-[360px] overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center py-10">
-              <div className="size-5 animate-spin rounded-full border-2 border-[#E7EAE6] border-t-[#2a6b4a]" />
+              <div className="size-5 animate-spin rounded-full border-2 border-[#E5E5E5] border-t-[#2a6b4a]" />
             </div>
           ) : recent.length === 0 ? (
             <div className="px-4 py-10 text-center">
@@ -141,11 +141,11 @@ export function ClubNotificationsDropdown({
                     {v.icon}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className={cn('text-[13px] leading-snug text-[#0C0E0C]', isUnread && 'font-semibold')}>
+                    <p className={cn('text-[13px] leading-snug text-[#0A0A0A]', isUnread && 'font-semibold')}>
                       {v.title}
                     </p>
-                    {v.sub && <p className="mt-0.5 truncate text-[12px] text-[#667069]">{v.sub}</p>}
-                    <p className="mt-0.5 text-[11px] text-[#8A928C]">{formatRelativeDate(item.at)}</p>
+                    {v.sub && <p className="mt-0.5 truncate text-[12px] text-[#525252]">{v.sub}</p>}
+                    <p className="mt-0.5 text-[11px] text-[#737373]">{formatRelativeDate(item.at)}</p>
                   </div>
                   {isUnread && <span className="mt-2 size-2 shrink-0 rounded-full bg-[#3db870]" />}
                 </div>

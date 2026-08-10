@@ -442,8 +442,8 @@ export function ProgramasPageClient() {
     return (
       <Centered>
         <IconLock className="mx-auto size-8 text-[#2a6b4a]" strokeWidth={1.75} />
-        <h1 className="mt-3 text-[18px] font-bold text-[#0C0E0C]">Programas está en testing</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#667069]">
+        <h1 className="mt-3 text-[18px] font-bold text-[#0A0A0A]">Programas está en testing</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-[#525252]">
           Por ahora solo el superadmin puede probar esta capa antes de abrirla por plan.
         </p>
       </Centered>
@@ -482,10 +482,10 @@ export function ProgramasPageClient() {
     return (
       <Centered>
         <IconDatabaseOff className="mx-auto size-8 text-[#c2410c]" strokeWidth={1.75} />
-        <h1 className="mt-3 text-[18px] font-bold text-[#0C0E0C]">Falta correr la migración</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#667069]">
+        <h1 className="mt-3 text-[18px] font-bold text-[#0A0A0A]">Falta correr la migración</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-[#525252]">
           El esquema de Programas todavía no existe en esta base. Corré{' '}
-          <code className="rounded bg-[#FAFBF8] px-1 py-0.5 text-[12px] text-[#0C0E0C]">
+          <code className="rounded bg-[#FAFAFA] px-1 py-0.5 text-[12px] text-[#0A0A0A]">
             20260714120000_programs_cohorts_foundation.sql
           </code>{' '}
           y el seed de eventos en Supabase.
@@ -496,7 +496,7 @@ export function ProgramasPageClient() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center gap-2 text-[14px] text-[#8A928C]" style={font}>
+      <div className="flex min-h-[70vh] items-center justify-center gap-2 text-[14px] text-[#737373]" style={font}>
         <IconLoader2 className="size-5 animate-spin" /> Cargando programas
       </div>
     )
@@ -552,7 +552,7 @@ export function ProgramasPageClient() {
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-[70vh] items-center justify-center px-4" style={font}>
-      <div className="max-w-sm rounded-lg border border-[#E7EAE6] bg-white p-6 text-center">{children}</div>
+      <div className="max-w-sm rounded-lg border border-[#E5E5E5] bg-white p-6 text-center">{children}</div>
     </div>
   )
 }

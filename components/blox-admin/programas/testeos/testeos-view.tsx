@@ -64,7 +64,7 @@ import { font, initials } from '@/components/blox-admin/programas/ui'
 const BTN_PRIMARY =
   'inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 text-[15px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:cursor-not-allowed disabled:opacity-40'
 const BTN_SECONDARY =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-[14px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA] disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 text-[14px] font-bold text-[#0A0A0A] transition-colors hover:bg-[#FAFBFA] disabled:cursor-not-allowed disabled:opacity-40'
 
 // ── Disciplinas (tipo de testeo) ─────────────────────────────────────────────
 // La disciplina = athlete_movements.category. Las conocidas tienen label/ícono
@@ -280,14 +280,14 @@ export function TesteosView({
   if (schemaMissing) {
     return (
       <Shell>
-        <div className="mx-auto max-w-md rounded-xl border border-[#E7EAE6] bg-white p-6 text-center">
+        <div className="mx-auto max-w-md rounded-xl border border-[#E5E5E5] bg-white p-6 text-center">
           <IconDatabaseOff className="mx-auto size-8 text-[#c2410c]" strokeWidth={1.75} />
-          <h1 className="mt-3 text-[18px] font-bold text-[#0C0E0C]">Falta correr la migración</h1>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#667069]">
+          <h1 className="mt-3 text-[18px] font-bold text-[#0A0A0A]">Falta correr la migración</h1>
+          <p className="mt-2 text-[13px] leading-relaxed text-[#525252]">
             Las tablas de Testeos no existen todavía. Corré en Supabase{' '}
-            <code className="rounded bg-[#FAFBF8] px-1 py-0.5 text-[12px]">20260717120000</code>,{' '}
-            <code className="rounded bg-[#FAFBF8] px-1 py-0.5 text-[12px]">20260717130000</code> y{' '}
-            <code className="rounded bg-[#FAFBF8] px-1 py-0.5 text-[12px]">20260717140000</code>.
+            <code className="rounded bg-[#FAFAFA] px-1 py-0.5 text-[12px]">20260717120000</code>,{' '}
+            <code className="rounded bg-[#FAFAFA] px-1 py-0.5 text-[12px]">20260717130000</code> y{' '}
+            <code className="rounded bg-[#FAFAFA] px-1 py-0.5 text-[12px]">20260717140000</code>.
           </p>
         </div>
       </Shell>
@@ -389,8 +389,8 @@ export function TesteosView({
     <Shell>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-[24px] font-bold text-[#0C0E0C]">Testeos</h1>
-          <p className="mt-1 text-[14px] text-[#8A928C]">
+          <h1 className="text-[24px] font-bold text-[#0A0A0A]">Testeos</h1>
+          <p className="mt-1 text-[14px] text-[#737373]">
             Jornadas de evaluación. El PR de cada atleta se actualiza solo con lo que cargues.
           </p>
         </div>
@@ -400,10 +400,10 @@ export function TesteosView({
       </div>
 
       {testeos.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-14 text-center">
+        <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] px-6 py-14 text-center">
           <IconTargetArrow className="mx-auto size-8 text-[#B4BBB2]" strokeWidth={1.5} />
-          <p className="mt-3 text-[15px] font-bold text-[#0C0E0C]">Todavía no hay testeos</p>
-          <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#8A928C]">
+          <p className="mt-3 text-[15px] font-bold text-[#0A0A0A]">Todavía no hay testeos</p>
+          <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#737373]">
             Elegís el tipo, qué medir y a qué grupo. Después cargás lo que levantó cada atleta.
           </p>
           <button onClick={() => setView('create')} className={BTN_PRIMARY + ' mt-5'}>
@@ -416,21 +416,21 @@ export function TesteosView({
             <button
               key={t.id}
               onClick={() => openDetail(t.id)}
-              className="flex w-full items-center gap-4 rounded-xl border border-[#E7EAE6] bg-white px-5 py-4 text-left transition-colors hover:border-[#c9d3cc] hover:bg-[#FAFBFA]"
+              className="flex w-full items-center gap-4 rounded-xl border border-[#E5E5E5] bg-white px-5 py-4 text-left transition-colors hover:border-[#c9d3cc] hover:bg-[#FAFBFA]"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#eef7f1] text-[#2a6b4a]">
                 <IconTargetArrow className="size-5" strokeWidth={2} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-[15px] font-bold text-[#0C0E0C]">{t.name}</p>
+                  <p className="truncate text-[15px] font-bold text-[#0A0A0A]">{t.name}</p>
                   {t.discipline && (
                     <span className="shrink-0 rounded-full bg-[#f0f9f4] px-2 py-0.5 text-[11px] font-bold text-[#2a6b4a]">
                       {disciplineLabel(t.discipline)}
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#8A928C]">
+                <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[#737373]">
                   <IconCalendarEvent className="size-3.5" /> {fmtDate(t.scheduled_date)}
                   <span className="text-[#C4CBC2]">·</span>
                   {t.movementCount} {t.movementCount === 1 ? 'ejercicio' : 'ejercicios'}
@@ -537,11 +537,11 @@ function AthletePicker({
               <button
                 key={g.id}
                 onClick={() => applyGroup(g)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#E7EAE6] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#0C0E0C] transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
+                className="inline-flex items-center gap-2 rounded-full border border-[#E5E5E5] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#0A0A0A] transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
               >
                 <span className="size-2.5 rounded-full" style={{ backgroundColor: g.color }} />
                 {g.name}
-                <span className="text-[#8A928C]">{g.member_count}</span>
+                <span className="text-[#737373]">{g.member_count}</span>
               </button>
             ))}
           </div>
@@ -555,21 +555,21 @@ function AthletePicker({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar atleta"
-            className="w-full rounded-xl border border-[#E7EAE6] bg-white py-2.5 pl-9 pr-3 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="w-full rounded-xl border border-[#E5E5E5] bg-white py-2.5 pl-9 pr-3 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
           />
         </div>
         <button
           onClick={() =>
             setSelected(allSelected ? new Set() : new Set(clients.map((c) => c.id)))
           }
-          className="shrink-0 rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[13px] font-bold text-[#0C0E0C] transition-colors hover:bg-[#FAFBFA]"
+          className="shrink-0 rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[13px] font-bold text-[#0A0A0A] transition-colors hover:bg-[#FAFBFA]"
         >
           {allSelected ? 'Limpiar' : 'Todos'}
         </button>
       </div>
 
       {clients.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-4 py-6 text-center text-[13px] text-[#8A928C]">
+        <p className="rounded-xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] px-4 py-6 text-center text-[13px] text-[#737373]">
           Agregá atletas en “Mis atletas” primero.
         </p>
       ) : (
@@ -582,7 +582,7 @@ function AthletePicker({
                 onClick={() => toggle(c.id)}
                 className={
                   'flex items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition-colors ' +
-                  (on ? 'border-[#2a6b4a] bg-[#eef7f1]' : 'border-[#E7EAE6] bg-white hover:border-[#B4BBB2]')
+                  (on ? 'border-[#2a6b4a] bg-[#eef7f1]' : 'border-[#E5E5E5] bg-white hover:border-[#B4BBB2]')
                 }
               >
                 <span
@@ -596,12 +596,12 @@ function AthletePicker({
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#eef7f1] text-[11px] font-bold text-[#2a6b4a]">
                   {initials(c.name)}
                 </span>
-                <span className="truncate text-[14px] font-semibold text-[#0C0E0C]">{c.name}</span>
+                <span className="truncate text-[14px] font-semibold text-[#0A0A0A]">{c.name}</span>
               </button>
             )
           })}
           {filtered.length === 0 && (
-            <p className="col-span-full py-4 text-center text-[13px] text-[#8A928C]">
+            <p className="col-span-full py-4 text-center text-[13px] text-[#737373]">
               Sin resultados para “{q}”.
             </p>
           )}
@@ -727,13 +727,13 @@ function TesteoCreate({
                   <span
                     className={
                       'hidden text-[12px] font-semibold sm:inline ' +
-                      (active ? 'text-[#0C0E0C]' : 'text-[#B4BBB2]')
+                      (active ? 'text-[#0A0A0A]' : 'text-[#B4BBB2]')
                     }
                   >
                     {STEP_LABEL[s]}
                   </span>
                 </button>
-                {i < STEP_ORDER.length - 1 && <div className="h-px flex-1 bg-[#E7EAE6]" />}
+                {i < STEP_ORDER.length - 1 && <div className="h-px flex-1 bg-[#E5E5E5]" />}
               </React.Fragment>
             )
           })}
@@ -742,7 +742,7 @@ function TesteoCreate({
           type="button"
           onClick={onCancel}
           aria-label="Cancelar"
-          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#8A928C] transition-colors hover:text-[#0C0E0C]"
+          className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#737373] transition-colors hover:text-[#0A0A0A]"
         >
           <IconX className="size-4" strokeWidth={2.5} />
         </button>
@@ -751,17 +751,17 @@ function TesteoCreate({
       {/* Paso 1 — Tipo */}
       {step === 'type' && (
         <div>
-          <h1 className="text-[22px] font-bold text-[#0C0E0C]">¿Qué tipo de testeo?</h1>
-          <p className="mt-1 text-[14px] text-[#8A928C]">
+          <h1 className="text-[22px] font-bold text-[#0A0A0A]">¿Qué tipo de testeo?</h1>
+          <p className="mt-1 text-[14px] text-[#737373]">
             Definí la disciplina. Solo vas a ver los ejercicios que corresponden.
           </p>
           {available.length === 0 ? (
-            <div className="mt-6 rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-12 text-center">
+            <div className="mt-6 rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] px-6 py-12 text-center">
               <IconDatabaseOff className="mx-auto size-8 text-[#c2410c]" strokeWidth={1.5} />
-              <p className="mt-3 text-[15px] font-bold text-[#0C0E0C]">
+              <p className="mt-3 text-[15px] font-bold text-[#0A0A0A]">
                 No hay ejercicios en el catálogo
               </p>
-              <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-[#8A928C]">
+              <p className="mx-auto mt-1 max-w-md text-[13px] leading-relaxed text-[#737373]">
                 El catálogo de movimientos está vacío. Corré en Supabase el seed del motor de
                 Marcas (<code className="rounded bg-white px-1 py-0.5 text-[12px]">20260713120000</code>)
                 para poder armar testeos.
@@ -773,14 +773,14 @@ function TesteoCreate({
                 <button
                   key={d.key}
                   onClick={() => pickType(d.key)}
-                  className="flex items-center gap-4 rounded-xl border border-[#E7EAE6] bg-white p-4 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
+                  className="flex items-center gap-4 rounded-xl border border-[#E5E5E5] bg-white p-4 text-left transition-colors hover:border-[#2a6b4a] hover:bg-[#FAFBFA]"
                 >
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[#eef7f1] text-[#2a6b4a]">
                     <d.meta.icon className="size-6" strokeWidth={2} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-bold text-[#0C0E0C]">{d.meta.label}</p>
-                    <p className="truncate text-[13px] text-[#8A928C]">{d.meta.desc}</p>
+                    <p className="text-[15px] font-bold text-[#0A0A0A]">{d.meta.label}</p>
+                    <p className="truncate text-[13px] text-[#737373]">{d.meta.desc}</p>
                   </div>
                   <IconChevronRight className="size-5 shrink-0 text-[#B4BBB2]" />
                 </button>
@@ -810,27 +810,27 @@ function TesteoCreate({
       {/* Paso 3 — Datos (nombre + fecha) */}
       {step === 'meta' && (
         <div>
-          <h1 className="text-[22px] font-bold text-[#0C0E0C]">Nombre y fecha</h1>
-          <p className="mt-1 text-[14px] text-[#8A928C]">
+          <h1 className="text-[22px] font-bold text-[#0A0A0A]">Nombre y fecha</h1>
+          <p className="mt-1 text-[14px] text-[#737373]">
             {disciplineLabel(discipline)} · {selMovs.size} {selMovs.size === 1 ? 'ejercicio' : 'ejercicios'}
           </p>
           <div className="mt-6 grid max-w-2xl gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold text-[#0C0E0C]">Nombre</label>
+              <label className="mb-1.5 block text-[13px] font-semibold text-[#0A0A0A]">Nombre</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Testeo de fuerza"
-                className="w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold text-[#0C0E0C]">Fecha</label>
+              <label className="mb-1.5 block text-[13px] font-semibold text-[#0A0A0A]">Fecha</label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+                className="w-full rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
               />
             </div>
           </div>
@@ -845,8 +845,8 @@ function TesteoCreate({
       {/* Paso 4 — Asignar (última: se puede crear sin asignar) */}
       {step === 'athletes' && (
         <div>
-          <h1 className="text-[22px] font-bold text-[#0C0E0C]">¿A quiénes se lo tomás?</h1>
-          <p className="mt-1 text-[14px] text-[#8A928C]">
+          <h1 className="text-[22px] font-bold text-[#0A0A0A]">¿A quiénes se lo tomás?</h1>
+          <p className="mt-1 text-[14px] text-[#737373]">
             Todo tu grupo, una segmentación o de a uno. También podés crearlo sin asignar y sumar
             atletas después.
           </p>
@@ -859,7 +859,7 @@ function TesteoCreate({
             />
           </div>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0F2EF] pt-5">
-            <span className="text-[13px] font-semibold text-[#8A928C]">
+            <span className="text-[13px] font-semibold text-[#737373]">
               {selClients.size} {selClients.size === 1 ? 'atleta seleccionado' : 'atletas seleccionados'}
             </span>
             <div className="flex items-center gap-2">
@@ -902,8 +902,8 @@ function StepMovements({
 
   return (
     <div>
-      <h1 className="text-[22px] font-bold text-[#0C0E0C]">¿Qué vas a medir?</h1>
-      <p className="mt-1 text-[14px] text-[#8A928C]">Elegí los ejercicios de esta jornada.</p>
+      <h1 className="text-[22px] font-bold text-[#0A0A0A]">¿Qué vas a medir?</h1>
+      <p className="mt-1 text-[14px] text-[#737373]">Elegí los ejercicios de esta jornada.</p>
 
       {movements.length > 8 && (
         <div className="relative mt-5 max-w-md">
@@ -912,7 +912,7 @@ function StepMovements({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar ejercicio"
-            className="w-full rounded-xl border border-[#E7EAE6] bg-white py-2.5 pl-9 pr-3 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="w-full rounded-xl border border-[#E5E5E5] bg-white py-2.5 pl-9 pr-3 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
           />
         </div>
       )}
@@ -926,7 +926,7 @@ function StepMovements({
               onClick={() => onToggle(m.id)}
               className={
                 'flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors ' +
-                (on ? 'border-[#2a6b4a] bg-[#eef7f1]' : 'border-[#E7EAE6] bg-white hover:border-[#B4BBB2]')
+                (on ? 'border-[#2a6b4a] bg-[#eef7f1]' : 'border-[#E5E5E5] bg-white hover:border-[#B4BBB2]')
               }
             >
               <span
@@ -937,7 +937,7 @@ function StepMovements({
               >
                 {on && <IconCheck className="size-3.5" strokeWidth={3} />}
               </span>
-              <span className="text-[14px] font-semibold text-[#0C0E0C]">{m.name}</span>
+              <span className="text-[14px] font-semibold text-[#0A0A0A]">{m.name}</span>
             </button>
           )
         })}
@@ -963,7 +963,7 @@ function StepFooter({
 }) {
   return (
     <div className="mt-8 flex items-center justify-between border-t border-[#F0F2EF] pt-5">
-      <span className="text-[13px] font-semibold text-[#8A928C]">{hint}</span>
+      <span className="text-[13px] font-semibold text-[#737373]">{hint}</span>
       <button onClick={onNext} disabled={disabled} className={BTN_PRIMARY}>
         Siguiente <IconArrowRight className="size-4" strokeWidth={2.5} />
       </button>
@@ -1026,14 +1026,14 @@ function TesteoDashboard({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-[24px] font-bold text-[#0C0E0C]">{session.name}</h1>
+            <h1 className="truncate text-[24px] font-bold text-[#0A0A0A]">{session.name}</h1>
             {session.discipline && (
               <span className="rounded-full bg-[#f0f9f4] px-2.5 py-1 text-[11px] font-bold text-[#2a6b4a]">
                 {disciplineLabel(session.discipline)}
               </span>
             )}
           </div>
-          <p className="mt-1 flex items-center gap-1.5 text-[14px] text-[#8A928C]">
+          <p className="mt-1 flex items-center gap-1.5 text-[14px] text-[#737373]">
             <IconCalendarEvent className="size-4" /> {fmtDate(session.scheduled_date)}
             <span className="text-[#C4CBC2]">·</span>
             {movements.length} {movements.length === 1 ? 'ejercicio' : 'ejercicios'}
@@ -1050,22 +1050,22 @@ function TesteoDashboard({
             <button
               onClick={() => setMenuOpen((o) => !o)}
               aria-label="Más acciones"
-              className="flex size-10 items-center justify-center rounded-xl border border-[#E7EAE6] bg-white text-[#667069] transition-colors hover:bg-[#FAFBFA]"
+              className="flex size-10 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#525252] transition-colors hover:bg-[#FAFBFA]"
             >
               <IconDotsVertical className="size-5" strokeWidth={2} />
             </button>
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-11 z-20 w-44 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white py-1 shadow-lg">
+                <div className="absolute right-0 top-11 z-20 w-44 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white py-1 shadow-lg">
                   <button
                     onClick={() => {
                       setMenuOpen(false)
                       setEditOpen(true)
                     }}
-                    className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0C0E0C] hover:bg-[#FAFBFA]"
+                    className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[14px] font-semibold text-[#0A0A0A] hover:bg-[#FAFBFA]"
                   >
-                    <IconPencil className="size-4 text-[#667069]" strokeWidth={2} /> Editar
+                    <IconPencil className="size-4 text-[#525252]" strokeWidth={2} /> Editar
                   </button>
                   <button
                     onClick={() => {
@@ -1085,10 +1085,10 @@ function TesteoDashboard({
 
       {/* Carga por estación: un ejercicio a la vez, todos los atletas. */}
       {athletes.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-12 text-center">
+        <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] px-6 py-12 text-center">
           <IconUsers className="mx-auto size-8 text-[#B4BBB2]" strokeWidth={1.5} />
-          <p className="mt-3 text-[15px] font-bold text-[#0C0E0C]">Sin atletas asignados</p>
-          <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#8A928C]">
+          <p className="mt-3 text-[15px] font-bold text-[#0A0A0A]">Sin atletas asignados</p>
+          <p className="mx-auto mt-1 max-w-sm text-[13px] text-[#737373]">
             Sumá un grupo o atletas sueltos para empezar a cargar resultados.
           </p>
           <button onClick={() => setAddOpen(true)} className={BTN_PRIMARY + ' mt-5'}>
@@ -1096,7 +1096,7 @@ function TesteoDashboard({
           </button>
         </div>
       ) : movements.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-6 py-12 text-center text-[14px] text-[#8A928C]">
+        <div className="rounded-2xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] px-6 py-12 text-center text-[14px] text-[#737373]">
           Este testeo no tiene ejercicios.
         </div>
       ) : (
@@ -1138,8 +1138,8 @@ function TesteoDashboard({
       {/* Modal: confirmar eliminación */}
       {confirmDelete && (
         <ModalShell onClose={() => setConfirmDelete(false)}>
-          <h2 className="text-[17px] font-bold text-[#0C0E0C]">¿Eliminar este testeo?</h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
+          <h2 className="text-[17px] font-bold text-[#0A0A0A]">¿Eliminar este testeo?</h2>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#525252]">
             Se elimina la jornada “{session.name}”. Las marcas ya cargadas de los atletas no se
             pierden.
           </p>
@@ -1199,23 +1199,23 @@ function EditTesteoModal({
 
   return (
     <ModalShell onClose={onClose}>
-      <h2 className="text-[17px] font-bold text-[#0C0E0C]">Editar testeo</h2>
+      <h2 className="text-[17px] font-bold text-[#0A0A0A]">Editar testeo</h2>
       <div className="mt-4 grid gap-4">
         <div>
-          <label className="mb-1.5 block text-[13px] font-semibold text-[#0C0E0C]">Nombre</label>
+          <label className="mb-1.5 block text-[13px] font-semibold text-[#0A0A0A]">Nombre</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="w-full rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-[13px] font-semibold text-[#0C0E0C]">Fecha</label>
+          <label className="mb-1.5 block text-[13px] font-semibold text-[#0A0A0A]">Fecha</label>
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="w-full rounded-xl border border-[#E7EAE6] bg-white px-3.5 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="w-full rounded-xl border border-[#E5E5E5] bg-white px-3.5 py-2.5 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
           />
         </div>
       </div>
@@ -1259,13 +1259,13 @@ function AddAthletesModal({
 
   return (
     <ModalShell onClose={onClose}>
-      <h2 className="text-[17px] font-bold text-[#0C0E0C]">Agregar atletas</h2>
-      <p className="mt-1 text-[13px] text-[#8A928C]">
+      <h2 className="text-[17px] font-bold text-[#0A0A0A]">Agregar atletas</h2>
+      <p className="mt-1 text-[13px] text-[#737373]">
         Un grupo entero, de a uno con el buscador, o todos juntos.
       </p>
       <div className="mt-4">
         {clients.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] px-4 py-6 text-center text-[13px] text-[#8A928C]">
+          <p className="rounded-xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] px-4 py-6 text-center text-[13px] text-[#737373]">
             Todos tus atletas ya están en este testeo.
           </p>
         ) : (
@@ -1339,14 +1339,14 @@ function ResultsWorkspace({
   const progress = totalExpected > 0 ? Math.min(100, (completedTotal / totalExpected) * 100) : 0
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#E7EAE6] bg-white">
-      <div className="border-b border-[#E7EAE6] bg-[#FAFBFA] px-4 py-4 sm:px-5">
+    <section className="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white">
+      <div className="border-b border-[#E5E5E5] bg-[#FAFBFA] px-4 py-4 sm:px-5">
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-[#7B857E]">
               Carga de resultados
             </p>
-            <p className="mt-1 text-[13px] text-[#667069]">
+            <p className="mt-1 text-[13px] text-[#525252]">
               Completá una estación para todos y después avanzá a la siguiente.
             </p>
           </div>
@@ -1354,19 +1354,19 @@ function ResultsWorkspace({
             {completedTotal} de {totalExpected}
           </p>
         </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E7EAE6]">
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E5E5E5]">
           <div className="h-full rounded-full bg-[#3DB870]" style={{ width: `${progress}%` }} />
         </div>
       </div>
 
       <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
-        <aside className="border-b border-[#E7EAE6] bg-[#FBFCFB] p-4 lg:border-b-0 lg:border-r">
+        <aside className="border-b border-[#E5E5E5] bg-[#FBFCFB] p-4 lg:border-b-0 lg:border-r">
           <label className="block lg:hidden">
-            <span className="mb-1.5 block text-[12px] font-bold text-[#0C0E0C]">Ejercicio</span>
+            <span className="mb-1.5 block text-[12px] font-bold text-[#0A0A0A]">Ejercicio</span>
             <select
               value={movement.id}
               onChange={(event) => setSelectedId(event.target.value)}
-              className="h-11 w-full rounded-xl border border-[#DDE2DC] bg-white px-3 text-[14px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+              className="h-11 w-full rounded-xl border border-[#DDE2DC] bg-white px-3 text-[14px] font-semibold text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
             >
               {movements.map((item, index) => (
                 <option key={item.id} value={item.id}>
@@ -1377,7 +1377,7 @@ function ResultsWorkspace({
           </label>
 
           <div className="hidden lg:block">
-            <p className="px-2 text-[12px] font-bold uppercase tracking-wide text-[#8A928C]">
+            <p className="px-2 text-[12px] font-bold uppercase tracking-wide text-[#737373]">
               Ejercicios
             </p>
             <nav
@@ -1435,8 +1435,8 @@ function ResultsWorkspace({
               <p className="text-[12px] font-bold text-[#2a6b4a]">
                 Ejercicio {selectedIndex + 1} de {movements.length}
               </p>
-              <h2 className="mt-0.5 text-[20px] font-bold text-[#0C0E0C]">{movement.name}</h2>
-              <p className="mt-1 text-[12px] text-[#8A928C]">
+              <h2 className="mt-0.5 text-[20px] font-bold text-[#0A0A0A]">{movement.name}</h2>
+              <p className="mt-1 text-[12px] text-[#737373]">
                 {resultFieldLabel(movement.measurement)}
               </p>
             </div>
@@ -1452,7 +1452,7 @@ function ResultsWorkspace({
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#eef7f1] text-[12px] font-bold text-[#2a6b4a]">
                     {initials(athlete.name)}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-[#0C0E0C]">
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-[#0A0A0A]">
                     {athlete.name}
                   </span>
                   <button
@@ -1476,7 +1476,7 @@ function ResultsWorkspace({
             ))}
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-[#E7EAE6] bg-[#FBFCFB] px-4 py-3 sm:px-5">
+          <div className="flex items-center justify-between gap-3 border-t border-[#E5E5E5] bg-[#FBFCFB] px-4 py-3 sm:px-5">
             <button
               type="button"
               disabled={selectedIndex === 0}
@@ -1549,7 +1549,7 @@ function ResultCell({
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
       <label className="block min-w-0 flex-1 sm:max-w-56">
-        <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#8A928C]">
+        <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#737373]">
           {showReps ? 'Carga' : 'Resultado'}
         </span>
         <input
@@ -1560,12 +1560,12 @@ function ResultCell({
           }}
           placeholder={inputHint(movement.measurement)}
           inputMode="decimal"
-          className="h-11 w-full rounded-xl border border-[#DDE2DC] bg-white px-3 text-[15px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+          className="h-11 w-full rounded-xl border border-[#DDE2DC] bg-white px-3 text-[15px] font-semibold text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
         />
       </label>
       {showReps && (
         <label className="block min-w-0 flex-1 sm:max-w-36">
-          <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#8A928C]">
+          <span className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-[#737373]">
             Repeticiones
           </span>
           <input
@@ -1576,7 +1576,7 @@ function ResultCell({
             }}
             placeholder="Ej. 3"
             inputMode="numeric"
-            className="h-11 w-full rounded-xl border border-[#DDE2DC] bg-white px-3 text-[15px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+            className="h-11 w-full rounded-xl border border-[#DDE2DC] bg-white px-3 text-[15px] font-semibold text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
           />
         </label>
       )}

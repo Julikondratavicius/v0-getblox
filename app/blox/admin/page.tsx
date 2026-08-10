@@ -23,7 +23,7 @@ export default function BloxAdminIndexPage() {
 
   return (
     <div className="blox-admin flex min-h-[60vh] items-center justify-center bg-white">
-      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#E7EAE6] border-t-[#2a6b4a]" />
+      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#E5E5E5] border-t-[#2a6b4a]" />
     </div>
   )
 }

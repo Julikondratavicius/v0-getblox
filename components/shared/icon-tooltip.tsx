@@ -34,7 +34,7 @@ export function IconTooltip({
       <TooltipContent
         side={side}
         sideOffset={sideOffset}
-        className="rounded-lg bg-[#0C0E0C] px-2.5 py-1.5 text-[12px] font-medium text-white"
+        className="rounded-lg bg-[#0A0A0A] px-2.5 py-1.5 text-[12px] font-medium text-white"
         style={{ fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' }}
       >
         {label}

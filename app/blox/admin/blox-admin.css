@@ -1,22 +1,22 @@
 /* Fondo de página detrás del panel (gaps y overscroll) */
 body:has(.blox-admin) {
-  background-color: #FAFBF8;
+  background-color: #FAFAFA;
 }
 
 /* Blox admin — DM Sans, flat (sin box-shadow), radios máx. 12px cards / 8px controles */
 .blox-admin {
-  --bg: #FAFBF8;
+  --bg: #FAFAFA;
   --surface: #ffffff;
-  --border: #E7EAE6;
+  --border: #E5E5E5;
   --primary: #2a6b4a;
   --primary-light: #f4f9f4;
   --admin-btn: #123528;
   --admin-btn-fg: #ffffff;
   --admin-btn-hover: #1a3829;
-  --text-title: #0C0E0C;
-  --text-body: #667069;
-  --text-muted: #667069;
-  --text-off: #8A928C;
+  --text-title: #0A0A0A;
+  --text-body: #525252;
+  --text-muted: #525252;
+  --text-off: #737373;
   --font: var(--font-dm-sans), system-ui, sans-serif;
 
   font-family: var(--font);

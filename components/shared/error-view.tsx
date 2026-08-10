@@ -35,12 +35,12 @@ const SURFACES: Record<
   },
   // Paneles admin (coach y club): claros, verde solo como acento.
   admin: {
-    page:      'bg-[#FAFBF8] text-[#0C0E0C]',
-    card:      'border-[#E7EAE6] bg-white',
-    title:     'text-[#0C0E0C]',
-    body:      'text-[#667069]',
+    page:      'bg-[#FAFAFA] text-[#0A0A0A]',
+    card:      'border-[#E5E5E5] bg-white',
+    title:     'text-[#0A0A0A]',
+    body:      'text-[#525252]',
     primary:   'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)] hover:bg-[var(--admin-btn-hover)]',
-    secondary: 'border border-[#E7EAE6] text-[#302f2b] hover:bg-[#F3F5F2]',
+    secondary: 'border border-[#E5E5E5] text-[#302f2b] hover:bg-[#F5F5F5]',
     iconWrap:  'bg-[#eafaf1] text-[#2a6b4a]',
   },
   // App del atleta: tokens --app-* para que funcione igual en modo noche.

@@ -36,7 +36,7 @@ const FONT = { fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' } as con
 const TONE: Record<TimelineTone, { dot: string; label: string }> = {
   alerta:   { dot: '#9F1239', label: 'Alerta' },
   atencion: { dot: '#9A3412', label: 'Atención' },
-  neutral:  { dot: '#8A928C', label: '' },
+  neutral:  { dot: '#737373', label: '' },
   positivo: { dot: '#2A6B4A', label: '' },
 }
 
@@ -136,7 +136,7 @@ export function AthleteTimeline({ playerId }: { playerId: string }) {
 
   return (
     <div className="w-full p-6" style={FONT}>
-      {loading && <p className="py-16 text-center text-sm text-[#8A928C]">Cargando la ficha…</p>}
+      {loading && <p className="py-16 text-center text-sm text-[#737373]">Cargando la ficha…</p>}
 
       {error && (
         <div role="alert" className="mb-4 rounded-xl border border-[#FECDD3] bg-[#FEF2F2] px-4 py-3 text-sm text-[#9F1239]">
@@ -148,7 +148,7 @@ export function AthleteTimeline({ playerId }: { playerId: string }) {
         <>
           <div className="mb-5">
             <h1 className="text-2xl font-bold text-[#1A1D1B]">{payload.athlete.name}</h1>
-            <p className="mt-1 text-sm text-[#667069]">
+            <p className="mt-1 text-sm text-[#525252]">
               {[payload.athlete.squadName, payload.summary.statusLabel].filter(Boolean).join(' · ')}
             </p>
           </div>
@@ -166,7 +166,7 @@ export function AthleteTimeline({ playerId }: { playerId: string }) {
                 aria-selected={lens === key}
                 onClick={() => setLens(key)}
                 className={`h-11 flex-1 rounded-lg text-sm font-semibold transition-colors ${
-                  lens === key ? 'bg-white text-[#1A1D1B]' : 'text-[#667069]'
+                  lens === key ? 'bg-white text-[#1A1D1B]' : 'text-[#525252]'
                 }`}
               >
                 {label}
@@ -185,11 +185,11 @@ export function AthleteTimeline({ playerId }: { playerId: string }) {
             ) : (
               <ol className="flex flex-col gap-3">
                 {payload.decisions.map((d) => (
-                  <li key={d.id} className="rounded-2xl border border-[#E7EAE6] bg-white p-4">
-                    <p className="text-xs text-[#8A928C]">{fmtDateTime(d.at)}</p>
+                  <li key={d.id} className="rounded-2xl border border-[#E5E5E5] bg-white p-4">
+                    <p className="text-xs text-[#737373]">{fmtDateTime(d.at)}</p>
                     <p className="mt-1 font-semibold text-[#1A1D1B]">{d.signal}</p>
                     {d.decision && (
-                      <p className="mt-1 text-sm text-[#667069]">
+                      <p className="mt-1 text-sm text-[#525252]">
                         <span className="font-medium text-[#1A1D1B]">→ </span>{d.decision}
                       </p>
                     )}
@@ -218,7 +218,7 @@ export function AthleteTimeline({ playerId }: { playerId: string }) {
                     type="button"
                     onClick={() => void loadMore()}
                     disabled={more}
-                    className="mt-5 h-11 w-full rounded-xl border border-[#E7EAE6] bg-white text-sm font-semibold text-[#1A1D1B] disabled:opacity-50"
+                    className="mt-5 h-11 w-full rounded-xl border border-[#E5E5E5] bg-white text-sm font-semibold text-[#1A1D1B] disabled:opacity-50"
                   >
                     {more ? 'Cargando…' : 'Cargar anteriores'}
                   </button>
@@ -256,12 +256,12 @@ function Resumen({ payload }: { payload: AthleteTimelinePayload }) {
                 summary.lastPulse.feeling != null ? `sensación ${summary.lastPulse.feeling}/5` : null,
               ].filter(Boolean).join(' · ') || 'Respondido'}
             </p>
-            <p className="mt-1 text-sm text-[#667069]">
+            <p className="mt-1 text-sm text-[#525252]">
               {summary.lastPulse.eventTitle} · {fmtDateTime(summary.lastPulse.at)}
             </p>
           </>
         ) : (
-          <p className="text-sm text-[#8A928C]">Todavía no respondió ninguno.</p>
+          <p className="text-sm text-[#737373]">Todavía no respondió ninguno.</p>
         )}
       </Card>
 
@@ -271,7 +271,7 @@ function Resumen({ payload }: { payload: AthleteTimelinePayload }) {
         <p className="text-lg font-bold text-[#1A1D1B]">
           {summary.week.sessions} {summary.week.sessions === 1 ? 'registro' : 'registros'}
         </p>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-[#667069]">
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-[#525252]">
           <Activity className="size-4" aria-hidden />
           {summary.week.avgRpe != null ? `RPE promedio ${String(summary.week.avgRpe).replace('.', ',')}` : 'Sin RPE cargado'}
           {summary.week.units != null && ` · ${summary.week.units} UA`}
@@ -282,13 +282,13 @@ function Resumen({ payload }: { payload: AthleteTimelinePayload }) {
         {summary.nextEvent ? (
           <>
             <p className="text-lg font-bold text-[#1A1D1B]">{summary.nextEvent.title}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-[#667069]">
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-[#525252]">
               <CalendarEvent className="size-4" aria-hidden />
               {fmtDateTime(summary.nextEvent.startsAt)}
             </p>
           </>
         ) : (
-          <p className="text-sm text-[#8A928C]">Sin eventos próximos en su categoría.</p>
+          <p className="text-sm text-[#737373]">Sin eventos próximos en su categoría.</p>
         )}
       </Card>
     </div>
@@ -299,7 +299,7 @@ function TimelineGroupBlock({ group }: { group: ReturnType<typeof groupTimeline>
   const [open, setOpen] = React.useState(group.defaultOpen)
 
   return (
-    <section className="rounded-2xl border border-[#E7EAE6] bg-white">
+    <section className="rounded-2xl border border-[#E5E5E5] bg-white">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -308,15 +308,15 @@ function TimelineGroupBlock({ group }: { group: ReturnType<typeof groupTimeline>
       >
         <div className="min-w-0">
           <p className="text-sm font-bold text-[#1A1D1B]">{group.label}</p>
-          <p className="truncate text-sm text-[#667069]">{group.summary}</p>
+          <p className="truncate text-sm text-[#525252]">{group.summary}</p>
         </div>
         {open
-          ? <ChevronUp className="size-5 shrink-0 text-[#8A928C]" aria-hidden />
-          : <ChevronDown className="size-5 shrink-0 text-[#8A928C]" aria-hidden />}
+          ? <ChevronUp className="size-5 shrink-0 text-[#737373]" aria-hidden />
+          : <ChevronDown className="size-5 shrink-0 text-[#737373]" aria-hidden />}
       </button>
 
       {open && (
-        <ul className="border-t border-[#E7EAE6] px-4 py-3">
+        <ul className="border-t border-[#E5E5E5] px-4 py-3">
           {group.entries.map((entry) => (
             <li key={entry.id} className="flex gap-3 py-2">
               <span
@@ -325,12 +325,12 @@ function TimelineGroupBlock({ group }: { group: ReturnType<typeof groupTimeline>
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-[#8A928C]">
+                <p className="text-xs text-[#737373]">
                   {KIND_LABEL[entry.kind] ?? entry.kind} · {fmtDateTime(entry.observedAt)}
                   {TONE[entry.tone].label && ` · ${TONE[entry.tone].label}`}
                 </p>
                 <p className="font-medium text-[#1A1D1B]">{entry.title}</p>
-                {entry.detail && <p className="text-sm text-[#667069]">{entry.detail}</p>}
+                {entry.detail && <p className="text-sm text-[#525252]">{entry.detail}</p>}
               </div>
             </li>
           ))}
@@ -342,8 +342,8 @@ function TimelineGroupBlock({ group }: { group: ReturnType<typeof groupTimeline>
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-[#E7EAE6] bg-white p-5">
-      <p className="text-xs font-bold uppercase tracking-wider text-[#8A928C]">{title}</p>
+    <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
+      <p className="text-xs font-bold uppercase tracking-wider text-[#737373]">{title}</p>
       <div className="mt-2">{children}</div>
     </div>
   )
@@ -351,9 +351,9 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 
 function Empty({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-2xl border border-[#E7EAE6] bg-white p-8 text-center">
+    <div className="rounded-2xl border border-[#E5E5E5] bg-white p-8 text-center">
       <p className="font-semibold text-[#1A1D1B]">{title}</p>
-      <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-[#667069]">{body}</p>
+      <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-[#525252]">{body}</p>
     </div>
   )
 }

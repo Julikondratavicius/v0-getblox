@@ -71,7 +71,7 @@ export function BloxAdminBottomNav() {
             >
               <Icon
                 className={`size-[22px] transition-colors duration-200 ${
-                  active ? 'text-[#2a6b4a]' : 'text-[#8A928C]'
+                  active ? 'text-[#2a6b4a]' : 'text-[#737373]'
                 }`}
                 strokeWidth={active ? 2.5 : 1.75}
               />
@@ -83,7 +83,7 @@ export function BloxAdminBottomNav() {
             </div>
             <span
               className={`text-[10px] font-bold leading-none transition-colors duration-200 ${
-                active ? 'text-[#2a6b4a]' : 'text-[#8A928C]'
+                active ? 'text-[#2a6b4a]' : 'text-[#737373]'
               }`}
             >
               {label}

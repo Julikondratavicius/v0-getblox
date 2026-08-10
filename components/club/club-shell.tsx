@@ -152,7 +152,7 @@ function ClubShellInner({
   return (
     <div className="club-admin" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}>
       {/* ── DESKTOP ───────────────────────────────────────────────────── */}
-      <div className="hidden h-screen gap-3 overflow-hidden bg-[#FAFBF8] p-3 lg:flex">
+      <div className="hidden h-screen gap-3 overflow-hidden bg-[#FAFAFA] p-3 lg:flex">
         <aside className="flex w-[276px] shrink-0 flex-col rounded-lg bg-white px-6 pb-4 pt-6">
           <div className="mb-6 flex h-[74px] items-center gap-2.5 px-4">
             <BloxLogoLink href="/club" widthPx={72} priority={false} />
@@ -173,7 +173,7 @@ function ClubShellInner({
             </div>
 
             <div className="px-4 pt-2">
-              <p className="text-xs font-medium text-[#8A928C]">Biblioteca</p>
+              <p className="text-xs font-medium text-[#737373]">Biblioteca</p>
             </div>
             <div className="flex flex-col gap-0">
               {LIBRARY_SECTIONS.map((s) => (
@@ -191,8 +191,8 @@ function ClubShellInner({
 
           {/* Cambio de espacio: vuelta al negocio propio de coach */}
           {hasBusiness && (
-            <div className="mt-auto flex flex-col gap-2 pt-4" style={{ borderTop: '1px solid #E7EAE6' }}>
-              <p className="px-2 text-xs font-medium text-[#8A928C]">Espacios</p>
+            <div className="mt-auto flex flex-col gap-2 pt-4" style={{ borderTop: '1px solid #E5E5E5' }}>
+              <p className="px-2 text-xs font-medium text-[#737373]">Espacios</p>
               <WorkspaceSwitchCard
                 href={coachPanelHref()}
                 emblem={<Briefcase className="size-5" strokeWidth={2} aria-hidden />}
@@ -210,7 +210,7 @@ function ClubShellInner({
       </div>
 
       {/* ── MOBILE ────────────────────────────────────────────────────── */}
-      <div className="flex min-h-screen flex-col bg-[#FAFBF8] lg:hidden">
+      <div className="flex min-h-screen flex-col bg-[#FAFAFA] lg:hidden">
         <ClubMobileTopbar session={session} supabase={supabase} onLogout={logout} coachHref={hasBusiness ? coachPanelHref() : null} />
         <div
           className="min-h-0 flex-1 overflow-auto"
@@ -219,7 +219,7 @@ function ClubShellInner({
           {children}
         </div>
         <nav
-          className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-[#E7EAE6] bg-white"
+          className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-[#E5E5E5] bg-white"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           {mobileSections.map((s) => {
@@ -236,7 +236,7 @@ function ClubShellInner({
                 href={sectionHref(s.key)}
                 className={cn(
                   'flex flex-1 flex-col items-center justify-center gap-1 py-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors',
-                  active ? 'text-[#2a6b4a]' : 'text-[#8A928C]',
+                  active ? 'text-[#2a6b4a]' : 'text-[#737373]',
                 )}
               >
                 <Icon className="size-6 shrink-0" strokeWidth={2} />
@@ -276,10 +276,10 @@ function SidebarItem({
         'flex h-12 w-full items-center gap-3 rounded-xl px-6 py-3 text-base font-medium transition-all duration-150',
         active
           ? 'bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
-          : 'text-[#8A928C] hover:bg-[#FAFBF8] hover:text-[#667069]',
+          : 'text-[#737373] hover:bg-[#FAFAFA] hover:text-[#525252]',
       )}
     >
-      <Icon className={cn('size-6 shrink-0', active ? 'text-[var(--admin-btn-fg)]' : 'text-[#8A928C]')} strokeWidth={2} />
+      <Icon className={cn('size-6 shrink-0', active ? 'text-[var(--admin-btn-fg)]' : 'text-[#737373]')} strokeWidth={2} />
       <span className="flex-1">{label}</span>
     </Link>
   )
@@ -301,19 +301,19 @@ export function ClubPageHeader({
   // contenido. Si no, al scrollear hasta fin de mes "Nuevo evento" queda fuera de
   // pantalla y hay que volver arriba para crear algo.
   return (
-    <div className="sticky top-0 z-20 border-b border-[#E7EAE6] bg-white px-5 py-4 md:px-6">
+    <div className="sticky top-0 z-20 border-b border-[#E5E5E5] bg-white px-5 py-4 md:px-6">
       {back && (
         <Link
           href={back.href}
-          className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#667069] transition-colors hover:text-[#2a6b4a]"
+          className="mb-1 inline-flex items-center gap-1 text-[12px] font-semibold text-[#525252] transition-colors hover:text-[#2a6b4a]"
         >
           ← {back.label}
         </Link>
       )}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-[22px] font-black text-[#0C0E0C]">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-[13px] text-[#667069]">{subtitle}</p>}
+          <h1 className="truncate text-[22px] font-black text-[#0A0A0A]">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-[13px] text-[#525252]">{subtitle}</p>}
         </div>
         {action}
       </div>

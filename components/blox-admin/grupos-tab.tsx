@@ -325,7 +325,7 @@ export function GruposTab() {
           <div className="mb-4 flex size-16 items-center justify-center rounded-lg bg-[#f0f9f4]">
             <IconFolders className="size-7 text-[#2a6b4a]" stroke={1.5} />
           </div>
-          <p className="text-[17px] font-semibold text-[#0C0E0C]">
+          <p className="text-[17px] font-semibold text-[#0A0A0A]">
             Todavía no creaste grupos
           </p>
           <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-[#6b7280]">
@@ -357,7 +357,7 @@ export function GruposTab() {
             >
               {/* Header del grupo */}
               <div
-                className="flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAFBF8]"
+                className="flex cursor-pointer items-center gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAFAFA]"
                 onClick={() => toggleGroup(group)}
                 role="button"
                 tabIndex={0}
@@ -372,7 +372,7 @@ export function GruposTab() {
 
                 {/* Nombre + descripción */}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-semibold text-[#0C0E0C] leading-5">
+                  <p className="text-[15px] font-semibold text-[#0A0A0A] leading-5">
                     {group.name}
                   </p>
                   {group.description && (
@@ -442,7 +442,7 @@ export function GruposTab() {
 
                           {/* Datos */}
                           <div className="min-w-0 flex-1">
-                            <p className="text-[14px] font-medium text-[#0C0E0C] leading-5">
+                            <p className="text-[14px] font-medium text-[#0A0A0A] leading-5">
                               {m.client_name}
                             </p>
                             <p className="truncate text-[12px] text-[#9ca3af]">
@@ -594,7 +594,7 @@ function GroupFormModal({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 px-6 pb-6 pt-2">
           {/* Nombre */}
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[#0C0E0C]">
+            <label className="mb-1.5 block text-[12px] font-semibold text-[#0A0A0A]">
               Nombre del grupo <span className="text-[#ef4444]">*</span>
             </label>
             <input
@@ -604,13 +604,13 @@ function GroupFormModal({
               placeholder="Ej: Avanzados, Online, Mañana…"
               maxLength={80}
               autoFocus
-              className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
+              className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFAFA] px-4 text-[14px] text-[#0A0A0A] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
             />
           </div>
 
           {/* Color */}
           <div>
-            <label className="mb-2 block text-[12px] font-semibold text-[#0C0E0C]">
+            <label className="mb-2 block text-[12px] font-semibold text-[#0A0A0A]">
               Color
             </label>
             <div className="flex flex-wrap gap-2">
@@ -633,7 +633,7 @@ function GroupFormModal({
 
           {/* Descripción (opcional) */}
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[#0C0E0C]">
+            <label className="mb-1.5 block text-[12px] font-semibold text-[#0A0A0A]">
               Descripción <span className="text-[#9ca3af] font-normal">(opcional)</span>
             </label>
             <input
@@ -642,7 +642,7 @@ function GroupFormModal({
               onChange={(e) => setDesc(e.target.value)}
               placeholder="Ej: Atletas que entrenan lunes, miércoles y viernes"
               maxLength={200}
-              className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 text-[14px] text-[#0C0E0C] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
+              className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFAFA] px-4 text-[14px] text-[#0A0A0A] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none focus:ring-1 focus:ring-[#2a6b4a]/25"
             />
           </div>
 
@@ -752,7 +752,7 @@ function AddMemberModal({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre o email"
             autoFocus
-            className="h-9 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFBF8] px-4 text-[13px] text-[#0C0E0C] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none"
+            className="h-9 w-full rounded-xl border border-[#e5e7eb] bg-[#FAFAFA] px-4 text-[13px] text-[#0A0A0A] placeholder:text-[#9ca3af] focus:border-[#2a6b4a] focus:outline-none"
           />
         </div>
 
@@ -787,7 +787,7 @@ function AddMemberModal({
                       {initials(c.name)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[14px] font-medium text-[#0C0E0C]">{c.name}</p>
+                      <p className="text-[14px] font-medium text-[#0A0A0A]">{c.name}</p>
                       {c.email && (
                         <p className="truncate text-[12px] text-[#9ca3af]">{c.email}</p>
                       )}

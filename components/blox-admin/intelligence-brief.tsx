@@ -190,7 +190,7 @@ export function IntelligenceBrief() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[#1A1D1B]">Blox Brief</h1>
-          <p className="mt-1 text-sm text-[#667069]">
+          <p className="mt-1 text-sm text-[#525252]">
             Qué requiere atención ahora. Blox agrupa las observaciones por atleta y explica por qué las elevó.
           </p>
         </div>
@@ -201,7 +201,7 @@ export function IntelligenceBrief() {
               value={clubId}
               onChange={(e) => setClubId(e.target.value)}
               aria-label="Club"
-              className="h-11 rounded-xl border border-[#E7EAE6] bg-white px-3 text-sm font-medium text-[#1A1D1B]"
+              className="h-11 rounded-xl border border-[#E5E5E5] bg-white px-3 text-sm font-medium text-[#1A1D1B]"
             >
               {clubs.map((club) => (
                 <option key={club.id} value={club.id}>{club.name}</option>
@@ -212,7 +212,7 @@ export function IntelligenceBrief() {
             type="button"
             onClick={() => void load(clubId)}
             disabled={loading || !clubId}
-            className="flex h-11 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-sm font-semibold text-[#1A1D1B] disabled:opacity-50"
+            className="flex h-11 items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 text-sm font-semibold text-[#1A1D1B] disabled:opacity-50"
           >
             <Refresh className="size-4" aria-hidden />
             Actualizar
@@ -227,19 +227,19 @@ export function IntelligenceBrief() {
       )}
 
       {loading && (
-        <p className="py-16 text-center text-sm text-[#8A928C]">Generando el Brief…</p>
+        <p className="py-16 text-center text-sm text-[#737373]">Generando el Brief…</p>
       )}
 
       {!loading && snapshot && (
         <>
           {/* ── Resumen ───────────────────────────────────────────────── */}
-          <div className="mb-6 rounded-2xl border border-[#E7EAE6] bg-white p-5">
+          <div className="mb-6 rounded-2xl border border-[#E5E5E5] bg-white p-5">
             <p className="text-lg font-semibold text-[#1A1D1B]">
               {snapshot.metrics.athletesRequiringAttention === 0
                 ? 'Ningún atleta requiere atención'
                 : `${snapshot.metrics.athletesRequiringAttention} ${snapshot.metrics.athletesRequiringAttention === 1 ? 'atleta requiere' : 'atletas requieren'} atención`}
             </p>
-            <p className="mt-1 text-sm text-[#667069]">
+            <p className="mt-1 text-sm text-[#525252]">
               {sinNovedades} sin cambios relevantes · {snapshot.metrics.pulseCoveragePercent}% respondió el Pulse esta semana
             </p>
           </div>
@@ -261,21 +261,21 @@ export function IntelligenceBrief() {
           )}
 
           {snapshot.cases.length === 0 && (
-            <div className="rounded-2xl border border-[#E7EAE6] bg-white p-8 text-center">
+            <div className="rounded-2xl border border-[#E5E5E5] bg-white p-8 text-center">
               <MoodCheck className="mx-auto size-8 text-[#2A6B4A]" aria-hidden />
               <p className="mt-3 font-semibold text-[#1A1D1B]">Sin señales en la ventana analizada</p>
-              <p className="mt-1 text-sm text-[#667069]">
+              <p className="mt-1 text-sm text-[#525252]">
                 Puede ser buena noticia, o que todavía falten datos de Pulse y disponibilidad.
               </p>
             </div>
           )}
 
           {/* ── Honestidad sobre el alcance ────────────────────────────── */}
-          <div className="mt-8 rounded-2xl border border-[#E7EAE6] bg-[#FAFBF8] p-5">
+          <div className="mt-8 rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-5">
             <p className="text-sm font-semibold text-[#1A1D1B]">Qué mira Blox y qué no</p>
             <ul className="mt-2 space-y-1">
               {snapshot.limitations.map((line) => (
-                <li key={line} className="text-sm leading-relaxed text-[#667069]">· {line}</li>
+                <li key={line} className="text-sm leading-relaxed text-[#525252]">· {line}</li>
               ))}
             </ul>
             {snapshot.truncated && (
@@ -293,7 +293,7 @@ export function IntelligenceBrief() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mb-8">
-      <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#8A928C]">{title}</h2>
+      <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#737373]">{title}</h2>
       <div className="flex flex-col gap-3">{children}</div>
     </section>
   )
@@ -312,12 +312,12 @@ function CaseCard({
   const meta = PRIORITY_META[item.priority]
 
   return (
-    <article className="rounded-2xl border border-[#E7EAE6] bg-white p-5">
+    <article className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-base font-bold text-[#1A1D1B]">{item.athlete.name}</h3>
           {item.athlete.squadName && (
-            <p className="text-sm text-[#8A928C]">{item.athlete.squadName}</p>
+            <p className="text-sm text-[#737373]">{item.athlete.squadName}</p>
           )}
         </div>
 
@@ -332,7 +332,7 @@ function CaseCard({
       </div>
 
       <p className="mt-3 font-semibold text-[#1A1D1B]">{item.headline}</p>
-      <p className="mt-1 text-sm leading-relaxed text-[#667069]">{item.summary}</p>
+      <p className="mt-1 text-sm leading-relaxed text-[#525252]">{item.summary}</p>
 
       {/* ── Por qué se elevó: la evidencia, no un puntaje ─────────────── */}
       <ul className="mt-4 flex flex-col gap-2">
@@ -341,8 +341,8 @@ function CaseCard({
             <li key={ev.id} className="flex flex-wrap items-baseline gap-x-2 text-sm">
               <span className="font-semibold text-[#1A1D1B]">{ev.label}:</span>
               <span className="text-[#1A1D1B]">{ev.value}</span>
-              {ev.detail && <span className="text-[#8A928C]">· {ev.detail}</span>}
-              <span className="text-xs text-[#8A928C]">
+              {ev.detail && <span className="text-[#737373]">· {ev.detail}</span>}
+              <span className="text-xs text-[#737373]">
                 {SOURCE_LABEL[ev.source] ?? ev.source} · {fmtRelative(ev.observedAt)}
               </span>
             </li>
@@ -351,8 +351,8 @@ function CaseCard({
       </ul>
 
       {/* ── Recomendación ─────────────────────────────────────────────── */}
-      <div className="mt-4 rounded-xl bg-[#FAFBF8] p-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#8A928C]">Blox sugiere</p>
+      <div className="mt-4 rounded-xl bg-[#FAFAFA] p-4">
+        <p className="text-xs font-bold uppercase tracking-wider text-[#737373]">Blox sugiere</p>
         <p className="mt-1 text-sm leading-relaxed text-[#1A1D1B]">{item.recommendation}</p>
       </div>
 
@@ -362,7 +362,7 @@ function CaseCard({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex h-11 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-sm font-semibold text-[#1A1D1B]"
+          className="flex h-11 items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 text-sm font-semibold text-[#1A1D1B]"
         >
           <Eye className="size-4" aria-hidden />
           Ver contexto
@@ -371,13 +371,13 @@ function CaseCard({
 
         <Link
           href={`/blox/admin/brief/${item.athlete.id}`}
-          className="flex h-11 items-center gap-2 rounded-xl border border-[#E7EAE6] bg-white px-4 text-sm font-semibold text-[#1A1D1B]"
+          className="flex h-11 items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 text-sm font-semibold text-[#1A1D1B]"
         >
           Ficha completa
         </Link>
 
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-[#8A928C]">¿Sirvió?</span>
+          <span className="text-xs text-[#737373]">¿Sirvió?</span>
           <VoteButton
             active={item.verdict === 'util'}
             disabled={saving}
@@ -402,17 +402,17 @@ function CaseCard({
       </div>
 
       {open && (
-        <div className="mt-4 border-t border-[#E7EAE6] pt-4">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8A928C]">Contexto reciente</p>
+        <div className="mt-4 border-t border-[#E5E5E5] pt-4">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#737373]">Contexto reciente</p>
           {item.timeline.length === 0 ? (
-            <p className="text-sm text-[#8A928C]">Sin registros recientes.</p>
+            <p className="text-sm text-[#737373]">Sin registros recientes.</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {item.timeline.map((entry) => (
                 <li key={entry.id} className="text-sm">
-                  <span className="text-xs text-[#8A928C]">{fmtRelative(entry.observedAt)}</span>
+                  <span className="text-xs text-[#737373]">{fmtRelative(entry.observedAt)}</span>
                   <span className="ml-2 font-medium text-[#1A1D1B]">{entry.title}</span>
-                  {entry.detail && <p className="text-[#667069]">{entry.detail}</p>}
+                  {entry.detail && <p className="text-[#525252]">{entry.detail}</p>}
                 </li>
               ))}
             </ul>
@@ -444,7 +444,7 @@ function VoteButton({
       className="flex h-11 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold disabled:opacity-50"
       style={active
         ? { background: activeBg, color: activeFg, borderColor: activeBorder }
-        : { background: '#fff', color: '#667069', borderColor: '#E7EAE6' }}
+        : { background: '#fff', color: '#525252', borderColor: '#E5E5E5' }}
     >
       {icon}
       {label}

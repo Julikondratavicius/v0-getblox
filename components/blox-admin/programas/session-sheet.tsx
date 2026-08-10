@@ -84,24 +84,24 @@ export function SessionSheet({
     : null
 
   const inputCls =
-    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-white px-3 text-[16px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a] lg:text-[14px]'
+    'h-11 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 text-[16px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a] lg:text-[14px]'
   const selectCls =
-    'h-11 w-full rounded-xl border border-[#E7EAE6] bg-white px-2.5 text-[16px] font-semibold text-[#0C0E0C] outline-none focus:border-[#2a6b4a] lg:text-[13px]'
+    'h-11 w-full rounded-xl border border-[#E5E5E5] bg-white px-2.5 text-[16px] font-semibold text-[#0A0A0A] outline-none focus:border-[#2a6b4a] lg:text-[13px]'
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center overscroll-contain sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
       <div className="relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white sm:max-w-lg sm:rounded-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#E7EAE6] px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-[#E5E5E5] px-5 py-4">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f0f9f4] text-[#2a6b4a]">
               <SessionTypeIcon type={session.session_type} className="size-4" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[15px] font-bold text-[#0C0E0C]">{session.title}</p>
+              <p className="truncate text-[15px] font-bold text-[#0A0A0A]">{session.title}</p>
               {week && (
-                <p className="text-[12px] text-[#8A928C]">
+                <p className="text-[12px] text-[#737373]">
                   Semana {week.week_index}
                   {session.day_of_week ? ` · ${agendaDayLabel(week.starts_on, session.day_of_week)}` : ' · Sin día'}
                 </p>
@@ -112,7 +112,7 @@ export function SessionSheet({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl text-[#667069] transition-colors hover:bg-[#FAFBF8]"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl text-[#525252] transition-colors hover:bg-[#FAFAFA]"
           >
             <IconX className="size-5" strokeWidth={2} />
           </button>
@@ -121,7 +121,7 @@ export function SessionSheet({
         {/* Cuerpo */}
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           <label className="block">
-            <span className="mb-1 block text-[12px] font-bold text-[#0C0E0C]">Título</span>
+            <span className="mb-1 block text-[12px] font-bold text-[#0A0A0A]">Título</span>
             <input
               key={`title-${session.id}`}
               defaultValue={session.title}
@@ -135,7 +135,7 @@ export function SessionSheet({
 
           <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             <label className="block">
-              <span className="mb-1 block text-[12px] font-bold text-[#0C0E0C]">Tipo</span>
+              <span className="mb-1 block text-[12px] font-bold text-[#0A0A0A]">Tipo</span>
               <select
                 value={session.session_type}
                 onChange={(e) => onPatch({ session_type: e.target.value as SessionType })}
@@ -149,7 +149,7 @@ export function SessionSheet({
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-[12px] font-bold text-[#0C0E0C]">Intensidad</span>
+              <span className="mb-1 block text-[12px] font-bold text-[#0A0A0A]">Intensidad</span>
               <select
                 value={session.intensity ?? ''}
                 onChange={(e) => onPatch({ intensity: (e.target.value || null) as Intensity | null })}
@@ -164,7 +164,7 @@ export function SessionSheet({
               </select>
             </label>
             <label className="col-span-2 block sm:col-span-1">
-              <span className="mb-1 block text-[12px] font-bold text-[#0C0E0C]">Día</span>
+              <span className="mb-1 block text-[12px] font-bold text-[#0A0A0A]">Día</span>
               <select
                 value={session.day_of_week ?? ''}
                 onChange={(e) =>
@@ -183,8 +183,8 @@ export function SessionSheet({
           </div>
 
           <label className="mt-3 block">
-            <span className="mb-1 block text-[12px] font-bold text-[#0C0E0C]">
-              Notas <span className="font-normal text-[#8A928C]">— opcional</span>
+            <span className="mb-1 block text-[12px] font-bold text-[#0A0A0A]">
+              Notas <span className="font-normal text-[#737373]">— opcional</span>
             </span>
             <textarea
               key={`notes-${session.id}`}
@@ -195,13 +195,13 @@ export function SessionSheet({
               }}
               rows={2}
               placeholder="Indicaciones para la sesión…"
-              className="w-full rounded-xl border border-[#E7EAE6] bg-white px-3 py-2.5 text-[14px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a]"
+              className="w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
             />
           </label>
 
           {/* Contenido: rutina vinculada */}
           <div className="mt-4">
-            <p className="text-[12px] font-bold uppercase tracking-wide text-[#8A928C]">Contenido</p>
+            <p className="text-[12px] font-bold uppercase tracking-wide text-[#737373]">Contenido</p>
             {picking ? (
               <RoutinePicker
                 routines={routines}
@@ -219,8 +219,8 @@ export function SessionSheet({
                 onUnlink={() => onLinkRoutine(null)}
               />
             ) : (
-              <div className="mt-2 rounded-xl border border-dashed border-[#D5DAD2] bg-[#FAFBF8] p-3">
-                <p className="text-[13px] text-[#667069]">
+              <div className="mt-2 rounded-xl border border-dashed border-[#D5DAD2] bg-[#FAFAFA] p-3">
+                <p className="text-[13px] text-[#525252]">
                   Esta sesión todavía no tiene rutina. Vinculá una para que el atleta vea el
                   trabajo completo.
                 </p>
@@ -235,7 +235,7 @@ export function SessionSheet({
                   </button>
                   <a
                     href="/blox/admin/rutinas/nueva"
-                    className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+                    className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
                   >
                     Crear rutina nueva
                   </a>
@@ -247,7 +247,7 @@ export function SessionSheet({
 
         {/* Footer */}
         <div
-          className="flex items-center justify-between gap-2 border-t border-[#E7EAE6] px-5 pt-3.5"
+          className="flex items-center justify-between gap-2 border-t border-[#E5E5E5] px-5 pt-3.5"
           style={{ paddingBottom: 'max(0.875rem, env(safe-area-inset-bottom, 0px))' }}
         >
           {confirmingDelete ? (
@@ -263,7 +263,7 @@ export function SessionSheet({
               <button
                 type="button"
                 onClick={() => setConfirmingDelete(false)}
-                className="h-11 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#667069]"
+                className="h-11 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] font-bold text-[#525252]"
               >
                 Cancelar
               </button>
@@ -334,17 +334,17 @@ function LinkedRoutineCard({
   }, [routine.id, loadFullRoutine])
 
   return (
-    <div className="mt-2 rounded-xl border border-[#E7EAE6] bg-white p-3">
+    <div className="mt-2 rounded-xl border border-[#E5E5E5] bg-white p-3">
       <div className="flex items-center gap-2">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f0f9f4] text-[#2a6b4a]">
           <IconLink className="size-4" strokeWidth={2.25} />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{routine.name}</p>
+            <p className="truncate text-[14px] font-bold text-[#0A0A0A]">{routine.name}</p>
             {routine.is_global && <BloxAIBadge />}
           </div>
-          <p className="text-[12px] text-[#8A928C]">
+          <p className="text-[12px] text-[#737373]">
             {loading ? 'Cargando contenido…' : summary ?? (routine.is_template ? 'Plantilla' : 'Rutina')}
           </p>
         </div>
@@ -352,7 +352,7 @@ function LinkedRoutineCard({
       <div className="mt-2.5 flex flex-wrap gap-2">
         <a
           href={`/blox/admin/rutinas/${routine.id}`}
-          className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
+          className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"
         >
           <IconExternalLink className="size-4" strokeWidth={2} />
           Abrir rutina
@@ -360,14 +360,14 @@ function LinkedRoutineCard({
         <button
           type="button"
           onClick={onChange}
-          className="h-11 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#667069] transition-colors hover:bg-[#FAFBF8]"
+          className="h-11 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] font-bold text-[#525252] transition-colors hover:bg-[#FAFAFA]"
         >
           Cambiar
         </button>
         <button
           type="button"
           onClick={onUnlink}
-          className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-bold text-[#8A928C] transition-colors hover:bg-[#FAFBF8] hover:text-[#0C0E0C]"
+          className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-bold text-[#737373] transition-colors hover:bg-[#FAFAFA] hover:text-[#0A0A0A]"
         >
           <IconUnlink className="size-4" strokeWidth={2} />
           Quitar
@@ -401,18 +401,18 @@ function RoutinePicker({
   return (
     <div className="mt-2 rounded-xl border border-[#2a6b4a] bg-[#f7fcf9] p-3">
       <div className="relative">
-        <IconSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8A928C]" strokeWidth={2} />
+        <IconSearch className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#737373]" strokeWidth={2} />
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar rutina o plantilla…"
           autoFocus
-          className="h-11 w-full rounded-lg border border-[#E7EAE6] bg-white pl-9 pr-3 text-[16px] text-[#0C0E0C] outline-none focus:border-[#2a6b4a] lg:text-[13px]"
+          className="h-11 w-full rounded-lg border border-[#E5E5E5] bg-white pl-9 pr-3 text-[16px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a] lg:text-[13px]"
         />
       </div>
       <div className="mt-2 max-h-[220px] space-y-1 overflow-y-auto">
         {filtered.length === 0 ? (
-          <p className="p-2 text-[12px] text-[#8A928C]">Sin resultados para “{query}”.</p>
+          <p className="p-2 text-[12px] text-[#737373]">Sin resultados para “{query}”.</p>
         ) : (
           filtered.map((r) => (
             <button
@@ -423,19 +423,19 @@ function RoutinePicker({
                 setBusy(true)
                 onPick(r.id)
               }}
-              className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-[#E7EAE6] bg-white px-2.5 py-2 text-left transition-[border-color] hover:border-[#2a6b4a] disabled:opacity-50"
+              className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-2.5 py-2 text-left transition-[border-color] hover:border-[#2a6b4a] disabled:opacity-50"
             >
-              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0C0E0C]">
+              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#0A0A0A]">
                 {r.name}
               </span>
               {r.is_global ? (
                 <BloxAIBadge />
               ) : r.is_template ? (
-                <span className="rounded-full bg-[#FAFBF8] px-2 py-0.5 text-[10px] font-bold uppercase text-[#8A928C] ring-1 ring-[#E7EAE6]">
+                <span className="rounded-full bg-[#FAFAFA] px-2 py-0.5 text-[10px] font-bold uppercase text-[#737373] ring-1 ring-[#E5E5E5]">
                   Plantilla
                 </span>
               ) : null}
-              {busy && <IconLoader2 className="size-4 animate-spin text-[#8A928C]" />}
+              {busy && <IconLoader2 className="size-4 animate-spin text-[#737373]" />}
             </button>
           ))
         )}
@@ -444,7 +444,7 @@ function RoutinePicker({
         <button
           type="button"
           onClick={onCancel}
-          className="h-11 rounded-lg border border-[#E7EAE6] bg-white px-3 text-[13px] font-bold text-[#667069]"
+          className="h-11 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[13px] font-bold text-[#525252]"
         >
           Cancelar
         </button>

@@ -89,21 +89,21 @@ export function PartnersHub() {
   )
 
   return (
-    <div className="blox-admin min-h-screen bg-[#FAFBF8]" style={FONT}>
+    <div className="blox-admin min-h-screen bg-[#FAFAFA]" style={FONT}>
       <div className="mx-auto max-w-[1480px] px-4 py-5 sm:px-6 sm:py-7 xl:px-8">
-        <header className="flex flex-col gap-4 border-b border-[#E7EAE6] pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <header className="flex flex-col gap-4 border-b border-[#E5E5E5] pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EAF7EF] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#216B43]">
                 <Sparkles className="size-3.5" strokeWidth={2} />
                 Blox Partners
               </span>
-              <span className="rounded-full border border-[#E7EAE6] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#667069]">
+              <span className="rounded-full border border-[#E5E5E5] bg-white px-2.5 py-1 text-[10px] font-semibold text-[#525252]">
                 Sólo superadmin
               </span>
             </div>
-            <h1 className="text-[26px] font-black tracking-[-0.03em] text-[#0C0E0C] sm:text-[30px]">Partners</h1>
-            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-[#667069] sm:text-[14px]">
+            <h1 className="text-[26px] font-black tracking-[-0.03em] text-[#0A0A0A] sm:text-[30px]">Partners</h1>
+            <p className="mt-1.5 max-w-2xl text-[13px] leading-5 text-[#525252] sm:text-[14px]">
               Las marcas con las que trabajamos y los beneficios que reciben los atletas.
             </p>
           </div>
@@ -117,23 +117,23 @@ export function PartnersHub() {
           </button>
         </header>
 
-        <nav className="mt-5 flex gap-1 rounded-xl border border-[#E7EAE6] bg-white p-1" aria-label="Secciones">
+        <nav className="mt-5 flex gap-1 rounded-xl border border-[#E5E5E5] bg-white p-1" aria-label="Secciones">
           <SegButton active={section === 'partners'} onClick={() => setSection('partners')} label="Partners" count={partners.length} />
           <SegButton active={section === 'offers'} onClick={() => setSection('offers')} label="Beneficios" count={offers.length} />
         </nav>
 
         <div className="relative mt-4 max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8A928C]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#737373]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="h-10 w-full rounded-lg border border-[#E7EAE6] bg-white pl-9 pr-3 text-[13px] text-[#0C0E0C] outline-none focus:border-[#2A6B4A]"
+            className="h-10 w-full rounded-lg border border-[#E5E5E5] bg-white pl-9 pr-3 text-[13px] text-[#0A0A0A] outline-none focus:border-[#2A6B4A]"
             placeholder={section === 'partners' ? 'Buscar marca o categoría' : 'Buscar beneficio o marca'}
           />
         </div>
 
         {loading ? (
-          <p className="mt-8 text-[13px] text-[#8A928C]">Cargando…</p>
+          <p className="mt-8 text-[13px] text-[#737373]">Cargando…</p>
         ) : section === 'partners' ? (
           filteredPartners.length === 0 ? (
             <EmptyState
@@ -144,7 +144,7 @@ export function PartnersHub() {
               onCta={() => router.push('/blox/admin/partners/nuevo')}
             />
           ) : (
-            <section className="mt-4 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white">
+            <section className="mt-4 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white">
               <div className="divide-y divide-[#EFF1EE]">
                 {filteredPartners.map((p) => {
                   const status = PARTNER_STATUS_STYLES[p.status]
@@ -153,15 +153,15 @@ export function PartnersHub() {
                     <Link
                       key={p.id}
                       href={`/blox/admin/partners/${p.id}`}
-                      className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-[#FAFBF8] sm:px-5"
+                      className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-[#FAFAFA] sm:px-5"
                     >
                       <PartnerMark name={p.name} initials={p.initials} color={p.color} />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{p.name}</p>
+                          <p className="truncate text-[14px] font-bold text-[#0A0A0A]">{p.name}</p>
                           <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', status.className)}>{status.label}</span>
                         </div>
-                        <p className="mt-1 truncate text-[12px] text-[#667069]">
+                        <p className="mt-1 truncate text-[12px] text-[#525252]">
                           {categoryLabel(p.category)} · {count} {count === 1 ? 'beneficio' : 'beneficios'}
                         </p>
                       </div>
@@ -181,7 +181,7 @@ export function PartnersHub() {
             onCta={() => router.push('/blox/admin/partners/nuevo')}
           />
         ) : (
-          <section className="mt-4 overflow-hidden rounded-xl border border-[#E7EAE6] bg-white">
+          <section className="mt-4 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white">
             <div className="divide-y divide-[#EFF1EE]">
               {filteredOffers.map((o) => {
                 const p = partners.find((x) => x.id === o.partner_id)
@@ -189,15 +189,15 @@ export function PartnersHub() {
                   <Link
                     key={o.id}
                     href={`/blox/admin/partners/${o.partner_id}`}
-                    className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-[#FAFBF8] sm:px-5"
+                    className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-[#FAFAFA] sm:px-5"
                   >
                     <PartnerMark name={p?.name} initials={p?.initials} color={p?.color} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{o.title}</p>
+                        <p className="truncate text-[14px] font-bold text-[#0A0A0A]">{o.title}</p>
                         <OfferStatusPill status={o.status} />
                       </div>
-                      <p className="mt-1 truncate text-[12px] text-[#667069]">
+                      <p className="mt-1 truncate text-[12px] text-[#525252]">
                         {partnerName(o.partner_id)} · {categoryLabel(o.category)} · {validityLabel(o.starts_at, o.ends_at)}
                       </p>
                     </div>
@@ -220,11 +220,11 @@ function SegButton({ active, onClick, label, count }: { active: boolean; onClick
       onClick={onClick}
       className={cn(
         'flex h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-[13px] font-semibold transition-colors duration-150 sm:flex-none',
-        active ? 'bg-[#123528] text-white' : 'text-[#667069] hover:bg-[#F5F7F4] hover:text-[#0C0E0C]',
+        active ? 'bg-[#123528] text-white' : 'text-[#525252] hover:bg-[#F5F7F4] hover:text-[#0A0A0A]',
       )}
     >
       {label}
-      <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold', active ? 'bg-white/15 text-white' : 'bg-[#F3F4F2] text-[#667069]')}>
+      <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold', active ? 'bg-white/15 text-white' : 'bg-[#F3F4F2] text-[#525252]')}>
         {count}
       </span>
     </button>
@@ -249,7 +249,7 @@ function EmptyState({
       <span className="flex size-12 items-center justify-center rounded-2xl bg-[#F3F6F3] text-[#4D6154]">
         <Icon className="size-6" strokeWidth={1.8} />
       </span>
-      <p className="mt-4 text-[15px] font-black text-[#0C0E0C]">{title}</p>
+      <p className="mt-4 text-[15px] font-black text-[#0A0A0A]">{title}</p>
       <p className="mt-1 max-w-xs text-[12px] leading-5 text-[#7A847D]">{detail}</p>
       {cta && (
         <button

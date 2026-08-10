@@ -61,7 +61,7 @@ export function MatchGroupCard({
 
   return (
     <div
-      className="overflow-hidden rounded-lg border border-[#E7EAE6] bg-white"
+      className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-white"
       style={{ opacity: isPast ? 0.72 : 1 }}
     >
       {/* Encabezado: lo que es igual para todas las categorías */}
@@ -70,8 +70,8 @@ export function MatchGroupCard({
           <Trophy className="size-4" strokeWidth={2} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-black text-[#0C0E0C]">{title}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-[#667069]">
+          <p className="truncate text-[15px] font-black text-[#0A0A0A]">{title}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-[#525252]">
             <span className="inline-flex items-center gap-1">
               {first.is_home === false
                 ? <><Plane className="size-3" /> Visitante</>
@@ -96,7 +96,7 @@ export function MatchGroupCard({
       </div>
 
       {/* Una fila por categoría: solo lo que las diferencia */}
-      <ul className="border-t border-[#E7EAE6]">
+      <ul className="border-t border-[#E5E5E5]">
         {rows.map((event) => {
           const squadName = (event.squad_id ? squadNames[event.squad_id] : null) ?? 'Todo el club'
           const summary = event.call_up_summary
@@ -108,13 +108,13 @@ export function MatchGroupCard({
               <span className="w-[52px] shrink-0 text-[13px] font-black tabular-nums text-[#2a6b4a]">
                 {formatTime(event)}
               </span>
-              <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-[#0C0E0C]">
+              <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-[#0A0A0A]">
                 {squadName}
               </span>
 
               {summary && summary.convocados > 0 ? (
                 <span className="flex flex-wrap items-center gap-x-3 text-[12px]">
-                  <span className="inline-flex items-center gap-1 text-[#667069]">
+                  <span className="inline-flex items-center gap-1 text-[#525252]">
                     <Users className="size-3.5" />{summary.convocados}
                   </span>
                   <span className="inline-flex items-center gap-1 font-bold text-[#2a6b4a]">
@@ -127,7 +127,7 @@ export function MatchGroupCard({
                   )}
                 </span>
               ) : (
-                <span className="text-[12px] text-[#8A928C]">Sin convocatoria</span>
+                <span className="text-[12px] text-[#737373]">Sin convocatoria</span>
               )}
 
               {canManage && (
@@ -136,7 +136,7 @@ export function MatchGroupCard({
                     type="button"
                     onClick={() => onEdit?.(event)}
                     aria-label={`Editar ${squadName}`}
-                    className="flex size-8 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#f0efea] hover:text-[#0C0E0C]"
+                    className="flex size-8 items-center justify-center rounded-lg text-[#737373] transition-colors hover:bg-[#f0efea] hover:text-[#0A0A0A]"
                   >
                     <Pencil className="size-4" />
                   </button>
@@ -144,7 +144,7 @@ export function MatchGroupCard({
                     type="button"
                     onClick={() => onDelete?.(event)}
                     aria-label={`Eliminar ${squadName}`}
-                    className="flex size-8 items-center justify-center rounded-lg text-[#8A928C] transition-colors hover:bg-[#fdf0f0] hover:text-[#B42318]"
+                    className="flex size-8 items-center justify-center rounded-lg text-[#737373] transition-colors hover:bg-[#fdf0f0] hover:text-[#B42318]"
                   >
                     <Trash2 className="size-4" />
                   </button>

@@ -192,10 +192,10 @@ export function BloxOnboardingWizard() {
             <div className="mb-5 flex size-14 items-center justify-center rounded-lg bg-[#f0faf4]">
               <CheckCircle2 className="size-8 text-[#2a6b4a]" strokeWidth={1.75} />
             </div>
-            <h2 className="text-[20px] font-black text-[#0C0E0C]">
+            <h2 className="text-[20px] font-black text-[#0A0A0A]">
               ¡Listo para arrancar!
             </h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
+            <p className="mt-2 text-[14px] leading-relaxed text-[#525252]">
               Ya conocés lo principal de BLOX. Ahora sumá tu primer alumno y creá tu primera rutina.
             </p>
             <div className="mt-6 flex flex-col gap-3">
@@ -211,7 +211,7 @@ export function BloxOnboardingWizard() {
               <button
                 type="button"
                 onClick={handleDone}
-                className="py-2 text-[13px] font-semibold text-[#667069] transition-colors hover:text-[#0C0E0C]"
+                className="py-2 text-[13px] font-semibold text-[#525252] transition-colors hover:text-[#0A0A0A]"
               >
                 Explorar por mi cuenta
               </button>
@@ -248,7 +248,7 @@ export function BloxOnboardingWizard() {
               <button
                 type="button"
                 onClick={handleSkip}
-                className="flex size-8 items-center justify-center rounded-xl text-[#8A928C] transition-colors hover:bg-[#F3F5F2] hover:text-[#667069]"
+                className="flex size-8 items-center justify-center rounded-xl text-[#737373] transition-colors hover:bg-[#F5F5F5] hover:text-[#525252]"
                 aria-label="Cerrar tour"
               >
                 <X className="size-4" />
@@ -272,10 +272,10 @@ export function BloxOnboardingWizard() {
                       <div className="mb-4 flex size-12 items-center justify-center rounded-lg bg-[#f0faf4]">
                         <Icon className="size-6 text-[#2a6b4a]" strokeWidth={1.75} />
                       </div>
-                      <h3 className="text-[18px] font-black text-[#0C0E0C]">
+                      <h3 className="text-[18px] font-black text-[#0A0A0A]">
                         {currentTourStep.title}
                       </h3>
-                      <p className="mt-2 text-[14px] leading-relaxed text-[#667069]">
+                      <p className="mt-2 text-[14px] leading-relaxed text-[#525252]">
                         {currentTourStep.body}
                       </p>
                     </>
@@ -285,13 +285,13 @@ export function BloxOnboardingWizard() {
             </AnimatePresence>
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-[#E7EAE6] px-6 py-4 pb-8 sm:pb-4">
+            <div className="flex items-center justify-between border-t border-[#E5E5E5] px-6 py-4 pb-8 sm:pb-4">
               <StepDots total={totalSteps} current={step - 1} />
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={handleSkip}
-                  className="text-[13px] font-semibold text-[#8A928C] transition-colors hover:text-[#667069]"
+                  className="text-[13px] font-semibold text-[#737373] transition-colors hover:text-[#525252]"
                 >
                   Omitir
                 </button>

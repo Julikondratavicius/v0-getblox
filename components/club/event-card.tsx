@@ -395,12 +395,12 @@ export function EventCard({
       layout
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: isPast ? 0.55 : 1, y: 0 }}
-      className="rounded-2xl border border-[#E7EAE6] bg-white p-3.5 sm:p-4"
+      className="rounded-2xl border border-[#E5E5E5] bg-white p-3.5 sm:p-4"
     >
       <div className="flex items-center gap-3">
       {/* Hora a la izquierda */}
       <div className="flex w-12 shrink-0 flex-col items-center">
-        <span className="text-[14px] font-black tabular-nums text-[#0C0E0C]">{formatTime(event.starts_at, event.time_tbd)}</span>
+        <span className="text-[14px] font-black tabular-nums text-[#0A0A0A]">{formatTime(event.starts_at, event.time_tbd)}</span>
       </div>
       {/* Separador de color */}
       <div className="h-10 w-1 shrink-0 rounded-full" style={{ background: colors.text }} />
@@ -413,8 +413,8 @@ export function EventCard({
           {EVENT_ICON[event.type]}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-[14px] font-bold text-[#0C0E0C]">{event.title}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#667069]">
+          <p className="truncate text-[14px] font-bold text-[#0A0A0A]">{event.title}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[#525252]">
             <span>{EVENT_TYPE_LABEL[event.type]}</span>
             {event.location && (
               <>
@@ -496,7 +496,7 @@ function feelingEmoji(avg: number | null): string {
 }
 
 function rpeTone(rpe: number | null, dark: boolean): string {
-  if (rpe == null) return dark ? 'text-white/75' : 'text-[#667069]'
+  if (rpe == null) return dark ? 'text-white/75' : 'text-[#525252]'
   if (rpe <= 3) return 'text-[#2a6b4a]'
   if (rpe <= 6) return 'text-[#d4a024]'
   if (rpe <= 8) return 'text-[#e07a2a]'
@@ -514,7 +514,7 @@ function CheckinSummary({
   if (summary.responded === 0) return null
 
   return (
-    <div className={`border-t pt-3 ${dark ? 'border-white/10' : 'border-[#E7EAE6]'}`}>
+    <div className={`border-t pt-3 ${dark ? 'border-white/10' : 'border-[#E5E5E5]'}`}>
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center gap-x-3 gap-y-1 text-[12px]"
@@ -538,10 +538,10 @@ function CheckinSummary({
           {summary.entries.map((e, i) => (
             <li
               key={i}
-              className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] ${dark ? 'bg-white/5' : 'bg-[#FAFBF8]'}`}
+              className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] ${dark ? 'bg-white/5' : 'bg-[#FAFAFA]'}`}
             >
               <span className="text-[14px] leading-none">{feelingEmoji(e.feeling)}</span>
-              <span className={`min-w-0 flex-1 truncate font-semibold ${dark ? 'text-white/85' : 'text-[#0C0E0C]'}`}>
+              <span className={`min-w-0 flex-1 truncate font-semibold ${dark ? 'text-white/85' : 'text-[#0A0A0A]'}`}>
                 {e.player}
               </span>
               {e.rpe != null && (
@@ -568,7 +568,7 @@ function EventActions({
 }) {
   const buttonClass = dark
     ? 'text-white/75 hover:bg-white/10 hover:text-white focus-visible:ring-white/20'
-    : 'text-[#667069] hover:bg-[#E7EAE6] hover:text-[#0C0E0C] focus-visible:ring-[#2a6b4a]/20'
+    : 'text-[#525252] hover:bg-[#E5E5E5] hover:text-[#0A0A0A] focus-visible:ring-[#2a6b4a]/20'
 
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -625,18 +625,18 @@ function EventShareDialog({
   onClose: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0C0E0C]/45 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label="Compartir evento">
-      <div className="w-full max-w-[560px] rounded-2xl border border-[#E7EAE6] bg-white p-5 shadow-2xl sm:p-7">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0A0A0A]/45 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label="Compartir evento">
+      <div className="w-full max-w-[560px] rounded-2xl border border-[#E5E5E5] bg-white p-5 shadow-2xl sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[20px] font-black text-[#0C0E0C]">Compartir evento</p>
-            <p className="mt-1 truncate text-[13px] font-bold text-[#667069]">{eventTitle}</p>
+            <p className="text-[20px] font-black text-[#0A0A0A]">Compartir evento</p>
+            <p className="mt-1 truncate text-[13px] font-bold text-[#525252]">{eventTitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#667069] hover:bg-[#F4F7F3] hover:text-[#0C0E0C]"
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#525252] hover:bg-[#F4F7F3] hover:text-[#0A0A0A]"
           >
             <X className="size-4" />
           </button>
@@ -644,12 +644,12 @@ function EventShareDialog({
 
         <div className="mt-5 space-y-4">
           <div>
-            <span className="mb-1.5 block text-[12px] font-black text-[#0C0E0C]">Link del evento</span>
+            <span className="mb-1.5 block text-[12px] font-black text-[#0A0A0A]">Link del evento</span>
             <div className="flex items-stretch gap-2">
               <input
                 value={shareUrl}
                 disabled
-                className="min-w-0 flex-1 rounded-lg border border-[#E7EAE6] bg-[#F4F7F3] px-3.5 py-3 text-[13px] font-bold text-[#667069] outline-none"
+                className="min-w-0 flex-1 rounded-lg border border-[#E5E5E5] bg-[#F4F7F3] px-3.5 py-3 text-[13px] font-bold text-[#525252] outline-none"
               />
               <button
                 type="button"
@@ -662,7 +662,7 @@ function EventShareDialog({
           </div>
         </div>
 
-        <div className="mt-5 border-t border-[#E7EAE6] pt-5">
+        <div className="mt-5 border-t border-[#E5E5E5] pt-5">
           <button
             type="button"
             onClick={onDownload}
@@ -711,7 +711,7 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
         width: EVENT_SHARE_CARD_WIDTH,
         minHeight: EVENT_SHARE_CARD_MIN_HEIGHT,
         boxSizing: 'border-box',
-        background: isMatch ? PARTIDO_GRADIENT : 'linear-gradient(180deg, #0c1e14 0, #14271c 880px, #FAFBF8 880px, #FAFBF8 100%)',
+        background: isMatch ? PARTIDO_GRADIENT : 'linear-gradient(180deg, #0c1e14 0, #14271c 880px, #FAFAFA 880px, #FAFAFA 100%)',
         color: '#ffffff',
         fontFamily: 'DM Sans, Inter, Arial, sans-serif',
         position: 'relative',
@@ -741,7 +741,7 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
           {event.meeting_point && <ShareMeta label="Encuentro" value={event.meeting_point} dark />}
         </div>
 
-        <div style={{ marginTop: 52, flex: 1, borderRadius: 42, background: '#ffffff', color: '#0C0E0C', padding: 46, boxShadow: '0 32px 90px rgba(0,0,0,0.2)' }}>
+        <div style={{ marginTop: 52, flex: 1, borderRadius: 42, background: '#ffffff', color: '#0A0A0A', padding: 46, boxShadow: '0 32px 90px rgba(0,0,0,0.2)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
               <span style={{ width: 18, height: 18, borderRadius: 999, background: color.text }} />
@@ -755,7 +755,7 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
           </div>
 
           {event.description && (
-            <p style={{ margin: '28px 0 0', color: '#667069', fontSize: 30, lineHeight: 1.35, fontWeight: 650 }}>{event.description}</p>
+            <p style={{ margin: '28px 0 0', color: '#525252', fontSize: 30, lineHeight: 1.35, fontWeight: 650 }}>{event.description}</p>
           )}
 
           {planItems.length > 0 ? (
@@ -804,9 +804,9 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
                           {formatAgendaDuration(item.duration, `#${originalIndex + 1}`)}
                         </div>
                         <div style={{ minWidth: 0 }}>
-                          <p style={{ margin: 0, color: '#0C0E0C', fontSize: 28, lineHeight: 1.2, fontWeight: 950 }}>{item.activity}</p>
+                          <p style={{ margin: 0, color: '#0A0A0A', fontSize: 28, lineHeight: 1.2, fontWeight: 950 }}>{item.activity}</p>
                           {item.notes && (
-                            <p style={{ margin: '7px 0 0', color: '#667069', fontSize: 22, lineHeight: 1.34, fontWeight: 650 }}>{item.notes}</p>
+                            <p style={{ margin: '7px 0 0', color: '#525252', fontSize: 22, lineHeight: 1.34, fontWeight: 650 }}>{item.notes}</p>
                           )}
                         </div>
                       </div>
@@ -817,20 +817,20 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
             </div>
           ) : (
             <div style={{ marginTop: 34, borderRadius: 24, background: '#F4F7F3', padding: 28 }}>
-              <p style={{ margin: 0, color: '#667069', fontSize: 30, lineHeight: 1.35, fontWeight: 700 }}>
+              <p style={{ margin: 0, color: '#525252', fontSize: 30, lineHeight: 1.35, fontWeight: 700 }}>
                 {event.instructions || event.share_message || 'Revisá el detalle del evento y confirmá la información con el cuerpo técnico.'}
               </p>
             </div>
           )}
 
           {event.instructions && planItems.length > 0 && (
-            <div style={{ marginTop: 30, borderTop: '2px solid #E7EAE6', paddingTop: 26 }}>
-              <p style={{ margin: 0, color: '#667069', fontSize: 27, lineHeight: 1.35, fontWeight: 750 }}>{event.instructions}</p>
+            <div style={{ marginTop: 30, borderTop: '2px solid #E5E5E5', paddingTop: 26 }}>
+              <p style={{ margin: 0, color: '#525252', fontSize: 27, lineHeight: 1.35, fontWeight: 750 }}>{event.instructions}</p>
             </div>
           )}
         </div>
 
-        <div style={{ marginTop: 34, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: isMatch ? 'rgba(255,255,255,0.7)' : '#667069', fontSize: 26, fontWeight: 800 }}>
+        <div style={{ marginTop: 34, display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: isMatch ? 'rgba(255,255,255,0.7)' : '#525252', fontSize: 26, fontWeight: 800 }}>
           <span>Evento del calendario</span>
           <span>BLOX</span>
         </div>
@@ -842,8 +842,8 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
 function ShareMeta({ label, value, dark }: { label: string; value: string; dark?: boolean }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '155px 1fr', gap: 20, alignItems: 'center' }}>
-      <span style={{ color: dark ? 'rgba(255,255,255,0.46)' : '#8A928C', fontSize: 25, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 1.4 }}>{label}</span>
-      <span style={{ color: dark ? '#ffffff' : '#0C0E0C', fontSize: 31, lineHeight: 1.22, fontWeight: 900 }}>{value}</span>
+      <span style={{ color: dark ? 'rgba(255,255,255,0.46)' : '#737373', fontSize: 25, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 1.4 }}>{label}</span>
+      <span style={{ color: dark ? '#ffffff' : '#0A0A0A', fontSize: 31, lineHeight: 1.22, fontWeight: 900 }}>{value}</span>
     </div>
   )
 }
@@ -859,12 +859,12 @@ function EventDetails({
   const planItems = event.plan_items ?? []
 
   return (
-    <div className={dark ? 'border-t border-white/10 pt-3' : 'mt-3 border-t border-[#E7EAE6] pt-3'}>
+    <div className={dark ? 'border-t border-white/10 pt-3' : 'mt-3 border-t border-[#E5E5E5] pt-3'}>
       <button
         type="button"
         onClick={onToggle}
         className={`flex min-h-[36px] w-full items-center justify-between rounded-lg px-3 text-[12px] font-bold transition-[background-color,transform] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 ${
-          dark ? 'bg-white/10 text-white/80 hover:bg-white/15 focus-visible:ring-white/20' : 'bg-[#FAFBF8] text-[#2a6b4a] hover:bg-[#f0f9f4] focus-visible:ring-[#2a6b4a]/20'
+          dark ? 'bg-white/10 text-white/80 hover:bg-white/15 focus-visible:ring-white/20' : 'bg-[#FAFAFA] text-[#2a6b4a] hover:bg-[#f0f9f4] focus-visible:ring-[#2a6b4a]/20'
         }`}
       >
         <span>Ver detalle</span>
@@ -881,7 +881,7 @@ function EventDetails({
           >
             <div className="pt-3">
               {event.description && (
-                <p className={dark ? 'text-[13px] leading-5 text-white/75' : 'text-[13px] leading-5 text-[#667069]'}>
+                <p className={dark ? 'text-[13px] leading-5 text-white/75' : 'text-[13px] leading-5 text-[#525252]'}>
                   {event.description}
                 </p>
               )}
@@ -891,18 +891,18 @@ function EventDetails({
                     <div
                       key={item.id ?? `${item.activity}-${index}`}
                       className={`grid grid-cols-1 gap-1 rounded-xl px-3 py-2.5 text-[12px] sm:grid-cols-[72px_1fr] ${
-                        dark ? 'bg-white/10 text-white/78' : 'bg-[#FAFBF8] text-[#667069]'
+                        dark ? 'bg-white/10 text-white/78' : 'bg-[#FAFAFA] text-[#525252]'
                       }`}
                     >
                       <span className={dark ? 'font-black tabular-nums text-[#72e0a0]' : 'font-black tabular-nums text-[#2a6b4a]'}>
                         {formatAgendaDuration(item.duration, '-')}
                       </span>
                       <div className="min-w-0">
-                        <p className={dark ? 'font-bold text-white' : 'font-bold text-[#0C0E0C]'}>
+                        <p className={dark ? 'font-bold text-white' : 'font-bold text-[#0A0A0A]'}>
                           {item.activity}
                         </p>
                         {(item.group || item.notes) && (
-                          <p className={dark ? 'mt-0.5 text-white/55' : 'mt-0.5 text-[#667069]'}>
+                          <p className={dark ? 'mt-0.5 text-white/55' : 'mt-0.5 text-[#525252]'}>
                             {[item.group, item.notes].filter(Boolean).join(' - ')}
                           </p>
                         )}

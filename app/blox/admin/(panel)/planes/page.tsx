@@ -35,7 +35,7 @@ export default function BloxAdminPlanesPage() {
       </span>
 
       {/* Titulo */}
-      <h1 className="text-[28px] font-semibold leading-[1.2] text-[#0C0E0C] sm:text-[36px]">
+      <h1 className="text-[28px] font-semibold leading-[1.2] text-[#0A0A0A] sm:text-[36px]">
         Cobros sin perseguir a nadie
       </h1>
       <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#6b7280]">
@@ -50,13 +50,13 @@ export default function BloxAdminPlanesPage() {
           return (
             <div
               key={item.title}
-              className="flex flex-col items-start gap-3 rounded-lg border border-[#E7EAE6] bg-white p-5 text-left"
+              className="flex flex-col items-start gap-3 rounded-lg border border-[#E5E5E5] bg-white p-5 text-left"
             >
               <span className="flex size-10 items-center justify-center rounded-xl bg-[#f0f9f4]">
                 <Icon className="size-5 text-[#2a6b4a]" strokeWidth={1.75} />
               </span>
               <div>
-                <p className="text-[14px] font-semibold text-[#0C0E0C]">{item.title}</p>
+                <p className="text-[14px] font-semibold text-[#0A0A0A]">{item.title}</p>
                 <p className="mt-0.5 text-[13px] leading-relaxed text-[#6b7280]">{item.body}</p>
               </div>
             </div>
@@ -65,9 +65,9 @@ export default function BloxAdminPlanesPage() {
       </div>
 
       {/* CTA de interés */}
-      <div className="mt-10 w-full max-w-md rounded-lg border border-[#E7EAE6] bg-[#FAFBF8] p-6">
+      <div className="mt-10 w-full max-w-md rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-6">
         <CheckCircle2 className="mx-auto size-8 text-[#2a6b4a]" strokeWidth={1.5} />
-        <p className="mt-3 text-[15px] font-semibold text-[#0C0E0C]">
+        <p className="mt-3 text-[15px] font-semibold text-[#0A0A0A]">
           ¿Querés ser de los primeros en usarlo?
         </p>
         <p className="mt-1 text-[13px] text-[#6b7280]">
