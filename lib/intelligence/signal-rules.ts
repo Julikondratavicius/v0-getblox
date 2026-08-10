@@ -6,6 +6,18 @@ import type {
   IntelligenceSignal,
   IntelligenceSignalType,
 } from '@/lib/intelligence/types'
+import { RULES_VERSION, V1_RULE_IDS } from '@/lib/intelligence/types'
+import {
+  BAJA_PROLONGADA_DIAS,
+  FICHA_AVISO_DIAS,
+  FICHA_CRITICA_DIAS,
+  LOW_FEELING,
+  RPE_ALTO,
+  RPE_MUY_ALTO,
+  esBaja,
+} from '@/lib/intelligence/thresholds'
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export type IntelligencePlayer = {
   id: string
@@ -13,6 +25,17 @@ export type IntelligencePlayer = {
   playerStatus: string
   squadName: string | null
   updatedAt: string
+  /** ISO de `players.federation_expiry`. `null` si no está fichado. */
+  federationExpiry?: string | null
+  /**
+   * Desde cuándo rige el estado actual del plantel.
+   *
+   * Hoy la columna `players.player_status_since` NO existe todavía, así que
+   * llega `null` y la regla de baja prolongada degrada a seguimiento. NO usar
+   * `updatedAt` como reemplazo: se mueve al corregir un dorsal, y haría ver un
+   * lesionado de hace un mes como recién marcado.
+   */
+  statusSince?: string | null
 }
 
 export type IntelligenceCheckin = {
@@ -80,7 +103,7 @@ function signal(
     observedAt,
     evidence,
     recommendation,
-    rule: { id: type, version: 1 },
+    rule: { id: type, version: RULES_VERSION },
     score: PRIORITY_WEIGHT[priority] + score,
   }
 }
@@ -153,6 +176,103 @@ function buildStatusSignal(player: IntelligencePlayer): SignalDraft | null {
   )
 }
 
+/**
+ * Ficha federativa por vencer.
+ *
+ * Antes vivía suelta en el dashboard del club, fuera del ranking: un atleta con
+ * la ficha vencida y bienestar bajo aparecía dos veces en dos bloques distintos
+ * sin que nada dijera cuál mirar primero. Como regla, entra al mismo orden.
+ *
+ * Pesa alto pero por debajo de una lesión: la ficha invalida la convocatoria,
+ * no la salud del atleta.
+ */
+function buildFederationSignal(player: IntelligencePlayer, now: number): SignalDraft | null {
+  const expiry = player.federationExpiry
+  if (!expiry) return null
+
+  const expiryTime = isoTime(expiry)
+  if (!expiryTime) return null
+
+  const days = Math.floor((expiryTime - now) / DAY_MS)
+  if (days > FICHA_AVISO_DIAS) return null
+
+  const vencida = days < 0
+  const critica = days <= FICHA_CRITICA_DIAS
+
+  const title = vencida
+    ? 'Tiene la ficha federativa vencida'
+    : days === 0
+      ? 'La ficha federativa le vence hoy'
+      : `La ficha federativa le vence en ${days} ${days === 1 ? 'día' : 'días'}`
+
+  return signal(
+    player.id,
+    'federation_expiry',
+    critica ? 'alta' : 'media',
+    title,
+    vencida
+      ? 'Con la ficha vencida no puede ser incluido en una convocatoria oficial.'
+      : 'Si no se renueva a tiempo queda afuera de las próximas convocatorias.',
+    expiry,
+    [{
+      id: `federation:${player.id}`,
+      label: 'Vencimiento de ficha',
+      value: vencida ? `Vencida hace ${Math.abs(days)} días` : `En ${days} ${days === 1 ? 'día' : 'días'}`,
+      detail: null,
+      observedAt: expiry,
+      source: 'ficha',
+    }],
+    vencida
+      ? 'Gestioná la renovación antes de armar la próxima convocatoria.'
+      : 'Avisale al atleta y coordiná la renovación con la secretaría del club.',
+    vencida ? 90 : critica ? 76 : 60,
+  )
+}
+
+/**
+ * Baja que se estiró más de lo esperable.
+ *
+ * Degrada en SILENCIO cuando falta `players.player_status_since`: la columna
+ * todavía no existe, y emitir una señal "no sé desde cuándo" por cada atleta
+ * de baja agregaría una línea de ruido a todos los casos que ya elevó
+ * `player_status`, sin decir nada accionable. La limitación se comunica una
+ * sola vez en `limitations` del snapshot, no una vez por atleta.
+ *
+ * Tampoco sirve caer a `updated_at`: se mueve al corregir un dorsal, así que
+ * mostraría un lesionado de hace un mes como recién marcado.
+ *
+ * Cuando la columna exista, la regla arranca sola sin tocar nada más.
+ */
+function buildProlongedAbsenceSignal(player: IntelligencePlayer, now: number): SignalDraft | null {
+  if (!esBaja(player.playerStatus)) return null
+
+  const since = player.statusSince ? isoTime(player.statusSince) : 0
+  if (!since) return null
+
+  const label = STATUS_LABELS[player.playerStatus] ?? player.playerStatus
+  const days = Math.floor((now - since) / DAY_MS)
+  if (days < BAJA_PROLONGADA_DIAS) return null
+
+  return signal(
+    player.id,
+    'prolonged_absence',
+    'media',
+    `Lleva ${days} días como ${label.toLocaleLowerCase('es')}`,
+    'La baja se extendió más de lo que suele durar sin una revisión intermedia.',
+    player.statusSince!,
+    [{
+      id: `absence:${player.id}`,
+      label: 'Días en el estado actual',
+      value: `${days} días`,
+      detail: label,
+      observedAt: player.statusSince!,
+      source: 'plantel',
+    }],
+    'Revisá con el responsable si el estado sigue vigente o si corresponde actualizarlo.',
+    68,
+  )
+}
+
 function buildPulseSignals(playerId: string, checkins: IntelligenceCheckin[]): SignalDraft[] {
   const latest = checkins[0]
   if (!latest) return []
@@ -160,7 +280,7 @@ function buildPulseSignals(playerId: string, checkins: IntelligenceCheckin[]): S
   const result: SignalDraft[] = []
   const eventLabel = latest.eventTitle ?? 'el último Pulse'
 
-  if (latest.feeling != null && latest.feeling <= 2) {
+  if (latest.feeling != null && latest.feeling <= LOW_FEELING) {
     const priority: IntelligencePriority = latest.feeling === 1 ? 'alta' : 'media'
     result.push(signal(
       playerId,
@@ -182,7 +302,7 @@ function buildPulseSignals(playerId: string, checkins: IntelligenceCheckin[]): S
     ))
   }
 
-  if (latest.rpe != null && latest.rpe >= 9) {
+  if (latest.rpe != null && latest.rpe >= RPE_MUY_ALTO) {
     const priority: IntelligencePriority = latest.rpe === 10 ? 'alta' : 'media'
     result.push(signal(
       playerId,
@@ -204,7 +324,7 @@ function buildPulseSignals(playerId: string, checkins: IntelligenceCheckin[]): S
     ))
   } else {
     const recentThree = checkins.slice(0, 3)
-    const highCount = recentThree.filter((item) => (item.rpe ?? 0) >= 8).length
+    const highCount = recentThree.filter((item) => (item.rpe ?? 0) >= RPE_ALTO).length
     if (recentThree.length >= 2 && highCount >= 2) {
       result.push(signal(
         playerId,
@@ -214,7 +334,7 @@ function buildPulseSignals(playerId: string, checkins: IntelligenceCheckin[]): S
         'La exigencia percibida se repitió en varias respuestas recientes.',
         latest.respondedAt,
         recentThree
-          .filter((item) => (item.rpe ?? 0) >= 8)
+          .filter((item) => (item.rpe ?? 0) >= RPE_ALTO)
           .map((item) => ({
             id: `rpe:${item.id}`,
             label: 'Esfuerzo percibido',
@@ -379,7 +499,7 @@ function buildTimeline(
       title: row.eventTitle ?? 'Respuesta Pulse',
       detail: [metrics, row.note?.trim() || null].filter(Boolean).join(' — ') || null,
       observedAt: row.respondedAt,
-      tone: (row.feeling ?? 5) <= 2 || (row.rpe ?? 0) >= 9 ? 'atencion' : 'neutral',
+      tone: (row.feeling ?? 5) <= LOW_FEELING || (row.rpe ?? 0) >= RPE_MUY_ALTO ? 'atencion' : 'neutral',
     })
   }
 
@@ -413,10 +533,13 @@ export function buildDecisionCases({
   players,
   checkins,
   availability,
+  now = Date.now(),
 }: {
   players: IntelligencePlayer[]
   checkins: IntelligenceCheckin[]
   availability: IntelligenceAvailability[]
+  /** Inyectable para poder fijar el reloj en los chequeos. */
+  now?: number
 }): AthleteDecisionCase[] {
   const checkinsByPlayer = new Map<string, IntelligenceCheckin[]>()
   const availabilityByPlayer = new Map<string, IntelligenceAvailability[]>()
@@ -451,6 +574,10 @@ export function buildDecisionCases({
     signals.push(...buildPulseSignals(player.id, playerCheckins))
     const availabilitySignal = buildAvailabilitySignal(player.id, playerAvailability)
     if (availabilitySignal) signals.push(availabilitySignal)
+    const federationSignal = buildFederationSignal(player, now)
+    if (federationSignal) signals.push(federationSignal)
+    const absenceSignal = buildProlongedAbsenceSignal(player, now)
+    if (absenceSignal) signals.push(absenceSignal)
 
     if (signals.length === 0) continue
     signals.sort((a, b) => b.score - a.score || isoTime(b.observedAt) - isoTime(a.observedAt))
@@ -458,12 +585,20 @@ export function buildDecisionCases({
     const top = signals[0]!
     const visibleSignals: IntelligenceSignal[] = signals.map(({ score: _score, ...item }) => item)
     const second = visibleSignals[1]
+    const ruleIds = [...new Set(visibleSignals.map((item) => item.rule.id))].sort()
+    // Solo las reglas que ya existían en v1. Si el caso lo elevaron únicamente
+    // reglas nuevas, no hay veredicto viejo que pueda corresponderle.
+    const legacyIds = ruleIds.filter((id) => (V1_RULE_IDS as readonly string[]).includes(id))
     ranked.push({
       id: `case:${player.id}`,
       // Ordenado para que la huella sea estable entre requests: el mismo caso
       // tiene que dar la misma firma aunque cambie el orden de las señales.
-      signature: [...new Set(visibleSignals.map((item) => item.rule.id))].sort().join('+'),
+      signature: ruleIds.join('+'),
+      legacySignature: legacyIds.length > 0 && legacyIds.length < ruleIds.length
+        ? legacyIds.join('+')
+        : null,
       verdict: null,
+      verdictStale: false,
       athlete: {
         id: player.id,
         name: player.fullName,

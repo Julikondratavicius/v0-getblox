@@ -25,6 +25,7 @@ import type { RosterLoadPlayer } from '@/app/api/club/roster-load/route'
 import { Avatar } from '@/components/shared/avatar'
 import { ListPagination, usePaginated } from '@/components/shared/list-pagination'
 import { documentKey } from '@/lib/identity/document'
+import { esBaja } from '@/lib/intelligence/thresholds'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -67,10 +68,10 @@ type ClubInfo = {
 
 type StatusFilter = 'todos' | 'bajas' | 'sin_ficha' | 'disponible' | 'lesionado' | 'recuperacion' | 'ficha_vencida'
 
-// Bajas: jugadores que no podés contar para jugar (no es lo administrativo).
-const BAJA_STATUSES = ['lesionado', 'recuperacion', 'suspendido']
+// Bajas: atletas que no podés contar para jugar (no es lo administrativo).
+// El corte vive en `lib/intelligence/thresholds.ts`, compartido con el motor.
 function isPlayerBaja(p: Player): boolean {
-  return BAJA_STATUSES.includes(p.player_status)
+  return esBaja(p.player_status)
 }
 
 type AddForm = {

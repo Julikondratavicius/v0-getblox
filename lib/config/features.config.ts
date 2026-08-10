@@ -31,6 +31,16 @@ export type FeatureFlags = {
   notas:           boolean
   notificaciones:  boolean   // alertas de vencimiento, etc.
 
+  // ── Atención (motor de señales en el panel de club) ───────────
+  // Rankea qué atleta hay que mirar primero cruzando estado del plantel,
+  // Pulse, disponibilidad declarada y ficha federativa. En testing.
+  //
+  // Misma mecánica que `notas` y por el mismo motivo: NO va en
+  // GLOBAL_DISABLED_FEATURES porque esa lista se aplica DESPUÉS del merge y
+  // pisaría el override por cuenta. Queda `false` en BASE y solo la ve quien
+  // tenga `{"atencion": true}` en `trainers.features`.
+  atencion:        boolean
+
   // ── Negocio ───────────────────────────────────────────────────
   planesDePago:    boolean   // cobros y seguimiento de pagos
   miNegocio:       boolean   // dashboard de métricas
@@ -91,6 +101,7 @@ const BASE: FeatureFlags = {
   mensajes:        false,
   notas:           false,
   notificaciones:  false,
+  atencion:        false,   // en testing, solo por cuenta
   planesDePago:    false,
   miNegocio:       false,
   referidos:       false,

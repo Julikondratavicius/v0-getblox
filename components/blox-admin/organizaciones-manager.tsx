@@ -48,6 +48,7 @@ const FEATURE_LABELS: Record<keyof FeatureFlags, string> = {
   mensajes:        'Mensajes',
   notas:           'Notas del cuerpo técnico',
   notificaciones:  'Notificaciones',
+  atencion:        'Atención (motor de señales)',
   planesDePago:    'Planes de pago',
   miNegocio:       'Dashboard',
   referidos:       'Referidos',

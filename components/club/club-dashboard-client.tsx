@@ -32,6 +32,9 @@ import { STATUS_CONFIG } from '@/components/club/brand'
 import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { AthleteCommentsFeed } from '@/components/shared/athlete-comments-feed'
 import type { AthleteComment } from '@/lib/feedback/athlete-comments'
+import { esBaja } from '@/lib/intelligence/thresholds'
+import { ClubAttentionPanel } from '@/components/club/club-attention-panel'
+import { useFeatures } from '@/hooks/useFeatures'
 import { useSplashGate } from '@/lib/ui/splash-gate'
 import { cn } from '@/lib/utils'
 
@@ -97,6 +100,7 @@ type AvailabilityBlock = {
 }
 
 type DashboardData = {
+  clubId: string
   clubInfo: ClubInfo
   upcomingEvents: ClubEvent[]
   statusCounts: Record<string, number>
@@ -173,8 +177,8 @@ function fedDaysLeft(expiry: string): number {
  */
 const SEMAFORO_STATUSES = Object.keys(STATUS_CONFIG).filter((k) => k !== 'no_seleccionado')
 
-/** Estados con los que no podés contar al jugador para jugar. */
-const BAJA_STATUSES = ['lesionado', 'recuperacion', 'suspendido']
+// `BAJA_STATUSES` vive en `lib/intelligence/thresholds.ts` — es el mismo corte
+// que usa el motor de señales y que el plantel.
 
 // ─── Respuestas a un evento ───────────────────────────────────────────────────
 
@@ -490,6 +494,14 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   // jugador — el motivo por el que el feed vive acá y no solo en el perfil.
   const [statusTarget, setStatusTarget] = React.useState<AthleteComment | null>(null)
 
+  // El panel de atención está en testing: se prende por cuenta con
+  // `{"atencion": true}` en `trainers.features`. Apagado, queda el bloque de
+  // siempre (fichas + bajas), que no se borra hasta que el nuevo esté validado.
+  const { atencion: atencionEnabled } = useFeatures()
+  // Lo decide el panel después de consultar al motor, y de eso depende si el
+  // grid va a una o dos columnas.
+  const [attentionHasCases, setAttentionHasCases] = React.useState(false)
+
   // El splash de carga espera a que esto termine, así al levantarse ya se ve
   // el dashboard en vez de los skeletons.
   useSplashGate(!loading)
@@ -592,7 +604,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
 
         // Bajas con nombre — lo que va a "Requiere tu atención".
         const bajaPlayers = allPlayers
-          .filter((p) => BAJA_STATUSES.includes(p.player_status))
+          .filter((p) => esBaja(p.player_status))
           .map((p) => ({
             player_id: p.id,
             full_name: p.full_name?.trim() || 'Jugador',
@@ -665,6 +677,7 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
 
         if (!cancelled) {
           setData({
+            clubId,
             clubInfo,
             upcomingEvents,
             statusCounts,
@@ -740,7 +753,13 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
 
   // "Requiere tu atención" reemplaza a las tarjetas con números: un nombre se
   // puede accionar, un contador no.
-  const hasAttention = fedAlerts.length > 0 || bajaPlayers.length > 0
+  //
+  // Con el motor prendido la decisión la toma el panel (mira además Pulse y
+  // disponibilidad, así que puede haber casos sin fichas ni bajas). Apagado,
+  // vale la regla vieja.
+  const hasAttention = atencionEnabled
+    ? attentionHasCases
+    : fedAlerts.length > 0 || bajaPlayers.length > 0
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
@@ -863,7 +882,16 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
       />
 
       {/* ── Requiere tu atención ──────────────────────────────────────────── */}
-      {hasAttention && (
+      {atencionEnabled && (
+        <ClubAttentionPanel
+          clubId={data.clubId}
+          slug={slug}
+          token={session.access_token}
+          onCasesChange={setAttentionHasCases}
+        />
+      )}
+
+      {!atencionEnabled && hasAttention && (
         <div>
           <SectionHeader title="Requiere tu atención" />
           <Card noPad>

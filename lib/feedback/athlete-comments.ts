@@ -16,6 +16,8 @@
  * service_role, porque los session_logs son del coach, no del club).
  */
 
+import { LOW_FEELING, RPE_ALTO, RPE_MUY_ALTO } from '@/lib/intelligence/thresholds'
+
 export type AthleteCommentSource = 'routine' | 'calendar'
 
 export type AthleteComment = {
@@ -49,17 +51,24 @@ export type AthleteComment = {
  * RPE 5 y es justamente el que no se puede perder. La señal solo destaca.
  * El bienestar bajo pesa más que el esfuerzo alto: un RPE 9 en un día de carga
  * es esperable, sentirse mal no.
+ *
+ * Los umbrales viven en `lib/intelligence/thresholds.ts` — son los mismos que
+ * usa el motor de señales. Antes estaban duplicados acá con otro valor de RPE,
+ * así que el mismo atleta podía estar destacado en el feed y ausente del
+ * ranking de atención sin explicación posible.
  */
 export type CommentSignal = { label: string; tone: 'alert' | 'warn' }
-
-const LOW_FEELING = 2
-const HIGH_RPE = 8
 
 export function commentSignal(c: Pick<AthleteComment, 'rpe' | 'feeling'>): CommentSignal | null {
   if (c.feeling != null && c.feeling <= LOW_FEELING) {
     return { label: 'Bienestar bajo', tone: 'alert' }
   }
-  if (c.rpe != null && c.rpe >= HIGH_RPE) {
+  // Tres niveles, no dos: un RPE 10 y un RPE 8 no piden lo mismo. El corte de
+  // arriba es el que además eleva un caso en el motor de señales.
+  if (c.rpe != null && c.rpe >= RPE_MUY_ALTO) {
+    return { label: 'Esfuerzo muy alto', tone: 'alert' }
+  }
+  if (c.rpe != null && c.rpe >= RPE_ALTO) {
     return { label: 'Esfuerzo alto', tone: 'warn' }
   }
   return null

@@ -53,6 +53,66 @@ export async function canReadClub(
   return !!membership || !!staff
 }
 
+/** Roles de workspace que traen permiso de editar el plantel de arranque. */
+export const ROLES_WITH_EDIT_ROSTER = ['head_coach', 'club_admin']
+
+export type ClubAccess = { canAccess: boolean; canEditRoster: boolean }
+
+/**
+ * Acceso + permiso de edición del plantel, en una sola consulta.
+ *
+ * Es `canReadClub` pero devolviendo además si puede EDITAR. Vive acá porque lo
+ * necesitan varios endpoints y, cuando esta regla se duplica, diverge: ya pasó
+ * una vez —`getAccess` cortaba en la membresía e ignoraba `squad_staff`, así
+ * que un strength_coach con `can_edit_roster: true` podía agregar jugadores
+ * pero no editarlos (ver [[club-permissions-selfheal-trap]]).
+ *
+ * El acceso lo da cualquiera de los dos caminos; el permiso de edición lo da el
+ * rol admin del workspace O el flag `can_edit_roster` del squad.
+ */
+export async function getClubAccess(
+  supabase: SupabaseClient,
+  userId: string,
+  clubId: string,
+): Promise<ClubAccess> {
+  const { data: trainer } = await supabase
+    .from('trainers')
+    .select('is_superadmin')
+    .eq('id', userId)
+    .maybeSingle()
+
+  if (trainer?.is_superadmin) {
+    return { canAccess: true, canEditRoster: true }
+  }
+
+  const [{ data: membership }, { data: staff }] = await Promise.all([
+    supabase
+      .from('workspace_memberships')
+      .select('role')
+      .eq('user_id', userId)
+      .eq('workspace_type', 'club')
+      .eq('workspace_id', clubId)
+      .maybeSingle(),
+    supabase
+      .from('squad_staff')
+      .select('can_edit_roster, squads!inner(club_id)')
+      .eq('user_id', userId)
+      .eq('squads.club_id', clubId)
+      .limit(1)
+      .maybeSingle(),
+  ])
+
+  if (!membership && !staff) {
+    return { canAccess: false, canEditRoster: false }
+  }
+
+  const canEditRoster =
+    ROLES_WITH_EDIT_ROSTER.includes((membership as { role?: string } | null)?.role ?? '')
+    || !!(staff as { can_edit_roster?: boolean } | null)?.can_edit_roster
+
+  return { canAccess: true, canEditRoster }
+}
+
 /**
  * SELECT paginado que esquiva el tope de 1000 filas por request de PostgREST.
  * Sin esto, un club con muchas sesiones perdería silenciosamente las filas

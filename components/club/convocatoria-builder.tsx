@@ -6,6 +6,7 @@ import { es } from 'date-fns/locale'
 import { IconX as X, IconLoader2 as Loader2, IconCheck as Check, IconAlertCircle as AlertCircle, IconSearch as Search, IconPlus as Plus, IconSend as Send, IconUsers as Users, IconArrowUpRight as ArrowUpRight } from '@tabler/icons-react'
 import { useClubCtx } from '@/components/club/club-session-context'
 import { Avatar, avatarInitials } from '@/components/shared/avatar'
+import { BAJA_STATUSES } from '@/lib/intelligence/thresholds'
 import {
   AVAILABILITY_REASON_LABEL,
   type AvailabilityCondition,
@@ -66,7 +67,6 @@ interface BuilderPlayer {
 type FilterKey = 'todos' | 'disponibles' | 'duda' | 'no' | 'sin_responder' | 'bajas'
 
 const DISPONIBLE_VALUES = ['disponible', 'disponible_restriccion']
-const BAJA_STATUSES     = ['lesionado', 'recuperacion', 'suspendido']
 
 // Desglose de respuestas (cada card filtra al tocarse).
 const RESPONSE_STATS: { key: FilterKey; label: string; bg: string; fg: string }[] = [

@@ -10,6 +10,7 @@ import { RpeTrendChart } from '@/components/shared/rpe-trend-chart'
 import { AthleteCommentsFeed } from '@/components/shared/athlete-comments-feed'
 import { normalizeComment, sortByRecent, COMMENTS_MAX_ITEMS, type AthleteComment } from '@/lib/feedback/athlete-comments'
 import { useSplashGate } from '@/lib/ui/splash-gate'
+import { SIN_REGISTRO_DIAS } from '@/lib/intelligence/thresholds'
 import { useCoach } from '@/components/blox-admin/coach-context'
 
 const font = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
@@ -133,7 +134,7 @@ export function BloxAdminDashboardClient() {
   const totalClients = clients.length
 
   const activeThisWeek = React.useMemo(
-    () => [...sessionMap.values()].filter((s) => daysSince(s.last_logged_at) < 7).length,
+    () => [...sessionMap.values()].filter((s) => daysSince(s.last_logged_at) < SIN_REGISTRO_DIAS).length,
     [sessionMap],
   )
 
@@ -141,7 +142,7 @@ export function BloxAdminDashboardClient() {
     () => clients.filter((c) => {
       const s = sessionMap.get(c.id)
       if (!s) return true // nunca entrenó
-      return daysSince(s.last_logged_at) >= 7
+      return daysSince(s.last_logged_at) >= SIN_REGISTRO_DIAS
     }).length,
     [clients, sessionMap],
   )
@@ -217,7 +218,7 @@ export function BloxAdminDashboardClient() {
             icon={<AlertTriangle className="size-5" strokeWidth={1.75} />}
             label="En riesgo"
             value={atRisk}
-            sub={atRisk > 0 ? 'Más de 7 días sin entrenar' : 'Todo en orden'}
+            sub={atRisk > 0 ? `Más de ${SIN_REGISTRO_DIAS} días sin entrenar` : 'Todo en orden'}
             accent={atRisk > 0 ? '#b45309' : '#2a6b4a'}
             highlight={atRisk > 0}
           />
