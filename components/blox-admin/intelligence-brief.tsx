@@ -25,11 +25,14 @@ import {
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
-import {
-  AttentionCaseList,
-  AttentionCaseRow,
-} from '@/components/shared/attention-case-row'
+import { AttentionCaseRow } from '@/components/shared/attention-case-row'
+import { AttentionCaseGroupBlock } from '@/components/shared/attention-case-group'
 import { AttentionTrendStrip } from '@/components/shared/attention-trend-strip'
+import {
+  defaultOpenThemes,
+  groupCases,
+  type AttentionTheme,
+} from '@/lib/intelligence/grouping'
 import { VERDICT_META } from '@/lib/intelligence/presentation'
 import type {
   AthleteDecisionCase,
@@ -117,6 +120,29 @@ export function IntelligenceBrief() {
   }, [authHeader, is_superadmin])
 
   React.useEffect(() => { void load(clubId) }, [clubId, load])
+
+  // ── Escalón intermedio: grupos por motivo ───────────────────────────────
+  const grupos = React.useMemo(
+    () => groupCases(snapshot?.cases ?? []),
+    [snapshot],
+  )
+
+  // `null` = todavía no tocó nada, así que mandan los defaults (abrir lo
+  // urgente). Una vez que abre o cierra algo, manda su elección: cambiar de
+  // club no tiene por qué pisarle lo que estaba mirando.
+  const [abiertosManual, setAbiertosManual] =
+    React.useState<Set<AttentionTheme> | null>(null)
+
+  const abiertos = abiertosManual ?? defaultOpenThemes(grupos)
+
+  const toggleGrupo = React.useCallback((theme: AttentionTheme) => {
+    setAbiertosManual((prev) => {
+      const base = new Set(prev ?? defaultOpenThemes(grupos))
+      if (base.has(theme)) base.delete(theme)
+      else base.add(theme)
+      return base
+    })
+  }, [grupos])
 
   // ── Veredicto ───────────────────────────────────────────────────────────
   async function vote(item: AthleteDecisionCase, verdict: IntelligenceVerdict) {
@@ -246,21 +272,28 @@ export function IntelligenceBrief() {
       {!loading && snapshot && <AttentionTrendStrip topics={snapshot.trends} />}
 
       {!loading && snapshot && cases.length > 0 && (
-        <AttentionCaseList>
-          {cases.map((item) => (
-            <AttentionCaseRow
-              key={item.id}
-              item={item}
-              actions={
-                <VerdictBar
+        <div className="flex flex-col gap-3">
+          {grupos.map((group) => (
+            <AttentionCaseGroupBlock
+              key={group.theme}
+              group={group}
+              open={abiertos.has(group.theme)}
+              onToggle={() => toggleGrupo(group.theme)}
+              renderCase={(item) => (
+                <AttentionCaseRow
                   item={item}
-                  saving={saving === item.id}
-                  onVote={vote}
+                  actions={
+                    <VerdictBar
+                      item={item}
+                      saving={saving === item.id}
+                      onVote={vote}
+                    />
+                  }
                 />
-              }
+              )}
             />
           ))}
-        </AttentionCaseList>
+        </div>
       )}
 
       {!loading && snapshot && cases.length === 0 && (

@@ -26,6 +26,7 @@ import type {
 import { commentSignal } from '../lib/feedback/athlete-comments'
 import { RULES_VERSION } from '../lib/intelligence/types'
 import { buildTrends, type TrendInput } from '../lib/intelligence/trends'
+import { defaultOpenThemes, groupCases, themeOfCase } from '../lib/intelligence/grouping'
 import {
   ACTIONS,
   MAX_ACTIONS,
@@ -127,6 +128,12 @@ const build = (
 /** Los tipos de señal que elevó el caso, ordenados. */
 const tipos = (cases: ReturnType<typeof build>) =>
   (cases[0]?.signals ?? []).map((s) => s.type).sort()
+
+/** Un pulse para un atleta, como lista, para componer fixtures de varios. */
+const pulseDe = (
+  id: string,
+  vals: { rpe?: number | null; feeling?: number | null; note?: string | null },
+) => [pulse(id, vals)]
 
 // ─── Umbrales: los cortes son los que decimos que son ────────────────────────
 
@@ -407,6 +414,69 @@ const titular = (cases: ReturnType<typeof build>) => cases[0]?.headline ?? ''
   check('el motivo declarado se conserva',
     caso?.summary.includes('tengo final de la facultad'), true)
 }
+
+// ═══ Agrupación por motivo ═══════════════════════════════════════════════════
+//
+// El escalón intermedio del Brief. Lo que se chequea acá es que el motivo se
+// decida por la señal QUE ELEVÓ el caso, y que lo urgente nunca quede
+// escondido detrás de un clic.
+
+{
+  // Un atleta con bienestar bajo Y ficha vencida es un caso de bienestar que
+  // además tiene un trámite, no medio caso de cada cosa.
+  const mixto = build(
+    [player('p1', 'disponible', { federationExpiry: dias(-1) })],
+    [pulse('p1', { feeling: 1 })],
+  )[0]!
+  check('el motivo lo decide la señal que elevó', themeOfCase(mixto), 'bienestar')
+}
+
+check('RPE alto es carga',
+  themeOfCase(build([player('p1')], [pulse('p1', { rpe: 10 })])[0]!), 'carga')
+check('la ficha sola es fichas',
+  themeOfCase(build([conFicha('p1', dias(-1))])[0]!), 'fichas')
+check('la disponibilidad es su propio motivo',
+  themeOfCase(build([player('p1')], [], [availability('p1', 'no_disponible')])[0]!),
+  'disponibilidad')
+
+{
+  const casos = build(
+    [
+      player('a'),
+      player('b'),
+      conFicha('c', dias(2)),
+      conFicha('d', dias(3)),
+    ],
+    [
+      ...pulseDe('a', { feeling: 1 }),
+      ...pulseDe('b', { rpe: 10 }),
+    ],
+  )
+  const g = groupCases(casos)
+
+  check('agrupa sin perder casos',
+    g.reduce((acc, x) => acc + x.cases.length, 0), casos.length)
+  check('no crea grupos vacíos', g.every((x) => x.cases.length > 0), true)
+
+  // Dentro de la misma urgencia manda el TEMA, no la cantidad: dos fichas por
+  // vencer NO pueden quedar arriba de alguien que reporta sentirse 1/5.
+  check('el bienestar manda sobre lo administrativo', g[0]?.theme, 'bienestar')
+  check('las fichas quedan últimas', g[g.length - 1]?.theme, 'fichas')
+
+  // Y arrancan abiertos: si Blox dice que es urgente, no puede además pedir
+  // un clic para mostrarlo.
+  const abiertos = defaultOpenThemes(g)
+  check('lo urgente arranca abierto',
+    g.filter((x) => x.altaCount > 0).every((x) => abiertos.has(x.theme)), true)
+}
+
+{
+  // Sin nada urgente la pantalla no puede aparecer toda cerrada.
+  const g = groupCases(build([conFicha('c', dias(20)), conFicha('d', dias(25))]))
+  check('sin urgentes abre el primero', defaultOpenThemes(g).size, 1)
+}
+
+check('sin casos no hay grupos', groupCases([]).length, 0)
 
 // ═══ Tendencia del plantel ═══════════════════════════════════════════════════
 //
