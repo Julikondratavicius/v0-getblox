@@ -364,9 +364,12 @@ function VerdictBar({
             aria-pressed={active}
             title={VERDICT_META[v].hint}
             className={cn(
-              'inline-flex h-7 items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors disabled:opacity-40',
+              'inline-flex h-7 cursor-pointer items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors disabled:opacity-40',
+              // El activo va con el botón canónico del admin (verde Blox). El
+              // negro puro es color de TEXTO, no de marca: como fondo de botón
+              // hace que la pantalla deje de parecer Blox.
               active
-                ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
+                ? 'border-[var(--admin-btn)] bg-[var(--admin-btn)] text-[var(--admin-btn-fg)]'
                 : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#D4D4D4] hover:text-[#0A0A0A]',
             )}
           >

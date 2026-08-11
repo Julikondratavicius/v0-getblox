@@ -29,14 +29,26 @@ export type TrendPoint = {
   n: number
 }
 
+/** Una observación del plantel en un día concreto, lista para graficar. */
+export type TrendSample = {
+  at: string
+  value: number
+}
+
 export type TrendTopic = {
   key: TrendKey
   label: string
   /** Cómo leer un valor alto. El esfuerzo alto no es "bueno". */
   higherIsBetter: boolean
   unit: string
-  /** Máximo posible de la escala, para poder dibujar sin normalizar mal. */
-  scaleMax: number
+  /** Mínimo y máximo de la escala, para el eje Y. */
+  domain: [number, number]
+  /**
+   * Serie diaria para el gráfico. Un punto por día CON datos: los días sin
+   * respuestas no aparecen, así la línea corta en vez de inventar continuidad.
+   */
+  samples: TrendSample[]
+  /** Resumen semanal — los cuatro números que se comparan entre sí. */
   points: TrendPoint[]
   current: number | null
   previous: number | null
@@ -89,12 +101,42 @@ function bucketizar(rows: TrendInput[], now: number): TrendInput[][] {
   return buckets
 }
 
+/** Agrupa por día calendario, para la serie que se grafica. */
+function porDia(
+  rows: TrendInput[],
+  valorDe: (rows: TrendInput[]) => { value: number | null; n: number },
+): TrendSample[] {
+  const dias = new Map<string, TrendInput[]>()
+
+  for (const row of rows) {
+    const t = new Date(row.respondedAt)
+    if (!Number.isFinite(t.getTime())) continue
+    const key = `${t.getFullYear()}-${t.getMonth()}-${t.getDate()}`
+    const lista = dias.get(key) ?? []
+    lista.push(row)
+    dias.set(key, lista)
+  }
+
+  return Array.from(dias.entries())
+    .map(([, lista]) => {
+      const { value } = valorDe(lista)
+      // El día se ancla al primer registro, no al `key`, para no reconstruir
+      // la fecha a mano.
+      const at = lista
+        .map((r) => r.respondedAt)
+        .sort()[0]!
+      return value == null ? null : { at, value }
+    })
+    .filter((s): s is TrendSample => s != null)
+    .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime())
+}
+
 function resumir(
   key: TrendKey,
   label: string,
   higherIsBetter: boolean,
   unit: string,
-  scaleMax: number,
+  domain: [number, number],
   buckets: TrendInput[][],
   now: number,
   valorDe: (rows: TrendInput[]) => { value: number | null; n: number },
@@ -122,7 +164,8 @@ function resumir(
     label,
     higherIsBetter,
     unit,
-    scaleMax,
+    domain,
+    samples: porDia(buckets.flat(), valorDe),
     points,
     current,
     previous,
@@ -155,12 +198,12 @@ export function buildTrends({
   const buckets = bucketizar(checkins, now)
 
   const esfuerzo = resumir(
-    'esfuerzo', 'Esfuerzo', false, '/10', 10, buckets, now,
+    'esfuerzo', 'Esfuerzo', false, '/10', [1, 10], buckets, now,
     (rows) => promedio(rows.map((r) => r.rpe).filter((v): v is number => v != null)),
   )
 
   const bienestar = resumir(
-    'bienestar', 'Bienestar', true, '/5', 5, buckets, now,
+    'bienestar', 'Bienestar', true, '/5', [1, 5], buckets, now,
     (rows) => promedio(rows.map((r) => r.feeling).filter((v): v is number => v != null)),
   )
 
@@ -168,7 +211,7 @@ export function buildTrends({
   // denominador es el plantel entero a propósito — es la métrica que dice si
   // el resto del Brief está mirando a todos o a una minoría.
   const respuesta = resumir(
-    'respuesta', 'Respuesta al Pulse', true, '%', 100, buckets, now,
+    'respuesta', 'Respuesta al Pulse', true, '%', [0, 100], buckets, now,
     (rows) => {
       if (totalAthletes <= 0) return { value: null, n: 0 }
       const distintos = new Set(rows.map((r) => r.playerId)).size
