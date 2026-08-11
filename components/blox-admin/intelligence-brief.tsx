@@ -29,6 +29,7 @@ import {
   AttentionCaseList,
   AttentionCaseRow,
 } from '@/components/shared/attention-case-row'
+import { AttentionTrendStrip } from '@/components/shared/attention-trend-strip'
 import { VERDICT_META } from '@/lib/intelligence/presentation'
 import type {
   AthleteDecisionCase,
@@ -238,6 +239,11 @@ export function IntelligenceBrief() {
           ))}
         </div>
       )}
+
+      {/* La franja va ANTES de la lista: primero cómo viene el conjunto,
+          después a quién mirar. Sin el contexto, tres casos no se sabe si son
+          un mal día o el final de una escalada. */}
+      {!loading && snapshot && <AttentionTrendStrip topics={snapshot.trends} />}
 
       {!loading && snapshot && cases.length > 0 && (
         <AttentionCaseList>

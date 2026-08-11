@@ -1,3 +1,5 @@
+import type { TrendTopic } from '@/lib/intelligence/trends'
+
 export type IntelligencePriority = 'alta' | 'media' | 'seguimiento'
 
 /**
@@ -128,6 +130,11 @@ export type IntelligenceSnapshot = {
     signalsDetected: number
   }
   cases: AthleteDecisionCase[]
+  /**
+   * Cómo viene el plantel, no solo cómo está hoy. Vacío cuando todavía no hay
+   * respuestas suficientes: media docena de check-ins no es una tendencia.
+   */
+  trends: TrendTopic[]
   limitations: string[]
   truncated: boolean
 }

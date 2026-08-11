@@ -19,6 +19,7 @@ import type {
   IntelligenceCheckin,
   IntelligencePlayer,
 } from '@/lib/intelligence/signal-rules'
+import { buildTrends } from '@/lib/intelligence/trends'
 import type { IntelligenceSnapshot, IntelligenceVerdict } from '@/lib/intelligence/types'
 
 /** Ventana hacia atrás de check-ins que se considera. */
@@ -285,6 +286,16 @@ export async function loadClubSignals(
       signalsDetected: cases.reduce((total, item) => total + item.signals.length, 0),
     },
     cases,
+    trends: buildTrends({
+      checkins: checkins.map((row) => ({
+        playerId: row.playerId,
+        rpe: row.rpe,
+        feeling: row.feeling,
+        respondedAt: row.respondedAt,
+      })),
+      totalAthletes: players.length,
+      now: now.getTime(),
+    }),
     limitations: [
       'Las reglas observan estado del plantel, Pulse, disponibilidad de los próximos eventos y ficha federativa.',
       'Las recomendaciones son apoyo para revisar contexto: no diagnostican ni predicen lesiones.',

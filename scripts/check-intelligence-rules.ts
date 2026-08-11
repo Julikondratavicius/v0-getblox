@@ -25,6 +25,7 @@ import type {
 } from '../lib/intelligence/signal-rules'
 import { commentSignal } from '../lib/feedback/athlete-comments'
 import { RULES_VERSION } from '../lib/intelligence/types'
+import { buildTrends, type TrendInput } from '../lib/intelligence/trends'
 import {
   ACTIONS,
   MAX_ACTIONS,
@@ -405,6 +406,77 @@ const titular = (cases: ReturnType<typeof build>) => cases[0]?.headline ?? ''
   ])[0]
   check('el motivo declarado se conserva',
     caso?.summary.includes('tengo final de la facultad'), true)
+}
+
+// ═══ Tendencia del plantel ═══════════════════════════════════════════════════
+//
+// Un gráfico puede mentir sin que se note: si interpola una semana vacía,
+// dibuja una caída que nunca pasó y el coach decide sobre eso. Estos chequeos
+// existen para que la línea corte donde no hay datos.
+
+const DIA = 24 * 60 * 60 * 1000
+const SEM = 7 * DIA
+
+/** n check-ins de distintos atletas en la semana `atras`. */
+function semana(atras: number, n: number, rpe: number, feeling = 3): TrendInput[] {
+  return Array.from({ length: n }, (_, i) => ({
+    playerId: `pl-${atras}-${i}`,
+    rpe,
+    feeling,
+    respondedAt: new Date(NOW - atras * SEM - DIA).toISOString(),
+  }))
+}
+
+const trends = (checkins: TrendInput[], totalAthletes = 20) =>
+  buildTrends({ checkins, totalAthletes, now: NOW })
+
+const esfuerzoDe = (checkins: TrendInput[]) =>
+  trends(checkins).find((t) => t.key === 'esfuerzo')
+
+{
+  // Sin volumen no hay tendencia: se devuelve vacío en vez de un gráfico de
+  // dos puntos que afirma cosas que no puede sostener.
+  check('poca muestra no genera tópicos', trends(semana(0, 2, 7)).length, 0)
+}
+
+{
+  const t = esfuerzoDe([...semana(2, 4, 6), ...semana(1, 4, 7), ...semana(0, 4, 8)])
+  check('el actual es el último período', t?.current, 8)
+  check('el anterior es el previo',       t?.previous, 7)
+  check('el techo es el máximo',          t?.max, 8)
+  check('la media promedia los períodos', t?.mean, 7)
+}
+
+{
+  // Una semana con dos respuestas no representa al plantel: el punto queda en
+  // null y la línea se corta ahí.
+  const t = esfuerzoDe([...semana(2, 4, 6), ...semana(1, 2, 10), ...semana(0, 4, 6)])
+  const vacios = t?.points.filter((p) => p.value == null).length ?? 0
+  check('el período flojo no genera punto', vacios > 0, true)
+  check('el pico flojo no contamina el techo', t?.max, 6)
+}
+
+{
+  // Si esta semana todavía nadie contestó, el vigente es el último que sí
+  // tuvo datos — no un "—" que hace pensar que se rompió algo.
+  const t = esfuerzoDe([...semana(3, 4, 5), ...semana(2, 4, 9)])
+  check('sin datos esta semana, vale el último', t?.current, 9)
+}
+
+{
+  const t = trends([...semana(2, 4, 7), ...semana(1, 4, 7), ...semana(0, 4, 7)])
+  check('esfuerzo: más alto NO es mejor',
+    t.find((x) => x.key === 'esfuerzo')?.higherIsBetter, false)
+  check('bienestar: más alto SÍ es mejor',
+    t.find((x) => x.key === 'bienestar')?.higherIsBetter, true)
+}
+
+{
+  // Respuesta al Pulse: el denominador es el plantel entero, que es lo que
+  // dice si el Brief está mirando a todos o a una minoría.
+  const t = trends([...semana(1, 5, 7), ...semana(0, 5, 7)], 10)
+    .find((x) => x.key === 'respuesta')
+  check('la respuesta se mide sobre el plantel', t?.current, 50)
 }
 
 // ═══ Catálogo de acciones ════════════════════════════════════════════════════
