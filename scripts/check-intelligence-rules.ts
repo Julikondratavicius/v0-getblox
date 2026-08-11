@@ -25,7 +25,12 @@ import type {
 } from '../lib/intelligence/signal-rules'
 import { commentSignal } from '../lib/feedback/athlete-comments'
 import { RULES_VERSION } from '../lib/intelligence/types'
-import { buildTrends, type TrendInput } from '../lib/intelligence/trends'
+import {
+  buildTrends,
+  resumir as resumirTrend,
+  tieneDatos as tieneDatosTrend,
+  type TrendInput,
+} from '../lib/intelligence/trends'
 import { defaultOpenThemes, groupCases, themeOfCase } from '../lib/intelligence/grouping'
 import { buildNarrative } from '../lib/intelligence/narrative'
 import {
@@ -528,68 +533,103 @@ check('sin casos no hay grupos', groupCases([]).length, 0)
 // existen para que la línea corte donde no hay datos.
 
 const DIA = 24 * 60 * 60 * 1000
-const SEM = 7 * DIA
 
-/** n check-ins de distintos atletas en la semana `atras`. */
-function semana(atras: number, n: number, rpe: number, feeling = 3): TrendInput[] {
+/** n observaciones de distintos atletas, `atras` días atrás. */
+function dia(
+  atras: number,
+  n: number,
+  vals: { rpe?: number; feeling?: number; units?: number },
+): TrendInput[] {
   return Array.from({ length: n }, (_, i) => ({
     playerId: `pl-${atras}-${i}`,
-    rpe,
-    feeling,
-    respondedAt: new Date(NOW - atras * SEM - DIA).toISOString(),
+    rpe: vals.rpe ?? null,
+    feeling: vals.feeling ?? null,
+    units: vals.units ?? null,
+    respondedAt: new Date(NOW - atras * DIA).toISOString(),
   }))
 }
 
 const trends = (checkins: TrendInput[], totalAthletes = 20) =>
-  buildTrends({ checkins, totalAthletes, now: NOW })
+  buildTrends({ checkins, totalAthletes })
 
-const esfuerzoDe = (checkins: TrendInput[]) =>
-  trends(checkins).find((t) => t.key === 'esfuerzo')
+const topicoDe = (checkins: TrendInput[], key: string, totalAthletes = 20) =>
+  trends(checkins, totalAthletes).find((t) => t.key === key)
 
 {
-  // Sin volumen no hay tendencia: se devuelve vacío en vez de un gráfico de
-  // dos puntos que afirma cosas que no puede sostener.
-  check('poca muestra no genera tópicos', trends(semana(0, 2, 7)).length, 0)
+  // Un tópico sin ninguna observación no se devuelve: una tarjeta vacía ocupa
+  // el mismo lugar que una llena y no dice nada.
+  const t = trends(dia(1, 4, { rpe: 7 }))
+  check('sin feeling no hay tópico de bienestar', t.some((x) => x.key === 'bienestar'), false)
+  check('con rpe sí hay tópico de esfuerzo',      t.some((x) => x.key === 'esfuerzo'), true)
 }
 
 {
-  const t = esfuerzoDe([...semana(2, 4, 6), ...semana(1, 4, 7), ...semana(0, 4, 8)])
-  check('el actual es el último período', t?.current, 8)
-  check('el anterior es el previo',       t?.previous, 7)
-  check('el techo es el máximo',          t?.max, 8)
-  check('la media promedia los períodos', t?.mean, 7)
+  // Los días sin datos NO generan punto: la línea corta en vez de interpolar
+  // una caída que nunca pasó.
+  const t = topicoDe([...dia(5, 4, { rpe: 6 }), ...dia(1, 4, { rpe: 8 })], 'esfuerzo')
+  check('solo hay puntos donde hubo datos', t?.samples.length, 2)
+  check('los puntos van del más viejo al más nuevo',
+    (t?.samples[0]?.value ?? 0) < (t?.samples[1]?.value ?? 0), true)
 }
 
 {
-  // Una semana con dos respuestas no representa al plantel: el punto queda en
-  // null y la línea se corta ahí.
-  const t = esfuerzoDe([...semana(2, 4, 6), ...semana(1, 2, 10), ...semana(0, 4, 6)])
-  const vacios = t?.points.filter((p) => p.value == null).length ?? 0
-  check('el período flojo no genera punto', vacios > 0, true)
-  check('el pico flojo no contamina el techo', t?.max, 6)
+  // Los cuatro números se calculan sobre el RANGO elegido, no sobre todo el
+  // histórico: si mirás la semana, el año pasado no puede mover el techo.
+  const datos = [
+    ...dia(200, 4, { rpe: 10 }),  // muy viejo: fuera de semana y de mes
+    ...dia(20, 4, { rpe: 4 }),    // dentro del mes, fuera de la semana
+    ...dia(1, 4, { rpe: 6 }),     // dentro de la semana
+  ]
+  const t = topicoDe(datos, 'esfuerzo')!
+
+  const semana = resumirTrend(t, 'semana', NOW)
+  check('el rango semanal ignora lo viejo', semana.max, 6)
+
+  const mes = resumirTrend(t, 'mes', NOW)
+  check('el rango mensual incluye el mes',  mes.max, 6)
+  check('el rango mensual ignora el año',   mes.mean, 5)
+
+  const anio = resumirTrend(t, 'anio', NOW)
+  check('el rango anual ve todo', anio.max, 10)
 }
 
 {
-  // Si esta semana todavía nadie contestó, el vigente es el último que sí
-  // tuvo datos — no un "—" que hace pensar que se rompió algo.
-  const t = esfuerzoDe([...semana(3, 4, 5), ...semana(2, 4, 9)])
-  check('sin datos esta semana, vale el último', t?.current, 9)
+  // Si el período en curso no tiene datos, vale el último que sí hubo: un
+  // guión haría pensar que se rompió algo.
+  const t = topicoDe([...dia(9, 4, { rpe: 9 })], 'esfuerzo')!
+  check('sin datos en el período, vale el último', resumirTrend(t, 'mes', NOW).current, 9)
 }
 
 {
-  const t = trends([...semana(2, 4, 7), ...semana(1, 4, 7), ...semana(0, 4, 7)])
+  const t = trends([...dia(1, 4, { rpe: 7, feeling: 3 })])
   check('esfuerzo: más alto NO es mejor',
     t.find((x) => x.key === 'esfuerzo')?.higherIsBetter, false)
   check('bienestar: más alto SÍ es mejor',
     t.find((x) => x.key === 'bienestar')?.higherIsBetter, true)
+  check('carga: más alto NO es mejor',
+    trends(dia(1, 4, { units: 400 })).find((x) => x.key === 'carga')?.higherIsBetter, false)
 }
 
 {
   // Respuesta al Pulse: el denominador es el plantel entero, que es lo que
   // dice si el Brief está mirando a todos o a una minoría.
-  const t = trends([...semana(1, 5, 7), ...semana(0, 5, 7)], 10)
-    .find((x) => x.key === 'respuesta')
-  check('la respuesta se mide sobre el plantel', t?.current, 50)
+  const t = topicoDe(dia(1, 5, { rpe: 7 }), 'respuesta', 10)
+  check('la respuesta se mide sobre el plantel', t?.samples[0]?.value, 50)
+}
+
+{
+  // Carga: sale de las sesiones de rutina (RPE x minutos), no del Pulse.
+  const t = topicoDe(dia(1, 2, { units: 420 }), 'carga')
+  check('la carga usa las unidades de la sesión', t?.samples[0]?.value, 420)
+  check('la carga no tiene escala fija',          t?.domain, null)
+}
+
+{
+  // Un rango sin muestra suficiente no se dibuja.
+  const t = topicoDe(dia(1, 2, { rpe: 7 }), 'esfuerzo')!
+  check('dos observaciones no alcanzan', tieneDatosTrend(resumirTrend(t, 'semana', NOW)), false)
+  const t2 = topicoDe(dia(1, 6, { rpe: 7 }), 'esfuerzo')!
+  check('seis observaciones sí alcanzan', tieneDatosTrend(resumirTrend(t2, 'semana', NOW)), true)
 }
 
 // ═══ Catálogo de acciones ════════════════════════════════════════════════════

@@ -19,7 +19,7 @@ import type {
   IntelligenceCheckin,
   IntelligencePlayer,
 } from '@/lib/intelligence/signal-rules'
-import { buildTrends } from '@/lib/intelligence/trends'
+import { TREND_WINDOW_DAYS, buildTrends } from '@/lib/intelligence/trends'
 import type { IntelligenceSnapshot, IntelligenceVerdict } from '@/lib/intelligence/types'
 
 /** Ventana hacia atrás de check-ins que se considera. */
@@ -41,8 +41,17 @@ type PlayerRow = {
   player_status: string
   current_squad_id: string
   updated_at: string
+  /** Vínculo con `clients`, que es de donde cuelgan las sesiones de rutina. */
+  client_id: string | null
   federation_expiry?: string | null
   player_status_since?: string | null
+}
+
+type SessionLogRow = {
+  client_id: string
+  rpe: number | null
+  duration_minutes: number | null
+  logged_at: string
 }
 
 type CheckinRow = {
@@ -73,7 +82,7 @@ function isMissingColumn(error: { code?: string } | null): boolean {
   return error?.code === '42703'
 }
 
-const PLAYER_COLUMNS_BASE = 'id, full_name, player_status, current_squad_id, updated_at'
+const PLAYER_COLUMNS_BASE = 'id, full_name, player_status, current_squad_id, updated_at, client_id'
 // `player_status_since` no existe todavía; se pide igual y se cae al base si el
 // esquema no la tiene. Sin ella, la regla de baja prolongada degrada sola.
 const PLAYER_COLUMNS_FULL = `${PLAYER_COLUMNS_BASE}, federation_expiry, player_status_since`
@@ -162,6 +171,44 @@ async function loadAvailability(
   }
 }
 
+/**
+ * Sesiones de rutina del plantel, para la carga semanal (sRPE).
+ *
+ * Van por `clients` y no por `players`: la rutina se registra en la app del
+ * atleta, que es donde vive la DURACIÓN real. El calendario dice cuánto se
+ * planificó; la sesión dice cuánto entrenó de verdad, y la carga se calcula
+ * sobre lo segundo.
+ */
+async function loadSessionLogs(
+  supabase: SupabaseClient,
+  clientIds: string[],
+  fromIso: string,
+): Promise<SessionLogRow[]> {
+  if (clientIds.length === 0) return []
+
+  const rows: SessionLogRow[] = []
+  for (let from = 0; from < MAX_CHECKINS; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('session_logs')
+      .select('client_id, rpe, duration_minutes, logged_at')
+      .in('client_id', clientIds)
+      .gte('logged_at', fromIso)
+      .not('rpe', 'is', null)
+      .order('logged_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1)
+
+    // La carga es un extra de la franja de tendencia: si falla, el resto del
+    // snapshot tiene que salir igual.
+    if (error) return rows
+
+    const page = (data ?? []) as SessionLogRow[]
+    rows.push(...page)
+    if (page.length < PAGE_SIZE) return rows
+  }
+
+  return rows
+}
+
 export class ClubNotFoundError extends Error {
   constructor() {
     super('Club no encontrado.')
@@ -191,12 +238,16 @@ export async function loadClubSignals(
 
   const now = new Date()
   const windowFrom = new Date(now.getTime() - WINDOW_DAYS * 24 * 60 * 60 * 1_000)
+  // La franja de tendencia llega hasta un año atrás para poder ofrecer la
+  // vista anual; las SEÑALES siguen mirando solo la ventana corta, porque un
+  // caso de hace ocho meses no requiere atención hoy.
+  const trendFrom = new Date(now.getTime() - TREND_WINDOW_DAYS * 24 * 60 * 60 * 1_000)
   const upcomingTo = new Date(now.getTime() + UPCOMING_DAYS * 24 * 60 * 60 * 1_000)
 
   const [playerRows, squadsRes, checkinsResult, eventsRes] = await Promise.all([
     loadPlayers(supabase, clubId),
     supabase.from('squads').select('id, name').eq('club_id', clubId),
-    loadCheckins(supabase, clubId, windowFrom.toISOString()),
+    loadCheckins(supabase, clubId, trendFrom.toISOString()),
     supabase
       .from('club_events')
       .select('id, title, type, starts_at')
@@ -258,7 +309,24 @@ export async function loadClubSignals(
       }
     })
 
-  const cases = buildDecisionCases({ players, checkins, availability, now: now.getTime() })
+  // Las señales solo miran la ventana corta: un caso de hace ocho meses no
+  // requiere atención hoy.
+  const cases = buildDecisionCases({
+    players,
+    checkins: checkins.filter((row) =>
+      new Date(row.respondedAt).getTime() >= windowFrom.getTime()),
+    availability,
+    now: now.getTime(),
+  })
+
+  // Carga: sale de las sesiones de rutina, no del Pulse (el Pulse no captura
+  // duración). Se mapea de client_id a player_id para que la serie hable del
+  // mismo plantel.
+  const clientIds = playerRows.map((r) => r.client_id).filter((v): v is string => !!v)
+  const playerOfClient = new Map(
+    playerRows.filter((r) => r.client_id).map((r) => [r.client_id!, r.id]),
+  )
+  const sessionRows = await loadSessionLogs(supabase, clientIds, trendFrom.toISOString())
 
   if (options.authorId) {
     await hydrateVerdicts(supabase, clubId, options.authorId, cases)
@@ -287,14 +355,27 @@ export async function loadClubSignals(
     },
     cases,
     trends: buildTrends({
-      checkins: checkins.map((row) => ({
-        playerId: row.playerId,
-        rpe: row.rpe,
-        feeling: row.feeling,
-        respondedAt: row.respondedAt,
-      })),
+      checkins: [
+        ...checkins.map((row) => ({
+          playerId: row.playerId,
+          rpe: row.rpe,
+          feeling: row.feeling,
+          units: null,
+          respondedAt: row.respondedAt,
+        })),
+        // Las sesiones de rutina solo aportan carga: su RPE ya se cuenta en el
+        // Pulse cuando el evento existe, y mezclarlos duplicaría el esfuerzo.
+        ...sessionRows
+          .filter((row) => row.rpe != null && (row.duration_minutes ?? 0) > 0)
+          .map((row) => ({
+            playerId: playerOfClient.get(row.client_id) ?? row.client_id,
+            rpe: null,
+            feeling: null,
+            units: row.rpe! * row.duration_minutes!,
+            respondedAt: row.logged_at,
+          })),
+      ],
       totalAthletes: players.length,
-      now: now.getTime(),
     }),
     limitations: [
       'Las reglas observan estado del plantel, Pulse, disponibilidad de los próximos eventos y ficha federativa.',

@@ -24,8 +24,9 @@
  */
 
 import * as React from 'react'
-import { format, parseISO } from 'date-fns'
+import { format, parseISO, startOfMonth } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { IconChevronDown as ChevronDown } from '@tabler/icons-react'
 import {
   Area,
   AreaChart,
@@ -36,7 +37,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { TrendKey, TrendTopic } from '@/lib/intelligence/trends'
+import {
+  RANGE_DAYS,
+  resumir,
+  tieneDatos,
+  type TrendKey,
+  type TrendRange,
+  type TrendTopic,
+} from '@/lib/intelligence/trends'
 import { cn } from '@/lib/utils'
 
 const BLOX = {
@@ -76,6 +84,14 @@ const READINGS: Record<TrendKey, (v: number) => { label: string; color: string; 
     : v >= 50 ? { label: 'Aceptable', color: '#84cc16', bg: '#f7fee7' }
     : v >= 30 ? { label: 'Floja',    color: '#f59e0b', bg: '#fffbeb' }
     :           { label: 'Muy floja', color: '#ef4444', bg: '#fef2f2' },
+
+  // Unidades de carga por sesión (RPE × minutos). Los cortes salen de lo
+  // habitual en sRPE: una sesión de 60' a RPE 7 son 420 UA.
+  carga: (v) =>
+    v <= 200 ? { label: 'Suave',     color: '#22c55e', bg: '#f0fdf4' }
+    : v <= 400 ? { label: 'Moderada', color: '#84cc16', bg: '#f7fee7' }
+    : v <= 600 ? { label: 'Alta',     color: '#f59e0b', bg: '#fffbeb' }
+    :            { label: 'Muy alta', color: '#ef4444', bg: '#fef2f2' },
 }
 
 type ChartPoint = { value: number; label: string; fullDate: string }
@@ -137,22 +153,59 @@ function TrendDot(props: {
  * para ver la otra — o sea, a filtrar para comparar, que es exactamente lo
  * contrario de lo que hace falta para leer el estado del plantel de un vistazo.
  */
-function MetricCard({ topic }: { topic: TrendTopic }) {
-  const gradientId = React.useId()
-  const { current, previous, higherIsBetter } = topic
+/**
+ * Los puntos que se grafican para un rango.
+ *
+ * Semana y mes muestran los días tal cual. El año agrupa por mes: 365 puntos
+ * en 300px no es un gráfico, es una mancha.
+ */
+function puntosDe(topic: TrendTopic, range: TrendRange, now: number): ChartPoint[] {
+  const desde = now - RANGE_DAYS[range] * 24 * 60 * 60 * 1000
+  const enRango = topic.samples.filter((s) => new Date(s.at).getTime() >= desde)
 
+  if (range !== 'anio') {
+    return enRango.map((s) => {
+      const d = parseISO(s.at)
+      return {
+        value: s.value,
+        label: format(d, 'd MMM', { locale: es }),
+        fullDate: format(d, "d 'de' MMMM", { locale: es }),
+      }
+    })
+  }
+
+  const meses = new Map<string, { suma: number; n: number; ts: number }>()
+  for (const s of enRango) {
+    const d = parseISO(s.at)
+    const key = format(d, 'yyyy-MM')
+    const prev = meses.get(key) ?? { suma: 0, n: 0, ts: startOfMonth(d).getTime() }
+    prev.suma += s.value
+    prev.n += 1
+    meses.set(key, prev)
+  }
+
+  return Array.from(meses.values())
+    .sort((a, b) => a.ts - b.ts)
+    .map((m) => {
+      const d = new Date(m.ts)
+      return {
+        value: Math.round((m.suma / m.n) * 10) / 10,
+        label: format(d, 'MMM', { locale: es }),
+        fullDate: format(d, 'MMMM yyyy', { locale: es }),
+      }
+    })
+}
+
+function MetricCard({ topic, range }: { topic: TrendTopic; range: TrendRange }) {
+  const gradientId = React.useId()
+
+  const now = Date.now()
+  const { current, previous, max, mean } = resumir(topic, range, now)
   const read = current != null ? READINGS[topic.key](current) : null
   const delta = current != null && previous != null ? current - previous : null
-  const mejora = delta == null || delta === 0 ? null : (delta > 0) === higherIsBetter
+  const mejora = delta == null || delta === 0 ? null : (delta > 0) === topic.higherIsBetter
 
-  const data: ChartPoint[] = topic.samples.map((s) => {
-    const d = parseISO(s.at)
-    return {
-      value: s.value,
-      label: format(d, 'd MMM', { locale: es }),
-      fullDate: format(d, "d 'de' MMMM", { locale: es }),
-    }
-  })
+  const data = puntosDe(topic, range, now)
 
   return (
     <div className="min-w-0 flex-1 rounded-2xl border border-[#E5E5E5] bg-white p-4">
@@ -206,7 +259,7 @@ function MetricCard({ topic }: { topic: TrendTopic }) {
 
               <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="4 4" />
               <XAxis dataKey="label" hide />
-              <YAxis domain={topic.domain} hide />
+              <YAxis domain={topic.domain ?? ['auto', 'auto']} hide />
               <Tooltip
                 cursor={{ stroke: GRID, strokeWidth: 1 }}
                 content={<TrendTooltip topic={topic} />}
@@ -215,9 +268,9 @@ function MetricCard({ topic }: { topic: TrendTopic }) {
 
               {/* La media dibujada: es la referencia contra la que se lee todo
                   lo demás, así que tiene que estar EN el gráfico, no al lado. */}
-              {topic.mean != null && (
+              {mean != null && (
                 <ReferenceLine
-                  y={topic.mean}
+                  y={mean}
                   stroke="#f59e0b"
                   strokeDasharray="5 5"
                   strokeWidth={1.5}
@@ -241,33 +294,83 @@ function MetricCard({ topic }: { topic: TrendTopic }) {
       )}
 
       <div className="mt-2 grid grid-cols-3 gap-2 border-t border-[#F5F5F5] pt-2">
-        <Dato label="Antes" value={previous}   unit={topic.unit} />
-        <Dato label="Techo" value={topic.max}  unit={topic.unit} />
-        <Dato label="Media" value={topic.mean} unit={topic.unit} />
+        <Dato label="Antes" value={previous} unit={topic.unit} />
+        <Dato label="Techo" value={max}      unit={topic.unit} />
+        <Dato label="Media" value={mean}     unit={topic.unit} />
       </div>
     </div>
   )
 }
 
+const RANGES: { value: TrendRange; label: string }[] = [
+  { value: 'semana', label: 'Semana' },
+  { value: 'mes',    label: 'Mes' },
+  { value: 'anio',   label: 'Año' },
+]
+
 export function AttentionTrendStrip({ topics }: { topics: TrendTopic[] }) {
-  // Sin datos suficientes no se dibuja nada. Un gráfico plano de dos puntos
-  // ocupa el mismo lugar que uno útil y afirma cosas que no puede sostener.
+  const [range, setRange] = React.useState<TrendRange>('mes')
+  // Replegada la sección queda en una línea. El estado del plantel importa,
+  // pero no todos los días: cuando ya lo miraste, lo que querés es el espacio
+  // para los casos.
+  const [abierta, setAbierta] = React.useState(true)
+
   if (topics.length === 0) return null
+
+  // Sin datos suficientes en ESTE rango no se dibuja el tópico: un gráfico de
+  // dos puntos ocupa el mismo lugar que uno útil y afirma lo que no puede.
+  const visibles = topics.filter((t) => tieneDatos(resumir(t, range)))
 
   return (
     <section className="mb-5">
-      <div className="mb-2 flex items-baseline justify-between px-1">
-        <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A3A3A3]">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+        <button
+          type="button"
+          onClick={() => setAbierta((v) => !v)}
+          aria-expanded={abierta}
+          className="flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#A3A3A3] transition-colors hover:text-[#525252]"
+        >
+          <ChevronDown className={cn('size-3.5 transition-transform', !abierta && '-rotate-90')} />
           Cómo viene el plantel
-        </h2>
-        <span className="text-[11px] text-[#A3A3A3]">últimas 6 semanas</span>
+        </button>
+
+        {abierta && (
+          <div className="flex rounded-xl bg-[#F5F5F5] p-0.5">
+            {RANGES.map((r) => (
+              <button
+                key={r.value}
+                type="button"
+                onClick={() => setRange(r.value)}
+                aria-pressed={range === r.value}
+                className={cn(
+                  'cursor-pointer rounded-[10px] px-3 py-1 text-[12px] font-bold transition-colors',
+                  range === r.value
+                    ? 'bg-white text-[#0A0A0A] shadow-sm'
+                    : 'text-[#525252] hover:text-[#0A0A0A]',
+                )}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row">
-        {topics.map((t) => (
-          <MetricCard key={t.key} topic={t} />
-        ))}
-      </div>
+      {abierta && (
+        visibles.length === 0 ? (
+          <div className="rounded-2xl border border-[#E5E5E5] bg-white px-5 py-8 text-center">
+            <p className="text-[12px] text-[#525252]">
+              Todavía no hay respuestas suficientes en este período
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 lg:flex-row">
+            {visibles.map((t) => (
+              <MetricCard key={t.key} topic={t} range={range} />
+            ))}
+          </div>
+        )
+      )}
     </section>
   )
 }
