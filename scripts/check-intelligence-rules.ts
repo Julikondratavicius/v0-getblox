@@ -27,6 +27,7 @@ import { commentSignal } from '../lib/feedback/athlete-comments'
 import { RULES_VERSION } from '../lib/intelligence/types'
 import { buildTrends, type TrendInput } from '../lib/intelligence/trends'
 import { defaultOpenThemes, groupCases, themeOfCase } from '../lib/intelligence/grouping'
+import { buildNarrative } from '../lib/intelligence/narrative'
 import {
   ACTIONS,
   MAX_ACTIONS,
@@ -413,6 +414,48 @@ const titular = (cases: ReturnType<typeof build>) => cases[0]?.headline ?? ''
   ])[0]
   check('el motivo declarado se conserva',
     caso?.summary.includes('tengo final de la facultad'), true)
+}
+
+// ═══ Relato del caso ═════════════════════════════════════════════════════════
+//
+// El párrafo tiene que leerse como algo que un coach le diría a otro. Y sobre
+// todo NO puede afirmar nada que el atleta no haya reportado: es texto sobre
+// la salud de una persona.
+
+{
+  const caso = build([player('p1')], [pulse('p1', { feeling: 1, note: 'me tira el isquio' })])[0]!
+  const n = buildNarrative(caso)
+  check('arranca con el nombre', n.startsWith('Atleta'), true)
+  check('cuenta la sensación',   n.includes('1/5'), true)
+  check('cita el comentario',    n.includes('me tira el isquio'), true)
+  check('encadena con conector', n.includes('Además') || n.includes('Y '), true)
+  check('cierra las oraciones',  n.trim().endsWith('.'), true)
+}
+
+{
+  // Una sola señal no puede quedar con conectores colgando.
+  const n = buildNarrative(build([player('p1', 'lesionado')])[0]!)
+  check('una sola señal no lleva conector', /Además|También/.test(n), false)
+}
+
+{
+  // Más de cuatro señales dejaría de ser un relato y volvería a ser la lista
+  // de la que veníamos.
+  const caso = build(
+    [player('p1', 'lesionado', { federationExpiry: dias(-1), statusSince: dias(-40) })],
+    [pulse('p1', { feeling: 1, rpe: 10, note: 'me duele' })],
+    [availability('p1', 'no_disponible')],
+  )[0]!
+  const oraciones = buildNarrative(caso).split('.').filter((s) => s.trim())
+  check('el relato se corta en 4 oraciones', oraciones.length <= 4, true)
+}
+
+{
+  // El motivo declarado entra al relato: es lo que el titular no puede llevar.
+  const caso = build([player('p1')], [], [
+    { ...availability('p1', 'no_disponible'), note: 'tengo final' },
+  ])[0]!
+  check('el relato incluye el motivo', buildNarrative(caso).includes('tengo final'), true)
 }
 
 // ═══ Agrupación por motivo ═══════════════════════════════════════════════════

@@ -26,6 +26,7 @@ import * as React from 'react'
 import { IconChevronDown as ChevronDown } from '@tabler/icons-react'
 import type { AthleteDecisionCase } from '@/lib/intelligence/types'
 import { PRIORITY_META, SOURCE_LABEL, fmtRelative } from '@/lib/intelligence/presentation'
+import { buildNarrative } from '@/lib/intelligence/narrative'
 import { cn } from '@/lib/utils'
 
 /** Momento de la línea de tiempo: una observación con su fuente y cuándo fue. */
@@ -146,30 +147,47 @@ export function AttentionCaseRow({
 
       {open && (
         <div className="border-t border-[#F5F5F5] bg-[#FAFAFA] py-4 pl-5 pr-4">
-          {/* ── Qué vio Blox ─────────────────────────────────────────────── */}
-          <ul className="mb-3">
-            {evidencia.map((ev, i) => (
-              <TimelineItem
-                key={ev.id}
-                label={ev.label}
-                value={ev.value}
-                source={ev.source}
-                at={ev.observedAt}
-                last={i === evidencia.length - 1}
-              />
-            ))}
-          </ul>
+          {/* ── Qué le está pasando ──────────────────────────────────────── */}
+          {/* El párrafo primero, los datos después. La lista de campos decía
+              qué dato llegó y cuándo, pero armar el relato con eso es
+              justamente el trabajo que Blox tiene que ahorrar. */}
+          <p className="text-[14px] leading-6 text-[#0A0A0A]">
+            {buildNarrative(item)}
+          </p>
 
-          {/* ── Qué haría Blox ───────────────────────────────────────────── */}
-          {/* Se redacta como sugerencia y no como orden: la decisión es del
-              coach, y el copy tiene que sonar como alguien que acompaña. */}
+          {/* ── Qué falta averiguar ──────────────────────────────────────── */}
+          {/* Separado del relato a propósito: si va pegado, el párrafo termina
+              en una recomendación y se lee como una orden. */}
           {item.recommendation && (
-            <p className="rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-[13px] leading-5 text-[#0A0A0A]">
+            <p className="mt-2.5 border-l-2 border-[#72e0a0] pl-3 text-[13px] leading-5 text-[#525252]">
               {item.recommendation}
             </p>
           )}
 
           {actions}
+
+          {/* ── El respaldo ──────────────────────────────────────────────── */}
+          {/* Plegado: es lo que sostiene el párrafo, no lo que venís a leer.
+              Pero tiene que estar, porque una afirmación sobre un atleta sin
+              el dato atrás no se puede evaluar. */}
+          <details className="mt-3">
+            <summary className="cursor-pointer list-none text-[12px] font-semibold text-[#737373] hover:text-[#0A0A0A]">
+              Ver los {evidencia.length} registros
+            </summary>
+            <ul className="mt-2.5">
+              {evidencia.map((ev, i) => (
+                <TimelineItem
+                  key={ev.id}
+                  label={ev.label}
+                  value={ev.value}
+                  source={ev.source}
+                  at={ev.observedAt}
+                  last={i === evidencia.length - 1}
+                />
+              ))}
+            </ul>
+          </details>
+
           {footer}
         </div>
       )}
