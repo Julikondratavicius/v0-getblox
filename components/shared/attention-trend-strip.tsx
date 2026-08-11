@@ -129,33 +129,33 @@ function TrendDot(props: {
   )
 }
 
-/** Tarjeta-selector: el número de hoy y hacia dónde va. Al tocarla cambia el gráfico. */
-function MetricTab({
-  topic,
-  active,
-  onClick,
-}: {
-  topic: TrendTopic
-  active: boolean
-  onClick: () => void
-}) {
+/**
+ * Una métrica, completa: su número, su lectura y su evolución.
+ *
+ * Cada métrica tiene su propio gráfico y se ven todas a la vez. La versión
+ * anterior compartía UN gráfico entre las tres y obligaba a tocar una pestaña
+ * para ver la otra — o sea, a filtrar para comparar, que es exactamente lo
+ * contrario de lo que hace falta para leer el estado del plantel de un vistazo.
+ */
+function MetricCard({ topic }: { topic: TrendTopic }) {
+  const gradientId = React.useId()
   const { current, previous, higherIsBetter } = topic
+
   const read = current != null ? READINGS[topic.key](current) : null
   const delta = current != null && previous != null ? current - previous : null
   const mejora = delta == null || delta === 0 ? null : (delta > 0) === higherIsBetter
 
+  const data: ChartPoint[] = topic.samples.map((s) => {
+    const d = parseISO(s.at)
+    return {
+      value: s.value,
+      label: format(d, 'd MMM', { locale: es }),
+      fullDate: format(d, "d 'de' MMMM", { locale: es }),
+    }
+  })
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'min-w-0 flex-1 cursor-pointer rounded-2xl border p-4 text-left transition-colors',
-        active
-          ? 'border-[#2a6b4a] bg-white'
-          : 'border-[#E5E5E5] bg-white hover:border-[#D4D4D4]',
-      )}
-    >
+    <div className="min-w-0 flex-1 rounded-2xl border border-[#E5E5E5] bg-white p-4">
       <div className="flex items-baseline justify-between gap-2">
         <p className="truncate text-[12px] font-semibold text-[#525252]">{topic.label}</p>
         {delta != null && delta !== 0 && (
@@ -170,42 +170,89 @@ function MetricTab({
         )}
       </div>
 
-      <p className="mt-1.5 text-[28px] font-bold leading-none tracking-[-0.02em] text-[#0A0A0A] tabular-nums">
-        {current == null ? '—' : current}
-        <span className="ml-0.5 text-[14px] font-semibold text-[#A3A3A3]">{topic.unit}</span>
-      </p>
+      <div className="mt-1.5 flex items-end gap-2">
+        <p className="text-[28px] font-bold leading-none tracking-[-0.02em] text-[#0A0A0A] tabular-nums">
+          {current == null ? '—' : current}
+          <span className="ml-0.5 text-[14px] font-semibold text-[#A3A3A3]">{topic.unit}</span>
+        </p>
+        {/* La palabra es lo que convierte el número en una lectura: "4,3/10"
+            no dice si eso es alto para este plantel; "Moderado" sí. */}
+        {read && (
+          <span
+            className="mb-0.5 rounded-lg px-2 py-0.5 text-[11px] font-bold"
+            style={{ background: read.bg, color: read.color }}
+          >
+            {read.label}
+          </span>
+        )}
+      </div>
 
-      {/* La palabra es lo que convierte el número en una lectura. */}
-      {read && (
-        <span
-          className="mt-2 inline-block rounded-lg px-2 py-0.5 text-[11px] font-bold"
-          style={{ background: read.bg, color: read.color }}
-        >
-          {read.label}
-        </span>
+      {data.length < 2 ? (
+        <div className="mt-3 flex h-[92px] items-center justify-center rounded-lg bg-[#FAFAFA] px-3 text-center">
+          <p className="text-[11px] leading-4 text-[#737373]">
+            Faltan respuestas para dibujar la evolución
+          </p>
+        </div>
+      ) : (
+        <div className="mt-3 h-[92px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
+              <defs>
+                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={BLOX.brandLight} stopOpacity={0.28} />
+                  <stop offset="100%" stopColor={BLOX.brandLight} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+
+              <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="4 4" />
+              <XAxis dataKey="label" hide />
+              <YAxis domain={topic.domain} hide />
+              <Tooltip
+                cursor={{ stroke: GRID, strokeWidth: 1 }}
+                content={<TrendTooltip topic={topic} />}
+                isAnimationActive={false}
+              />
+
+              {/* La media dibujada: es la referencia contra la que se lee todo
+                  lo demás, así que tiene que estar EN el gráfico, no al lado. */}
+              {topic.mean != null && (
+                <ReferenceLine
+                  y={topic.mean}
+                  stroke="#f59e0b"
+                  strokeDasharray="5 5"
+                  strokeWidth={1.5}
+                />
+              )}
+
+              <Area
+                type="monotone"
+                dataKey="value"
+                stroke={BLOX.brand}
+                strokeWidth={2.5}
+                fill={`url(#${gradientId})`}
+                dot={<TrendDot topicKey={topic.key} />}
+                activeDot={<TrendDot topicKey={topic.key} active />}
+                isAnimationActive={false}
+                connectNulls={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
       )}
-    </button>
+
+      <div className="mt-2 grid grid-cols-3 gap-2 border-t border-[#F5F5F5] pt-2">
+        <Dato label="Antes" value={previous}   unit={topic.unit} />
+        <Dato label="Techo" value={topic.max}  unit={topic.unit} />
+        <Dato label="Media" value={topic.mean} unit={topic.unit} />
+      </div>
+    </div>
   )
 }
 
 export function AttentionTrendStrip({ topics }: { topics: TrendTopic[] }) {
-  const [activeKey, setActiveKey] = React.useState<TrendKey | null>(null)
-  const gradientId = React.useId()
-
   // Sin datos suficientes no se dibuja nada. Un gráfico plano de dos puntos
   // ocupa el mismo lugar que uno útil y afirma cosas que no puede sostener.
   if (topics.length === 0) return null
-
-  const active = topics.find((t) => t.key === activeKey) ?? topics[0]!
-
-  const data: ChartPoint[] = active.samples.map((s) => {
-    const d = parseISO(s.at)
-    return {
-      value: s.value,
-      label: format(d, 'd MMM', { locale: es }),
-      fullDate: format(d, "d 'de' MMMM", { locale: es }),
-    }
-  })
 
   return (
     <section className="mb-5">
@@ -216,101 +263,10 @@ export function AttentionTrendStrip({ topics }: { topics: TrendTopic[] }) {
         <span className="text-[11px] text-[#A3A3A3]">últimas 6 semanas</span>
       </div>
 
-      {/* Nivel 1: los tres números de un vistazo. */}
-      <div className="mb-3 flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-col gap-3 lg:flex-row">
         {topics.map((t) => (
-          <MetricTab
-            key={t.key}
-            topic={t}
-            active={t.key === active.key}
-            onClick={() => setActiveKey(t.key)}
-          />
+          <MetricCard key={t.key} topic={t} />
         ))}
-      </div>
-
-      {/* Nivel 2: la evolución del que estás mirando. */}
-      <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <p className="text-[13px] font-bold text-[#0A0A0A]">{active.label}</p>
-          <div className="flex gap-5">
-            {/* La media es la referencia contra la que se lee todo lo demás, y
-                por eso además se dibuja en el gráfico. */}
-            <Dato label="Media" value={active.mean} unit={active.unit} />
-            <Dato label="Techo" value={active.max} unit={active.unit} />
-          </div>
-        </div>
-
-        {data.length < 2 ? (
-          <div className="flex h-[190px] items-center justify-center rounded-lg bg-[#FAFAFA]">
-            <p className="text-[12px] text-[#525252]">
-              Todavía no hay suficientes respuestas para dibujar la evolución
-            </p>
-          </div>
-        ) : (
-          <div className="h-[210px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                <defs>
-                  <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={BLOX.brandLight} stopOpacity={0.28} />
-                    <stop offset="100%" stopColor={BLOX.brandLight} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-
-                <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="4 4" />
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: AXIS, fontSize: 10 }}
-                  minTickGap={24}
-                  interval="preserveStartEnd"
-                  dy={6}
-                />
-                <YAxis
-                  domain={active.domain}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: AXIS, fontSize: 10 }}
-                  width={32}
-                />
-                <Tooltip
-                  cursor={{ stroke: GRID, strokeWidth: 1 }}
-                  content={<TrendTooltip topic={active} />}
-                  isAnimationActive={false}
-                />
-
-                {active.mean != null && (
-                  <ReferenceLine
-                    y={active.mean}
-                    stroke="#f59e0b"
-                    strokeDasharray="5 5"
-                    strokeWidth={1.5}
-                    label={{
-                      value: 'media',
-                      position: 'right',
-                      fill: '#b45309',
-                      fontSize: 10,
-                      fontWeight: 700,
-                    }}
-                  />
-                )}
-
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  stroke={BLOX.brand}
-                  strokeWidth={2.5}
-                  fill={`url(#${gradientId})`}
-                  dot={<TrendDot topicKey={active.key} />}
-                  activeDot={<TrendDot topicKey={active.key} active />}
-                  isAnimationActive={false}
-                  connectNulls={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )}
       </div>
     </section>
   )

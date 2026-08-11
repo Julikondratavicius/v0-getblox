@@ -272,7 +272,11 @@ export function IntelligenceBrief() {
       {!loading && snapshot && <AttentionTrendStrip topics={snapshot.trends} />}
 
       {!loading && snapshot && cases.length > 0 && (
-        <div className="flex flex-col gap-3">
+        /* Grilla y no columna: con cuatro o cinco motivos, una sola columna
+           obliga a scrollear para saber qué grupos existen. Lado a lado se ven
+           todos y se elige dónde entrar. `items-start` para que una tarjeta
+           abierta no estire a su vecina. */
+        <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
           {grupos.map((group) => (
             <AttentionCaseGroupBlock
               key={group.theme}

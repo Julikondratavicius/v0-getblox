@@ -34,6 +34,8 @@ import { AthleteCommentsFeed } from '@/components/shared/athlete-comments-feed'
 import type { AthleteComment } from '@/lib/feedback/athlete-comments'
 import { esBaja } from '@/lib/intelligence/thresholds'
 import { ClubAttentionPanel } from '@/components/club/club-attention-panel'
+import { AttentionTrendStrip } from '@/components/shared/attention-trend-strip'
+import { useClubIntelligence } from '@/hooks/useClubIntelligence'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useSplashGate } from '@/lib/ui/splash-gate'
 import { cn } from '@/lib/utils'
@@ -506,9 +508,13 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   // Acá cliente y servidor tienen que preguntar exactamente lo mismo.
   const { dbFeatures } = useCoach()
   const atencionEnabled = dbFeatures.atencion === true
-  // Lo decide el panel después de consultar al motor, y de eso depende si el
-  // grid va a una o dos columnas.
-  const [attentionHasCases, setAttentionHasCases] = React.useState(false)
+
+  // Un solo pedido del snapshot para toda la pantalla: lo comparten la franja
+  // de tendencia (full-width, arriba) y el panel de casos (más abajo).
+  const intel = useClubIntelligence(
+    atencionEnabled ? (data?.clubId ?? null) : null,
+    session.access_token,
+  )
 
   // El splash de carga espera a que esto termine, así al levantarse ya se ve
   // el dashboard en vez de los skeletons.
@@ -762,12 +768,9 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
   // "Requiere tu atención" reemplaza a las tarjetas con números: un nombre se
   // puede accionar, un contador no.
   //
-  // Con el motor prendido la decisión la toma el panel (mira además Pulse y
-  // disponibilidad, así que puede haber casos sin fichas ni bajas). Apagado,
-  // vale la regla vieja.
-  const hasAttention = atencionEnabled
-    ? attentionHasCases
-    : fedAlerts.length > 0 || bajaPlayers.length > 0
+  // Solo gobierna el bloque legacy: con el motor prendido, el panel nuevo va
+  // full-width y decide solo qué mostrar.
+  const hasAttention = fedAlerts.length > 0 || bajaPlayers.length > 0
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
@@ -851,7 +854,14 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
         </Card>
       )}
 
+      {/* ── Cómo viene el plantel ─────────────────────────────────────────── */}
+      {/* Reemplaza al "Pulso del plantel" cuando el motor está prendido: son la
+          misma información y la regla es que cada cifra viva en un solo lugar.
+          La franja además cubre bienestar y respuesta, no solo esfuerzo. */}
+      {atencionEnabled && <AttentionTrendStrip topics={intel.snapshot?.trends ?? []} />}
+
       {/* ── Pulso del plantel (RPE) ───────────────────────────────────────── */}
+      {!atencionEnabled && (
       <div>
         <SectionHeader title="Pulso del plantel" />
         {rpeCheckins.length > 0 ? (
@@ -877,27 +887,28 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
           </Card>
         )}
       </div>
+      )}
 
-      {/* ── Lo que dicen los atletas · Requiere tu atención ─────────────── */}
-      {/* Lado a lado a propósito: el comentario del atleta suele ser el motivo
-          por el que alguien entra en "requiere tu atención". Se leen juntos. */}
-      <div className={cn('grid gap-5', hasAttention && 'lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]')}>
+      {/* ── Requiere tu atención ──────────────────────────────────────────── */}
+      {/* Full-width y arriba de los comentarios: es lo que hay que decidir hoy,
+          y con los casos agrupados en grilla ya no entra en media pantalla. */}
+      {atencionEnabled && (
+        <ClubAttentionPanel
+          snapshot={intel.snapshot}
+          ctx={intel.ctx}
+          loading={intel.loading}
+          clubId={data.clubId}
+          slug={slug}
+          token={session.access_token}
+        />
+      )}
+
       {/* ── Lo que dicen los atletas ──────────────────────────────────────── */}
       <AthleteCommentsFeed
         items={comments}
         profileHref={() => `/club/${slug}/plantel`}
         onChangeStatus={(item) => setStatusTarget(item)}
       />
-
-      {/* ── Requiere tu atención ──────────────────────────────────────────── */}
-      {atencionEnabled && (
-        <ClubAttentionPanel
-          clubId={data.clubId}
-          slug={slug}
-          token={session.access_token}
-          onCasesChange={setAttentionHasCases}
-        />
-      )}
 
       {!atencionEnabled && hasAttention && (
         <div>
@@ -984,7 +995,6 @@ export function ClubDashboardClient({ slug }: { slug: string }) {
           </Card>
         </div>
       )}
-      </div>
 
       {/* ── Respuestas: próximo partido y entrenamiento (conviven) ─────────── */}
       {availabilityBlocks.map((block) => (
