@@ -1,54 +1,44 @@
 'use client'
 
 /**
- * Blox Brief — Nivel 1 (observa) + Nivel 2 (recomienda).
+ * Blox Brief — qué necesita tu atención hoy.
  *
- * Regla de producto de esta entrega: **una tarjeta por atleta, no una por
- * dato**. Blox agrupa las observaciones, muestra exactamente por qué elevó el
- * caso, y redacta una recomendación prudente. No ejecuta nada.
+ * Regla de producto: **una tarjeta por atleta, no una por dato**. Blox agrupa
+ * las observaciones, muestra la secuencia que lo llevó a elevar el caso, y
+ * sugiere. No ejecuta nada.
  *
- * El veredicto útil/ruido es lo que habilita todo lo que viene después: antes
- * de automatizar hay que saber qué señales producen decisiones reales.
+ * Sobre la forma: esta pantalla se rediseñó porque las tarjetas grandes dejaban
+ * entrar una y media en pantalla. Para decidir a quién mirar primero hay que
+ * poder VER a todos primero. De ahí la lista densa y la línea de tiempo dentro
+ * de cada caso, en `components/shared/attention-case-row.tsx`.
+ *
+ * Sobre el tono: Blox acompaña, no manda. El coach decide. Por eso el veredicto
+ * pregunta "¿te sirvió?" y no "¿esto era señal o ruido?".
  */
 
 import * as React from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  IconAlertTriangle as AlertTriangle,
-  IconChevronDown as ChevronDown,
-  IconChevronUp as ChevronUp,
-  IconEye as Eye,
   IconMoodCheck as MoodCheck,
   IconRefresh as Refresh,
-  IconThumbDown as ThumbDown,
-  IconThumbUp as ThumbUp,
 } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
+import {
+  AttentionCaseList,
+  AttentionCaseRow,
+} from '@/components/shared/attention-case-row'
+import { VERDICT_META } from '@/lib/intelligence/presentation'
 import type {
   AthleteDecisionCase,
   IntelligenceClubOption,
   IntelligenceSnapshot,
   IntelligenceVerdict,
 } from '@/lib/intelligence/types'
-import {
-  PRIORITY_META,
-  SOURCE_LABEL,
-  fmtDate,
-  fmtRelative,
-} from '@/lib/intelligence/presentation'
+import { cn } from '@/lib/utils'
 
 const FONT = { fontFamily: 'var(--font-dm-sans), system-ui, sans-serif' } as const
-
-/**
- * La gravedad nunca se comunica solo con color: cada prioridad lleva ícono,
- * etiqueta escrita y color. Si alguien no distingue el matiz, la etiqueta
- * sigue diciendo lo mismo.
- */
-// Los mapas de presentación viven en `lib/intelligence/presentation.ts`,
-// compartidos con el panel del club para que no puedan divergir.
 
 export function IntelligenceBrief() {
   const supabase = React.useMemo(() => createBrowserSupabase(), [])
@@ -56,12 +46,12 @@ export function IntelligenceBrief() {
   const { is_superadmin } = useCoach()
   const router = useRouter()
 
-  const [clubs, setClubs]         = React.useState<IntelligenceClubOption[]>([])
-  const [clubId, setClubId]       = React.useState<string>('')
-  const [snapshot, setSnapshot]   = React.useState<IntelligenceSnapshot | null>(null)
-  const [loading, setLoading]     = React.useState(true)
-  const [error, setError]         = React.useState<string | null>(null)
-  const [saving, setSaving]       = React.useState<string | null>(null)
+  const [clubs, setClubs]       = React.useState<IntelligenceClubOption[]>([])
+  const [clubId, setClubId]     = React.useState<string>('')
+  const [snapshot, setSnapshot] = React.useState<IntelligenceSnapshot | null>(null)
+  const [loading, setLoading]   = React.useState(true)
+  const [error, setError]       = React.useState<string | null>(null)
+  const [saving, setSaving]     = React.useState<string | null>(null)
 
   React.useEffect(() => {
     setItems([{ label: 'Blox Brief' }])
@@ -69,8 +59,7 @@ export function IntelligenceBrief() {
 
   // El link vive escondido en el sidebar, pero la ruta se puede tipear. Sin
   // esto, cualquier coach logueado veía la pantalla (vacía, porque las APIs
-  // devuelven 401) y se enteraba de que la feature existe. Mismo patrón que
-  // Partners y Organizaciones.
+  // devuelven 401) y se enteraba de que la feature existe.
   React.useEffect(() => {
     if (!is_superadmin) router.replace('/blox/admin/clientes')
   }, [is_superadmin, router])
@@ -81,7 +70,7 @@ export function IntelligenceBrief() {
     return token ? { Authorization: `Bearer ${token}` } : null
   }, [supabase])
 
-  // ── Clubes disponibles ────────────────────────────────────────────────────
+  // ── Clubes disponibles ──────────────────────────────────────────────────
   React.useEffect(() => {
     if (!is_superadmin) return
     let cancelled = false
@@ -105,7 +94,7 @@ export function IntelligenceBrief() {
     return () => { cancelled = true }
   }, [authHeader, is_superadmin])
 
-  // ── Snapshot del club elegido ─────────────────────────────────────────────
+  // ── Snapshot del club elegido ───────────────────────────────────────────
   const load = React.useCallback(async (id: string) => {
     if (!id || !is_superadmin) return
     setLoading(true)
@@ -128,7 +117,7 @@ export function IntelligenceBrief() {
 
   React.useEffect(() => { void load(clubId) }, [clubId, load])
 
-  // ── Veredicto ─────────────────────────────────────────────────────────────
+  // ── Veredicto ───────────────────────────────────────────────────────────
   async function vote(item: AthleteDecisionCase, verdict: IntelligenceVerdict) {
     if (!snapshot) return
     const next = item.verdict === verdict ? null : verdict
@@ -178,30 +167,41 @@ export function IntelligenceBrief() {
 
   if (!is_superadmin) return null
 
-  const alta  = snapshot?.cases.filter((c) => c.priority === 'alta') ?? []
-  const resto = snapshot?.cases.filter((c) => c.priority !== 'alta') ?? []
+  const cases = snapshot?.cases ?? []
   const sinNovedades = snapshot
     ? Math.max(0, snapshot.metrics.totalAthletes - snapshot.metrics.athletesRequiringAttention)
     : 0
 
   return (
     <div className="w-full p-6" style={FONT}>
-      {/* ── Encabezado ──────────────────────────────────────────────────── */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1A1D1B]">Blox Brief</h1>
-          <p className="mt-1 text-sm text-[#525252]">
-            Qué requiere atención ahora. Blox agrupa las observaciones por atleta y explica por qué las elevó.
-          </p>
+      {/* ── Encabezado ─────────────────────────────────────────────────── */}
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          {/* La frase hace el trabajo del dashboard. Se lee de un saque y ya
+              decís si tenés que hacer algo o no. */}
+          <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-[#0A0A0A]">
+            {!snapshot
+              ? 'Blox Brief'
+              : cases.length === 0
+                ? 'Hoy no hay nada urgente'
+                : `${cases.length} ${cases.length === 1 ? 'atleta necesita' : 'atletas necesitan'} que los mires`}
+          </h1>
+          {snapshot && (
+            <p className="mt-1 text-[14px] text-[#525252]">
+              {sinNovedades > 0 && `${sinNovedades} sin novedades · `}
+              {snapshot.metrics.athletesWithRecentPulse} de {snapshot.metrics.totalAthletes} respondieron
+              el Pulse esta semana
+            </p>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {clubs.length > 0 && (
             <select
               value={clubId}
               onChange={(e) => setClubId(e.target.value)}
               aria-label="Club"
-              className="h-11 rounded-xl border border-[#E5E5E5] bg-white px-3 text-sm font-medium text-[#1A1D1B]"
+              className="h-10 rounded-xl border border-[#E5E5E5] bg-white px-3 text-[13px] font-medium text-[#0A0A0A]"
             >
               {clubs.map((club) => (
                 <option key={club.id} value={club.id}>{club.name}</option>
@@ -212,94 +212,96 @@ export function IntelligenceBrief() {
             type="button"
             onClick={() => void load(clubId)}
             disabled={loading || !clubId}
-            className="flex h-11 items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 text-sm font-semibold text-[#1A1D1B] disabled:opacity-50"
+            aria-label="Actualizar"
+            className="flex size-10 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white text-[#525252] transition-colors hover:bg-[#FAFAFA] hover:text-[#0A0A0A] disabled:opacity-40"
           >
-            <Refresh className="size-4" aria-hidden />
-            Actualizar
+            <Refresh className={cn('size-4', loading && 'animate-spin')} aria-hidden />
           </button>
         </div>
       </div>
 
       {error && (
-        <div role="alert" className="mb-4 rounded-xl border border-[#FECDD3] bg-[#FEF2F2] px-4 py-3 text-sm text-[#9F1239]">
+        <div role="alert" className="mb-4 rounded-xl border border-[#FECDD3] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#9F1239]">
           {error}
         </div>
       )}
 
       {loading && (
-        <p className="py-16 text-center text-sm text-[#737373]">Generando el Brief…</p>
+        <div className="divide-y divide-[#F5F5F5] overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-3 py-3 pl-5 pr-4">
+              <div className="flex-1 space-y-2">
+                <div className="h-3 w-32 animate-pulse rounded bg-[#E5E5E5]" />
+                <div className="h-3 w-56 animate-pulse rounded bg-[#F5F5F5]" />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
+      {!loading && snapshot && cases.length > 0 && (
+        <AttentionCaseList>
+          {cases.map((item) => (
+            <AttentionCaseRow
+              key={item.id}
+              item={item}
+              actions={
+                <VerdictBar
+                  item={item}
+                  saving={saving === item.id}
+                  onVote={vote}
+                />
+              }
+            />
+          ))}
+        </AttentionCaseList>
+      )}
+
+      {!loading && snapshot && cases.length === 0 && (
+        <div className="rounded-2xl border border-[#E5E5E5] bg-white px-6 py-12 text-center">
+          <MoodCheck className="mx-auto size-8 text-[#2A6B4A]" aria-hidden />
+          <p className="mt-3 text-[15px] font-semibold text-[#0A0A0A]">
+            Ningún atleta disparó señales
+          </p>
+          <p className="mx-auto mt-1 max-w-[380px] text-[13px] leading-5 text-[#525252]">
+            Puede ser buena noticia, o que todavía falten respuestas de Pulse y disponibilidad
+            para tener con qué compararlo.
+          </p>
+        </div>
+      )}
+
+      {/* ── Qué mira Blox y qué no ──────────────────────────────────────── */}
+      {/* Colapsado: es honestidad necesaria, pero no es lo que venís a leer. */}
       {!loading && snapshot && (
-        <>
-          {/* ── Resumen ───────────────────────────────────────────────── */}
-          <div className="mb-6 rounded-2xl border border-[#E5E5E5] bg-white p-5">
-            <p className="text-lg font-semibold text-[#1A1D1B]">
-              {snapshot.metrics.athletesRequiringAttention === 0
-                ? 'Ningún atleta requiere atención'
-                : `${snapshot.metrics.athletesRequiringAttention} ${snapshot.metrics.athletesRequiringAttention === 1 ? 'atleta requiere' : 'atletas requieren'} atención`}
+        <details className="mt-5 rounded-2xl border border-[#E5E5E5] bg-white px-4 py-3">
+          <summary className="cursor-pointer list-none text-[13px] font-semibold text-[#525252] hover:text-[#0A0A0A]">
+            Qué mira Blox y qué no
+          </summary>
+          <ul className="mt-2 space-y-1.5 border-t border-[#F5F5F5] pt-3">
+            {snapshot.limitations.map((line) => (
+              <li key={line} className="text-[12px] leading-5 text-[#525252]">· {line}</li>
+            ))}
+          </ul>
+          {snapshot.truncated && (
+            <p className="mt-2 text-[12px] text-[#9A3412]">
+              El volumen de respuestas superó el máximo analizado: hay datos fuera de este Brief.
             </p>
-            <p className="mt-1 text-sm text-[#525252]">
-              {sinNovedades} sin cambios relevantes · {snapshot.metrics.pulseCoveragePercent}% respondió el Pulse esta semana
-            </p>
-          </div>
-
-          {alta.length > 0 && (
-            <Section title="Alta prioridad">
-              {alta.map((item) => (
-                <CaseCard key={item.id} item={item} saving={saving === item.id} onVote={vote} />
-              ))}
-            </Section>
           )}
-
-          {resto.length > 0 && (
-            <Section title="Para revisar y seguimiento">
-              {resto.map((item) => (
-                <CaseCard key={item.id} item={item} saving={saving === item.id} onVote={vote} />
-              ))}
-            </Section>
-          )}
-
-          {snapshot.cases.length === 0 && (
-            <div className="rounded-2xl border border-[#E5E5E5] bg-white p-8 text-center">
-              <MoodCheck className="mx-auto size-8 text-[#2A6B4A]" aria-hidden />
-              <p className="mt-3 font-semibold text-[#1A1D1B]">Sin señales en la ventana analizada</p>
-              <p className="mt-1 text-sm text-[#525252]">
-                Puede ser buena noticia, o que todavía falten datos de Pulse y disponibilidad.
-              </p>
-            </div>
-          )}
-
-          {/* ── Honestidad sobre el alcance ────────────────────────────── */}
-          <div className="mt-8 rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-5">
-            <p className="text-sm font-semibold text-[#1A1D1B]">Qué mira Blox y qué no</p>
-            <ul className="mt-2 space-y-1">
-              {snapshot.limitations.map((line) => (
-                <li key={line} className="text-sm leading-relaxed text-[#525252]">· {line}</li>
-              ))}
-            </ul>
-            {snapshot.truncated && (
-              <p className="mt-2 text-sm text-[#9A3412]">
-                El volumen de respuestas superó el máximo analizado: hay datos fuera de este Brief.
-              </p>
-            )}
-          </div>
-        </>
+        </details>
       )}
     </div>
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="mb-8">
-      <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#737373]">{title}</h2>
-      <div className="flex flex-col gap-3">{children}</div>
-    </section>
-  )
-}
-
-function CaseCard({
+/**
+ * ¿Te sirvió que te avisara?
+ *
+ * Antes decía "Útil / Ruido". "Ruido" es vocabulario de quien construye el
+ * motor: al coach no le preguntás por la relación señal-ruido, le preguntás si
+ * le sirvió. Y la pregunta va abajo de la evidencia, no arriba: recién después
+ * de ver por qué Blox lo elevó puede opinar si estuvo bien.
+ */
+function VerdictBar({
   item,
   saving,
   onVote,
@@ -308,146 +310,39 @@ function CaseCard({
   saving: boolean
   onVote: (item: AthleteDecisionCase, verdict: IntelligenceVerdict) => void
 }) {
-  const [open, setOpen] = React.useState(false)
-  const meta = PRIORITY_META[item.priority]
-
   return (
-    <article className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-base font-bold text-[#1A1D1B]">{item.athlete.name}</h3>
-          {item.athlete.squadName && (
-            <p className="text-sm text-[#737373]">{item.athlete.squadName}</p>
-          )}
-        </div>
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <span className="text-[12px] text-[#737373]">¿Te sirvió que te avisara?</span>
 
-        {/* Ícono + texto: la prioridad nunca depende solo del color */}
-        <span
-          className="flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold"
-          style={{ background: meta.bg, color: meta.fg, borderColor: meta.border }}
-        >
-          {item.priority === 'alta' && <AlertTriangle className="size-3.5" aria-hidden />}
-          {meta.label}
+      {(['util', 'ruido'] as const).map((v) => {
+        const active = item.verdict === v
+        return (
+          <button
+            key={v}
+            type="button"
+            disabled={saving}
+            onClick={() => onVote(item, v)}
+            aria-pressed={active}
+            title={VERDICT_META[v].hint}
+            className={cn(
+              'inline-flex h-7 items-center rounded-lg border px-2.5 text-[12px] font-semibold transition-colors disabled:opacity-40',
+              active
+                ? 'border-[#0A0A0A] bg-[#0A0A0A] text-white'
+                : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#D4D4D4] hover:text-[#0A0A0A]',
+            )}
+          >
+            {VERDICT_META[v].label}
+          </button>
+        )
+      })}
+
+      {item.verdictStale && (
+        // El veredicto se recuperó por firma vieja: el caso cambió desde que
+        // opinó. Decirlo es más honesto que darlo por válido en silencio.
+        <span className="text-[11px] text-[#9A3412]">
+          El caso cambió desde que respondiste
         </span>
-      </div>
-
-      <p className="mt-3 font-semibold text-[#1A1D1B]">{item.headline}</p>
-      <p className="mt-1 text-sm leading-relaxed text-[#525252]">{item.summary}</p>
-
-      {/* ── Por qué se elevó: la evidencia, no un puntaje ─────────────── */}
-      <ul className="mt-4 flex flex-col gap-2">
-        {item.signals.flatMap((signal) =>
-          signal.evidence.map((ev) => (
-            <li key={ev.id} className="flex flex-wrap items-baseline gap-x-2 text-sm">
-              <span className="font-semibold text-[#1A1D1B]">{ev.label}:</span>
-              <span className="text-[#1A1D1B]">{ev.value}</span>
-              {ev.detail && <span className="text-[#737373]">· {ev.detail}</span>}
-              <span className="text-xs text-[#737373]">
-                {SOURCE_LABEL[ev.source] ?? ev.source} · {fmtRelative(ev.observedAt)}
-              </span>
-            </li>
-          )),
-        )}
-      </ul>
-
-      {/* ── Recomendación ─────────────────────────────────────────────── */}
-      <div className="mt-4 rounded-xl bg-[#FAFAFA] p-4">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#737373]">Blox sugiere</p>
-        <p className="mt-1 text-sm leading-relaxed text-[#1A1D1B]">{item.recommendation}</p>
-      </div>
-
-      {/* ── Acciones ──────────────────────────────────────────────────── */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          className="flex h-11 items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 text-sm font-semibold text-[#1A1D1B]"
-        >
-          <Eye className="size-4" aria-hidden />
-          Ver contexto
-          {open ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}
-        </button>
-
-        <Link
-          href={`/blox/admin/brief/${item.athlete.id}`}
-          className="flex h-11 items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 text-sm font-semibold text-[#1A1D1B]"
-        >
-          Ficha completa
-        </Link>
-
-        <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-[#737373]">¿Sirvió?</span>
-          <VoteButton
-            active={item.verdict === 'util'}
-            disabled={saving}
-            onClick={() => onVote(item, 'util')}
-            icon={<ThumbUp className="size-4" aria-hidden />}
-            label="Útil"
-            activeBg="#F0F9F4"
-            activeFg="#2A6B4A"
-            activeBorder="#C8ECD8"
-          />
-          <VoteButton
-            active={item.verdict === 'ruido'}
-            disabled={saving}
-            onClick={() => onVote(item, 'ruido')}
-            icon={<ThumbDown className="size-4" aria-hidden />}
-            label="Ruido"
-            activeBg="#FEF2F2"
-            activeFg="#9F1239"
-            activeBorder="#FECDD3"
-          />
-        </div>
-      </div>
-
-      {open && (
-        <div className="mt-4 border-t border-[#E5E5E5] pt-4">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#737373]">Contexto reciente</p>
-          {item.timeline.length === 0 ? (
-            <p className="text-sm text-[#737373]">Sin registros recientes.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {item.timeline.map((entry) => (
-                <li key={entry.id} className="text-sm">
-                  <span className="text-xs text-[#737373]">{fmtRelative(entry.observedAt)}</span>
-                  <span className="ml-2 font-medium text-[#1A1D1B]">{entry.title}</span>
-                  {entry.detail && <p className="text-[#525252]">{entry.detail}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
       )}
-    </article>
-  )
-}
-
-function VoteButton({
-  active, disabled, onClick, icon, label, activeBg, activeFg, activeBorder,
-}: {
-  active: boolean
-  disabled: boolean
-  onClick: () => void
-  icon: React.ReactNode
-  label: string
-  activeBg: string
-  activeFg: string
-  activeBorder: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={active}
-      className="flex h-11 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold disabled:opacity-50"
-      style={active
-        ? { background: activeBg, color: activeFg, borderColor: activeBorder }
-        : { background: '#fff', color: '#525252', borderColor: '#E5E5E5' }}
-    >
-      {icon}
-      {label}
-    </button>
+    </div>
   )
 }

@@ -18,12 +18,13 @@ import * as React from 'react'
 import Link from 'next/link'
 import {
   IconAlertTriangle as AlertTriangle,
-  IconChevronDown as ChevronDown,
-  IconChevronUp as ChevronUp,
   IconMoodCheck as MoodCheck,
 } from '@tabler/icons-react'
 import type { AthleteDecisionCase, IntelligenceSnapshot } from '@/lib/intelligence/types'
-import { PRIORITY_META, SOURCE_LABEL, fmtRelative } from '@/lib/intelligence/presentation'
+import {
+  AttentionCaseList,
+  AttentionCaseRow,
+} from '@/components/shared/attention-case-row'
 import { ClubAttentionCaseActions } from '@/components/club/club-attention-case-actions'
 import { cn } from '@/lib/utils'
 
@@ -33,11 +34,6 @@ type AttentionContext = { canEditRoster: boolean; notasEnabled: boolean }
 /** Cuántos casos se muestran antes de derivar al plantel. Más que esto deja de
  *  ser una lista para mirar y pasa a ser una tabla para recorrer. */
 const MAX_VISIBLE = 5
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1]?.[0] ?? '' : '')).toUpperCase() || '?'
-}
 
 function CaseRow({
   item,
@@ -56,82 +52,31 @@ function CaseRow({
   notasEnabled: boolean
   onResolved: (caseId: string) => void
 }) {
-  const [open, setOpen] = React.useState(false)
-  const meta = PRIORITY_META[item.priority]
-
+  // La fila es la MISMA que usa el Brief (`components/shared/attention-case-row`).
+  // Lo único que cambia entre superficies son las acciones, que entran por slot.
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#FAFAFA]"
-      >
-        <span
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black"
-          style={{ background: meta.bg, color: meta.fg }}
+    <AttentionCaseRow
+      item={item}
+      actions={
+        <ClubAttentionCaseActions
+          case_={item}
+          clubId={clubId}
+          slug={slug}
+          token={token}
+          canEditRoster={canEditRoster}
+          notasEnabled={notasEnabled}
+          onResolved={() => onResolved(item.id)}
+        />
+      }
+      footer={
+        <Link
+          href={`/club/${slug}/plantel`}
+          className="mt-3 inline-flex text-[12px] font-semibold text-[#2a6b4a] hover:underline"
         >
-          {initials(item.athlete.name)}
-        </span>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <p className="truncate text-[14px] font-bold text-[#0A0A0A]">{item.athlete.name}</p>
-            {/* La gravedad nunca va solo por color: siempre lleva la etiqueta. */}
-            <span
-              className="rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide"
-              style={{ background: meta.bg, color: meta.fg }}
-            >
-              {meta.label}
-            </span>
-          </div>
-          <p className="truncate text-[12px] text-[#525252]">{item.headline}</p>
-        </div>
-
-        {open
-          ? <ChevronUp className="size-4 shrink-0 text-[#737373]" />
-          : <ChevronDown className="size-4 shrink-0 text-[#737373]" />}
-      </button>
-
-      {open && (
-        <div className="border-t border-[#F5F5F5] bg-[#FCFDFB] px-4 py-3.5">
-          {/* Evidencia: por qué Blox elevó esto. Sin esto la tarjeta es una
-              opinión sin respaldo y el staff no la puede evaluar. */}
-          <ul className="flex flex-col gap-2">
-            {item.signals.flatMap((s) => s.evidence).map((ev) => (
-              <li key={ev.id} className="flex flex-wrap items-baseline gap-x-2 text-[12px]">
-                <span className="font-bold text-[#0A0A0A]">{ev.label}:</span>
-                <span className="text-[#302f2b]">{ev.value}</span>
-                <span className="text-[#737373]">
-                  {SOURCE_LABEL[ev.source] ?? ev.source} · {fmtRelative(ev.observedAt)}
-                </span>
-              </li>
-            ))}
-          </ul>
-
-          <p className="mt-3 border-t border-[#EDF0EB] pt-3 text-[12px] leading-5 text-[#302f2b]">
-            <span className="font-bold">Sugerencia:</span> {item.recommendation}
-          </p>
-
-          <ClubAttentionCaseActions
-            case_={item}
-            clubId={clubId}
-            slug={slug}
-            token={token}
-            canEditRoster={canEditRoster}
-            notasEnabled={notasEnabled}
-            onResolved={() => onResolved(item.id)}
-          />
-
-          <Link
-            href={`/club/${slug}/plantel`}
-            className="mt-3 inline-flex text-[12px] font-semibold text-[#2a6b4a] hover:underline"
-          >
-            Ver en el plantel →
-          </Link>
-        </div>
-      )}
-    </div>
+          Ver en el plantel →
+        </Link>
+      }
+    />
   )
 }
 
@@ -250,7 +195,7 @@ export function ClubAttentionPanel({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white">
+      <AttentionCaseList>
         {cases.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
             <div className="flex size-11 items-center justify-center rounded-2xl bg-[#F0F9F4]">
@@ -264,31 +209,29 @@ export function ClubAttentionPanel({
           </div>
         ) : (
           <>
-            <div className="divide-y divide-[#F5F5F5]">
-              {visible.map((item) => (
-                <CaseRow
-                  key={item.id}
-                  item={item}
-                  slug={slug}
-                  clubId={clubId}
-                  token={token}
-                  canEditRoster={ctx.canEditRoster}
-                  notasEnabled={ctx.notasEnabled}
-                  onResolved={resolver}
-                />
-              ))}
-            </div>
+            {visible.map((item) => (
+              <CaseRow
+                key={item.id}
+                item={item}
+                slug={slug}
+                clubId={clubId}
+                token={token}
+                canEditRoster={ctx.canEditRoster}
+                notasEnabled={ctx.notasEnabled}
+                onResolved={resolver}
+              />
+            ))}
             {restantes > 0 && (
               <Link
                 href={`/club/${slug}/plantel`}
-                className="flex items-center justify-center border-t border-[#F5F5F5] px-4 py-3 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#FAFAFA]"
+                className="flex items-center justify-center px-4 py-3 text-[12px] font-bold text-[#2a6b4a] transition-colors hover:bg-[#FAFAFA]"
               >
                 Ver {restantes} {restantes === 1 ? 'atleta más' : 'atletas más'} en el plantel
               </Link>
             )}
           </>
         )}
-      </div>
+      </AttentionCaseList>
 
       {/* Cobertura: el motor solo puede leer lo que el plantel responde. Sin
           esto, "nada que revisar" se lee como "todo bien" cuando en realidad

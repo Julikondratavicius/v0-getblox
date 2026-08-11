@@ -18,14 +18,32 @@ import type { IntelligencePriority } from '@/lib/intelligence/types'
  */
 export const PRIORITY_META: Record<IntelligencePriority, {
   label: string
+  /** Versión corta para la fila densa. "Alta prioridad" gritaba y comía ancho
+   *  que necesita el titular, que es lo que de verdad se lee. */
+  short: string
   bg: string
   fg: string
   border: string
+  /** Barra de color al borde izquierdo de la fila. La prioridad se comunica
+   *  con peso visual, no con un chip. */
+  bar: string
 }> = {
-  alta:        { label: 'Alta prioridad', bg: '#FEF2F2', fg: '#9F1239', border: '#FECDD3' },
-  media:       { label: 'Para revisar',   bg: '#FFF7ED', fg: '#9A3412', border: '#FED7AA' },
-  seguimiento: { label: 'Seguimiento',    bg: '#F0F9F4', fg: '#2A6B4A', border: '#C8ECD8' },
+  alta:        { label: 'Alta prioridad', short: 'Prioritario',  bg: '#FEF2F2', fg: '#9F1239', border: '#FECDD3', bar: '#E11D48' },
+  media:       { label: 'Para revisar',   short: 'Para revisar', bg: '#FFF7ED', fg: '#9A3412', border: '#FED7AA', bar: '#F59E0B' },
+  seguimiento: { label: 'Seguimiento',    short: 'Seguimiento',  bg: '#F5F5F5', fg: '#525252', border: '#E5E5E5', bar: '#D4D4D4' },
 }
+
+/**
+ * El veredicto, en palabras que un coach diría.
+ *
+ * Antes decía "Útil / Ruido". "Ruido" es jerga de quien construye el motor, no
+ * de quien lo usa: al coach no le estás preguntando si la señal tenía relación
+ * señal-ruido, le estás preguntando si le sirvió que le avisaras.
+ */
+export const VERDICT_META = {
+  util:  { label: 'Me sirvió',      hint: 'Avisame de nuevo en casos así.' },
+  ruido: { label: 'No hacía falta', hint: 'No me avises por esto.' },
+} as const
 
 export const SOURCE_LABEL: Record<string, string> = {
   plantel:        'Plantel',
