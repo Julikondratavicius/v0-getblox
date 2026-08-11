@@ -55,6 +55,9 @@ export type IntelligenceAvailability = {
   playerId: string
   eventId: string
   eventTitle: string
+  /** `partido` | `entrenamiento` | `gimnasio` | … Sin esto la señal decía
+   *  "el próximo evento" y obligaba a ir a buscar de qué evento hablaba. */
+  eventType: string
   eventStartsAt: string
   declared: string
   note: string | null
@@ -81,6 +84,14 @@ const STATUS_LABELS: Record<string, string> = {
 function isoTime(value: string): number {
   const time = new Date(value).getTime()
   return Number.isFinite(time) ? time : 0
+}
+
+/** Corta en el último espacio antes del límite, para no partir una palabra. */
+function recortar(texto: string, max: number): string {
+  const limpio = texto.replace(/\s+/g, ' ').trim()
+  if (limpio.length <= max) return limpio
+  const corte = limpio.lastIndexOf(' ', max)
+  return `${limpio.slice(0, corte > max * 0.6 ? corte : max)}…`
 }
 
 function signal(
@@ -350,17 +361,21 @@ function buildPulseSignals(playerId: string, checkins: IntelligenceCheckin[]): S
   }
 
   if (latest.note?.trim()) {
+    const texto = latest.note.trim()
     result.push(signal(
       playerId,
       'athlete_note',
       'media',
-      'Dejó un comentario para revisar',
+      // El titular ES el comentario. Antes decía "Dejó un comentario para
+      // revisar", que obliga a abrir el caso para enterarte de lo único que
+      // importa. Si el atleta se tomó el trabajo de escribirlo, se lee.
+      `«${recortar(texto, 90)}»`,
       'Blox no interpreta clínicamente el texto: lo destaca para que una persona evalúe el contexto.',
       latest.respondedAt,
       [{
         id: `note:${latest.id}`,
         label: 'Comentario del atleta',
-        value: latest.note.trim(),
+        value: texto,
         detail: latest.eventTitle,
         observedAt: latest.respondedAt,
         source: 'pulse',
@@ -384,78 +399,138 @@ function buildPulseSignals(playerId: string, checkins: IntelligenceCheckin[]): S
  * `disponible` no está acá a propósito: no es una señal, es la respuesta
  * esperada.
  */
+const EVENT_TYPE_LABEL: Record<string, string> = {
+  partido:       'el partido',
+  entrenamiento: 'el entrenamiento',
+  gimnasio:      'la sesión de gimnasio',
+  fisio:         'la sesión de kinesiología',
+  viaje:         'el viaje',
+  institucional: 'el evento institucional',
+}
+
+/**
+ * Cuándo, en palabras. "el sábado" se decide mucho más rápido que una fecha:
+ * el staff piensa en días de la semana, no en números.
+ */
+function cuando(startsAt: string, now: number): string {
+  const time = isoTime(startsAt)
+  if (!time) return ''
+
+  const d0 = new Date(now); d0.setHours(0, 0, 0, 0)
+  const d1 = new Date(time); d1.setHours(0, 0, 0, 0)
+  const dias = Math.round((d1.getTime() - d0.getTime()) / DAY_MS)
+
+  if (dias === 0) return 'de hoy'
+  if (dias === 1) return 'de mañana'
+  if (dias > 1 && dias < 7) {
+    return `del ${new Date(time).toLocaleDateString('es-AR', { weekday: 'long' })}`
+  }
+  return `del ${new Date(time).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}`
+}
+
+/**
+ * Cómo se nombra el evento dentro del titular.
+ *
+ * Antes las señales decían "el próximo evento", que obliga a salir de la
+ * pantalla a averiguar de qué evento se trata — justo lo contrario de poder
+ * decidir de un vistazo. Ahora dicen qué es, contra quién y cuándo.
+ */
+function describirEvento(row: IntelligenceAvailability, now: number): string {
+  const tipo = EVENT_TYPE_LABEL[row.eventType] ?? 'el evento'
+  const titulo = row.eventTitle?.trim()
+  const fecha = cuando(row.eventStartsAt, now)
+
+  // El título solo suma si dice algo que el tipo no dice ya ("Entrenamiento"
+  // arriba de "el entrenamiento" es ruido).
+  const agregaTitulo = titulo
+    && titulo.toLocaleLowerCase('es') !== row.eventType.toLocaleLowerCase('es')
+    && !tipo.toLocaleLowerCase('es').includes(titulo.toLocaleLowerCase('es'))
+
+  return [tipo, agregaTitulo ? titulo : null, fecha].filter(Boolean).join(' ')
+}
+
 const AVAILABILITY_SIGNALS: Record<string, {
   priority: IntelligencePriority
   label: string
-  title: string
+  /** El titular necesita el evento adentro, así que se arma con él. */
+  title: (evento: string) => string
   recommendation: string
   score: number
 }> = {
   lesionado: {
     priority: 'alta',
     label: 'Lesionado',
-    title: 'Avisó que llega lesionado al próximo evento',
+    title: (e) => `Avisó que llega lesionado a ${e}`,
     recommendation: 'Confirmá el estado con el cuerpo médico y revisá la convocatoria.',
     score: 94,
   },
   no_disponible: {
     priority: 'alta',
     label: 'No voy',
-    title: 'No estaría disponible para el próximo evento',
+    title: (e) => `No va a estar en ${e}`,
     recommendation: 'Revisá la convocatoria y confirmá si hace falta reorganizar el plantel.',
     score: 86,
   },
   recuperacion: {
     priority: 'media',
     label: 'En recuperación',
-    title: 'Avisó que viene recuperándose',
+    title: (e) => `Llega a ${e} recuperándose`,
     recommendation: 'Validá qué exposición tolera antes de incluirlo.',
     score: 84,
   },
   disponible_restriccion: {
     priority: 'media',
     label: 'Disponible con restricción',
-    title: 'Estaría disponible, pero con una restricción',
+    title: (e) => `Va a ${e}, pero con una restricción`,
     recommendation: 'Chequeá qué puede hacer y qué no antes de definir su rol.',
     score: 80,
   },
   duda: {
     priority: 'media',
     label: 'Duda',
-    title: 'Marcó su disponibilidad como duda',
+    title: (e) => `Está en duda para ${e}`,
     recommendation: 'Confirmá su situación antes de cerrar la convocatoria o planificación.',
     score: 76,
   },
   suspendido: {
     priority: 'media',
     label: 'Suspendido',
-    title: 'No puede participar del próximo evento por suspensión',
+    title: (e) => `No puede jugar ${e} por suspensión`,
     recommendation: 'Revisá la convocatoria para evitar inconsistencias.',
     score: 70,
   },
   ausente: {
     priority: 'seguimiento',
     label: 'Ausente',
-    title: 'Avisó que no va a estar',
+    title: (e) => `Avisó que no va a estar en ${e}`,
     recommendation: 'Confirmá si la ausencia sigue vigente cuando se arme la convocatoria.',
     score: 58,
   },
 }
 
-function buildAvailabilitySignal(playerId: string, rows: IntelligenceAvailability[]): SignalDraft | null {
+function buildAvailabilitySignal(
+  playerId: string,
+  rows: IntelligenceAvailability[],
+  now: number,
+): SignalDraft | null {
   // `rows` viene ordenado por fecha del evento, así que el primero que matchea
   // es el evento más próximo — que es el que obliga a decidir.
   const relevant = rows.find((row) => row.declared in AVAILABILITY_SIGNALS)
   if (!relevant) return null
 
   const config = AVAILABILITY_SIGNALS[relevant.declared]!
+  const evento = describirEvento(relevant, now)
 
   return signal(
     playerId,
     'event_availability',
     config.priority,
-    config.title,
-    `La respuesta corresponde a ${relevant.eventTitle}.`,
+    config.title(evento),
+    // Si dejó un motivo, ESE es el contexto que importa. Repetir el nombre del
+    // evento acá no agrega nada: ya está en el titular.
+    relevant.note?.trim()
+      ? `Motivo que dejó: «${relevant.note.trim()}»`
+      : 'No dejó un motivo.',
     relevant.declaredAt,
     [{
       id: `availability:${relevant.id}`,
@@ -572,7 +647,7 @@ export function buildDecisionCases({
     const statusSignal = buildStatusSignal(player)
     if (statusSignal) signals.push(statusSignal)
     signals.push(...buildPulseSignals(player.id, playerCheckins))
-    const availabilitySignal = buildAvailabilitySignal(player.id, playerAvailability)
+    const availabilitySignal = buildAvailabilitySignal(player.id, playerAvailability, now)
     if (availabilitySignal) signals.push(availabilitySignal)
     const federationSignal = buildFederationSignal(player, now)
     if (federationSignal) signals.push(federationSignal)
@@ -607,8 +682,11 @@ export function buildDecisionCases({
       },
       priority: top.priority,
       headline: top.title,
+      // El resumen dice QUÉ MÁS pasó, no cuántas señales hubo. "3 señales" es
+      // un dato sobre el motor; "además llega lesionado al partido del sábado"
+      // es un dato sobre el atleta, que es lo que hace decidir.
       summary: second
-        ? `${signals.length} señales: ${top.title.toLocaleLowerCase('es')} y ${second.title.toLocaleLowerCase('es')}.`
+        ? `Además: ${second.title.charAt(0).toLocaleLowerCase('es')}${second.title.slice(1)}`
         : top.explanation,
       recommendation: top.recommendation,
       signals: visibleSignals,

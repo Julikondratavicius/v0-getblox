@@ -100,16 +100,30 @@ export function AttentionCaseRow({
         style={{ background: meta.bar }}
       />
 
+      {/* `cursor-pointer` explícito: el navegador le pone `default` a los
+          <button>, así que sin esto la fila no se siente clickeable — que fue
+          justamente lo que se reportó. */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center gap-3 py-3 pl-5 pr-4 text-left transition-colors hover:bg-[#FAFAFA]"
+        className="group flex w-full cursor-pointer items-start gap-2 py-3 pl-5 pr-3 text-left transition-colors hover:bg-[#FAFAFA]"
       >
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-semibold leading-5 text-[#0A0A0A]">
-            {item.athlete.name}
-          </p>
+          <div className="flex items-baseline gap-1.5">
+            <p className="truncate text-[14px] font-semibold leading-5 text-[#0A0A0A]">
+              {item.athlete.name}
+            </p>
+            {/* La flecha va pegada al nombre, no contra el borde derecho: a
+                760px de ancho, allá lejos no se lee como "esto se abre". */}
+            <ChevronDown
+              className={cn(
+                'size-3.5 shrink-0 translate-y-px text-[#A3A3A3] transition-transform group-hover:text-[#525252]',
+                open && 'rotate-180',
+              )}
+            />
+          </div>
+
           {/* El titular es lo que se lee. Una línea, sin adornos. */}
           <p className="truncate text-[13px] leading-5 text-[#525252]">
             {item.headline}
@@ -121,12 +135,13 @@ export function AttentionCaseRow({
           </p>
         </div>
 
-        <ChevronDown
-          className={cn(
-            'size-4 shrink-0 text-[#A3A3A3] transition-transform',
-            open && 'rotate-180',
-          )}
-        />
+        {/* Cuántas observaciones hay adentro. Sin esto no sabés si abrir algo
+            te va a dar un dato o cinco. */}
+        {evidencia.length > 1 && (
+          <span className="shrink-0 rounded-md bg-[#F5F5F5] px-1.5 py-0.5 text-[11px] font-semibold text-[#525252]">
+            {evidencia.length}
+          </span>
+        )}
       </button>
 
       {open && (

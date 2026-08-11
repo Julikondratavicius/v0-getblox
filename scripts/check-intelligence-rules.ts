@@ -97,12 +97,19 @@ function pulse(
   }
 }
 
-function availability(playerId: string, declared: string, startsAt = '2026-08-12T18:00:00Z'): IntelligenceAvailability {
+function availability(
+  playerId: string,
+  declared: string,
+  startsAt = '2026-08-12T18:00:00Z',
+  eventType = 'partido',
+  eventTitle = 'vs Rival',
+): IntelligenceAvailability {
   return {
     id: `a-${playerId}`,
     playerId,
     eventId: 'e2',
-    eventTitle: 'vs Rival',
+    eventTitle,
+    eventType,
     eventStartsAt: startsAt,
     declared,
     note: null,
@@ -338,6 +345,67 @@ check('verdictStale arranca en false',
 // interpretar un veredicto guardado hace meses.
 check('las señales declaran la versión de reglas',
   build([player('p1', 'lesionado')])[0]?.signals[0]?.rule.version, RULES_VERSION)
+
+// ═══ Señales autosuficientes ═════════════════════════════════════════════════
+//
+// La regla: el titular tiene que poder decidirse SIN abrir el caso. Si dice
+// "dejó un comentario" o "el próximo evento", obliga a ir a buscar justo el
+// dato que hacía falta — y eso es exactamente lo que rompe "no me hagas
+// pensar". Estos chequeos existen para que no vuelva a pasar.
+
+const titular = (cases: ReturnType<typeof build>) => cases[0]?.headline ?? ''
+
+{
+  // El comentario ES el titular, no un aviso de que existe uno.
+  const t = titular(build([player('p1')], [pulse('p1', { note: 'me tira el isquio' })]))
+  check('el comentario se lee en el titular', t.includes('me tira el isquio'), true)
+  check('el titular no anuncia el comentario', /dejó un comentario/i.test(t), false)
+}
+
+{
+  // Comentario largo: se recorta sin partir palabras y sin perder el sentido.
+  const largo = 'vengo con una molestia en el aductor desde el martes y no me deja acelerar tranquilo en los cambios de dirección'
+  const t = titular(build([player('p1')], [pulse('p1', { note: largo })]))
+  check('el comentario largo se recorta', t.length < 110, true)
+  check('el recorte no parte palabras', / …|…\w/.test(t), false)
+  check('el recorte conserva el arranque', t.includes('vengo con una molestia'), true)
+}
+
+{
+  // Disponibilidad: qué evento, contra quién y cuándo. Nunca "el próximo evento".
+  const t = titular(build([player('p1')], [], [
+    availability('p1', 'no_disponible', '2026-08-12T18:00:00Z', 'partido', 'vs Racing'),
+  ]))
+  check('nombra el tipo de evento', t.includes('partido'), true)
+  check('nombra el rival',          t.includes('vs Racing'), true)
+  check('no dice "el próximo evento"', /próximo evento/i.test(t), false)
+}
+
+{
+  // El día se dice en palabras: el staff piensa en días, no en fechas.
+  const hoy = titular(build([player('p1')], [], [
+    availability('p1', 'no_disponible', '2026-08-10T20:00:00Z', 'entrenamiento', 'Entrenamiento'),
+  ]))
+  check('evento de hoy dice "hoy"', hoy.includes('hoy'), true)
+  // "Entrenamiento" como título no agrega nada sobre "el entrenamiento".
+  check('no repite el tipo como título', /entrenamiento entrenamiento/i.test(hoy), false)
+}
+
+{
+  const manana = titular(build([player('p1')], [], [
+    availability('p1', 'duda', '2026-08-11T18:00:00Z', 'partido', 'vs River'),
+  ]))
+  check('evento de mañana dice "mañana"', manana.includes('mañana'), true)
+}
+
+{
+  // El motivo que dejó el atleta viaja en el resumen, no se pierde.
+  const caso = build([player('p1')], [], [
+    { ...availability('p1', 'no_disponible'), note: 'tengo final de la facultad' },
+  ])[0]
+  check('el motivo declarado se conserva',
+    caso?.summary.includes('tengo final de la facultad'), true)
+}
 
 // ═══ Catálogo de acciones ════════════════════════════════════════════════════
 

@@ -249,6 +249,7 @@ export async function loadClubSignals(
         playerId: row.player_id,
         eventId: row.event_id,
         eventTitle: event.title,
+        eventType: event.type,
         eventStartsAt: event.starts_at,
         declared: row.availability_declared,
         note: row.availability_note,
