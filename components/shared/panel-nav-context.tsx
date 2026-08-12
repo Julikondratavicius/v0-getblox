@@ -72,6 +72,13 @@ export function PanelNavProvider({
   const [stack, setStack] = React.useState<string[]>([])
   const [forward, setForward] = React.useState<string[]>([])
   const navReasonRef = React.useRef<NavReason>('link')
+  // A qué key apuntaba el back/forward que se disparó. Si la navegación
+  // resultante aterriza en otro lado (una página gateada por plan/feature que
+  // redirige sola al montarse, por ejemplo), NO es el destino que pedimos —
+  // hay que tratarlo como una navegación nueva, no tragárselo en silencio.
+  // Si no, el stack queda desincronizado con la URL real y la flecha "atrás"
+  // parece "no hacer nada" para siempre después de ese primer bounce.
+  const navTargetRef = React.useRef<string | null>(null)
 
   const qs = searchParams.toString()
   const key = qs ? `${pathname}?${qs}` : pathname
@@ -80,8 +87,11 @@ export function PanelNavProvider({
     if (!pathname.startsWith(prefix)) return
 
     if (navReasonRef.current === 'back' || navReasonRef.current === 'forward') {
+      const wasExpected = navTargetRef.current === null || navTargetRef.current === key
       navReasonRef.current = 'link'
-      return
+      navTargetRef.current = null
+      if (wasExpected) return
+      // No aterrizamos donde pedíamos: seguimos abajo como navegación normal.
     }
 
     let appended = false
@@ -100,6 +110,7 @@ export function PanelNavProvider({
       const current = stack[stack.length - 1]!
       const target = stack[stack.length - 2]!
       navReasonRef.current = 'back'
+      navTargetRef.current = target
       setStack((s) => s.slice(0, -1))
       setForward((f) => [...f, current])
       router.push(target)
@@ -108,6 +119,7 @@ export function PanelNavProvider({
     const parent = getParentKey(key, prefix, homePath)
     if (parent) {
       navReasonRef.current = 'back'
+      navTargetRef.current = parent
       setStack([parent])
       setForward((f) => [...f, key])
       router.push(parent)
@@ -118,6 +130,7 @@ export function PanelNavProvider({
     if (forward.length === 0) return
     const target = forward[forward.length - 1]!
     navReasonRef.current = 'forward'
+    navTargetRef.current = target
     setForward((f) => f.slice(0, -1))
     setStack((s) => [...s, target])
     router.push(target)
