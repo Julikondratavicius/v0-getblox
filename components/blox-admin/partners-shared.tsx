@@ -9,7 +9,13 @@ import {
   IconUsers as Users,
 } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
-import { initialsFrom, type OfferStatus, type PartnerStatus } from '@/lib/partners'
+import {
+  initialsFrom,
+  EFFECTIVE_STATE_LABEL,
+  type EffectiveOfferState,
+  type OfferStatus,
+  type PartnerStatus,
+} from '@/lib/partners'
 import { OFFER_STATUS_LABEL } from '@/lib/schemas/partner-offer'
 import { PARTNER_CATEGORIES } from '@/lib/schemas/partner-application'
 
@@ -40,24 +46,68 @@ export function OfferStatusPill({ status }: { status: OfferStatus }) {
   )
 }
 
+/**
+ * Pill del estado EFECTIVO (el derivado), no del guardado.
+ *
+ * Es lo que hay que mostrar en el admin: un beneficio programado para el 1 de
+ * agosto sigue diciendo "Programado" en la base para siempre, pero el 2 de
+ * agosto el atleta ya lo está viendo. Mostrar el estado guardado hacía que el
+ * admin mintiera.
+ */
+export const EFFECTIVE_STATE_STYLES: Record<EffectiveOfferState, string> = {
+  active:    'bg-[#EAF7EF] text-[#216B43]',
+  scheduled: 'bg-[#EEF5FF] text-[#245EA8]',
+  expired:   'bg-[#F3F4F2] text-[#737373]',
+  paused:    'bg-[#FFF7E6] text-[#9A5B00]',
+  hidden:    'bg-[#F3F4F2] text-[#525252]',
+}
+
+export function EffectiveStatePill({ state }: { state: EffectiveOfferState }) {
+  return (
+    <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-bold', EFFECTIVE_STATE_STYLES[state])}>
+      {EFFECTIVE_STATE_LABEL[state]}
+    </span>
+  )
+}
+
 export function PartnerMark({
   name,
   initials,
   color,
+  logoUrl,
   compact = false,
 }: {
   name?: string
   initials?: string | null
   color?: string | null
+  logoUrl?: string | null
   compact?: boolean
 }) {
   const text = initials || (name ? initialsFrom(name) : '?')
+  const size = compact ? 'size-8 text-[10px]' : 'size-10 text-[11px]'
+
+  // El logo puede fallar (URL vieja, borrado del bucket). Si falla, cae a las
+  // iniciales — nunca un <img> roto en pantalla.
+  const [broken, setBroken] = React.useState(false)
+  React.useEffect(() => { setBroken(false) }, [logoUrl])
+
+  if (logoUrl && !broken) {
+    return (
+      <span className={cn('flex shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-[#E5E5E5]', size)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={logoUrl}
+          alt={name ? `Logo de ${name}` : 'Logo de la marca'}
+          className="h-full w-full object-contain"
+          onError={() => setBroken(true)}
+        />
+      </span>
+    )
+  }
+
   return (
     <span
-      className={cn(
-        'flex shrink-0 items-center justify-center rounded-xl font-black text-white',
-        compact ? 'size-8 text-[10px]' : 'size-10 text-[11px]',
-      )}
+      className={cn('flex shrink-0 items-center justify-center rounded-xl font-black text-white', size)}
       style={{ backgroundColor: color || '#123528' }}
       aria-hidden
     >

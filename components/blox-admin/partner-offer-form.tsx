@@ -160,7 +160,7 @@ export function PartnerOfferForm({ initialPartnerId }: { initialPartnerId?: stri
       partner = {
         id: localId(), name, category, website: null, contact_name: null,
         support_email: null, initials: initialsFrom(name), color: colorFrom(name),
-        status: 'active', created_at: now,
+        logo_url: null, status: 'active', created_at: now,
       }
     }
     const offer: PartnerOffer = {

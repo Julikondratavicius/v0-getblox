@@ -74,6 +74,19 @@ export type FeatureFlags = {
   // asignaciones programadas con fecha futura.
   plantillas:      boolean
 
+  // ── Beneficios (BLOX Partners, lado atleta) ───────────────────
+  // Descuentos de marcas partner en la app del atleta.
+  //
+  // Elegibilidad decidida: lo ve TODO atleta de Blox, sin importar el plan de
+  // su coach — es adquisición ("sumate y tenés esto"), no un perk de plan, y
+  // el alcance es lo que hace vendible el acuerdo con las marcas. Por eso,
+  // cuando salga del piloto, va a `true` en BASE y no en un plan puntual.
+  //
+  // Hoy `false`: piloto en la cuenta del founder vía `trainers.features`.
+  // NO va en GLOBAL_DISABLED_FEATURES — esa lista se aplica DESPUÉS del merge
+  // y pisaría el override por cuenta, que es justo el mecanismo del piloto.
+  beneficios:      boolean
+
   // ── Cronómetro ────────────────────────────────────────────────
   // Cronómetro de entrenamiento en la app del atleta (Tabata, EMOM,
   // AMRAP, For Time…).
@@ -111,6 +124,7 @@ const BASE: FeatureFlags = {
   gruposClientes:  false,   // solo superadmin por ahora
   colaboradores:   false,   // solo superadmin por ahora
   plantillas:      false,
+  beneficios:      false,   // piloto por cuenta — ver comentario arriba
   cronometro:      true,    // para todos, free incluido — es adquisición
 }
 

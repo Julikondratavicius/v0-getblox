@@ -62,6 +62,7 @@ const FEATURE_LABELS: Record<keyof FeatureFlags, string> = {
   colaboradores:   'Colaboradores',
   plantillas:      'Plantillas (mesociclos)',
   cronometro:      'Cronómetro',
+  beneficios:      'Beneficios (Partners)',
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
