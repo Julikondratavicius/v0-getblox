@@ -314,7 +314,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
 
   return (
     <>
-      <ClubPageHeader title="Notas" subtitle="Lo que ve el cuerpo técnico. El atleta no." />
+      <ClubPageHeader title="Notas" />
 
       <div className="mx-auto w-full max-w-6xl px-4 pb-32 sm:px-6">
         <div className="mb-4 flex gap-2">
