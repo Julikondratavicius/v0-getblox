@@ -25,6 +25,7 @@ import { useClubCtx } from '@/components/club/club-session-context'
 import { NotaComposer } from '@/components/club/nota-composer'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
+import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { useFeatures } from '@/hooks/useFeatures'
 import { NOTE_COLORS, NOTE_COLOR_KEYS, noteColor, type NoteColor } from '@/lib/club/notas-colors'
 import type { ContextEvent, ContextPlayer } from '@/lib/club/notas-context'
@@ -327,17 +328,17 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
       {palette && (
         <div className="mt-3 flex flex-wrap gap-2">
           {NOTE_COLOR_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => { void apply({ color: key }, { color: key }); setPalette(false) }}
-              aria-label={NOTE_COLORS[key].label}
-              title={NOTE_COLORS[key].label}
-              className={`size-11 rounded-full border-2 transition-transform hover:scale-105 ${
-                noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E5E5E5]'
-              }`}
-              style={{ background: NOTE_COLORS[key].bg }}
-            />
+            <IconTooltip key={key} label={NOTE_COLORS[key].label}>
+              <button
+                type="button"
+                onClick={() => { void apply({ color: key }, { color: key }); setPalette(false) }}
+                aria-label={NOTE_COLORS[key].label}
+                className={`size-11 rounded-full border-2 transition-transform hover:scale-105 ${
+                  noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E5E5E5]'
+                }`}
+                style={{ background: NOTE_COLORS[key].bg }}
+              />
+            </IconTooltip>
           ))}
         </div>
       )}

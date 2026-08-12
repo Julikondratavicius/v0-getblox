@@ -33,6 +33,7 @@ import { NotaCard } from '@/components/club/nota-card'
 import { NotaComposer } from '@/components/club/nota-composer'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { useBreadcrumb } from '@/components/shared/breadcrumb-context'
+import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { useFeatures } from '@/hooks/useFeatures'
 import { NOTE_COLORS, NOTE_COLOR_KEYS, noteColor } from '@/lib/club/notas-colors'
 import type { ContextEvent, ContextPlayer } from '@/lib/club/notas-context'
@@ -316,7 +317,7 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
     <>
       <ClubPageHeader title="Notas" />
 
-      <div className="mx-auto w-full max-w-6xl px-4 pb-32 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-32 pt-5 sm:px-6 md:pt-6">
         <div className="mb-4 flex gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#737373]" aria-hidden />
@@ -332,19 +333,20 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
           <div role="tablist" aria-label="Forma de ver las notas" className="flex shrink-0 rounded-xl bg-[#F2F4F1] p-1">
             {([['board', 'Tablero', LayoutGrid], ['timeline', 'Historial', TimelineIcon]] as const).map(
               ([key, label, Icon]) => (
-                <button
-                  key={key}
-                  role="tab"
-                  aria-selected={view === key}
-                  aria-label={label}
-                  title={label}
-                  onClick={() => setView(key)}
-                  className={`flex size-9 items-center justify-center rounded-lg transition-colors ${
-                    view === key ? 'bg-white text-[#1A1D1B]' : 'text-[#737373] hover:text-[#5C655E]'
-                  }`}
-                >
-                  <Icon className="size-5" aria-hidden />
-                </button>
+                <IconTooltip key={key} label={label}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={view === key}
+                    aria-label={label}
+                    onClick={() => setView(key)}
+                    className={`flex size-9 items-center justify-center rounded-lg transition-colors ${
+                      view === key ? 'bg-white text-[#1A1D1B]' : 'text-[#737373] hover:text-[#5C655E]'
+                    }`}
+                  >
+                    <Icon className="size-5" aria-hidden />
+                  </button>
+                </IconTooltip>
               ),
             )}
           </div>
@@ -470,15 +472,16 @@ export function ClubNotasClient({ slug: slugProp }: { slug?: string }) {
 
       {/* ── FAB ─────────────────────────────────────────────────────── */}
       {!composing && !colorFor && !pinFor && (
-        <button
-          type="button"
-          onClick={() => setComposing(true)}
-          aria-label="Escribir una nota"
-          title="Escribir una nota"
-          className="fixed bottom-24 right-4 z-30 flex size-14 items-center justify-center rounded-full bg-[#2A6B4A] text-white transition-colors hover:bg-[#235A3E] lg:bottom-8 lg:right-8"
-        >
-          <Plus className="size-7" strokeWidth={2.5} aria-hidden />
-        </button>
+        <IconTooltip label="Escribir una nota" side="left">
+          <button
+            type="button"
+            onClick={() => setComposing(true)}
+            aria-label="Escribir una nota"
+            className="fixed bottom-24 right-4 z-30 flex size-14 items-center justify-center rounded-full bg-[#2A6B4A] text-white transition-colors hover:bg-[#235A3E] lg:bottom-8 lg:right-8"
+          >
+            <Plus className="size-7" strokeWidth={2.5} aria-hidden />
+          </button>
+        </IconTooltip>
       )}
 
       {composing && clubId && (
@@ -609,17 +612,17 @@ function ColorDialog({
       </p>
       <div className="flex flex-wrap gap-2">
         {NOTE_COLOR_KEYS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onPick(key)}
-            aria-label={NOTE_COLORS[key].label}
-            title={NOTE_COLORS[key].label}
-            className={`size-12 rounded-full border-2 transition-transform hover:scale-105 ${
-              noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E5E5E5]'
-            }`}
-            style={{ background: NOTE_COLORS[key].bg }}
-          />
+          <IconTooltip key={key} label={NOTE_COLORS[key].label}>
+            <button
+              type="button"
+              onClick={() => onPick(key)}
+              aria-label={NOTE_COLORS[key].label}
+              className={`size-12 rounded-full border-2 transition-transform hover:scale-105 ${
+                noteColor(note.color) === key ? 'border-[#2A6B4A]' : 'border-[#E5E5E5]'
+              }`}
+              style={{ background: NOTE_COLORS[key].bg }}
+            />
+          </IconTooltip>
         ))}
       </div>
     </Sheet>

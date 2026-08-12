@@ -38,6 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { NOTE_COLORS, NOTE_INK_MUTED, noteColor } from '@/lib/club/notas-colors'
 import { fmtTime, roleLabel } from '@/lib/club/notas-format'
 import type { ClubNote } from '@/lib/club/notas-types'
@@ -87,29 +88,34 @@ export function NotaCard({
       {/* Los controles van FUERA del link: un <button> adentro de un <a> es
           HTML inválido y en algunos navegadores el click se lo come el link. */}
       <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5">
-        <IconAction
-          label={note.pinned ? 'Despegar' : 'Fijar'}
-          pressed={note.pinned}
-          onClick={onTogglePin}
-        >
-          {note.pinned
-            ? <PinFilled className="size-4 text-[#2A6B4A]" aria-hidden />
-            : <Pin className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />}
-        </IconAction>
+        <IconTooltip label={note.pinned ? 'Despegar' : 'Fijar'}>
+          <button
+            type="button"
+            onClick={onTogglePin}
+            aria-label={note.pinned ? 'Despegar' : 'Fijar'}
+            aria-pressed={note.pinned}
+            className="flex size-11 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] active:bg-black/10"
+          >
+            {note.pinned
+              ? <PinFilled className="size-4 text-[#2A6B4A]" aria-hidden />
+              : <Pin className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />}
+          </button>
+        </IconTooltip>
 
         {/* Menú contextual anclado al botón, no una hoja que tapa la pantalla:
             el coach tiene que ver de qué nota son las opciones. */}
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label="Ver más opciones"
-              title="Ver más opciones"
-              className="flex size-11 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] active:bg-black/10"
-            >
-              <Dots className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />
-            </button>
-          </DropdownMenuTrigger>
+          <IconTooltip label="Ver más opciones">
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label="Ver más opciones"
+                className="flex size-11 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] active:bg-black/10"
+              >
+                <Dots className="size-4" style={{ color: NOTE_INK_MUTED }} aria-hidden />
+              </button>
+            </DropdownMenuTrigger>
+          </IconTooltip>
 
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuItem onClick={menu.onColor}>
@@ -204,33 +210,5 @@ export function NotaCard({
         </footer>
       </Link>
     </article>
-  )
-}
-
-/**
- * Botón de ícono con hover y etiqueta.
- *
- * `title` para el mouse, `aria-label` para lector de pantalla: un ícono solo,
- * sin ninguna de las dos, es un botón que nadie sabe qué hace.
- */
-function IconAction({
-  label, pressed, onClick, children,
-}: {
-  label: string
-  pressed?: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      className="flex size-11 items-center justify-center rounded-full transition-colors hover:bg-black/[0.06] active:bg-black/10"
-    >
-      {children}
-    </button>
   )
 }
