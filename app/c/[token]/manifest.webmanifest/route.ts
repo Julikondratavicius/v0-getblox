@@ -16,6 +16,26 @@ export async function GET(
     scope: `${origin}/c/${token}`,
     display: 'standalone',
     display_override: ['standalone', 'minimal-ui'],
+
+    /**
+     * Reusar la ventana que ya está abierta en vez de abrir una nueva.
+     *
+     * Sin esto, cada link que cae dentro del scope abre OTRA instancia: el
+     * atleta termina con diez pestañas de la misma app, que es exactamente lo
+     * que pasa cuando le comparten rutinas por WhatsApp varias veces.
+     * `navigate-existing` enfoca la que ya está y la navega al destino.
+     */
+    launch_handler: { client_mode: ['navigate-existing', 'auto'] },
+
+    /**
+     * Apunta a su propio manifest para que `navigator.getInstalledRelatedApps()`
+     * pueda responder "esta PWA ya está instalada en este dispositivo". Es lo
+     * que habilita el botón "Abrir en la app" cuando el link se abrió en una
+     * pestaña del navegador teniendo la app puesta.
+     */
+    related_applications: [
+      { platform: 'webapp', url: `${origin}/c/${token}/manifest.webmanifest` },
+    ],
     background_color: '#0c1e14',
     theme_color: '#0c1e14',
     orientation: 'portrait-primary',

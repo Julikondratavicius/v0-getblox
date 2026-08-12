@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { StudentAuthScreen } from '@/components/client-app/student-auth-screen'
+import { OpenInApp } from '@/components/client-app/open-in-app'
 
 const PENDING_SHARE_KEY = 'blox_pending_share'
 const BG = '#1a3829'
@@ -136,6 +137,10 @@ export function RoutineShareAccess({ token }: { token: string }) {
         <div className="text-center">
           <p className="text-[20px] font-black text-white">¡Rutina lista!</p>
           {hero && <p className="mt-1 text-[14px] text-white/55">{hero.name} ya está en tu app.</p>}
+        </div>
+        {/* El que llegó por WhatsApp teniendo la app puesta: acá se entera. */}
+        <div className="w-full max-w-sm px-6">
+          <OpenInApp />
         </div>
       </FullScreen>
     )
