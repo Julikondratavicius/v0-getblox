@@ -12,6 +12,7 @@ import { IconLink, IconFlame } from '@tabler/icons-react'
 import { RpeQuickCard } from './rpe-quick-card'
 import { PwaInstallPrompt } from './pwa-install-prompt'
 import { PlayerWeekAgenda } from './player-week-agenda'
+import { HomeShortcuts } from './home-shortcuts'
 import { PulseCheckinSlot } from './pulse-checkin-slot'
 import { useFeatures } from '@/hooks/useFeatures'
 import { usePendingShareClaim } from '@/hooks/usePendingShareClaim'
@@ -654,6 +655,10 @@ export function StudentDashboard({ token }: { token: string }) {
 
         {/* Pulse — check-in post-evento (se auto-oculta si no hay bloque pendiente) */}
         <PulseCheckinSlot token={token} />
+
+        {/* Beneficios y Timer. Viven acá y no en la barra de abajo: son de uso
+            ocasional y no tienen por qué gastar un slot del nav. */}
+        <HomeShortcuts token={token} />
 
         {/* Tu agenda de la semana — eventos del calendario del club. Una rutina
             incluida vive dentro de su evento, no como otra tarjeta del día. */}

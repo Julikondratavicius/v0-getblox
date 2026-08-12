@@ -3,11 +3,10 @@
 import Link from 'next/link'
 import { use, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { IconClipboardList as ClipboardList, IconBarbell as Dumbbell, IconHome as Home, IconMessageCircle as MessageCircle, IconUser as UserRound, IconStopwatch as Stopwatch } from '@tabler/icons-react'
+import { IconClipboardList as ClipboardList, IconBarbell as Dumbbell, IconHome as Home, IconMessageCircle as MessageCircle, IconUser as UserRound } from '@tabler/icons-react'
 import { cn } from '@/lib/utils'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { useFeatures } from '@/hooks/useFeatures'
-import { useAthleteFeatures } from '@/hooks/useAthleteFeatures'
 import { PersonalDataGate } from './personal-data-gate'
 
 const FONT: React.CSSProperties = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }
@@ -23,9 +22,6 @@ export function ClientAppShell({
   const pathname = usePathname()
   const hiddenNav = pathname.includes('/sesion')
   const features = useFeatures()
-  // Flags resueltos desde el coach del atleta: useFeatures() acá devuelve el
-  // bundle free y no vería nada prendido por cuenta.
-  const athleteFeatures = useAthleteFeatures(token)
 
   const [unread, setUnread] = useState(0)
   const supabase = useRef(createBrowserSupabase()).current
@@ -132,13 +128,6 @@ export function ClientAppShell({
     match: (p: string) => p.startsWith(`/c/${token}/mensajes`),
     badge: unread,
   }
-  const cronometro = {
-    href: `/c/${token}/timer`,
-    label: 'Cronómetro',
-    icon: Stopwatch,
-    match: (p: string) => p.startsWith(`/c/${token}/timer`),
-    badge: 0,
-  }
   const historial = {
     href: `/c/${token}/historial`,
     label: 'Sesiones',
@@ -154,9 +143,13 @@ export function ClientAppShell({
     badge: 0,
   }
 
+  // El nav es el loop diario: dónde entreno, qué entreno, qué hice, quién soy.
+  // Timer y Beneficios NO están acá a propósito — son de uso ocasional y viven
+  // como cards en la Home (ver `home-shortcuts.tsx`). Meterlos obligaba a
+  // elegir cuál de los dos entraba, y para el atleta sin coach el timer es el
+  // producto entero.
   const middle = [
     miPlan,
-    ...(athleteFeatures.cronometro ? [cronometro] : []),
     ...(features.mensajes ? [mensajes] : []),
     historial,
   ]
