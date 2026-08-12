@@ -21,13 +21,10 @@ export type FeatureFlags = {
 
   // ── Comunicación ──────────────────────────────────────────────
   mensajes:        boolean   // chat coach ↔ cliente
-  // Notas del cuerpo técnico (panel de club). En testing.
-  //
-  // NO va en GLOBAL_DISABLED_FEATURES: esa lista se aplica DESPUÉS del merge y
-  // pisaría el override por cuenta, así que prenderla en `trainers.features` no
-  // haría nada y el único acceso quedaría por `is_superadmin` — justo lo que no
-  // queremos. Queda en `false` en BASE (o sea, en todos los planes) y solo la
-  // ve la cuenta que tenga `{"notas": true}` en `trainers.features`.
+  // Notas del cuerpo técnico (panel de club). Salió de testing: prendida en
+  // TODOS los planes, free incluido — igual que `cronometro`. Un
+  // `{"notas": false}` en `trainers.features` sigue funcionando como
+  // interruptor de emergencia por cuenta, sin necesidad de deploy.
   notas:           boolean
   notificaciones:  boolean   // alertas de vencimiento, etc.
 
@@ -99,7 +96,7 @@ const BASE: FeatureFlags = {
   ejercicios:      false,
   sesiones:        false,
   mensajes:        false,
-  notas:           false,
+  notas:           true,    // para todos, free incluido — ver comentario arriba
   notificaciones:  false,
   atencion:        false,   // en testing, solo por cuenta
   planesDePago:    false,

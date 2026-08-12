@@ -53,9 +53,12 @@ const LIBRARY_SECTIONS: Section[] = [
 ]
 
 /**
- * Mobile: la barra de abajo se banca 4 items, no 7. Usuarios se va al menú de
- * perfil del topbar y la Biblioteca (rutinas + plantillas + ejercicios) entra
- * por una pantalla intermedia con cards.
+ * Mobile: la barra de abajo se banca 4 items core, no 7. Usuarios se va al
+ * menú de perfil del topbar y la Biblioteca (rutinas + plantillas +
+ * ejercicios) entra por una pantalla intermedia con cards. Notas se agrega
+ * como 5to ítem (ver `mobileSections` más abajo) — no reemplaza a ninguno,
+ * porque perder el acceso directo a Biblioteca desde el celu no es un
+ * trade-off aceptable.
  */
 const MOBILE_SECTIONS: Section[] = [
   { key: 'dashboard',  label: 'Dashboard',  icon: LayoutDashboard },
@@ -67,9 +70,10 @@ const MOBILE_SECTIONS: Section[] = [
 const LIBRARY_KEYS = new Set(LIBRARY_SECTIONS.map((s) => s.key))
 
 /**
- * Notas vive detrás de un flag por cuenta (`trainers.features.notas`), así que
- * no puede ir en la lista estática: el que no la tiene no la ve en el menú, y
- * la pantalla tampoco le renderiza nada.
+ * Notas vive detrás de un flag por cuenta (`trainers.features.notas`, default
+ * `true` para todos los planes), así que no puede ir en la lista estática: la
+ * cuenta con el flag apagado a mano no la ve en el menú, y la pantalla
+ * tampoco le renderiza nada.
  */
 const NOTAS_SECTION: Section = { key: 'notas', label: 'Notas', icon: NotebookPen }
 
@@ -117,8 +121,9 @@ function ClubShellInner({
   // Notas se suma al nav solo si la cuenta la tiene prendida.
   const features = useFeatures()
   const mainSections   = features.notas ? [...MAIN_SECTIONS, NOTAS_SECTION] : MAIN_SECTIONS
+  // 5to ítem, no reemplazo: Biblioteca se queda.
   const mobileSections = features.notas
-    ? [...MOBILE_SECTIONS.slice(0, 3), NOTAS_SECTION]   // la barra se banca 4
+    ? [...MOBILE_SECTIONS.slice(0, 3), NOTAS_SECTION, MOBILE_SECTIONS[3]!]
     : MOBILE_SECTIONS
 
   // ¿El usuario tiene cuenta de coach individual? Solo si existe su fila en
