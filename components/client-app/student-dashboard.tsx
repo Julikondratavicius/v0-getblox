@@ -656,8 +656,8 @@ export function StudentDashboard({ token }: { token: string }) {
         {/* Pulse — check-in post-evento (se auto-oculta si no hay bloque pendiente) */}
         <PulseCheckinSlot token={token} />
 
-        {/* Beneficios y Timer. Viven acá y no en la barra de abajo: son de uso
-            ocasional y no tienen por qué gastar un slot del nav. */}
+        {/* Timer. Vive acá y no en la barra de abajo: es de uso ocasional y no
+            tiene por qué gastar un slot del nav. */}
         <HomeShortcuts token={token} />
 
         {/* Tu agenda de la semana — eventos del calendario del club. Una rutina

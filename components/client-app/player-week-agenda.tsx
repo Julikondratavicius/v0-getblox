@@ -159,14 +159,14 @@ export function PlayerWeekAgenda({ token }: { token: string }) {
   return (
     <>
       <section aria-label="Tu agenda de la semana">
-        <div className="mb-2 flex items-center gap-2">
+        <div className="mb-3 flex items-center gap-2">
           <h2 className="flex items-center gap-1.5 text-[13px] font-black uppercase tracking-wider text-(color:--app-text-muted)">
             <CalendarDays className="size-3.5" strokeWidth={2.5} />
             Tu agenda de la semana
           </h2>
         </div>
 
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex flex-col gap-2.5">
           {days.map((day) => <DayRow key={day.key} day={day} onSelect={setSelectedEvent} />)}
         </ul>
       </section>
@@ -203,9 +203,11 @@ function DayRow({ day, onSelect }: { day: Day; onSelect: (event: PlayerEvent) =>
         </span>
       </div>
 
-      <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${day.isPast && !day.isToday ? 'opacity-60' : ''}`}>
+      <div className={`flex min-w-0 flex-1 flex-col gap-2.5 ${day.isPast && !day.isToday ? 'opacity-60' : ''}`}>
         {day.events.length === 0 ? (
-          <div className="flex min-h-13 items-center rounded-lg border border-dashed border-(color:--app-border) px-3">
+          // min-h-15 = la altura exacta de una EventCard (ícono 32px + py-3.5),
+          // para que el bloque "Libre" alinee con los días que sí tienen algo.
+          <div className="flex min-h-15 items-center rounded-lg border border-dashed border-(color:--app-border) px-3.5">
             <span className="text-[12px] text-(color:--app-text-faint)">Libre</span>
           </div>
         ) : day.events.map((event) => (
@@ -226,7 +228,7 @@ function EventCard({ event, onSelect }: { event: PlayerEvent; onSelect: (event: 
     <button
       type="button"
       onClick={() => onSelect(event)}
-      className="flex w-full items-center gap-2.5 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-3 py-2.5 text-left transition-transform duration-150 active:scale-[0.98]"
+      className="flex w-full items-center gap-3 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-3.5 py-3.5 text-left transition-transform duration-150 active:scale-[0.98]"
     >
       <span
         className="flex size-8 shrink-0 items-center justify-center rounded-lg"
