@@ -205,7 +205,7 @@ function DayRow({ day, onSelect }: { day: Day; onSelect: (event: PlayerEvent) =>
 
       <div className={`flex min-w-0 flex-1 flex-col gap-1.5 ${day.isPast && !day.isToday ? 'opacity-60' : ''}`}>
         {day.events.length === 0 ? (
-          <div className="flex h-9 items-center rounded-lg border border-dashed border-(color:--app-border) px-3">
+          <div className="flex min-h-13 items-center rounded-lg border border-dashed border-(color:--app-border) px-3">
             <span className="text-[12px] text-(color:--app-text-faint)">Libre</span>
           </div>
         ) : day.events.map((event) => (
