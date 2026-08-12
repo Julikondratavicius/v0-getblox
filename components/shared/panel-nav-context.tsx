@@ -7,11 +7,15 @@
  * panel). Parametrizado por `prefix` para servir a cualquier panel:
  * coach (`/blox/admin`), club (`/club`), etc.
  *
- * Las entradas del stack incluyen el querystring (`/ruta?vista=x`), así las
- * features que navegan por searchParams (ej. Planificaciones) también alimentan
- * las flechas del header. Cuando el stack no alcanza, la flecha atrás cae al
- * padre jerárquico: ruta con query → ruta pelada; hijo directo del prefijo →
- * `homePath` del panel (si se configuró).
+ * `prefix` es el prefijo INTERNO de las rutas (el que usan los `href` de los
+ * links de este panel). En local ese prefijo aparece tal cual en la URL. En
+ * producción, club.getblox.io / coach.getblox.io llegan por un rewrite de
+ * middleware: la URL que el navegador (y por lo tanto `usePathname()`) ve es
+ * la limpia, SIN ese prefijo — el middleware incluso 301-redirige si alguna
+ * vez aparece con el prefijo puesto, para no dejarlo duplicado en la barra.
+ * Por eso todo acá compara por la forma RELATIVA (con o sin el prefijo
+ * puesto, según cómo haya llegado `pathname`) en vez de exigirlo: exigirlo
+ * dejaba `canGoBack`/`canGoForward` permanentemente en `false` en prod.
  */
 
 import * as React from 'react'
@@ -25,17 +29,43 @@ function splitKey(key: string): { path: string; query: string } {
   return { path: key.slice(0, i), query: key.slice(i + 1) }
 }
 
+/** ¿`path` trae el prefijo puesto? (forma local/interna, no la de prod). */
+function hasPrefix(path: string, prefix: string): boolean {
+  return path === prefix || path.startsWith(`${prefix}/`)
+}
+
+/** `path` sin el prefijo, si lo tenía. Si no lo tenía, ya estaba relativo. */
+function stripPrefix(path: string, prefix: string): string {
+  if (path === prefix) return '/'
+  if (path.startsWith(`${prefix}/`)) return path.slice(prefix.length) || '/'
+  return path
+}
+
+/** Reconstruye en la MISMA forma (con o sin prefijo) en la que vino `path`. */
+function withSameShape(relPath: string, path: string, prefix: string): string {
+  if (!hasPrefix(path, prefix)) return relPath
+  return relPath === '/' ? prefix : `${prefix}${relPath}`
+}
+
 function getParentKey(key: string, prefix: string, homePath?: string): string | null {
   const { path, query } = splitKey(key)
-  if (!path.startsWith(prefix)) return null
   // Con querystring, el padre es la misma ruta sin params.
   if (query) return path
-  const segs = path.split('/').filter(Boolean)
-  const prefixDepth = prefix.split('/').filter(Boolean).length
-  if (segs.length <= prefixDepth) return null
-  const parent = `/${segs.slice(0, -1).join('/')}`
-  if (parent === prefix) {
-    if (homePath && path !== homePath) return homePath
+
+  const relPath = stripPrefix(path, prefix)
+  const segs = relPath.split('/').filter(Boolean)
+  if (segs.length === 0) return null
+
+  const parentRel = segs.length > 1 ? `/${segs.slice(0, -1).join('/')}` : '/'
+  const parent = withSameShape(parentRel, path, prefix)
+
+  // ¿Llegamos a la raíz del panel (o al nivel del slug, para club)?
+  if (parentRel === '/') {
+    if (homePath) {
+      const homeRel = stripPrefix(homePath, prefix)
+      const isHome = relPath === homeRel
+      if (!isHome) return withSameShape(homeRel, path, prefix)
+    }
     return null
   }
   return parent
@@ -84,7 +114,10 @@ export function PanelNavProvider({
   const key = qs ? `${pathname}?${qs}` : pathname
 
   React.useEffect(() => {
-    if (!pathname.startsWith(prefix)) return
+    // Sin chequeo de prefijo acá: el componente ya vive adentro del layout de
+    // ESTE panel (Next.js lo garantiza por árbol de rutas), y en prod
+    // `pathname` nunca trae el prefijo puesto — exigirlo dejaba esto sin
+    // registrar una sola página.
 
     if (navReasonRef.current === 'back' || navReasonRef.current === 'forward') {
       const wasExpected = navTargetRef.current === null || navTargetRef.current === key
