@@ -574,13 +574,19 @@ export function StudentDashboard({ token }: { token: string }) {
             {firstName}
           </h1>
           {isCoach && (
-            <Link
+            // <a> y NO <Link>: el panel de coach vive en otro subdominio.
+            // Next prefetchea los <Link> con un header `RSC`, el middleware
+            // redirige /blox/admin/* a coach.getblox.io, y ese redirect
+            // cross-origin muere en el preflight de CORS ("Request header
+            // field rsc is not allowed"). Con <a> no hay prefetch: el
+            // redirect solo pasa cuando el usuario realmente hace click.
+            <a
               href="/blox/admin/clientes"
               className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-(--app-accent-soft) px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-(color:--app-accent-fg) transition-opacity active:opacity-70"
             >
               <LayoutGrid className="size-3" strokeWidth={2.5} />
               Panel de coach
-            </Link>
+            </a>
           )}
         </div>
 

@@ -1,6 +1,15 @@
 /* BLOX Service Worker — network-only for HTML, network-first for assets/API */
-const CACHE = 'blox-v5'
+const CACHE = 'blox-v6'
 const PRECACHE = ['/favicon.svg']
+
+/**
+ * Última línea: un asset sin red y sin copia en caché tiene que devolver una
+ * Response igual. Devolver undefined (o dejar que la promesa rechace) hace que
+ * el navegador tire "Failed to convert value to 'Response'".
+ */
+function OFFLINE_RESPONSE() {
+  return new Response('', { status: 503, statusText: 'Sin conexión' })
+}
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -68,23 +77,38 @@ self.addEventListener('fetch', (e) => {
   // HTML viejo. Un HTML cacheado referencia chunks de un build anterior que,
   // tras un deploy, ya no existen → 404 en _next/static (css/js). Sirviendo el
   // HTML siempre fresco, las refs de chunks son siempre las del deploy vigente.
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request))
-    return
-  }
+  //
+  // Se sale SIN respondWith a propósito. Antes hacía `respondWith(fetch(req))`,
+  // que es un pass-through que no agrega nada pero SÍ rompe: si el fetch
+  // rechaza (sin señal, o un redirect cross-origin frenado por CORS), el
+  // respondWith recibe una promesa rechazada y el navegador tira
+  // "FetchEvent resulted in a network error response: the promise was
+  // rejected" + "Failed to convert value to 'Response'". Sin interceptar, el
+  // navegador hace su propio pedido y muestra su página de error nativa.
+  if (e.request.mode === 'navigate') return
 
-  // Always network-first for Supabase, API routes and Next.js RSC
+  // Supabase, rutas de API, RSC y todo lo que no sea GET: misma lógica, van
+  // directo a la red sin que el SW se meta en el medio.
+  //
+  // Supabase se detecta por PATH y no por dominio: en producción corre sobre
+  // un dominio propio (auth.getblox.io), así que el viejo chequeo de
+  // "supabase.co" no lo agarraba y las respuestas con datos del atleta
+  // terminaban en la caché del navegador.
   if (
+    url.includes('/rest/v1/') ||
+    url.includes('/auth/v1/') ||
+    url.includes('/storage/v1/') ||
+    url.includes('/realtime/v1/') ||
     url.includes('supabase.co') ||
     url.includes('/api/') ||
     url.includes('_next/data') ||
+    url.includes('_rsc=') ||
     e.request.method !== 'GET'
   ) {
-    e.respondWith(fetch(e.request))
     return
   }
 
-  // Network-first with cache fallback for everything else
+  // Assets: network-first con la caché como red de contención.
   e.respondWith(
     fetch(e.request)
       .then((res) => {
@@ -94,6 +118,11 @@ self.addEventListener('fetch', (e) => {
         }
         return res
       })
-      .catch(() => caches.match(e.request)),
+      .catch(() =>
+        // `caches.match` resuelve UNDEFINED cuando no hay nada cacheado, y
+        // respondWith(undefined) es el otro origen del "Failed to convert
+        // value to 'Response'". Siempre tiene que salir una Response real.
+        caches.match(e.request).then((cached) => cached || OFFLINE_RESPONSE()),
+      ),
   )
 })
