@@ -24,7 +24,10 @@ export function HomeShortcuts({ token }: { token: string }) {
   return (
     <Link
       href={`/c/${token}/timer`}
-      className="flex items-center gap-3 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-3 py-2.5 transition-transform duration-150 active:scale-[0.98]"
+      // mb-6: 24px extra sobre el gap-3 del contenedor, para despegar el Timer
+      // del título de la agenda. Va acá y no en la agenda para que el espacio
+      // desaparezca solo cuando esta card no se renderiza.
+      className="mb-6 flex items-center gap-3 rounded-xl border border-(color:--app-border) bg-(--app-surface) px-3 py-2.5 transition-transform duration-150 active:scale-[0.98]"
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-(--app-accent-soft) text-(color:--app-accent-fg)">
         <Stopwatch className="size-[18px]" stroke={1.9} />
