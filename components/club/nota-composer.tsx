@@ -16,7 +16,7 @@
  */
 
 import * as React from 'react'
-import { IconAt as At, IconEyeOff as EyeOff, IconX as X } from '@tabler/icons-react'
+import { IconX as X } from '@tabler/icons-react'
 import {
   detectEvent, detectPlayers,
   type ContextEvent, type ContextPlayer,
@@ -61,8 +61,6 @@ export function NotaComposer({
   const [error, setError]     = React.useState<string | null>(null)
   const [dropped, setDropped] = React.useState<Set<string>>(new Set())
   const [noEvent, setNoEvent] = React.useState(false)
-  const [picker, setPicker]   = React.useState(false)
-  const [manual, setManual]   = React.useState<ContextPlayer[]>([])
 
   const ref = React.useRef<HTMLTextAreaElement>(null)
 
@@ -93,17 +91,11 @@ export function NotaComposer({
 
   const detected = React.useMemo(() => detectPlayers(body, roster), [body, roster])
 
-  // Detectados + agregados a mano, sin repetir.
-  const chips = React.useMemo(() => {
-    const seen = new Set<string>()
-    const out: { player: ContextPlayer; ambiguous: boolean }[] = []
-    for (const m of [...detected, ...manual.map((p) => ({ player: p, ambiguous: false }))]) {
-      if (dropped.has(m.player.id) || seen.has(m.player.id)) continue
-      seen.add(m.player.id)
-      out.push(m)
-    }
-    return out
-  }, [detected, manual, dropped])
+  // Los que quedaron sin sacar con la X del chip.
+  const chips = React.useMemo(
+    () => detected.filter((m) => !dropped.has(m.player.id)),
+    [detected, dropped],
+  )
 
   function change(value: string) {
     setBody(value)
@@ -113,9 +105,7 @@ export function NotaComposer({
   function reset() {
     setBody('')
     setDropped(new Set())
-    setManual([])
     setNoEvent(false)
-    setPicker(false)
     if (!editing && !replyTo) void saveDraft(clubId, '')
   }
 
@@ -166,8 +156,6 @@ export function NotaComposer({
     }
   }
 
-  const available = roster.filter((p) => !chips.some((c) => c.player.id === p.id))
-
   return (
     <div>
       {(replyTo || editing) && !hideContextBanner && (
@@ -185,7 +173,7 @@ export function NotaComposer({
         ref={ref}
         value={body}
         onChange={(e) => change(e.target.value)}
-        placeholder="¿Qué viste?"
+        placeholder={replyTo ? 'Escribí tu comentario' : 'Escribí tu nueva nota'}
         aria-label="Escribí una nota"
         rows={2}
         className="w-full resize-none rounded-xl border border-[#E5E5E5] bg-white px-3 py-3 text-base leading-relaxed text-[#1A1D1B] placeholder:text-[#737373]"
@@ -209,21 +197,7 @@ export function NotaComposer({
 
       {error && <p role="alert" className="mt-2 text-sm text-[#9F1239]">{error}</p>}
 
-      <div className="mt-3 flex items-center gap-2">
-        {/* Vincular a un atleta sin tener que nombrarlo en el texto. */}
-        <button
-          type="button"
-          onClick={() => setPicker((v) => !v)}
-          aria-label="Vincular a un atleta"
-          aria-expanded={picker}
-          title="Vincular a un atleta"
-          className="flex size-11 items-center justify-center rounded-xl border border-[#E5E5E5] bg-white transition-colors hover:bg-[#FAFAFA]"
-        >
-          <At className="size-5 text-[#525252]" aria-hidden />
-        </button>
-
-        <div className="flex-1" />
-
+      <div className="mt-3 flex items-center justify-end">
         <button
           type="button"
           onClick={() => void save()}
@@ -233,37 +207,6 @@ export function NotaComposer({
           Guardar
         </button>
       </div>
-
-      {picker && (
-        <div className="mt-2 overflow-hidden rounded-xl border border-[#E5E5E5] bg-white">
-          {/* La duda que aparece siempre al arrobar a alguien. Se contesta acá
-              mismo, no en la documentación. */}
-          <p className="flex items-start gap-2 border-b border-[#E5E5E5] bg-[#FAFAFA] px-4 py-2.5 text-xs leading-relaxed text-[#5C655E]">
-            <EyeOff className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Conecta la nota con su ficha para el cuerpo técnico. El atleta no la
-            ve en su app.
-          </p>
-          <div className="max-h-52 overflow-y-auto">
-          {available.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-[#737373]">No queda nadie para agregar.</p>
-          ) : available.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => {
-                setManual((prev) => [...prev, p])
-                setDropped((prev) => { const next = new Set(prev); next.delete(p.id); return next })
-                setPicker(false)
-              }}
-              className="flex h-11 w-full items-center px-4 text-left text-sm text-[#1A1D1B] transition-colors hover:bg-[#FAFAFA]"
-            >
-              {p.fullName}
-              {p.jerseyNumber != null && <span className="ml-2 text-[#737373]">#{p.jerseyNumber}</span>}
-            </button>
-          ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

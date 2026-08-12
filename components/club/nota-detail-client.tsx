@@ -64,7 +64,14 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
     const q = new URLSearchParams(window.location.search)
     if (q.get('editar') === '1') setEditing(true)
     if (q.get('responder') === '1') setFocusReply(true)
-  }, [])
+    // Se consume una sola vez: dejar `?editar=1`/`?responder=1` colgando en la
+    // URL hacía que la flecha "atrás" del header, al no tener stack propio
+    // todavía, tratara esta pantalla-con-query como su propio padre y solo le
+    // sacara el query en vez de sacarte de la nota.
+    if (q.has('editar') || q.has('responder')) {
+      router.replace(window.location.pathname)
+    }
+  }, [router])
 
   const [confirmDelete, setConfirmDelete] = React.useState(false)
   const [palette, setPalette] = React.useState(false)
@@ -216,9 +223,12 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
     ?? events.find((e) => new Date(e.startsAt) > new Date())
 
   return (
-    // pt-6: pegado al header la nota se lee como parte del chrome y no como
-    // contenido. Necesita aire arriba.
-    <div className="mx-auto w-full max-w-2xl px-4 pb-40 pt-6 sm:px-6">
+    <>
+    {/* pt-6: pegado al header la nota se lee como parte del chrome y no como
+        contenido. Necesita aire arriba. pb-6: el composer de responder ya no
+        flota fijo por encima del contenido (ver más abajo), así que no hace
+        falta reservarle hueco de más. */}
+    <div className="mx-auto w-full max-w-2xl px-4 pb-6 pt-6 sm:px-6">
       {error && (
         <p role="alert" className="mb-4 flex items-center gap-2 rounded-xl bg-[#FEF2F2] px-4 py-3 text-sm text-[#9F1239]">
           <AlertTriangle className="size-4 shrink-0" aria-hidden />
@@ -400,50 +410,54 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
         destructive
         onConfirm={() => { setConfirmDelete(false); void remove() }}
       />
-
-      {/* ── Responder ──────────────────────────────────────────────────── */}
-      {clubId && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#E5E5E5] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
-          <div className="mx-auto max-w-2xl">
-            <NotaComposer
-              clubId={clubId}
-              roster={roster}
-              events={events}
-              replyTo={note}
-              autoFocus={focusReply}
-              hideContextBanner
-              onQueued={(pendingNote) => {
-                // Se ve al toque, aunque todavía no haya subido: el hilo tiene
-                // que responder como una conversación, no como un formulario.
-                setReplies((prev) => [...prev, {
-                  id: `pending:${pendingNote.clientKey}`,
-                  clubId: note.clubId,
-                  body: pendingNote.body,
-                  createdAt: pendingNote.createdAt,
-                  editedAt: null,
-                  clientKey: pendingNote.clientKey,
-                  parentId: note.id,
-                  color: 'neutral',
-                  pinned: false,
-                  pinUntil: null,
-                  author: {
-                    id: session?.user?.id ?? '',
-                    name: 'Vos',
-                    avatar: null,
-                    role: note.author.role,
-                  },
-                  event: null,
-                  players: [],
-                }])
-                setTotal((t) => t + 1)
-              }}
-              onEdited={async () => {}}
-              onCancel={() => {}}
-            />
-          </div>
-        </div>
-      )}
     </div>
+
+    {/* ── Responder ──────────────────────────────────────────────────────
+        Sticky (no fixed) y fuera de la columna de la nota a propósito: tiene
+        que quedar propio de esta pantalla, pegado al fondo del panel de
+        contenido — nunca tapando el sidebar ni nada fuera de acá. */}
+    {clubId && (
+      <div className="sticky bottom-0 z-20 border-t border-[#E5E5E5] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+        <div className="mx-auto max-w-2xl">
+          <NotaComposer
+            clubId={clubId}
+            roster={roster}
+            events={events}
+            replyTo={note}
+            autoFocus={focusReply}
+            hideContextBanner
+            onQueued={(pendingNote) => {
+              // Se ve al toque, aunque todavía no haya subido: el hilo tiene
+              // que responder como una conversación, no como un formulario.
+              setReplies((prev) => [...prev, {
+                id: `pending:${pendingNote.clientKey}`,
+                clubId: note.clubId,
+                body: pendingNote.body,
+                createdAt: pendingNote.createdAt,
+                editedAt: null,
+                clientKey: pendingNote.clientKey,
+                parentId: note.id,
+                color: 'neutral',
+                pinned: false,
+                pinUntil: null,
+                author: {
+                  id: session?.user?.id ?? '',
+                  name: 'Vos',
+                  avatar: null,
+                  role: note.author.role,
+                },
+                event: null,
+                players: [],
+              }])
+              setTotal((t) => t + 1)
+            }}
+            onEdited={async () => {}}
+            onCancel={() => {}}
+          />
+        </div>
+      </div>
+    )}
+    </>
   )
 }
 
