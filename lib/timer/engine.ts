@@ -328,7 +328,10 @@ export function describeSpec(spec: TimerSpec): string {
     case 'emom':
       return `EMOM ${rounds} × ${formatDuration(spec.workSec ?? 60)}`
     case 'intervals':
-      return `${formatDuration(spec.workSec ?? 0)}/${formatDuration(spec.restSec ?? 0)} × ${rounds}`
+      // Sin pausa no hay barra que poner: "5s × 1", no "5s/0s × 1".
+      return spec.restSec
+        ? `${formatDuration(spec.workSec ?? 0)}/${formatDuration(spec.restSec)} × ${rounds}`
+        : `${formatDuration(spec.workSec ?? 0)} × ${rounds}`
     case 'death_by':
       return `Death by · ${formatDuration(spec.workSec ?? 60)}`
     case 'rest':

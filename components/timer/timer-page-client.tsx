@@ -7,22 +7,28 @@ import { useAthleteFeaturesState } from '@/hooks/useAthleteFeatures'
 import { normalizeSpec, timerModeMeta } from '@/lib/timer/presets'
 import { TimerMenu, TimerConfig } from './timer-setup'
 import { TimerScreen } from './timer-screen'
+import { TimerSummary } from './timer-summary'
+import type { TimerResult } from '@/lib/timer/summary'
 import type { TimerSpec } from '@/lib/timer/types'
 
 const DEFAULT_SPEC: TimerSpec = { mode: 'stopwatch', prepareSec: 0 }
 
 /**
- * El cronómetro suelto: `/c/[token]/timer`.
+ * El timer suelto: `/c/[token]/timer`.
  *
- * Tres vistas, y la que está a la vista la decide ESTE componente, no el estado
- * del reloj. Antes se derivaba de `isIdle`, y eso hacía que "Reiniciar" te
- * escupiera de vuelta al menú en vez de dejar el reloj en cero: reiniciar y
- * salir son cosas distintas. Del cronómetro se sale con la ✕, y con nada más.
+ * Cuatro vistas, y la que está a la vista la decide ESTE componente, no el
+ * estado del reloj. Antes se derivaba de `isIdle`, y eso hacía que "Reiniciar"
+ * te escupiera de vuelta al menú en vez de dejar el reloj en cero: reiniciar y
+ * salir son cosas distintas.
+ *
+ * Y salir tampoco es terminar: la ✕ abandona la corrida, "Finalizar" la cierra
+ * y abre el resumen.
  */
 type View =
   | { kind: 'menu' }
   | { kind: 'config'; spec: TimerSpec }
   | { kind: 'run' }
+  | { kind: 'done'; result: TimerResult }
 
 export function TimerPageClient({ token }: { token: string }) {
   const router = useRouter()
@@ -38,7 +44,7 @@ export function TimerPageClient({ token }: { token: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // El cronómetro está prendido para todos; solo sacamos al atleta si su coach
+  // El timer está prendido para todos; solo sacamos al atleta si su coach
   // lo apagó a propósito (el interruptor de emergencia por cuenta).
   useEffect(() => {
     if (ready && !features.cronometro) router.replace(`/c/${token}`)
@@ -62,8 +68,24 @@ export function TimerPageClient({ token }: { token: string }) {
     setView({ kind: 'menu' })
   }
 
+  /** El resumen se queda con los números; el reloj vuelve a cero. */
+  function finish(result: TimerResult) {
+    timer.reset()
+    setView({ kind: 'done', result })
+  }
+
+  if (view.kind === 'done') {
+    return (
+      <TimerSummary
+        result={view.result}
+        token={token}
+        onAgain={() => setView({ kind: 'menu' })}
+      />
+    )
+  }
+
   if (view.kind === 'run') {
-    return <TimerScreen timer={timer} onClose={exit} />
+    return <TimerScreen timer={timer} onClose={exit} onFinish={finish} />
   }
 
   if (view.kind === 'config') {

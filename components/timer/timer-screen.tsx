@@ -12,13 +12,14 @@ import {
 } from '@/components/ui/drawer'
 import { describeSpec, formatClock } from '@/lib/timer/engine'
 import { timerModeMeta } from '@/lib/timer/presets'
+import { buildTimerResult, type TimerResult } from '@/lib/timer/summary'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { useMediaSession } from '@/hooks/useMediaSession'
 import { TimerRing } from './timer-ring'
 import type { UseTimerResult } from '@/hooks/useTimer'
 
 /**
- * La pantalla del cronómetro corriendo.
+ * La pantalla del timer corriendo.
  *
  * Reglas duras de UX (docs/cronometros.md §9):
  *  · todos los controles en el tercio inferior — se maneja con el pulgar
@@ -26,13 +27,18 @@ import type { UseTimerResult } from '@/hooks/useTimer'
  *    por error es algo que no se perdona
  *  · nada de sombras (los botones de BLOX son flat)
  *  · ningún color hardcodeado: tokens --app-* para que el modo noche funcione
+ *
+ * Terminar NO es lo mismo que salir. La ✕ abandona (y avisa si hay cuenta viva);
+ * "Finalizar" cierra la corrida y lleva al resumen.
  */
 export function TimerScreen({
   timer,
   onClose,
+  onFinish,
 }: {
   timer: UseTimerResult
   onClose: () => void
+  onFinish: (result: TimerResult) => void
 }) {
   const {
     spec, timeline, position, isIdle, isRunning, isPaused, isDone,
@@ -99,6 +105,10 @@ export function TimerScreen({
           ? 'round'
           : null
 
+  // Los modos abiertos (cronómetro, For Time sin tope) no terminan solos: el
+  // que decide que la serie terminó es el atleta, y necesita cómo decirlo.
+  const canFinishNow = !isIdle && !isDone && timeline.totalMs === null
+
   function handleClose() {
     // Solo molestamos con la confirmación si hay una cuenta viva que perder.
     if (isRunning) { setConfirmExit(true); return }
@@ -110,9 +120,15 @@ export function TimerScreen({
     onClose()
   }
 
+  function finish() {
+    onFinish(buildTimerResult({
+      spec, timeline, position, rounds, laps, completed: isDone,
+    }))
+  }
+
   return (
     // Overlay fijo: tapa la nav de abajo sin que el shell tenga que saber nada
-    // del cronómetro. Centrado y acotado igual que el resto de la app.
+    // del timer. Centrado y acotado igual que el resto de la app.
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] flex-col overflow-y-auto bg-(--app-bg)">
       {/* ── Barra superior ──────────────────────────────────────────────── */}
       <div
@@ -123,7 +139,7 @@ export function TimerScreen({
           type="button"
           onClick={handleClose}
           className="flex size-10 items-center justify-center rounded-xl bg-(--app-surface) text-(color:--app-text) active:opacity-70"
-          aria-label="Cerrar cronómetro"
+          aria-label="Salir del timer"
         >
           <IconX size={20} stroke={2} />
         </button>
@@ -168,7 +184,7 @@ export function TimerScreen({
         <DrawerContent className="rounded-t-[24px] border-(color:--app-border) bg-(--app-surface) text-(color:--app-text)">
           <div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
             <DrawerTitle className="text-left text-[20px] font-black leading-tight text-(color:--app-text)">
-              El cronómetro está corriendo
+              El timer está corriendo
             </DrawerTitle>
             <DrawerDescription className="mt-1.5 text-left text-[14px] font-medium text-(color:--app-text-muted)">
               Si salís ahora se pierde la cuenta. ¿Querés salir igual?
@@ -179,7 +195,7 @@ export function TimerScreen({
                 onClick={doExit}
                 className="w-full rounded-2xl bg-(--app-btn) py-3.5 text-[15px] font-black text-(color:--app-btn-fg) active:opacity-80"
               >
-                Salir del cronómetro
+                Salir del timer
               </button>
               <button
                 type="button"
@@ -261,13 +277,40 @@ export function TimerScreen({
         </div>
       )}
 
+      {/* ── Terminó solo: la única acción que importa es cerrar ─────────────
+          Nada de un play apagado y un cartel de "listo". El timer se acabó:
+          se finaliza y se ve el resumen. Volver a empezar queda abajo, en
+          letra chica, para el que quiere otra vuelta del mismo formato. */}
+      {isDone && (
+        <div
+          className="px-4 pt-2"
+          style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom, 20px))' }}
+        >
+          <button
+            type="button"
+            onClick={finish}
+            className="w-full rounded-2xl py-4 text-[16px] font-black active:opacity-80"
+            style={{ background: 'var(--app-accent)', color: 'var(--app-on-accent)' }}
+          >
+            Finalizar
+          </button>
+          <button
+            type="button"
+            onClick={timer.reset}
+            className="mt-1.5 w-full py-2 text-[13px] font-bold text-(color:--app-text-muted) active:opacity-60"
+          >
+            Volver a empezar
+          </button>
+        </div>
+      )}
+
       {/* ── Controles ───────────────────────────────────────────────────────
           Van con nombre debajo: un ícono de "reiniciar" y otro de "saltar" no
           se distinguen con el pulso a 170. Y NO hay cartel de "en pausa": el
           botón ya muestra play, decirlo dos veces es ruido. */}
       <div
-        className="flex items-end justify-center gap-7 px-4 pt-2"
-        style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom, 20px))' }}
+        className={cn('flex items-end justify-center gap-7 px-4 pt-2', isDone && 'hidden')}
+        style={{ paddingBottom: canFinishNow ? 8 : 'max(20px, env(safe-area-inset-bottom, 20px))' }}
       >
         <CtrlButton
           onClick={timer.reset}
@@ -306,6 +349,24 @@ export function TimerScreen({
           <IconPlayerTrackNextFilled size={19} />
         </CtrlButton>
       </div>
+
+      {/* En los modos abiertos, terminar es una decisión del atleta. Va en
+          texto y separado de los controles: nadie quiere cortar su For Time
+          con el pulgar de más. */}
+      {canFinishNow && (
+        <div
+          className="px-4"
+          style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom, 14px))' }}
+        >
+          <button
+            type="button"
+            onClick={finish}
+            className="w-full py-2.5 text-[14px] font-black text-(color:--app-accent-fg) active:opacity-60"
+          >
+            Finalizar
+          </button>
+        </div>
+      )}
     </div>
   )
 }

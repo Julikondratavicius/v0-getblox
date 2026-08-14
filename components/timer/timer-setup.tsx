@@ -8,7 +8,10 @@ import type { AppIcon } from '@/components/client-app/app-icons'
 import type { TimerMode, TimerSpec } from '@/lib/timer/types'
 
 /**
- * Elegir qué cronómetro querés.
+ * Elegir con qué timer entrenás.
+ *
+ * Se llama "Timer" y no "Cronómetro": en un box nadie dice "pasame el
+ * cronómetro". La Home ya lo nombraba así — la pantalla no.
  *
  * Una sola lista vertical, sin secciones ni carruseles: cada tarjeta lleva a su
  * pantalla con la flecha de volver. El scroll horizontal que había antes era un
@@ -27,7 +30,10 @@ export function TimerMenu({ onPick }: { onPick: (spec: TimerSpec) => void }) {
         <p className="text-[11px] font-bold uppercase tracking-widest text-(color:--app-text-muted)">
           Entrenamiento
         </p>
-        <h1 className="mt-1 text-[26px] font-black text-(color:--app-text)">Cronómetro</h1>
+        <h1 className="mt-1 text-[26px] font-black text-(color:--app-text)">Timer</h1>
+        <p className="mt-1.5 text-[13px] font-medium text-(color:--app-text-muted)">
+          Elegí cómo querés entrenar.
+        </p>
       </div>
 
       <section className="px-4">
@@ -142,7 +148,7 @@ export function TimerConfig({
 
         <p className="px-1 pt-1 text-[12px] leading-relaxed text-(color:--app-text-faint)">
           Mientras corre, la pantalla se queda encendida sola para que no tengas que
-          desbloquear el celular. Lo podés apagar desde el cronómetro.
+          desbloquear el celular. Lo podés apagar desde el timer.
         </p>
       </div>
 
@@ -235,7 +241,9 @@ function FieldRow({
       min={min} max={90 * 60} step={step}
       // formatDuration lleva la unidad puesta ("45s", "12 min", "1:30").
       // Con formatClock, un "1:00" no dice si es un minuto o un segundo.
-      format={(v) => (v === 0 ? 'Sin tope' : formatDuration(v))}
+      // El cero significa cosas distintas según el campo: un For Time sin tope
+      // no es lo mismo que un intervalo sin pausa.
+      format={(v) => (v === 0 ? (field === 'rest' ? 'Sin pausa' : 'Sin tope') : formatDuration(v))}
       onChange={(v) => onPatch({ [key]: v } as Partial<TimerSpec>)}
     />
   )
