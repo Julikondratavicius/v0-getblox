@@ -928,6 +928,64 @@ export async function listRoutinesByClub(
 }
 
 // ──────────────────────────────────────────────────────────────
+// READ: ¿ya hay una rutina con este nombre?
+// ──────────────────────────────────────────────────────────────
+
+/** Espacios de más colapsados: "Viernes  14/8 " y "Viernes 14/8" son lo mismo. */
+function squashSpaces(s: string): string {
+  return s.trim().replace(/\s+/g, ' ')
+}
+
+/**
+ * ¿Son el mismo nombre a ojos del coach? Ignora mayúsculas, acentos y espacios
+ * de más — "viernes 14/8" y "Viernes 14/8" no se distinguen en una lista.
+ *
+ * `sensitivity: 'base'` hace el trabajo de acentos y mayúsculas sin tener que
+ * escribir un rango de diacríticos combinantes (invisibles en el editor y fáciles
+ * de romper al recodificar el archivo).
+ */
+function isSameRoutineName(a: string, b: string): boolean {
+  return squashSpaces(a).localeCompare(squashSpaces(b), 'es', { sensitivity: 'base' }) === 0
+}
+
+/**
+ * Busca una rutina activa con el mismo nombre en el espacio donde se va a
+ * crear (el club, o la biblioteca personal del coach).
+ *
+ * Existe para avisarle al coach ANTES de crear una gemela: dos sesiones
+ * parecidas son dos rutinas distintas y las dos tienen que convivir, pero dos
+ * rutinas con el MISMO nombre no se distinguen en ninguna lista — ni en la del
+ * panel ni en la preview del link que le llega al atleta.
+ *
+ * Reusa los listados que ya existen (que filtran plantillas y archivadas, y en
+ * club pasan por el RPC security definer) en vez de armar un select nuevo con
+ * su propia superficie de RLS.
+ */
+export async function findRoutineByName(
+  supabase: SupabaseClient,
+  opts: {
+    name: string
+    trainerId: string
+    clubId?: string | null
+    /** La rutina que se está editando: no es duplicado de sí misma. */
+    excludeRoutineId?: string | null
+  },
+): Promise<RoutineRow | null> {
+  const target = squashSpaces(opts.name)
+  if (!target) return null
+
+  const rows = opts.clubId
+    ? await listRoutinesByClub(supabase, opts.clubId)
+    : await listRoutinesByTrainer(supabase, opts.trainerId)
+
+  return (
+    rows.find(
+      (r) => r.id !== opts.excludeRoutineId && isSameRoutineName(r.name, target),
+    ) ?? null
+  )
+}
+
+// ──────────────────────────────────────────────────────────────
 // PLANTILLAS (mesociclos reutilizables)
 // Una plantilla es una rutina con is_template=true sin asignaciones.
 // ──────────────────────────────────────────────────────────────
