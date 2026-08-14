@@ -9,7 +9,7 @@ import type { BloxSession } from '@/lib/sessions/types'
  * `prefers-reduced-motion` ya la neutraliza globalmente.
  */
 export function SessionHero({ session }: { session: BloxSession }) {
-  const { hero, edition, when, venue } = session
+  const { hero, edition, when } = session
   const step = (ms: number) => ({ animationDelay: `${ms}ms` })
 
   return (
@@ -22,7 +22,7 @@ export function SessionHero({ session }: { session: BloxSession }) {
       </div>
 
       <div className="relative mx-auto w-full max-w-[1180px] px-5 pb-14 sm:px-8 sm:pb-20">
-        {/* Rótulo de edición + cupo */}
+        {/* Rótulo de edición + formato */}
         <div
           className="animate-fade-up flex flex-wrap items-center gap-x-4 gap-y-2"
           style={step(120)}
@@ -32,7 +32,7 @@ export function SessionHero({ session }: { session: BloxSession }) {
           </p>
           <span className="h-3 w-px bg-white/20" aria-hidden />
           <p className="text-[11.5px] font-medium uppercase tracking-[0.18em] text-white/55">
-            {hero.capacityLabel}
+            {hero.formatLabel}
           </p>
         </div>
 
@@ -62,11 +62,6 @@ export function SessionHero({ session }: { session: BloxSession }) {
             <dd className="font-semibold tracking-[0.04em] text-[var(--session-paper)]">
               {when.stamp}
             </dd>
-          </div>
-          <span className="h-3 w-px bg-white/20" aria-hidden />
-          <div className="flex items-baseline gap-2">
-            <dt className="sr-only">Lugar</dt>
-            <dd className="text-white/60">{venue.name}</dd>
           </div>
         </dl>
 

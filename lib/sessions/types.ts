@@ -69,19 +69,8 @@ export type SessionSignal = {
 
 export type SessionFAQItem = { q: string; a: string }
 
-/**
- * Configuración de inscripción.
- *
- * `bloxEventId` es el punto de integración real: cuando la Session existe como
- * evento del club en Blox, se completa con su uuid y el CTA pasa a abrir
- * `/e/{bloxEventId}` — el mismo embudo de convocatoria que ya usa el club
- * (resuelve identidad, pide login y ofrece disponible / con restricción /
- * no disponible). Mientras esté en null, el CTA abre la reserva de lugar.
- */
+/** Configuración de inscripción pública de la Session. */
 export type SessionRegistrationConfig = {
-  bloxEventId: string | null
-  /** Cupo total de la Session. */
-  capacity: number
   /** URL absoluta de la landing — la que codifica el QR de escritorio. */
   publicUrl: string
   /** QR listo para imprimir/escanear. Ver `docs/blox-sessions.md`. */
@@ -124,14 +113,12 @@ export type BloxSession = {
     address?: string
   }
 
-  audience: string
-
   hero: {
     headline: readonly [string, string]
     body: string
     primaryCta: string
     secondaryCta: string
-    capacityLabel: string
+    formatLabel: string
     media: SessionMedia
   }
 

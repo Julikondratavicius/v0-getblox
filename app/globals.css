@@ -811,10 +811,37 @@ body::after {
   transition: transform 200ms var(--session-ease);
 }
 
+.session-cta {
+  transition-property: transform, color, background-color, border-color, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: var(--session-ease);
+}
+
+.session-cta:active {
+  transform: scale(0.97);
+}
+
+/* El Dialog usa un portal en <body>: replica los tokens que no puede heredar
+   desde .blox-session y mantiene el modal visualmente encapsulado. */
+.session-registration-modal {
+  --session-ink: #0C0E0B;
+  --session-paper: #F4FEF7;
+  --session-deep: #002500;
+  --session-mint: #5AE493;
+  --session-soft: #90F8B4;
+  --session-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.session-modal-close:active {
+  transform: scale(0.97);
+}
+
 @media (prefers-reduced-motion: reduce) {
   body { scroll-behavior: auto; }
   .session-card:hover { transform: none; }
   .session-cta-arrow { transition: none; }
+  .session-cta:active { transform: none; }
+  .session-modal-close:active { transform: none; }
 }
 
 /* Partners — motion mínimo, con profundidad y feedback precisos. */

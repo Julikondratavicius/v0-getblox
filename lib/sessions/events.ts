@@ -12,12 +12,12 @@ const SESSION_RECOVERY_01: BloxSession = {
   eventId: 'session-recovery-01',
   name: 'Session Recovery',
   edition: 'Session Recovery 01',
-  partnerLine: 'KSC Recovery × Blox',
+  partnerLine: 'Recovery × Performance',
 
   meta: {
-    title: 'Session Recovery 01 — KSC × Blox | Club Los Caranchos',
+    title: 'Session Recovery 01 — Recovery & Performance',
     description:
-      'Una mañana de recovery, performance y competencia para el plantel superior de rugby de Los Caranchos. Sábado 5 de septiembre, 10:00 a 12:00. 30 lugares.',
+      'Una experiencia de rugby performance para potenciar la recuperación, leer las señales del cuerpo y volver mejor al próximo desafío.',
   },
 
   when: {
@@ -30,20 +30,18 @@ const SESSION_RECOVERY_01: BloxSession = {
   },
 
   venue: {
-    name: 'Club Los Caranchos',
+    name: 'Ubicación a confirmar',
   },
-
-  audience: 'Plantel superior de rugby',
 
   hero: {
     headline: ['Recuperar también', 'es entrenar.'],
-    body: 'Una experiencia de recovery y performance creada para el plantel superior de rugby de Los Caranchos.',
+    body: 'Una experiencia de rugby performance para potenciar la recuperación, entender las señales del cuerpo y volver mejor al próximo desafío.',
     primaryCta: 'Confirmar asistencia',
     secondaryCta: 'Conocer la experiencia',
-    capacityLabel: '30 lugares',
+    formatLabel: 'Recovery · Performance',
     media: {
       src: null,
-      alt: 'Plantel superior de Los Caranchos entrando en calor antes de un entrenamiento',
+      alt: 'Atletas entrando en calor antes de una experiencia de performance',
     },
   },
 
@@ -136,40 +134,31 @@ const SESSION_RECOVERY_01: BloxSession = {
   details: [
     { label: 'Fecha', value: 'Sábado', hint: '05.09' },
     { label: 'Horario', value: '10:00 → 12:00' },
-    { label: 'Lugar', value: 'Club Los Caranchos' },
-    { label: 'Participantes', value: 'Plantel superior', hint: 'Rugby' },
-    { label: 'Cupos', value: 'Hasta', hint: '30 jugadores' },
-    { label: 'Experiencia', value: 'Recovery · Performance · Challenge' },
+    { label: 'Formato', value: 'Experiencia', hint: 'presencial' },
+    { label: 'Recovery', value: 'Herramientas', hint: 'y práctica' },
+    { label: 'Performance', value: 'Señales', hint: 'y contexto' },
+    { label: 'Cierre', value: 'Challenge', hint: 'por equipos' },
   ],
 
   registration: {
-    // ── Punto de integración con Blox ──────────────────────────────────────
-    // Cuando la Session exista como evento del club, pegar acá su uuid: el CTA
-    // pasa a abrir /e/{uuid} (convocatoria real) en vez de la reserva de lugar.
-    bloxEventId: null,
-    capacity: 30,
     publicUrl: 'https://www.getblox.io/session-recovery-01',
     qr: { src: null, alt: 'Código QR para abrir la Session desde el teléfono' },
 
-    eyebrow: '30 lugares',
+    eyebrow: 'Inscripción abierta',
     headline: 'Tu lugar empieza acá.',
-    body: 'Session Recovery está dirigida exclusivamente al plantel superior de rugby de Los Caranchos. Los lugares son limitados.',
+    body: 'Sumate a una experiencia práctica de recovery, movimiento y performance. Dejanos tus datos para confirmar tu asistencia.',
     cta: 'Confirmar mi asistencia',
-    microcopy: 'Toma menos de 30 segundos.',
+    microcopy: 'Toma menos de 30 segundos. No compartimos tus datos.',
   },
 
   faq: [
     {
-      q: '¿Quién puede participar?',
-      a: 'La Session está dirigida exclusivamente al plantel superior de rugby de Los Caranchos.',
+      q: '¿Para quién es esta Session?',
+      a: 'Para personas que entrenan, compiten o trabajan alrededor del rugby y quieren incorporar mejores herramientas de recuperación y performance.',
     },
     {
       q: '¿Cuándo es?',
       a: 'Sábado 5 de septiembre, de 10:00 a 12:00 hs.',
-    },
-    {
-      q: '¿Dónde?',
-      a: 'En el Club Los Caranchos.',
     },
     {
       q: '¿Qué vamos a hacer?',
@@ -181,21 +170,25 @@ const SESSION_RECOVERY_01: BloxSession = {
     },
     {
       q: '¿Qué pasa si llueve?',
-      a: 'La actividad está prevista para realizarse en los espacios definidos del club. Cualquier cambio por condiciones climáticas se comunica previamente.',
+      a: 'Si el clima obliga a cambiar el formato, el horario o la ubicación, te lo vamos a comunicar por email.',
+    },
+    {
+      q: '¿Qué pasa si no puedo asistir?',
+      a: 'Avisanos con tiempo para liberar tu lugar y dárselo a otra persona que quiera participar.',
     },
     {
       q: '¿Cómo confirmo asistencia?',
-      a: 'Desde esta misma página, con tu cuenta de Blox. Si todavía no tenés cuenta, reservás tu lugar y te llega la información antes de la Session.',
+      a: 'Completá tu nombre, apellido y email desde cualquier botón de esta página. Si ese email ya está registrado, no se genera una inscripción duplicada.',
     },
   ],
 
   finalCta: {
     eyebrow: '05 · 09',
     headline: 'Recovery is part of performance.',
-    lines: ['Dos horas.', 'Un plantel.', 'Una experiencia diseñada alrededor del atleta.'],
+    lines: ['Recovery, movimiento y contexto.', 'Una experiencia para entender mejor tu cuerpo y volver listo para lo que sigue.'],
     cta: 'Quiero estar',
-    footnote: 'Club Los Caranchos · Plantel Superior Rugby',
-    media: { src: null, alt: 'Plantel superior de Los Caranchos después de un partido' },
+    footnote: 'Session Recovery 01 · Recovery · Performance · Challenge',
+    media: { src: null, alt: 'Atletas después de una experiencia de recovery y performance' },
   },
 }
 

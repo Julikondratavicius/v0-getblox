@@ -1,0 +1,242 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createHash } from 'crypto'
+import { createClient } from '@supabase/supabase-js'
+import { Resend } from 'resend'
+import { z } from 'zod'
+import { getSession } from '@/lib/sessions/events'
+import { normalizeSessionEmail } from '@/lib/sessions/email'
+import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/security/rate-limit'
+
+const NOTIFICATION_EMAIL = 'getbloxapp@gmail.com'
+
+const registrationSchema = z.object({
+  eventId: z.string().trim().min(3).max(80).regex(/^[a-z0-9-]+$/),
+  firstName: z.string().trim().min(2).max(80),
+  lastName: z.string().trim().min(2).max(80),
+  email: z.string().trim().min(5).max(254),
+  website: z.string().max(200).optional().default(''),
+})
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+}
+
+function isMissingRegistrationTable(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false
+  return error.code === 'PGRST205' || error.code === '42P01' || /session_registrations.*not found/i.test(error.message ?? '')
+}
+
+function registrationEmailKey(eventId: string, email: string): string {
+  const digest = createHash('sha256').update(email).digest('hex').slice(0, 32)
+  return `session-registration/${eventId}/${digest}`
+}
+
+function isAllowedOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get('origin')
+  if (!origin || process.env.NODE_ENV === 'development') return true
+  if (origin === 'https://www.getblox.io' || origin === 'https://getblox.io') return true
+  return process.env.VERCEL_ENV !== 'production' && origin.endsWith('.vercel.app')
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    if (!isAllowedOrigin(request)) {
+      return NextResponse.json({ error: 'Origen no autorizado.' }, { status: 403 })
+    }
+
+    const ipLimit = await checkRateLimit({
+      scope: 'session-registration:ip',
+      identifier: getClientIp(request),
+      limit: 8,
+      windowSeconds: 60 * 60,
+    })
+    if (!ipLimit.allowed) {
+      return tooManyRequests(ipLimit, 'Demasiados intentos. Esperá un rato y volvé a probar.')
+    }
+
+    const parsed = registrationSchema.safeParse(await request.json())
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? 'Revisá los datos del formulario.' },
+        { status: 400 },
+      )
+    }
+
+    const input = parsed.data
+
+    // Honeypot: éxito silencioso para no enseñarle el filtro al bot.
+    if (input.website) {
+      return NextResponse.json({ ok: true })
+    }
+
+    const session = getSession(input.eventId)
+    if (!session) {
+      return NextResponse.json({ error: 'La Session no está disponible.' }, { status: 404 })
+    }
+
+    const email = normalizeSessionEmail(input.email)
+    if (!email) {
+      return NextResponse.json(
+        { error: 'Escribí un email válido.' },
+        { status: 400 },
+      )
+    }
+
+    const emailLimit = await checkRateLimit({
+      scope: `session-registration:${session.eventId}`,
+      identifier: email,
+      limit: 4,
+      windowSeconds: 24 * 60 * 60,
+    })
+    if (!emailLimit.allowed) {
+      return tooManyRequests(emailLimit, 'Ya recibimos varios intentos con este email.')
+    }
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceRoleKey) {
+      console.error('[sessions/register] Falta configuración de Supabase.')
+      return NextResponse.json(
+        { error: 'La inscripción no está disponible en este momento.' },
+        { status: 503 },
+      )
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+
+    const { data: registration, error: insertError } = await supabase
+      .from('session_registrations')
+      .insert({
+        event_id: session.eventId,
+        first_name: input.firstName,
+        last_name: input.lastName,
+        email,
+        email_normalized: email,
+      })
+      .select('id, created_at')
+      .single()
+
+    if (insertError?.code === '23505') {
+      return NextResponse.json(
+        { error: 'Ya hay una inscripción con este email.' },
+        { status: 409 },
+      )
+    }
+
+    let registrationId = registration?.id ?? null
+    let total: number | null = null
+
+    if (isMissingRegistrationTable(insertError)) {
+      // Las migraciones de este proyecto se aplican manualmente. Mientras la
+      // tabla nueva todavía no exista, el rate limiter durable evita duplicados
+      // y el email funciona como registro operativo de la inscripción.
+      const fallbackDedupe = await checkRateLimit({
+        scope: `session-registration:fallback:${session.eventId}`,
+        identifier: email,
+        limit: 1,
+        windowSeconds: 400 * 24 * 60 * 60,
+      })
+
+      if (!fallbackDedupe.allowed) {
+        return NextResponse.json(
+          { error: 'Ya hay una inscripción con este email.' },
+          { status: 409 },
+        )
+      }
+
+      registrationId = null
+      console.warn('[sessions/register] session_registrations pendiente; usando respaldo durable.')
+    } else if (insertError || !registration) {
+      console.error('[sessions/register] Supabase insert error:', insertError?.message)
+      return NextResponse.json(
+        { error: 'No pudimos guardar la inscripción. Probá de nuevo.' },
+        { status: 500 },
+      )
+    } else {
+      const countResult = await supabase
+        .from('session_registrations')
+        .select('*', { count: 'exact', head: true })
+        .eq('event_id', session.eventId)
+
+      total = countResult.count
+    }
+
+    if (process.env.RESEND_API_KEY) {
+      const resend = new Resend(process.env.RESEND_API_KEY)
+      try {
+        const totalSuffix = total !== null ? ` · #${total}` : ''
+        const totalRow = total !== null
+          ? `<tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Total</td><td style="padding:7px 0;color:#007633;font-size:18px;font-weight:700;">${total} inscripciones</td></tr>`
+          : ''
+        const { error: emailError } = await resend.emails.send(
+          {
+            from: 'Blox Sessions <noreply@getblox.io>',
+            to: [NOTIFICATION_EMAIL],
+            replyTo: email,
+            subject: `Nueva inscripción · ${session.edition}${totalSuffix}`,
+            html: `
+            <!doctype html>
+            <html lang="es">
+              <body style="margin:0;background:#f2f5f2;font-family:Arial,sans-serif;color:#182019;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;background:#f2f5f2;">
+                  <tr><td align="center">
+                    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;overflow:hidden;border-radius:18px;background:#ffffff;">
+                      <tr><td style="padding:24px 28px;background:#0c0e0b;">
+                        <p style="margin:0;color:#5ae493;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">Blox · Sessions</p>
+                        <h1 style="margin:8px 0 0;color:#ffffff;font-size:24px;line-height:1.2;">Nueva inscripción</h1>
+                      </td></tr>
+                      <tr><td style="padding:26px 28px;">
+                        <table width="100%" cellpadding="0" cellspacing="0">
+                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Session</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(session.edition)}</td></tr>
+                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Nombre</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(`${input.firstName} ${input.lastName}`)}</td></tr>
+                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Email</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(email)}</td></tr>
+                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Fecha</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(`${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`)}</td></tr>
+                          ${totalRow}
+                        </table>
+                      </td></tr>
+                    </table>
+                  </td></tr>
+                </table>
+              </body>
+            </html>
+          `,
+          },
+          { idempotencyKey: registrationEmailKey(session.eventId, email) },
+        )
+
+        if (emailError) {
+          console.error('[sessions/register] Resend error:', emailError.message)
+        } else if (registrationId) {
+          await supabase
+            .from('session_registrations')
+            .update({ notified_at: new Date().toISOString() })
+            .eq('id', registrationId)
+        }
+      } catch (emailError) {
+        // La inscripción ya está guardada; queda notified_at en null para poder auditarla.
+        console.error('[sessions/register] Email exception:', emailError)
+      }
+    } else {
+      console.warn('[sessions/register] Registro guardado sin RESEND_API_KEY.')
+    }
+
+    return NextResponse.json({ ok: true })
+  } catch (error) {
+    console.error('[sessions/register] Unexpected error:', error)
+    return NextResponse.json(
+      { error: 'Ocurrió un error. Probá de nuevo en unos minutos.' },
+      { status: 500 },
+    )
+  }
+}
+
+export async function GET() {
+  return NextResponse.json({ error: 'Método no permitido.' }, { status: 405 })
+}

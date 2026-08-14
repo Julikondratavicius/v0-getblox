@@ -1,7 +1,9 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { buildEventDeepLink } from '@/lib/sessions/registration'
+import { useSessionRegistration } from '../session-registration-provider'
 import type { BloxSession } from '@/lib/sessions/types'
 
 type Variant = 'mint' | 'outline' | 'ink'
@@ -23,12 +25,10 @@ const SIZES: Record<Size, string> = {
 /**
  * CTA de la Session.
  *
- * Si la Session ya tiene evento cargado en Blox, va derecho al deep link de
- * la convocatoria. Si todavía no, baja a la sección de inscripción. Un solo
- * lugar decide, así ningún CTA de la página queda desincronizado.
+ * Todos los CTA abren el mismo modal de inscripción. El provider centraliza el
+ * estado para que header, hero, sección, cierre y sticky CTA nunca se desincronicen.
  */
 export function SessionCta({
-  session,
   children,
   variant = 'mint',
   size = 'lg',
@@ -42,11 +42,12 @@ export function SessionCta({
   withArrow?: boolean
   className?: string
 }) {
-  const href = buildEventDeepLink(session) ?? '#inscripcion'
+  const { openRegistration } = useSessionRegistration()
 
   return (
-    <a
-      href={href}
+    <button
+      type="button"
+      onClick={openRegistration}
       className={cn(
         'session-cta inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.005em]',
         'min-h-[48px] transition-colors duration-200',
@@ -60,6 +61,6 @@ export function SessionCta({
       {withArrow && (
         <ArrowRight className="session-cta-arrow size-4 shrink-0" strokeWidth={2.2} aria-hidden />
       )}
-    </a>
+    </button>
   )
 }

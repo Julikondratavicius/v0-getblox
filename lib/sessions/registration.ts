@@ -1,31 +1,25 @@
-import type { BloxSession } from './types'
+import { normalizeSessionEmail } from './email'
 
 /**
  * Blox Sessions — capa de inscripción.
  *
  * La landing no habla con Supabase: habla con un `SessionRegistrationAdapter`.
- * Hoy corre el adapter local (`createLocalAdapter`), que guarda la reserva en
- * el dispositivo. Cuando la Session exista como evento del club, se reemplaza
- * por un adapter que pegue a la API real — sin tocar un componente de UI.
+ * El adapter habla con la API de Sessions, que persiste y deduplica cada alta.
+ * El dispositivo conserva solamente una marca local para reconocer al visitante
+ * cuando vuelve a abrir la landing.
  */
 
-/**
- * Estado del atleta respecto de una Session.
- * Los tres valores del medio son los mismos que usa la convocatoria de club en
- * Blox, para que el día que se enchufe el evento real no haya traducción.
- */
+/** Estado conocido del visitante para esta Session. */
 export type SessionRegistrationStatus =
   | 'logged_out'
-  | 'available'
-  | 'available_with_restriction'
-  | 'unavailable'
   | 'confirmed'
 
 export type ReserveInput = {
   firstName: string
   lastName: string
-  /** WhatsApp o email — un solo campo, el atleta elige. */
-  contact: string
+  email: string
+  /** Honeypot: una persona nunca lo ve ni lo completa. */
+  website?: string
 }
 
 export type ReserveResult =
@@ -39,23 +33,14 @@ export interface SessionRegistrationAdapter {
   reserve(eventId: string, input: ReserveInput): Promise<ReserveResult>
 }
 
-const STORAGE_PREFIX = 'blox_session_'
+// V2 evita tomar como confirmadas las reservas locales de la versión anterior,
+// que todavía no habían llegado al backend.
+const STORAGE_PREFIX = 'blox_session_registration_v2_'
 
-/**
- * Deep link al evento dentro de Blox.
- *
- * `/e/{id}` es el embudo de convocatoria que ya existe: resuelve la identidad
- * del jugador (token local o email), lo lleva a login si hace falta y lo deja
- * respondiendo disponible / con restricción / no disponible. Devuelve null
- * mientras la Session no tenga evento cargado.
- */
-export function buildEventDeepLink(session: BloxSession): string | null {
-  const id = session.registration.bloxEventId
-  return id ? `/e/${id}` : null
-}
+type RegistrationResponse = { ok?: boolean; error?: string }
 
-/** Adapter local: sin red, sin costo, sin backend. Es el default de la landing. */
-export function createLocalAdapter(): SessionRegistrationAdapter {
+/** Adapter real: guarda en Supabase a través de una API server-side. */
+export function createApiAdapter(): SessionRegistrationAdapter {
   return {
     getStatus(eventId) {
       if (typeof window === 'undefined') return 'logged_out'
@@ -71,32 +56,52 @@ export function createLocalAdapter(): SessionRegistrationAdapter {
     async reserve(eventId, input) {
       const firstName = input.firstName.trim()
       const lastName = input.lastName.trim()
-      const contact = input.contact.trim()
+      const email = normalizeSessionEmail(input.email)
 
       if (firstName.length < 2) return { ok: false, message: 'Escribí tu nombre.' }
       if (lastName.length < 2) return { ok: false, message: 'Escribí tu apellido.' }
-      if (!isValidContact(contact)) {
-        return { ok: false, message: 'Dejanos un WhatsApp o un email para avisarte.' }
+      if (!email) {
+        return { ok: false, message: 'Escribí un email válido.' }
       }
 
       try {
-        window.localStorage.setItem(
-          STORAGE_PREFIX + eventId,
-          JSON.stringify({ firstName, lastName, contact, at: new Date().toISOString() }),
-        )
-      } catch {
-        // Sin localStorage (modo privado): la confirmación en pantalla igual vale.
-      }
+        const response = await fetch('/api/sessions/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            eventId,
+            firstName,
+            lastName,
+            email,
+            website: input.website ?? '',
+          }),
+        })
 
-      return { ok: true }
+        const payload = (await response.json().catch(() => ({}))) as RegistrationResponse
+        if (!response.ok) {
+          return {
+            ok: false,
+            message: payload.error ?? 'No pudimos reservar tu lugar. Probá de nuevo.',
+          }
+        }
+
+        try {
+          window.localStorage.setItem(
+            STORAGE_PREFIX + eventId,
+            JSON.stringify({ firstName, lastName, email, at: new Date().toISOString() }),
+          )
+        } catch {
+          // Sin localStorage (modo privado): la inscripción del servidor igual vale.
+        }
+
+        return { ok: true }
+      } catch {
+        return { ok: false, message: 'No pudimos conectarnos. Revisá tu conexión y probá de nuevo.' }
+      }
     },
   }
 }
 
-/** Email común o teléfono de 8+ dígitos (con o sin +, espacios y guiones). */
-export function isValidContact(value: string): boolean {
-  const v = value.trim()
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return true
-  const digits = v.replace(/[^\d]/g, '')
-  return /^[+\d][\d\s().-]+$/.test(v) && digits.length >= 8 && digits.length <= 15
+export function isValidSessionEmail(value: string): boolean {
+  return normalizeSessionEmail(value) !== null
 }

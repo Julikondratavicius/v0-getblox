@@ -1,7 +1,7 @@
 # Blox Sessions
 
 Sistema de landings para las experiencias presenciales de Blox.
-La primera edición es **Session Recovery 01 — KSC × Blox**, en el Club Los Caranchos.
+La primera edición es **Session Recovery 01 — Recovery × Performance**.
 
 URL canónica: `/session-recovery-01`
 
@@ -19,7 +19,14 @@ copy, y la página se arma sola.
 ```
 lib/sessions/types.ts          Tipos del sistema (BloxSession y sus partes)
 lib/sessions/events.ts         Las ediciones. Acá se edita el contenido.
-lib/sessions/registration.ts   Inscripción: estados, adapter y deep link
+lib/sessions/email.ts          Validación y normalización del email
+lib/sessions/registration.ts   Inscripción: adapter API, estado local y deep link
+
+app/api/sessions/register/
+  route.ts                     Persistencia, deduplicación y email de aviso
+
+supabase/migrations/
+  20260814170000_session_registrations.sql
 
 app/(landing)/sessions/[slug]/
   layout.tsx                   Scope .blox-session + themeColor del navegador
@@ -33,12 +40,12 @@ components/sessions/
   session-landing.tsx          Orden compartido de secciones + JSON-LD
   session-header.tsx           Logo, tres anclas y el CTA siempre visible
   session-hero.tsx             Casi pantalla completa, entrada escalonada
-  session-manifesto.tsx        Plate claro, tipografía grande
+  session-manifesto.tsx        Manifiesto oscuro, tipografía grande
   session-experiences.tsx      Las cuatro estaciones de la mañana
   session-intelligence.tsx     Señales que se dibujan y resuelven en contexto
   session-featured-partner.tsx Partner principal de recovery (KSC)
   session-partners.tsx         Ecosistema de marcas
-  session-details.tsx          Plate claro con la información del evento
+  session-details.tsx          Información del evento sobre fondo oscuro
   session-registration.tsx     Inscripción (el único componente con estado real)
   session-faq.tsx              Acordeón nativo, sin JavaScript
   session-final-cta.tsx        Cierre
@@ -47,7 +54,7 @@ components/sessions/
   ui/                          Section, eyebrow, CTA, slot de imagen, wordmark
 ```
 
-El scope visual (`.blox-session`, `.session-plate`, `.session-card`) está en
+El scope visual (`.blox-session`, `.session-card`) está en
 `app/globals.css`, sobre la paleta de marca que ya existía. No agrega colores
 nuevos ni repinta nada fuera de la landing.
 
@@ -55,15 +62,14 @@ nuevos ni repinta nada fuera de la landing.
 
 ## Ritmo visual
 
-El lienzo es casi-negro y se corta dos veces con plates sólidos, para que la
-página no sea una sola mancha oscura:
+El lienzo es casi-negro y mantiene continuidad durante toda la experiencia. La
+inscripción usa un verde profundo para marcar la acción sin introducir cortes blancos:
 
 | Sección | Fondo |
 |---|---|
 | Hero | negro + foto |
-| Manifiesto | **papel** `#F4FEF7` |
-| Experiencias · Intelligence · KSC · Partners | negro |
-| Información del evento | **papel** `#F4FEF7` |
+| Manifiesto · Experiencias · Intelligence · KSC · Partners | negro |
+| Información del evento | negro |
 | Inscripción | **verde profundo** `#002500` |
 | FAQ · Cierre | negro |
 
@@ -77,7 +83,7 @@ un rótulo de "placeholder". Cargar una foto es una línea en `events.ts`:
 
 ```ts
 hero: {
-  media: { src: '/sessions/recovery-01/hero.jpg', alt: 'Plantel entrando en calor' },
+  media: { src: '/sessions/recovery-01/hero.jpg', alt: 'Atletas entrando en calor' },
 }
 ```
 
@@ -109,38 +115,24 @@ misma altura — la sección se ve terminada antes de que lleguen los archivos.
 
 ## Inscripción: cómo se enchufa a Blox
 
-Hoy la landing corre con `createLocalAdapter()`: la reserva se guarda en el
-dispositivo, sin backend y sin costo. La UI **no habla con Supabase** — habla con
-un adapter. Ese es el punto de integración.
+La landing corre con `createApiAdapter()`. El formulario envía nombre, apellido
+y email a `POST /api/sessions/register`; el route handler guarda la alta en
+`session_registrations` usando `service_role` y notifica a
+`getbloxapp@gmail.com` mediante Resend.
 
-### Los dos caminos
+La clave única `(event_id, email_normalized)` impide que un mismo email se
+registre dos veces en la misma Session. El email se normaliza en minúsculas.
 
-```
-registration.bloxEventId = null   (hoy)
-  → el CTA abre el formulario de reserva: nombre, apellido, WhatsApp o email
+Como las migraciones se aplican manualmente, el endpoint tiene un respaldo
+temporal sobre `rate_limits`: si `session_registrations` todavía no existe,
+mantiene la deduplicación durable y envía igualmente la notificación. Al aplicar
+la migración, el alta pasa automáticamente a la tabla y suma el total exacto en
+el asunto del email.
 
-registration.bloxEventId = '<uuid del evento>'
-  → todos los CTA de la página apuntan a /e/<uuid>
-  → ese embudo ya existe: resuelve la identidad del jugador, pide login y lo
-    deja respondiendo disponible / disponible con restricción / no disponible
-  → la reserva queda como camino secundario ("todavía no tengo cuenta en Blox")
-```
-
-### Para conectarlo
-
-1. Cargar la Session como evento del club en el calendario de Los Caranchos.
-2. Pegar su uuid en `registration.bloxEventId` en `lib/sessions/events.ts`.
-
-No hay que tocar ningún componente: `buildEventDeepLink()` decide y los cuatro
-CTA de la página leen de ahí.
-
-### Si además se quiere persistir la reserva de los no registrados
-
-Escribir un adapter que implemente `SessionRegistrationAdapter` (dos métodos:
-`getStatus` y `reserve`), pegándole a un route handler propio, y usarlo en lugar
-de `createLocalAdapter()` en `session-registration.tsx`. Ahí conviene sumar el
-honeypot que ya usa el resto de la web (`components/landing-honeypot-input.tsx`)
-y el rate limit de `lib/security`.
+Todos los CTA de confirmación abren un único modal compartido con tres campos:
+nombre, apellido y email. El adapter conserva una marca en `localStorage` sólo
+para reconocer el estado en ese dispositivo; la fuente de verdad y la
+deduplicación viven en Postgres.
 
 ---
 
@@ -148,12 +140,11 @@ y el rate limit de `lib/security`.
 
 | Qué | Dónde | Estado |
 |---|---|---|
-| Fotos reales del club | `public/sessions/session-recovery-01/` | falta — se dibuja la composición de marca |
+| Fotos reales de la experiencia | `public/sessions/session-recovery-01/` | falta — se dibuja la composición de marca |
 | Logo de KSC | `featuredPartner.logo.src` | falta — se muestra el wordmark |
 | Marcas del ecosistema | `partners.items` | nombres genéricos, listos para reemplazar |
 | QR de escritorio | `registration.qr.src` | falta — se muestra el link + botón de copiar |
-| Dirección del club | `venue.address` | opcional, mejora el structured data |
-| Evento en Blox | `registration.bloxEventId` | falta — ver arriba |
+| Ubicación final | `venue.name` / `venue.address` | a confirmar |
 
 El QR se genera con cualquier herramienta apuntando a
 `registration.publicUrl` y se guarda como PNG cuadrado. Sirve para cartelería,

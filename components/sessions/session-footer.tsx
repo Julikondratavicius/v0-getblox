@@ -6,7 +6,6 @@ export function SessionFooter({ session }: { session: BloxSession }) {
   const facts = [
     session.edition,
     session.partnerLine,
-    session.venue.name,
     session.when.shortDate,
   ]
 

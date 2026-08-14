@@ -11,6 +11,7 @@ import { SessionManifesto } from './session-manifesto'
 import { SessionPartners } from './session-partners'
 import { SessionRegistration } from './session-registration'
 import { SessionStickyCta } from './session-sticky-cta'
+import { SessionRegistrationProvider } from './session-registration-provider'
 import type { BloxSession } from '@/lib/sessions/types'
 
 /** Composición compartida por la URL canónica y los aliases de una Session. */
@@ -25,7 +26,6 @@ export function SessionLanding({ session }: { session: BloxSession }) {
     endDate: session.when.endsAt,
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    maximumAttendeeCapacity: session.registration.capacity,
     location: {
       '@type': 'Place',
       name: session.venue.name,
@@ -37,7 +37,7 @@ export function SessionLanding({ session }: { session: BloxSession }) {
   }
 
   return (
-    <>
+    <SessionRegistrationProvider session={session}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -60,6 +60,6 @@ export function SessionLanding({ session }: { session: BloxSession }) {
 
       <SessionFooter session={session} />
       <SessionStickyCta session={session} />
-    </>
+    </SessionRegistrationProvider>
   )
 }
