@@ -1,0 +1,77 @@
+.canvas {
+  min-height: 100vh;
+  min-height: 100svh;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+}
+
+.safeFrame {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: max(24px, env(safe-area-inset-top));
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+
+.screenEnter {
+  animation: screen-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pressable {
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pressable:active {
+  transform: scale(0.97);
+}
+
+.signalLine {
+  transform-origin: left center;
+  animation: signal-line 900ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.signalLine:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.signalLine:nth-child(3) {
+  animation-delay: 240ms;
+}
+
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes signal-line {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scaleX(0.35);
+  }
+  45% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screenEnter {
+    animation: none;
+  }
+
+  .pressable:active {
+    transform: none;
+  }
+
+  .signalLine {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
