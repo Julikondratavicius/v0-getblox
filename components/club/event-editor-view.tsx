@@ -32,7 +32,7 @@ import {
   getLocalTimeZone,
   getTimezoneOffsetForDateTimeLocal,
 } from '@/lib/timezone'
-import type { ClubEvent, EventPlanItem, EventType, RoutineAudience } from '@/lib/club/calendar-types'
+import type { ClubEvent, EventPlanItem, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_LABEL } from '@/lib/club/calendar-types'
 
 type StaffPerms = {
@@ -79,23 +79,6 @@ type Program = {
   status: string
 }
 
-type Routine = {
-  id: string
-  name: string
-}
-
-type PositionGroup = {
-  id: string
-  name: string
-}
-
-type RoutineAssignmentDraft = {
-  id: string
-  routineId: string
-  audience: RoutineAudience
-  positionGroupId: string
-}
-
 type FormState = {
   type: EventType
   title: string
@@ -112,7 +95,6 @@ type FormState = {
   isHome: boolean
   programEventId: string
   programId: string
-  routineAssignments: RoutineAssignmentDraft[]
   recurrence: 'none' | 'weekly'
   recurrenceUntil: string
   recurrenceWeekdays: number[]
@@ -125,26 +107,33 @@ type FormState = {
 
 /** Una categoría que juega el partido, con su horario propio. */
 type MatchCategoryDraft = { squadId: string; time: string }
-type FieldErrors = Partial<Record<'title' | 'matchDate' | 'startsAt' | 'recurrenceUntil' | 'routineAssignments', string>>
+type FieldErrors = Partial<Record<'title' | 'matchDate' | 'startsAt' | 'recurrenceUntil', string>>
 
 const ALL_SQUADS_VALUE = '__all__'
 
-const TYPE_PERMISSION: Record<EventType, keyof StaffPerms | null> = {
-  partido:       'can_create_match_events',
-  entrenamiento: 'can_create_training_events',
-  gimnasio:      'can_create_gym_events',
-  fisio:         'can_create_training_events',
-  viaje:         'can_create_travel_events',
-  institucional: 'can_create_institutional_events',
+/**
+ * El staff con permiso de gimnasio pasa a crear entrenamientos: gimnasio ya no
+ * es un tipo elegible, así que sin esto ese rol se quedaba sin nada para crear.
+ */
+const TYPE_PERMISSION: Record<EventType, (keyof StaffPerms)[]> = {
+  partido:       ['can_create_match_events'],
+  entrenamiento: ['can_create_training_events', 'can_create_gym_events'],
+  gimnasio:      ['can_create_gym_events'],
+  fisio:         ['can_create_training_events'],
+  viaje:         ['can_create_travel_events'],
+  institucional: ['can_create_institutional_events'],
 }
 
+/**
+ * Lo que se puede crear hoy: entrenamiento o partido, nada más. Gimnasio, fisio,
+ * viaje e institucional salieron del calendario porque el coach terminaba
+ * cargando el entrenamiento adentro del tipo equivocado. Los eventos viejos de
+ * esos tipos siguen existiendo, se ven y se editan — por eso el enum, los labels
+ * y los colores quedan intactos.
+ */
 const EVENT_TYPES: EventType[] = [
   'entrenamiento',
   'partido',
-  'gimnasio',
-  'fisio',
-  'viaje',
-  'institucional',
 ]
 
 const WEEKDAYS = [
@@ -184,7 +173,6 @@ function defaultForm(): FormState {
     isHome: true,
     programEventId: '',
     programId: '',
-    routineAssignments: [],
     recurrence: 'none',
     recurrenceUntil: '',
     recurrenceWeekdays: [],
@@ -212,21 +200,6 @@ function formFromEvent(event: ClubEvent): FormState {
     isHome: event.is_home ?? true,
     programEventId: event.program_event_id ?? '',
     programId: event.program_id ?? '',
-    routineAssignments: event.routine_assignments?.length
-      ? event.routine_assignments.map((assignment) => ({
-          id: assignment.id,
-          routineId: assignment.routine_id,
-          audience: assignment.audience,
-          positionGroupId: assignment.position_group_id ?? '',
-        }))
-      : event.linked_routine_id
-        ? [{
-            id: crypto.randomUUID(),
-            routineId: event.linked_routine_id,
-            audience: 'all',
-            positionGroupId: '',
-          }]
-        : [],
     recurrence: 'none',
     recurrenceUntil: '',
     recurrenceWeekdays: [],
@@ -256,23 +229,6 @@ function sanitizeMinutes(value: string) {
   return value.replace(/\D/g, '').slice(0, 3)
 }
 
-type RoutineAudienceOption = {
-  value: string
-  label: string
-  audience: RoutineAudience
-  positionGroupId: string
-}
-
-function isBuiltInPositionGroup(name: string) {
-  return ['forwards', 'fw', 'fws', 'tres cuartos', '3/4', 'backs'].includes(name.trim().toLowerCase())
-}
-
-function routineAudienceValue(assignment: RoutineAssignmentDraft) {
-  return assignment.audience === 'position_group'
-    ? `position_group:${assignment.positionGroupId}`
-    : assignment.audience
-}
-
 function eventIcon(type: EventType) {
   if (type === 'partido') return Trophy
   if (type === 'fisio') return Stethoscope
@@ -298,8 +254,6 @@ export function EventEditorView({
   const [squads, setSquads] = React.useState<Squad[]>([])
   const [programEvents, setProgramEvents] = React.useState<ProgramEvent[]>([])
   const [programs, setPrograms] = React.useState<Program[]>([])
-  const [routines, setRoutines] = React.useState<Routine[]>([])
-  const [positionGroups, setPositionGroups] = React.useState<PositionGroup[]>([])
   const [form, setForm] = React.useState<FormState>(() => defaultForm())
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
@@ -328,7 +282,7 @@ export function EventEditorView({
           return
         }
 
-        const [infoRes, squadsRes, programEventsRes, programsRes, routinesRes, positionGroupsRes, eventRes] = await Promise.all([
+        const [infoRes, squadsRes, programEventsRes, programsRes, eventRes] = await Promise.all([
           supabase.rpc('get_club_info', { p_club_id: clubId }),
           supabase.rpc('get_club_squads', { p_club_id: clubId }),
           supabase
@@ -345,19 +299,6 @@ export function EventEditorView({
             .neq('status', 'archived')
             .order('created_at', { ascending: false })
             .limit(40),
-          supabase
-            .from('routines')
-            .select('id, name')
-            .eq('club_id', clubId)
-            .eq('is_template', false)
-            .neq('status', 'archived')
-            .order('created_at', { ascending: false })
-            .limit(80),
-          supabase
-            .from('position_groups')
-            .select('id, name, squads!inner(club_id)')
-            .eq('squads.club_id', clubId)
-            .order('name', { ascending: true }),
           eventId
             ? fetch(`/api/club/events?event_id=${eventId}`, {
                 headers: { Authorization: `Bearer ${session.access_token}` },
@@ -372,11 +313,6 @@ export function EventEditorView({
         setSquads(normalizeSquads(squadsRes.data as SquadRpcRow[] | null))
         setProgramEvents((programEventsRes.data ?? []) as ProgramEvent[])
         setPrograms((programsRes.data ?? []) as Program[])
-        setRoutines((routinesRes.data ?? []) as Routine[])
-        setPositionGroups((positionGroupsRes.data ?? []).map((group) => ({
-          id: group.id as string,
-          name: group.name as string,
-        })))
 
         if (eventRes) {
           const payload = await eventRes.json() as { event?: ClubEvent; error?: string }
@@ -408,14 +344,17 @@ export function EventEditorView({
 
   const perms = clubInfo?.staff ?? null
   const isSuperadmin = clubInfo?.is_superadmin === true
-  const availableTypes = React.useMemo(
-    () => EVENT_TYPES.filter((type) => {
+  const availableTypes = React.useMemo(() => {
+    const creatable = EVENT_TYPES.filter((type) => {
       if (isSuperadmin) return true
-      const permission = TYPE_PERMISSION[type]
-      return Boolean(permission && perms?.[permission])
-    }),
-    [isSuperadmin, perms],
-  )
+      return TYPE_PERMISSION[type].some((permission) => perms?.[permission])
+    })
+    // Un evento viejo de gimnasio, fisio o viaje se sigue editando: su tipo entra
+    // a la lista aunque ya no se pueda elegir para uno nuevo. Sin esto el efecto
+    // de abajo se lo cambiaba solo a entrenamiento apenas abrías el editor.
+    if (editing && !creatable.includes(form.type)) return [...creatable, form.type]
+    return creatable
+  }, [editing, form.type, isSuperadmin, perms])
 
   React.useEffect(() => {
     if (availableTypes.length === 0) return
@@ -440,24 +379,8 @@ export function EventEditorView({
   // clásico de un solo evento.
   const multiCategory = matchV2 && !editing && targetSquads.length > 0
   const supportsAgenda = form.type !== 'institucional' && !matchV2
-  const supportsRoutineLink = form.type === 'entrenamiento' || form.type === 'gimnasio'
   const supportsOperationalLinks = (isSuperadmin || features.programas) && !matchV2
   const backHref = `/club/${slug}/calendario`
-  const routineAudienceOptions = React.useMemo<RoutineAudienceOption[]>(() => [
-    { value: 'all', label: 'Todo el plantel', audience: 'all', positionGroupId: '' },
-    { value: 'forwards', label: 'Forwards', audience: 'forwards', positionGroupId: '' },
-    { value: 'tres_cuartos', label: 'Tres cuartos', audience: 'tres_cuartos', positionGroupId: '' },
-    ...positionGroups
-      .filter((group) => !isBuiltInPositionGroup(group.name))
-      .map((group) => ({
-        value: `position_group:${group.id}`,
-        label: group.name,
-        audience: 'position_group' as const,
-        positionGroupId: group.id,
-      })),
-  ], [positionGroups])
-  const usedRoutineAudiences = new Set(form.routineAssignments.map(routineAudienceValue))
-  const canAddRoutineAudience = routineAudienceOptions.some((option) => !usedRoutineAudiences.has(option.value))
 
   function patchForm(patch: Partial<FormState>) {
     setForm((cur) => ({ ...cur, ...patch }))
@@ -480,44 +403,6 @@ export function EventEditorView({
       target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       target?.focus({ preventScroll: true })
     })
-  }
-
-  function addRoutineAssignment() {
-    const used = new Set(form.routineAssignments.map(routineAudienceValue))
-    const option = routineAudienceOptions.find((candidate) => !used.has(candidate.value))
-    if (!option) return
-    patchForm({
-      routineAssignments: [
-        ...form.routineAssignments,
-        {
-          id: crypto.randomUUID(),
-          routineId: '',
-          audience: option.audience,
-          positionGroupId: option.positionGroupId,
-        },
-      ],
-    })
-  }
-
-  function updateRoutineAssignment(id: string, patch: Partial<RoutineAssignmentDraft>) {
-    setForm((cur) => ({
-      ...cur,
-      routineAssignments: cur.routineAssignments.map((assignment) =>
-        assignment.id === id ? { ...assignment, ...patch } : assignment),
-    }))
-  }
-
-  function changeRoutineAudience(id: string, value: string) {
-    const option = routineAudienceOptions.find((candidate) => candidate.value === value)
-    if (!option) return
-    updateRoutineAssignment(id, {
-      audience: option.audience,
-      positionGroupId: option.positionGroupId,
-    })
-  }
-
-  function removeRoutineAssignment(id: string) {
-    patchForm({ routineAssignments: form.routineAssignments.filter((assignment) => assignment.id !== id) })
   }
 
   function toggleMatchCategory(squadId: string) {
@@ -761,11 +646,6 @@ export function EventEditorView({
       failValidation('recurrenceUntil', 'Elegí hasta qué fecha se repite el evento.')
       return
     }
-    if (supportsRoutineLink && form.routineAssignments.some((assignment) => !assignment.routineId)) {
-      failValidation('routineAssignments', 'Elegí una rutina para cada grupo o eliminá la fila incompleta.')
-      return
-    }
-
     const recurrenceRule = !editing && form.recurrence === 'weekly'
       ? {
           frequency: 'weekly',
@@ -793,13 +673,8 @@ export function EventEditorView({
       share_message: form.shareMessage.trim() || null,
       program_event_id: supportsOperationalLinks ? form.programEventId || null : null,
       program_id: supportsOperationalLinks ? form.programId || null : null,
-      routine_assignments: supportsRoutineLink
-        ? form.routineAssignments.map((assignment) => ({
-            routine_id: assignment.routineId,
-            audience: assignment.audience,
-            position_group_id: assignment.positionGroupId || null,
-          }))
-        : [],
+      // Sin `routine_assignments` en el body la API no toca las rutinas que el
+      // evento ya tenga: el editor dejó de manejarlas, no las borra.
       recurrence_rule: recurrenceRule,
       plan_items: supportsAgenda ? form.planItems : [],
       opponent: form.type === 'partido' ? form.opponent.trim() || null : null,
@@ -1041,90 +916,6 @@ export function EventEditorView({
                   la mano del coach cuando termina de escribir la última. */}
               <SectionTitle icon={<ClipboardList className="size-4" />} title="Agenda del evento" />
             </div>
-            {supportsRoutineLink && (
-              <div id="event-routineAssignments" tabIndex={-1} className="mt-4 rounded-xl border border-[#c8ecd8] bg-[#f0f9f4] p-3.5 outline-none">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-[12px] font-black text-[#0A0A0A]">
-                    <Dumbbell className="size-4 text-[#2a6b4a]" />
-                    Rutinas por grupo <span className="font-semibold text-[#525252]">(opcional)</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={addRoutineAssignment}
-                    disabled={!canAddRoutineAudience}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#b9dfca] bg-white px-3 text-[12px] font-bold text-[#2a6b4a] transition-transform active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <Plus className="size-3.5" />
-                    Asignar
-                  </button>
-                </div>
-
-                {form.routineAssignments.length === 0 ? (
-                  <p className="mt-3 rounded-lg border border-dashed border-[#b9dfca] bg-white/70 px-3 py-3 text-[12px] text-[#525252]">
-                    Todavía no hay una rutina incluida en este evento.
-                  </p>
-                ) : (
-                  <div className="mt-3 space-y-2">
-                    {form.routineAssignments.map((assignment) => {
-                      const currentAudience = routineAudienceValue(assignment)
-                      return (
-                        <div
-                          key={assignment.id}
-                          className="grid gap-2 rounded-lg border border-[#dcebe2] bg-white p-3 sm:grid-cols-[minmax(150px,0.65fr)_minmax(220px,1.35fr)_40px] sm:items-end"
-                        >
-                          <label className="block">
-                            <span className="mb-1.5 block text-[11px] font-bold text-[#525252]">Quién la ve</span>
-                            <select
-                              value={currentAudience}
-                              onChange={(event) => changeRoutineAudience(assignment.id, event.target.value)}
-                              className={cn(inputClass, 'bg-white')}
-                            >
-                              {routineAudienceOptions.map((option) => (
-                                <option
-                                  key={option.value}
-                                  value={option.value}
-                                  disabled={option.value !== currentAudience && usedRoutineAudiences.has(option.value)}
-                                >
-                                  {option.label}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label className="block">
-                            <span className="mb-1.5 block text-[11px] font-bold text-[#525252]">Rutina</span>
-                            <select
-                              value={assignment.routineId}
-                              onChange={(event) => updateRoutineAssignment(assignment.id, { routineId: event.target.value })}
-                              className={cn(inputClass, 'bg-white')}
-                            >
-                              <option value="">Elegí una rutina</option>
-                              {routines.map((routine) => (
-                                <option key={routine.id} value={routine.id}>{routine.name}</option>
-                              ))}
-                            </select>
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => removeRoutineAssignment(assignment.id)}
-                            aria-label="Quitar asignación de rutina"
-                            className="inline-flex size-10 items-center justify-center justify-self-end rounded-lg border border-[#f0d5d1] text-[#c24134] transition-[background-color,transform] hover:bg-[#fff4f2] active:scale-95 sm:justify-self-auto"
-                          >
-                            <Trash2 className="size-4" />
-                          </button>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-
-                <p className="mt-2 text-[12px] leading-5 text-[#525252]">
-                  Cada atleta abre una sola rutina. La de su grupo tiene prioridad; usá Todo el plantel como respaldo.
-                </p>
-                {fieldErrors.routineAssignments && (
-                  <p className="mt-2 text-[12px] font-bold text-[#dc2626]">{fieldErrors.routineAssignments}</p>
-                )}
-              </div>
-            )}
             <div className="mt-4">
               {form.planItems.length === 0 ? (
                 <button

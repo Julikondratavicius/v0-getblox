@@ -217,8 +217,13 @@ function ClubShellInner({
       {/* ── MOBILE ────────────────────────────────────────────────────── */}
       <div className="flex min-h-screen flex-col bg-[#FAFAFA] lg:hidden">
         <ClubMobileTopbar session={session} supabase={supabase} onLogout={logout} coachHref={hasBusiness ? coachPanelHref() : null} />
+        {/* Sin `overflow-auto`: acá el shell es min-h-screen, así que este div
+            nunca scrolleaba (scrollea el body) y cualquier `position: sticky` de
+            adentro quedaba anclado a un contenedor quieto — por eso el header de
+            Calendario no se pegaba en el celu. En desktop el contenedor sí es el
+            scroller de verdad y no hace falta tocarlo. */}
         <div
-          className="min-h-0 flex-1 overflow-auto"
+          className="flex-1"
           style={{ paddingBottom: 'max(80px, calc(64px + env(safe-area-inset-bottom)))' }}
         >
           {children}
@@ -296,17 +301,30 @@ export function ClubPageHeader({
   subtitle,
   back,
   action,
+  stickyOnMobile = false,
 }: {
   title: string
   subtitle?: string
   back?: { href: string; label: string }
   action?: React.ReactNode
+  /**
+   * Pega el header también en el celu. Se prende solo donde la acción del header
+   * se necesita a mitad de scroll — hoy, Calendario: sin esto el entrenador tenía
+   * que volver hasta arriba de todo para crear un evento. En el resto del panel el
+   * header sigue scrolleando con el contenido en mobile.
+   */
+  stickyOnMobile?: boolean
 }) {
   // Sticky: el título y su acción principal son parte del chrome, no del
   // contenido. Si no, al scrollear hasta fin de mes "Nuevo evento" queda fuera de
   // pantalla y hay que volver arriba para crear algo.
   return (
-    <div className="sticky top-0 z-20 border-b border-[#E5E5E5] bg-white px-5 py-4 md:px-6">
+    <div
+      className={cn(
+        'z-20 border-b border-[#E5E5E5] bg-white px-5 py-4 md:px-6 lg:sticky lg:top-0',
+        stickyOnMobile && 'sticky top-0',
+      )}
+    >
       {back && (
         <Link
           href={back.href}

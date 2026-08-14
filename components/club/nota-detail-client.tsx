@@ -416,9 +416,12 @@ export function NotaDetailClient({ slug, noteId }: { slug: string; noteId: strin
     {/* ── Responder ──────────────────────────────────────────────────────
         Sticky (no fixed) y fuera de la columna de la nota a propósito: tiene
         que quedar propio de esta pantalla, pegado al fondo del panel de
-        contenido — nunca tapando el sidebar ni nada fuera de acá. */}
+        contenido — nunca tapando el sidebar ni nada fuera de acá.
+        Solo desde lg: en mobile scrollea con la nota, como venía haciendo. Ahí
+        el fondo de la pantalla ya es de la nav inferior fija y pegarlo lo dejaría
+        justo abajo de ella. */}
     {clubId && (
-      <div className="sticky bottom-0 z-20 border-t border-[#E5E5E5] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+      <div className="z-20 border-t border-[#E5E5E5] bg-white/95 px-4 py-3 backdrop-blur sm:px-6 lg:sticky lg:bottom-0">
         <div className="mx-auto max-w-2xl">
           <NotaComposer
             clubId={clubId}

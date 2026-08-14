@@ -319,12 +319,13 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
   }, [focusDayKey, loading, monthId])
 
   const perms: StaffPerms | null = clubInfo?.staff ?? null
+  // Solo se crean entrenamientos y partidos. Los permisos de viaje/institucional
+  // ya no habilitan nada nuevo, pero siguen mandando para editar y borrar los
+  // eventos de esos tipos que ya estén cargados (ver canManageEvent).
   const canCreateAny = isSuperadmin || !!(perms && (
     perms.can_create_match_events ||
     perms.can_create_training_events ||
-    perms.can_create_gym_events ||
-    perms.can_create_travel_events ||
-    perms.can_create_institutional_events
+    perms.can_create_gym_events
   ))
 
   function canManageEvent(event: ClubEvent) {
@@ -424,7 +425,7 @@ export default function CalendarioPage({ params }: { params: Promise<{ slug: str
 
   return (
     <>
-      <ClubPageHeader title="Calendario" action={createBtn} />
+      <ClubPageHeader title="Calendario" action={createBtn} stickyOnMobile />
 
       <div className="flex flex-col gap-5 px-4 py-5 md:px-6">
         {/* Navegación de mes */}
