@@ -120,6 +120,11 @@ y email a `POST /api/sessions/register`; el route handler guarda la alta en
 `session_registrations` usando `service_role` y notifica a
 `getbloxapp@gmail.com` mediante Resend.
 
+La cuenta gratuita envía desde `Blox Sessions <onboarding@resend.dev>`, el mismo
+remitente verificado que usa la waitlist. Si Resend rechaza el envío, la API
+revierte la inscripción y devuelve error: la UI nunca confirma un alta que no
+generó su notificación.
+
 La clave única `(event_id, email_normalized)` impide que un mismo email se
 registre dos veces en la misma Session. El email se normaliza en minúsculas.
 

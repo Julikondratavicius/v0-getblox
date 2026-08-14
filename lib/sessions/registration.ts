@@ -33,9 +33,9 @@ export interface SessionRegistrationAdapter {
   reserve(eventId: string, input: ReserveInput): Promise<ReserveResult>
 }
 
-// V2 evita tomar como confirmadas las reservas locales de la versión anterior,
-// que todavía no habían llegado al backend.
-const STORAGE_PREFIX = 'blox_session_registration_v2_'
+// V3 permite reintentar las reservas que la versión anterior confirmó aunque
+// Resend hubiera rechazado la notificación.
+const STORAGE_PREFIX = 'blox_session_registration_v3_'
 
 type RegistrationResponse = { ok?: boolean; error?: string }
 

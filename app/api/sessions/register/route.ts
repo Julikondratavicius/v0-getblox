@@ -8,6 +8,8 @@ import { normalizeSessionEmail } from '@/lib/sessions/email'
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/security/rate-limit'
 
 const NOTIFICATION_EMAIL = 'getbloxapp@gmail.com'
+const RESEND_FROM = 'Blox Sessions <onboarding@resend.dev>'
+const EMAIL_FLOW_VERSION = 'v2'
 
 const registrationSchema = z.object({
   eventId: z.string().trim().min(3).max(80).regex(/^[a-z0-9-]+$/),
@@ -33,7 +35,15 @@ function isMissingRegistrationTable(error: { code?: string; message?: string } |
 
 function registrationEmailKey(eventId: string, email: string): string {
   const digest = createHash('sha256').update(email).digest('hex').slice(0, 32)
-  return `session-registration/${eventId}/${digest}`
+  return `session-registration/${EMAIL_FLOW_VERSION}/${eventId}/${digest}`
+}
+
+function rateLimitStorageKey(scope: string, identifier: string): string {
+  const digest = createHash('sha256')
+    .update(identifier.trim().toLowerCase())
+    .digest('hex')
+    .slice(0, 32)
+  return `${scope}:${digest}`
 }
 
 function isAllowedOrigin(request: NextRequest): boolean {
@@ -50,7 +60,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ipLimit = await checkRateLimit({
-      scope: 'session-registration:ip',
+      scope: `session-registration:${EMAIL_FLOW_VERSION}:ip`,
       identifier: getClientIp(request),
       limit: 8,
       windowSeconds: 60 * 60,
@@ -87,8 +97,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const resendApiKey = process.env.RESEND_API_KEY
+    if (!resendApiKey) {
+      console.error('[sessions/register] Falta RESEND_API_KEY.')
+      return NextResponse.json(
+        { error: 'La inscripción no está disponible en este momento.' },
+        { status: 503 },
+      )
+    }
+
     const emailLimit = await checkRateLimit({
-      scope: `session-registration:${session.eventId}`,
+      scope: `session-registration:${EMAIL_FLOW_VERSION}:${session.eventId}`,
       identifier: email,
       limit: 4,
       windowSeconds: 24 * 60 * 60,
@@ -132,13 +151,15 @@ export async function POST(request: NextRequest) {
 
     let registrationId = registration?.id ?? null
     let total: number | null = null
+    let fallbackRateLimitKey: string | null = null
 
     if (isMissingRegistrationTable(insertError)) {
       // Las migraciones de este proyecto se aplican manualmente. Mientras la
       // tabla nueva todavía no exista, el rate limiter durable evita duplicados
       // y el email funciona como registro operativo de la inscripción.
+      const fallbackScope = `session-registration:fallback:${EMAIL_FLOW_VERSION}:${session.eventId}`
       const fallbackDedupe = await checkRateLimit({
-        scope: `session-registration:fallback:${session.eventId}`,
+        scope: fallbackScope,
         identifier: email,
         limit: 1,
         windowSeconds: 400 * 24 * 60 * 60,
@@ -152,6 +173,7 @@ export async function POST(request: NextRequest) {
       }
 
       registrationId = null
+      fallbackRateLimitKey = rateLimitStorageKey(fallbackScope, email)
       console.warn('[sessions/register] session_registrations pendiente; usando respaldo durable.')
     } else if (insertError || !registration) {
       console.error('[sessions/register] Supabase insert error:', insertError?.message)
@@ -168,20 +190,45 @@ export async function POST(request: NextRequest) {
       total = countResult.count
     }
 
-    if (process.env.RESEND_API_KEY) {
-      const resend = new Resend(process.env.RESEND_API_KEY)
-      try {
-        const totalSuffix = total !== null ? ` · #${total}` : ''
-        const totalRow = total !== null
-          ? `<tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Total</td><td style="padding:7px 0;color:#007633;font-size:18px;font-weight:700;">${total} inscripciones</td></tr>`
-          : ''
-        const { error: emailError } = await resend.emails.send(
-          {
-            from: 'Blox Sessions <noreply@getblox.io>',
-            to: [NOTIFICATION_EMAIL],
-            replyTo: email,
-            subject: `Nueva inscripción · ${session.edition}${totalSuffix}`,
-            html: `
+    const resend = new Resend(resendApiKey)
+
+    async function rollbackUnnotifiedRegistration() {
+      if (registrationId) {
+        const { error } = await supabase
+          .from('session_registrations')
+          .delete()
+          .eq('id', registrationId)
+        if (error) console.error('[sessions/register] Registration rollback error:', error.message)
+      }
+
+      if (fallbackRateLimitKey) {
+        const { error } = await supabase
+          .from('rate_limits')
+          .delete()
+          .eq('key', fallbackRateLimitKey)
+        if (error) console.error('[sessions/register] Fallback rollback error:', error.message)
+      }
+    }
+
+    try {
+      const totalSuffix = total !== null ? ` · #${total}` : ''
+      const totalRow = total !== null
+        ? `<tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Total</td><td style="padding:7px 0;color:#007633;font-size:18px;font-weight:700;">${total} inscripciones</td></tr>`
+        : ''
+      const { error: emailError } = await resend.emails.send(
+        {
+          from: RESEND_FROM,
+          to: [NOTIFICATION_EMAIL],
+          replyTo: email,
+          subject: `Nueva inscripción · ${session.edition}${totalSuffix}`,
+          text: [
+            `Session: ${session.edition}`,
+            `Nombre: ${input.firstName} ${input.lastName}`,
+            `Email: ${email}`,
+            `Fecha: ${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`,
+            ...(total !== null ? [`Total: ${total} inscripciones`] : []),
+          ].join('\n'),
+          html: `
             <!doctype html>
             <html lang="es">
               <body style="margin:0;background:#f2f5f2;font-family:Arial,sans-serif;color:#182019;">
@@ -207,24 +254,35 @@ export async function POST(request: NextRequest) {
               </body>
             </html>
           `,
-          },
-          { idempotencyKey: registrationEmailKey(session.eventId, email) },
-        )
+        },
+        { idempotencyKey: registrationEmailKey(session.eventId, email) },
+      )
 
-        if (emailError) {
-          console.error('[sessions/register] Resend error:', emailError.message)
-        } else if (registrationId) {
-          await supabase
-            .from('session_registrations')
-            .update({ notified_at: new Date().toISOString() })
-            .eq('id', registrationId)
-        }
-      } catch (emailError) {
-        // La inscripción ya está guardada; queda notified_at en null para poder auditarla.
-        console.error('[sessions/register] Email exception:', emailError)
+      if (emailError) {
+        console.error('[sessions/register] Resend error:', emailError.message)
+        await rollbackUnnotifiedRegistration()
+        return NextResponse.json(
+          { error: 'No pudimos enviar la inscripción. Probá de nuevo.' },
+          { status: 502 },
+        )
       }
-    } else {
-      console.warn('[sessions/register] Registro guardado sin RESEND_API_KEY.')
+
+      if (registrationId) {
+        const { error: notifiedError } = await supabase
+          .from('session_registrations')
+          .update({ notified_at: new Date().toISOString() })
+          .eq('id', registrationId)
+        if (notifiedError) {
+          console.error('[sessions/register] notified_at update error:', notifiedError.message)
+        }
+      }
+    } catch (emailError) {
+      console.error('[sessions/register] Email exception:', emailError)
+      await rollbackUnnotifiedRegistration()
+      return NextResponse.json(
+        { error: 'No pudimos enviar la inscripción. Probá de nuevo.' },
+        { status: 502 },
+      )
     }
 
     return NextResponse.json({ ok: true })
