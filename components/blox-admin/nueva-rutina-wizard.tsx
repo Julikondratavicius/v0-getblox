@@ -25,6 +25,7 @@ import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as 
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
+import { useUnsavedChanges, UnsavedChangesDialog } from '@/components/shared/unsaved-changes'
 import { IconMessage2 as MessageSquare } from '@tabler/icons-react'
 import {
   MEASURE_OPTIONS,
@@ -118,13 +119,6 @@ function blockKindLabel(section: RoutineSection): string | null {
   if (fmt === 'rft') return 'Circuito'
   if (section.type && section.type !== 'strength') return blockTypeMeta(section.type).short
   return null
-}
-
-const WEIGHT_LABELS: Record<WeightType, string> = {
-  kg: 'kg',
-  pct_rm: '%RM',
-  rpe: 'RPE',
-  bw: 'BW',
 }
 
 const DAY_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
@@ -521,297 +515,7 @@ function ExerciseNotesButton({
   )
 }
 
-/* ─── Fila de ejercicio — layout de 2 filas para mobile ─── */
-function ExerciseRow({
-  ex, index, totalWeeks, onUpdate, onRemove,
-}: {
-  ex: RoutineExercise
-  index: number
-  totalWeeks: number
-  onUpdate: (p: Partial<RoutineExercise>) => void
-  onRemove: () => void
-}) {
-  const isBw = ex.weightType === 'bw'
-  const isTimeMode = ex.measurementType === 'time'
-  const isFree = ex.freeText != null
-  const [showVideo, setShowVideo] = React.useState(!!ex.videoUrl)
-  const [showProgression, setShowProgression] = React.useState(false)
-  const hasProg = !!ex.progression?.weeks?.length
-  const { plantillas: hasPlantillas } = useFeatures()
-
-  function toggleTimeMode() {
-    if (isTimeMode) {
-      onUpdate({ measurementType: 'reps_weight', durationSeconds: undefined, reps: ex.reps || '10', weightType: ex.weightType === 'bw' ? 'kg' : ex.weightType })
-    } else {
-      onUpdate({ measurementType: 'time', durationSeconds: ex.durationSeconds || '60', reps: '', weightType: 'bw' })
-    }
-  }
-
-  // Alterna entre prescripción estructurada (series×reps) y texto libre.
-  function toggleFreeMode() {
-    if (isFree) {
-      onUpdate({ freeText: undefined, measurementType: 'reps_weight', reps: ex.reps || '10', sets: ex.sets || '3' })
-    } else {
-      onUpdate({ freeText: '', measurementType: 'reps_weight', durationSeconds: undefined })
-    }
-  }
-
-  return (
-    <div className="border-b border-[#f0efe9] last:border-0">
-      {/* ── Fila 1: número + nombre + acciones ── */}
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
-        <span
-          aria-hidden="true"
-          className="w-5 shrink-0 text-center text-[11px] font-bold text-[#737373]"
-        >
-          {index + 1}
-        </span>
-
-        <input
-          className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#0A0A0A] outline-none placeholder:text-[#737373]"
-          value={ex.name}
-          onChange={(e) => onUpdate({ name: e.target.value })}
-          placeholder="Nombre del ejercicio"
-          aria-label={`Ejercicio ${index + 1} — nombre`}
-        />
-
-        {/* Acciones: siempre visibles en mobile */}
-        <div className="flex shrink-0 items-center gap-1">
-          {!isTimeMode && (
-            <IconTooltip label={hasPlantillas ? (hasProg ? 'Progresión activa' : 'Progresión semanal') : 'Progresión semanal · Plan Coach'}>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!hasPlantillas) { toast.error('Progresión semanal disponible en el plan Coach'); return }
-                  setShowProgression((v) => !v)
-                }}
-                aria-label={hasProg ? 'Editar progresión semanal' : 'Agregar progresión semanal'}
-                className={`cursor-pointer rounded-lg p-2 transition-colors ${
-                  !hasPlantillas ? 'text-[#737373]' :
-                  hasProg ? 'bg-[#f0faf4] text-[#2a6b4a]' : 'text-[#737373] hover:bg-[#F5F5F5] hover:text-[#525252]'
-                }`}
-              >
-                {hasPlantillas ? <TrendingUp className="size-4" /> : <Lock className="size-4" />}
-              </button>
-            </IconTooltip>
-          )}
-          <ExerciseNotesButton ex={ex} onUpdate={onUpdate} />
-          <IconTooltip label={ex.videoUrl ? 'Editar link de video' : 'Agregar link de video'}>
-            <button
-              type="button"
-              onClick={() => setShowVideo((v) => !v)}
-              aria-label={ex.videoUrl ? 'Editar link de video' : 'Agregar link de video'}
-              className={`cursor-pointer rounded-lg p-2 transition-colors ${
-                ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#737373] hover:bg-[#F5F5F5] hover:text-[#525252]'
-              }`}
-            >
-              <Link2 className="size-4" />
-            </button>
-          </IconTooltip>
-          <IconTooltip label="Quitar ejercicio">
-            <button
-              type="button"
-              onClick={onRemove}
-              aria-label="Quitar ejercicio"
-              className="cursor-pointer rounded-lg p-2 text-[#d1d0cb] transition-colors hover:bg-[#fff5f5] hover:text-[#f87171] active:text-[#ef4444]"
-            >
-              <Trash2 className="size-4" />
-            </button>
-          </IconTooltip>
-        </div>
-      </div>
-
-      {/* ── Fila 2: parámetros — cada input con su label arriba para lectura y click claros ── */}
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 px-3 pb-3 pl-10">
-        {isFree ? (
-          /* Detalle libre — HYROX/CrossFit: distancias, AMRAP, máx reps… */
-          <label className="min-w-0 flex-1">
-            <span className={ROW_LABEL_CLS + ' text-[#a98a3a]'}>Detalle</span>
-            <input
-              className="w-full rounded-lg border border-[#caa300]/50 bg-[#fffbeb] px-2.5 py-2 text-[13px] text-[#0A0A0A] outline-none focus:border-[#caa300] placeholder:text-[#a98a3a]"
-              value={ex.freeText ?? ''}
-              onChange={(e) => onUpdate({ freeText: e.target.value })}
-              placeholder="Ej: 1000m · AMRAP 10 · máx reps · 50m sled push…"
-              aria-label="Detalle libre"
-            />
-          </label>
-        ) : (
-          <>
-            <label className="shrink-0">
-              <span className={ROW_LABEL_CLS}>Series</span>
-              <input
-                className="w-14 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] py-2 text-center text-[13px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
-                value={ex.sets}
-                onChange={(e) => onUpdate({ sets: e.target.value })}
-                placeholder="3"
-                aria-label="Series"
-              />
-            </label>
-
-            {isTimeMode ? (
-              <label className="shrink-0">
-                <span className={ROW_LABEL_CLS + ' text-[#0891b2]'}>Tiempo (s)</span>
-                <input
-                  className="w-16 rounded-lg border border-[#0891b2] bg-[#f0f9ff] py-2 text-center text-[13px] text-[#0A0A0A] outline-none focus:border-[#0891b2]"
-                  value={ex.durationSeconds ?? ''}
-                  onChange={(e) => onUpdate({ durationSeconds: e.target.value })}
-                  placeholder="60"
-                  type="number"
-                  min="1"
-                  aria-label="Duración en segundos"
-                />
-              </label>
-            ) : (
-              <label className="shrink-0">
-                <span className={ROW_LABEL_CLS}>Reps</span>
-                <input
-                  className="w-14 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] py-2 text-center text-[13px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
-                  value={ex.reps}
-                  onChange={(e) => onUpdate({ reps: e.target.value })}
-                  placeholder="10"
-                  aria-label="Repeticiones"
-                />
-              </label>
-            )}
-
-            {/* Carga */}
-            {!isTimeMode && (
-              <>
-                {!isBw && (
-                  <label className="shrink-0">
-                    <span className={ROW_LABEL_CLS}>Carga</span>
-                    <input
-                      className="w-16 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] py-2 text-center text-[13px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
-                      value={ex.weight}
-                      onChange={(e) => onUpdate({ weight: e.target.value })}
-                      placeholder="0"
-                      aria-label="Carga"
-                    />
-                  </label>
-                )}
-                <label className="shrink-0">
-                  <span className={ROW_LABEL_CLS}>Unidad</span>
-                  <select
-                    className="h-[38px] rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] text-[12px] text-[#525252] outline-none"
-                    style={{ paddingLeft: 8, paddingRight: 8 }}
-                    value={ex.weightType}
-                    onChange={(e) => onUpdate({ weightType: e.target.value as WeightType, weight: e.target.value === 'bw' ? '' : ex.weight })}
-                    aria-label="Tipo de carga"
-                  >
-                    {(Object.keys(WEIGHT_LABELS) as WeightType[]).map((t) => (
-                      <option key={t} value={t}>{WEIGHT_LABELS[t]}</option>
-                    ))}
-                  </select>
-                </label>
-              </>
-            )}
-          </>
-        )}
-
-        {/* Descanso — en ambos modos */}
-        <label className="shrink-0">
-          <span className={ROW_LABEL_CLS}>Descanso</span>
-          <div className="flex items-center gap-1">
-            <input
-              className="w-14 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] py-2 text-center text-[13px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
-              value={ex.rest}
-              onChange={(e) => onUpdate({ rest: e.target.value })}
-              placeholder="90"
-              aria-label="Descanso en segundos"
-            />
-            <span className="text-[11px] text-[#525252]">s</span>
-          </div>
-        </label>
-
-        {/* Toggles — alineados al pie de los inputs */}
-        <div className="flex items-center gap-1 self-end pb-0.5">
-          {!isFree && (
-            <IconTooltip label={isTimeMode ? 'Cambiar a repeticiones' : 'Modo tiempo (isométrico)'}>
-              <button
-                type="button"
-                onClick={toggleTimeMode}
-                aria-label={isTimeMode ? 'Cambiar a repeticiones' : 'Activar modo tiempo para ejercicios isométricos'}
-                className={`cursor-pointer rounded-lg p-2 transition-colors ${
-                  isTimeMode
-                    ? 'bg-[#e0f2fe] text-[#0891b2]'
-                    : 'text-[#737373] hover:bg-[#F5F5F5] hover:text-[#525252]'
-                }`}
-              >
-                <Timer className="size-4" />
-              </button>
-            </IconTooltip>
-          )}
-          <IconTooltip label={isFree ? 'Volver a series y reps' : 'Texto libre (HYROX/CrossFit)'}>
-            <button
-              type="button"
-              onClick={toggleFreeMode}
-              aria-label={isFree ? 'Volver a series y repeticiones' : 'Detalle en texto libre'}
-              className={`cursor-pointer rounded-lg px-2.5 py-2 text-[11px] font-bold transition-colors ${
-                isFree ? 'bg-[#fffbeb] text-[#a98a3a]' : 'text-[#737373] hover:bg-[#F5F5F5] hover:text-[#525252]'
-              }`}
-            >
-              Libre
-            </button>
-          </IconTooltip>
-        </div>
-      </div>
-
-      {/* ── URL de video (expandible) ── */}
-      {showVideo && (
-        <div className="flex items-center gap-1.5 border-t border-[#F5F5F5] bg-[#FAFAFA] px-3 py-2">
-          <Link2 className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
-          <input
-            className="min-w-0 flex-1 bg-transparent text-[12px] text-[#525252] outline-none placeholder:text-[#737373]"
-            value={ex.videoUrl ?? ''}
-            onChange={(e) => onUpdate({ videoUrl: e.target.value })}
-            placeholder="URL del video (YouTube, Instagram…)"
-            aria-label="URL del video"
-          />
-          {ex.videoUrl && (
-            <a
-              href={ex.videoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shrink-0 text-[11px] font-medium text-[#2a6b4a] hover:underline"
-            >
-              Ver
-            </a>
-          )}
-        </div>
-      )}
-
-      {/* ── Resumen de progresión (cuando está activa pero el panel está cerrado) ── */}
-      {hasProg && !showProgression && (
-        <button
-          type="button"
-          onClick={() => setShowProgression(true)}
-          className="flex w-full items-center gap-1.5 border-t border-[#F5F5F5] bg-[#f0faf4] px-3 py-2.5 text-left"
-        >
-          <TrendingUp className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-[#2a6b4a]">
-            {(ex.progression?.weeks ?? [])
-              .map((w) => (w.weight?.trim() ? w.weight.trim() : '·') + (w.isDeload ? '↓' : ''))
-              .join(' → ')}
-            {' '}{unitLabelFor(ex.weightType)}
-          </span>
-          <ChevronDown className="size-3 shrink-0 text-[#2a6b4a]" aria-hidden="true" />
-        </button>
-      )}
-
-      {/* ── Editor de progresión (expandible) ── */}
-      {showProgression && (
-        <ProgressionEditor
-          ex={ex}
-          totalWeeks={totalWeeks}
-          onUpdate={onUpdate}
-          onClose={() => setShowProgression(false)}
-        />
-      )}
-    </div>
-  )
-}
-
-/* ─── Fila de ejercicio v2 — prescripción adaptativa (gated superadmin) ─── */
+/* ─── Fila de ejercicio — prescripción adaptativa (única fila del armador) ─── */
 // Todos los controles de la fila miden 38px de alto: inputs, selectores y cajas
 // inertes. Así la fila no cambia de altura ni de línea base al cambiar de medida.
 const INPUT_BASE_CLS =
@@ -1559,7 +1263,9 @@ function SectionCard({
   const [confirmDuplicate, setConfirmDuplicate] = React.useState(false)
   const [neverAskDuplicate, setNeverAskDuplicate] = React.useState(false)
   const [mounted, setMounted] = React.useState(false)
-  // Builder v2 (primitivo de prescripción + circuito) — gated a superadmin.
+  // La fila de prescripción (medida + carga adaptativas) es de TODOS: es el core
+  // del producto, no una feature de superadmin. Lo único que sigue gated es la
+  // config inline de bloque, que todavía cubre menos casos que el editor clásico.
   const { is_superadmin: v2 } = useCoach()
   const accent = sectionAccent(section)
   const cfgSummary = blockConfigSummary(section.type, section.config)
@@ -1575,8 +1281,8 @@ function SectionCard({
   }
 
   function handleAddManual() {
-    // v2: el ejercicio manual arranca en texto libre (escribís/pegás como quieras).
-    onAddExercise(v2 ? { ...newExercise(), prescription: manualPrescription() } : newExercise())
+    // El ejercicio manual arranca en texto libre (escribís/pegás como quieras).
+    onAddExercise({ ...newExercise(), prescription: manualPrescription() })
   }
 
   function handleDuplicateClick() {
@@ -1706,28 +1412,17 @@ function SectionCard({
                 {/* Lista de ejercicios */}
                 {section.exercises.length > 0 && (
                   <div className="border-t border-[#f0efe9]">
-                    {section.exercises.map((ex, exIdx) =>
-                      v2 ? (
-                        <PrescriptionRow
-                          key={ex.id}
-                          ex={ex}
-                          index={exIdx}
-                          totalWeeks={totalWeeks}
-                          onUpdate={(p) => onUpdateExercise(exIdx, p)}
-                          onRemove={() => onRemoveExercise(exIdx)}
-                          autoFocus={ex.name === '' && ex.prescription?.measure === 'free'}
-                        />
-                      ) : (
-                        <ExerciseRow
-                          key={ex.id}
-                          ex={ex}
-                          index={exIdx}
-                          totalWeeks={totalWeeks}
-                          onUpdate={(p) => onUpdateExercise(exIdx, p)}
-                          onRemove={() => onRemoveExercise(exIdx)}
-                        />
-                      ),
-                    )}
+                    {section.exercises.map((ex, exIdx) => (
+                      <PrescriptionRow
+                        key={ex.id}
+                        ex={ex}
+                        index={exIdx}
+                        totalWeeks={totalWeeks}
+                        onUpdate={(p) => onUpdateExercise(exIdx, p)}
+                        onRemove={() => onRemoveExercise(exIdx)}
+                        autoFocus={ex.name === '' && ex.prescription?.measure === 'free'}
+                      />
+                    ))}
                   </div>
                 )}
 
@@ -1965,10 +1660,19 @@ function DayEditor({
 
       {/* Empty state: sin bloques todavía */}
       {day.sections.length === 0 && (
-        <div className="rounded-xl border border-dashed border-[#E5E5E5] bg-[#FAFAFA] px-4 py-8 text-center">
+        <div className="rounded-xl border border-dashed border-[#E5E5E5] bg-[#FAFAFA] px-4 py-10 text-center">
           <Dumbbell className="mx-auto size-7 text-[#d1d0cb]" />
-          <p className="mt-2 text-[14px] font-bold text-[#0A0A0A]">Todavía no tenés bloques</p>
-          <p className="mt-1 text-[12px] text-[#525252]">Agregá tu primer bloque para empezar a armar el entrenamiento.</p>
+          <p className="mt-3 text-[14px] font-bold text-[#0A0A0A]">Todavía no tenés bloques</p>
+          <p className="mt-1.5 text-[12px] text-[#525252]">Agregá tu primer bloque para empezar a armar el entrenamiento.</p>
+          {/* Salida directa: un bloque en blanco, igual que "Personalizado" de abajo. */}
+          <button
+            type="button"
+            onClick={() => onAddSection('Bloque personalizado')}
+            className="mx-auto mt-6 flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--admin-btn)] px-5 py-2.5 text-[13px] font-bold text-[var(--admin-btn-fg)] transition-opacity hover:opacity-90"
+          >
+            <Plus className="size-4" />
+            Agregar nuevo bloque
+          </button>
         </div>
       )}
 
@@ -2313,14 +2017,40 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     return durUnit === 'weeks' ? durAmt : durAmt * 4
   }
 
-  async function saveRoutine(redirectTo?: string) {
-    if (saving) return
+  /**
+   * Cambios sin guardar (solo al editar una rutina que ya existe).
+   *
+   * En "nueva rutina" no hace falta: el borrador se autoguarda en localStorage y
+   * no se pierde nada. Editando sí: borrás un ejercicio, te vas y se perdía.
+   */
+  const currentSnapshot = React.useMemo(
+    () => JSON.stringify({ name: name.trim(), weeks: durUnit === 'weeks' ? durAmt : durAmt * 4, days }),
+    [name, days, durAmt, durUnit],
+  )
+  const [savedSnapshot, setSavedSnapshot] = React.useState<string | null>(null)
+  React.useEffect(() => { setSavedSnapshot((s) => s ?? currentSnapshot) }, [currentSnapshot])
+  const dirty = isEditMode && savedSnapshot !== null && currentSnapshot !== savedSnapshot
+  const { blocked, keepEditing, discard } = useUnsavedChanges(dirty)
+  const [savingAndLeaving, setSavingAndLeaving] = React.useState(false)
+
+  /** "Guardar cambios" del diálogo: guarda y recién ahí sigue a donde iba. */
+  async function handleSaveAndLeave() {
+    setSavingAndLeaving(true)
+    const ok = await saveRoutine(undefined, { stay: true })
+    setSavingAndLeaving(false)
+    // Si falló (nombre repetido, error de red), lo dejamos donde está con su aviso.
+    if (ok) discard()
+    else keepEditing()
+  }
+
+  async function saveRoutine(redirectTo?: string, opts?: { stay?: boolean }): Promise<boolean> {
+    if (saving) return false
     const n = name.trim()
-    if (!n) { toast.error('Escribí un nombre para el programa'); return }
-    if (days.length === 0) { toast.error('Agregá al menos un día'); return }
+    if (!n) { toast.error('Escribí un nombre para el programa'); return false }
+    if (days.length === 0) { toast.error('Agregá al menos un día'); return false }
     if (isClubMode && !clubId) {
       toast.error(clubIdError ?? 'Todavía no se pudo cargar el club')
-      return
+      return false
     }
 
     setSaving(true)
@@ -2339,7 +2069,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
       if (existing) {
         setDuplicate(existing)
         setSaving(false)
-        return
+        return false
       }
     } catch { /* la verificación es una cortesía, no un requisito */ }
 
@@ -2371,17 +2101,27 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
 
       // No mostramos toast cuando vamos a la vista de asignación (el flujo sigue ahí).
       const goingToAssign = redirectTo?.endsWith('/asignar') ?? false
-      if (!goingToAssign) {
+      if (!goingToAssign || opts?.stay) {
         toast.success(isEditMode ? `Rutina "${n}" actualizada` : `"${n}" creada. Elegí atletas para asignarla`)
       }
       if (!isEditMode) localStorage.removeItem(DRAFT_KEY)
+      // Lo guardado pasa a ser la nueva referencia: ya no hay cambios pendientes.
+      setSavedSnapshot(currentSnapshot)
+
+      // `stay`: guardar sin navegar (el diálogo de salida decide a dónde sigue).
+      if (opts?.stay) {
+        setSaving(false)
+        return true
+      }
       const nextUrl = redirectTo ?? (nextRoutineId ? `${basePath}/${nextRoutineId}/asignar` : basePath)
       router.push(nextUrl)
       router.refresh()
+      return true
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error desconocido'
       toast.error(`No se pudo guardar: ${msg}`)
       setSaving(false)
+      return false
     }
   }
 
@@ -2789,6 +2529,17 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
           setDuplicate(null)
           if (id) router.push(`${basePath}/${id}`)
         }}
+      />
+
+      {/* Salir de una rutina editada sin guardar: se frena y se ofrece guardar. */}
+      <UnsavedChangesDialog
+        open={blocked}
+        title="Tenés cambios sin guardar"
+        message={`Editaste "${name.trim() || 'esta rutina'}" y todavía no guardaste. Si salís ahora, los cambios se pierden.`}
+        onKeepEditing={keepEditing}
+        onDiscard={discard}
+        onSave={() => void handleSaveAndLeave()}
+        saving={savingAndLeaving}
       />
     </div>
   )

@@ -67,18 +67,30 @@ export function useUnsavedChanges(dirty: boolean) {
   return { blocked: pending !== null, guard, keepEditing, discard }
 }
 
+/**
+ * Diálogo de salida.
+ *
+ * Sin `onSave` es la versión clásica: seguir editando / descartar.
+ * Con `onSave` la salida útil pasa a ser guardar — "Guardar cambios" primario y
+ * "Salir sin guardar" como texto —, que es lo que corresponde cuando la pantalla
+ * puede guardar sola sin mandarte a ningún lado. Cancelar = Escape o tocar afuera.
+ */
 export function UnsavedChangesDialog({
   open,
   title,
   message,
   onKeepEditing,
   onDiscard,
+  onSave,
+  saving = false,
 }: {
   open: boolean
   title: string
   message: string
   onKeepEditing: () => void
   onDiscard: () => void
+  onSave?: () => void
+  saving?: boolean
 }) {
   React.useEffect(() => {
     if (!open) return
@@ -92,6 +104,7 @@ export function UnsavedChangesDialog({
   return (
     <div
       role="presentation"
+      onClick={() => { if (!saving) onKeepEditing() }}
       className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
     >
@@ -99,6 +112,7 @@ export function UnsavedChangesDialog({
         role="alertdialog"
         aria-modal="true"
         aria-label={title}
+        onClick={(e) => e.stopPropagation()}
         className="w-full rounded-t-2xl bg-white p-5 sm:max-w-md sm:rounded-2xl"
       >
         <p className="text-[17px] font-black text-[#0A0A0A]">{title}</p>
@@ -107,17 +121,20 @@ export function UnsavedChangesDialog({
         <div className="mt-5 flex flex-col gap-2">
           <button
             type="button"
-            onClick={onKeepEditing}
-            className="flex min-h-11 items-center justify-center rounded-lg bg-[var(--admin-btn)] text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)]"
+            onClick={onSave ?? onKeepEditing}
+            disabled={saving}
+            aria-busy={saving}
+            className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-[var(--admin-btn)] text-[14px] font-bold text-[var(--admin-btn-fg)] transition-colors hover:bg-[var(--admin-btn-hover)] disabled:cursor-wait disabled:opacity-70"
           >
-            Seguir editando
+            {onSave ? (saving ? 'Guardando…' : 'Guardar cambios') : 'Seguir editando'}
           </button>
           <button
             type="button"
             onClick={onDiscard}
-            className="flex min-h-11 items-center justify-center rounded-lg text-[14px] font-bold text-[#B42318] transition-colors hover:bg-[#fdf0f0]"
+            disabled={saving}
+            className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-[14px] font-bold text-[#B42318] transition-colors hover:bg-[#fdf0f0] disabled:opacity-50"
           >
-            Descartar cambios
+            {onSave ? 'Salir sin guardar' : 'Descartar cambios'}
           </button>
         </div>
       </div>
