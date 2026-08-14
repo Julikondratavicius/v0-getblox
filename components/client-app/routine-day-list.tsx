@@ -7,7 +7,7 @@ import type { ClientAppRoutine } from '@/lib/supabase/clientAppRepo'
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 import { validVideoUrl } from '@/lib/utils'
 import { blockTypeMeta, blockConfigSummary } from '@/lib/blox-admin/block-types'
-import { formatExercisePrescription } from '@/lib/blox-admin/prescription'
+import { formatExercisePrescription, formatRestSeconds } from '@/lib/blox-admin/prescription'
 
 type Day = ClientAppRoutine['days'][number]
 type Section = Day['sections'][number]
@@ -21,8 +21,9 @@ function formatSetsReps(ex: Exercise): string {
 }
 
 function formatRest(ex: Exercise): string | null {
+  // Segundos primero: es el dato estructurado y sabe leerse en minutos.
+  if (ex.rest_seconds) return `${formatRestSeconds(ex.rest_seconds)} de descanso`
   if (ex.rest_text && !/^\s*0+\s*s(?:eg(?:undos?)?)?\s*$/i.test(ex.rest_text)) return ex.rest_text
-  if (ex.rest_seconds) return `${ex.rest_seconds}s descanso`
   return null
 }
 

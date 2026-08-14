@@ -9,7 +9,8 @@ import type { RoutineDayRow, RoutineSectionRow, RoutineExerciseRow } from '@/lib
 import { sectionIcon, type AppIcon } from '@/components/client-app/app-icons'
 import { validVideoUrl } from '@/lib/utils'
 import { blockTypeMeta, blockConfigSummary } from '@/lib/blox-admin/block-types'
-import { formatExercisePrescription, prescriptionParts, seriesCount } from '@/lib/blox-admin/prescription'
+import { formatExercisePrescription, formatRestSeconds, prescriptionParts, seriesCount } from '@/lib/blox-admin/prescription'
+import { resolveRmLoad, missingMarkFor, type ResolvedRm, type StrengthData } from '@/lib/marks/one-rm'
 import { SessionClose } from '@/components/client-app/session-close'
 import { sessionVolumeKg, type Discovery, type WeekState } from '@/lib/weekly-streak'
 
@@ -86,16 +87,53 @@ function formatSetsReps(ex: RoutineExerciseRow): string {
   return formatExercisePrescription(ex)
 }
 
-function extractWeight(ex: RoutineExerciseRow): { main: string; sub: string } | null {
-  if (ex.weight_kg) {
-    const rmMatch = ex.notes?.match(/(\d+(?:[.,]\d+)?)\s*%\s*RM/i)
-    return { main: String(ex.weight_kg), sub: rmMatch ? `${rmMatch[1]}% RM` : 'kg' }
+/** El porcentaje que prescribió el coach, venga de donde venga la fila. */
+function pctFromRow(ex: RoutineExerciseRow): number | null {
+  const m = ex.notes?.match(/(\d+(?:[.,]\d+)?)\s*%\s*RM/i)
+  if (!m?.[1]) return null
+  const n = parseFloat(m[1].replace(',', '.'))
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+type WeightDisplay = {
+  main: string
+  sub: string
+  /** Línea chica debajo: el "70% RM" cuando arriba ya mostramos los kilos. */
+  note?: string
+  /** De dónde salieron esos kilos (para el detalle del ejercicio). */
+  rm?: ResolvedRm
+}
+
+/**
+ * Qué carga mostrarle al atleta.
+ *
+ * Si el coach prescribió un %RM y el atleta tiene su 1RM cargado, lo que manda
+ * son los KILOS: es lo único que puede poner en la barra. El porcentaje queda
+ * abajo, chico, para que entienda de dónde salen.
+ */
+function extractWeight(ex: RoutineExerciseRow, strength?: StrengthData): WeightDisplay | null {
+  const pct = pctFromRow(ex)
+
+  if (pct != null) {
+    const rm = resolveRmLoad(ex.name, pct, strength)
+    if (rm) return { main: String(rm.kg), sub: 'kg', note: `${pct}% RM`, rm }
   }
-  const rmMatch = ex.notes?.match(/(\d+(?:[.,]\d+)?)\s*%\s*RM/i)
-  if (rmMatch) return { main: `${rmMatch[1]}%`, sub: 'RM' }
+
+  if (ex.weight_kg) {
+    return { main: String(ex.weight_kg), sub: pct != null ? `${pct}% RM` : 'kg' }
+  }
+  if (pct != null) return { main: `${pct}%`, sub: 'RM' }
   const kgMatch = ex.notes?.match(/^(\d+(?:[.,]\d+)?)\s*kg/i)
   if (kgMatch) return { main: kgMatch[1]!, sub: 'kg' }
   if (/^BW\b/i.test(ex.notes ?? '')) return { main: 'Peso corporal', sub: '' }
+  return null
+}
+
+/** Descanso de la fila, ya en minutos cuando corresponde. */
+function restLabel(ex: RoutineExerciseRow): string | null {
+  if (ex.rest_seconds && ex.rest_seconds > 0) return formatRestSeconds(ex.rest_seconds)
+  const text = ex.rest_text?.trim()
+  if (text && !/^0+\s*s/i.test(text)) return text
   return null
 }
 
@@ -204,14 +242,22 @@ function ExerciseSheet({
   catalog,
   loading,
   onClose,
+  strengthData,
+  clientToken,
 }: {
   ex: RoutineExerciseRow
   catalog: ExerciseCatalog | null
   loading: boolean
   onClose: () => void
+  strengthData?: StrengthData
+  clientToken: string
 }) {
   const setsReps = formatSetsReps(ex)
-  const weight = extractWeight(ex)
+  const weight = extractWeight(ex, strengthData)
+  const rest = restLabel(ex)
+  // Reconocemos el movimiento pero todavía no tenemos su 1RM: en vez de dejarlo
+  // con el porcentaje pelado, le decimos exactamente qué cargar para resolverlo.
+  const missingMark = weight?.rm ? null : pctFromRow(ex) != null ? missingMarkFor(ex.name, strengthData) : null
   const note = cleanNote(ex)
   const videoUrl = validVideoUrl(ex.video_url ?? catalog?.video_url)
   const description = catalog?.description ?? null
@@ -267,20 +313,43 @@ function ExerciseSheet({
                 {weight && (
                   <p className="text-[13px] font-semibold text-(color:--app-accent-fg)/70">
                     {weight.main} {weight.sub}
+                    {weight.note && <span className="ml-1.5 font-medium">· {weight.note}</span>}
                   </p>
                 )}
               </div>
-              {ex.rest_text && (
+              {rest && (
                 <span className="ml-auto rounded-full bg-(--app-surface) px-2.5 py-1 text-[11px] font-semibold text-(color:--app-text-soft)">
-                  {ex.rest_text} descanso
-                </span>
-              )}
-              {ex.rest_seconds && !ex.rest_text && (
-                <span className="ml-auto rounded-full bg-(--app-surface) px-2.5 py-1 text-[11px] font-semibold text-(color:--app-text-soft)">
-                  {ex.rest_seconds}s descanso
+                  {rest} de descanso
                 </span>
               )}
             </div>
+          )}
+
+          {/* De dónde salen esos kilos: el %RM aplicado sobre SU marca. */}
+          {weight?.rm && (
+            <div className="mb-4 flex items-start gap-2 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-3">
+              <TrendingUp className="mt-0.5 size-4 shrink-0 text-(color:--app-accent-fg)" strokeWidth={2} />
+              <p className="text-[12px] leading-relaxed text-(color:--app-text-soft)">
+                <span className="font-bold text-(color:--app-text)">{weight.rm.pct}% de tu 1RM</span> de{' '}
+                {weight.rm.markLabel} ({weight.rm.oneRm} kg) ={' '}
+                <span className="font-bold text-(color:--app-text)">{weight.rm.kg} kg</span>.
+                <span className="text-(color:--app-text-faint)"> Redondeado al disco más cercano.</span>
+              </p>
+            </div>
+          )}
+
+          {/* Sabemos qué movimiento es, pero no su máximo: lo invitamos a cargarlo. */}
+          {missingMark && (
+            <Link
+              href={`/c/${clientToken}/perfil/fuerza-base`}
+              className="mb-4 flex items-start gap-2 rounded-lg border border-(color:--app-border) bg-(--app-surface) px-4 py-3"
+            >
+              <Info className="mt-0.5 size-4 shrink-0 text-(color:--app-text-muted)" strokeWidth={2} />
+              <p className="text-[12px] leading-relaxed text-(color:--app-text-soft)">
+                Cargá tu 1RM de <span className="font-bold text-(color:--app-text)">{missingMark.label}</span> en
+                Fuerza Base y te calculamos los kilos exactos de cada porcentaje.
+              </p>
+            </Link>
           )}
 
           {/* Video — a todo el ancho para darle el mayor tamaño posible */}
@@ -328,15 +397,17 @@ function ExerciseCard({
   ex,
   index,
   onTap,
+  strengthData,
 }: {
   ex: RoutineExerciseRow
   index: number
   onTap: () => void
+  strengthData?: StrengthData
 }) {
   const parts    = prescriptionParts(ex)
-  const weight   = extractWeight(ex)
+  const weight   = extractWeight(ex, strengthData)
   const note     = cleanNote(ex)
-  const hasDetail = !!(ex.exercise_id || ex.video_url || note)
+  const hasDetail = !!(ex.exercise_id || ex.video_url || note || weight?.rm)
 
   return (
     <button
@@ -375,7 +446,8 @@ function ExerciseCard({
         )}
       </div>
 
-      {/* Peso / % RM */}
+      {/* Carga. Con %RM resuelto mandan los kilos y el porcentaje baja chiquito:
+          en la barra se cargan kilos, no porcentajes. */}
       {weight && (
         <div className="shrink-0 text-right">
           <p className={`${weight.sub ? 'text-[17px] leading-none' : 'max-w-16 text-[11px] leading-tight'} font-extrabold text-(color:--app-accent-fg)`}>
@@ -384,9 +456,11 @@ function ExerciseCard({
               {weight.sub === 'kg' || weight.sub === 'RM' ? weight.sub : ''}
             </span>
           </p>
-          {weight.sub && weight.sub !== 'kg' && weight.sub !== 'RM' && (
+          {weight.note ? (
+            <p className="text-[10px] font-semibold text-(color:--app-text-muted)">{weight.note}</p>
+          ) : weight.sub && weight.sub !== 'kg' && weight.sub !== 'RM' ? (
             <p className="text-[10px] font-semibold text-(color:--app-text-muted)">{weight.sub}</p>
-          )}
+          ) : null}
         </div>
       )}
 
@@ -410,10 +484,13 @@ export function ClientSessionView({
   currentWeekIndex = 0,
   totalWeeks = 1,
   initialDayIndex,
+  strengthData,
 }: {
   clientId: string
   clientToken: string
   routineId: string
+  /** 1RM del atleta (Fuerza Base) para resolver los "% RM" a kilos. */
+  strengthData?: StrengthData
   days: DayWithSections[]
   currentWeekIndex?: number
   totalWeeks?: number
@@ -820,6 +897,7 @@ export function ClientSessionView({
                       ex={ex}
                       index={idx}
                       onTap={() => openExercise(ex)}
+                      strengthData={strengthData}
                     />
                   )
                 })}
@@ -836,6 +914,8 @@ export function ClientSessionView({
           catalog={catalogDetail}
           loading={loadingDetail}
           onClose={() => { setSelectedEx(null); setCatalogDetail(null) }}
+          strengthData={strengthData}
+          clientToken={clientToken}
         />
       )}
     </div>

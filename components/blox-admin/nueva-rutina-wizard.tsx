@@ -32,6 +32,7 @@ import {
   LOAD_OPTIONS,
   WEIGHT_UNIT_OPTIONS,
   manualPrescription,
+  preferredRestUnit,
   prescriptionFromLegacy,
   weightTypeFromUnit,
 } from '@/lib/blox-admin/prescription'
@@ -629,6 +630,22 @@ function MenuSelect<T extends string>({
 // Escala RPE 1..10 (entera) para el selector.
 const RPE_OPTIONS = [{ value: '', label: '—' }, ...Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))] as const
 
+// El descanso se guarda SIEMPRE en segundos; la unidad es solo cómo se escribe.
+const REST_UNIT_OPTIONS = [
+  { value: 's', label: 'seg' },
+  { value: 'min', label: 'min' },
+] as const
+type RestUnit = (typeof REST_UNIT_OPTIONS)[number]['value']
+
+function restSecondsToText(rest: string, unit: RestUnit): string {
+  const n = parseInt((rest ?? '').trim(), 10)
+  if (!Number.isFinite(n) || n <= 0) return ''
+  if (unit === 's') return String(n)
+  const min = n / 60
+  // 150 s → "2.5" ; 180 s → "3"
+  return String(Math.round(min * 100) / 100)
+}
+
 function PrescriptionRow({
   ex, index, totalWeeks, onUpdate, onRemove, autoFocus,
 }: {
@@ -643,6 +660,25 @@ function PrescriptionRow({
   const [showVideo, setShowVideo] = React.useState(!!ex.videoUrl)
   const [showProgression, setShowProgression] = React.useState(false)
   const hasProg = !!ex.progression?.weeks?.length
+
+  // Descanso: se guarda en segundos, se escribe en la unidad que el coach piensa.
+  // El texto del input vive local para no pelearse con lo que está tipeando ("2.").
+  const [restUnit, setRestUnit] = React.useState<RestUnit>(() => preferredRestUnit(parseInt(ex.rest, 10)))
+  const [restText, setRestText] = React.useState(() => restSecondsToText(ex.rest, preferredRestUnit(parseInt(ex.rest, 10))))
+
+  function changeRestUnit(next: RestUnit) {
+    setRestUnit(next)
+    setRestText(restSecondsToText(ex.rest, next))
+  }
+
+  function changeRestText(raw: string) {
+    const clean = raw.replace(/[^0-9.,]/g, '').replace(',', '.')
+    setRestText(clean)
+    if (clean === '') { onUpdate({ rest: '' }); return }
+    const n = parseFloat(clean)
+    if (!Number.isFinite(n) || n < 0) return
+    onUpdate({ rest: String(Math.round(restUnit === 'min' ? n * 60 : n)) })
+  }
   const { plantillas: hasPlantillas } = useFeatures()
 
   // La prescripción es la fuente de verdad; espejamos el peso a ex.weight/weightType
@@ -735,15 +771,31 @@ function PrescriptionRow({
           {loadInput(p, updateP)}
         </div>
 
-        {/* Descanso */}
-        <label className="shrink-0" style={{ width: VALUE_W }}>
-          <span className={ROW_LABEL_CLS}>Descanso</span>
-          <div className="flex h-[38px] items-center gap-1">
-            <input className={NUM_INPUT_CLS + ' min-w-0 flex-1'} value={ex.rest}
-              onChange={(e) => onUpdate({ rest: e.target.value })} placeholder="90" inputMode="numeric" aria-label="Descanso en segundos" />
-            <span className="shrink-0 text-[11px] text-[#525252]">s</span>
-          </div>
-        </label>
+        {/* Descanso — en segundos o en minutos, como lo piense el coach */}
+        <div className="shrink-0" style={{ width: COL_W }}>
+          <div className={ROW_LABEL_CLS}>Descanso</div>
+          <Slot
+            suffix={
+              <MenuSelect
+                className="w-full"
+                value={restUnit}
+                options={REST_UNIT_OPTIONS}
+                onChange={changeRestUnit}
+                minW={SUFFIX_W}
+                ariaLabel="Unidad del descanso"
+              />
+            }
+          >
+            <input
+              className={NUM_INPUT_CLS + ' w-full'}
+              value={restText}
+              onChange={(e) => changeRestText(e.target.value)}
+              placeholder={restUnit === 'min' ? '2' : '90'}
+              inputMode="decimal"
+              aria-label={restUnit === 'min' ? 'Descanso en minutos' : 'Descanso en segundos'}
+            />
+          </Slot>
+        </div>
       </div>
 
       {/* Video (expandible) */}

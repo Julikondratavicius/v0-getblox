@@ -18,6 +18,8 @@ export type ClientAppProfile = {
   client_token: string
   trainer_name: string | null
   created_at: string
+  /** 1RM por movimiento (Fuerza Base). Con esto resolvemos los "% RM". */
+  strength_data: Record<string, number> | null
 }
 
 export type ClientAppRoutine = RoutineRow & {
@@ -136,7 +138,7 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
   // 1) Resolver cliente por token (incluye nombre del trainer via FK)
   const { data: client, error: eClient } = await supabase
     .from('clients')
-    .select('id, name, email, client_token, created_at, trainer_id, trainers(name)')
+    .select('id, name, email, client_token, created_at, trainer_id, strength_data, trainers(name)')
     .eq('client_token', token)
     .maybeSingle()
 
@@ -260,6 +262,7 @@ export async function getClientAppData(token: string): Promise<ClientAppData | n
       client_token: client.client_token,
       created_at: client.created_at,
       trainer_name: (client.trainers as { name?: string } | null)?.name ?? null,
+      strength_data: (client.strength_data as Record<string, number> | null) ?? null,
     } as ClientAppProfile,
     routine,
     recentSessions: mergeTrainingLoadEntries(

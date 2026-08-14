@@ -303,6 +303,36 @@ function intOrNull(v: string | undefined): number | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
+// ── Descanso ─────────────────────────────────────────────────────────────────
+
+/**
+ * Descanso legible. Los segundos se guardan siempre en segundos (una sola
+ * unidad en la base), pero nadie piensa en "300 segundos": arriba del minuto
+ * se lee en minutos.
+ *
+ *   45  → "45 s"      ·  120 → "2 min"  ·  150 → "2:30 min"
+ */
+export function formatRestSeconds(sec: number | null | undefined): string {
+  if (sec == null || !Number.isFinite(sec) || sec <= 0) return ''
+  const total = Math.round(sec)
+  if (total < 60) return `${total} s`
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return s === 0 ? `${m} min` : `${m}:${String(s).padStart(2, '0')} min`
+}
+
+/**
+ * Unidad con la que conviene EDITAR este descanso en el armador.
+ *
+ * Un múltiplo exacto de minuto lo pensó en minutos ("3 min"), cualquier otra
+ * cosa la pensó en segundos ("90"). Así el coach vuelve a abrir la rutina y ve
+ * lo que escribió, sin que tengamos que guardar la unidad en la base.
+ */
+export function preferredRestUnit(sec: number | null | undefined): 's' | 'min' {
+  if (sec == null || !Number.isFinite(sec) || sec < 60) return 's'
+  return sec % 60 === 0 ? 'min' : 's'
+}
+
 /** Unidad de carga peso legible para el selector. */
 export const WEIGHT_UNIT_OPTIONS: { value: string; label: string }[] = [
   { value: 'kg', label: 'kg' },

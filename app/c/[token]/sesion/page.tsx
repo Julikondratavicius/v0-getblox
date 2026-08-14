@@ -38,6 +38,7 @@ export default async function ClientSesionPage({
       clientId={client.id}
       clientToken={token}
       routineId={routine.id}
+      strengthData={client.strength_data}
       days={routine.days}
       currentWeekIndex={routine.currentWeekIndex}
       totalWeeks={routine.totalWeeks}
