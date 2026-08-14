@@ -21,7 +21,7 @@ import {
 } from '@/lib/blox-admin/progression'
 import type { ExerciseProgression, WeekOverride } from '@/lib/blox-admin/types'
 import { todayLocalDateKey } from '@/lib/timezone'
-import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as archiveRoutineRepo } from '@/lib/supabase/routinesRepo'
+import { saveRoutine as saveRoutineToSupabase, updateRoutine, archiveRoutine as archiveRoutineRepo, findRoutineByName, type RoutineRow } from '@/lib/supabase/routinesRepo'
 import { useCoach } from '@/components/blox-admin/coach-context'
 import { useBreadcrumb } from '@/components/blox-admin/blox-admin-breadcrumb-context'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
@@ -129,8 +129,12 @@ const WEIGHT_LABELS: Record<WeightType, string> = {
 
 const DAY_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 
-/** Label chico arriba de cada input de parámetro del ejercicio (series, reps, carga…). */
-const ROW_LABEL_CLS = 'mb-1 block text-[9px] font-bold uppercase tracking-wide text-[#737373]'
+/**
+ * Label chico arriba de cada input de parámetro del ejercicio (series, reps, carga…).
+ * Alto fijo: los labels que además son selectores (medida/carga) usan la misma
+ * caja, así todas las columnas de la fila arrancan y terminan en la misma línea.
+ */
+const ROW_LABEL_CLS = 'mb-1 flex h-4 items-center text-[9px] font-bold uppercase tracking-wide text-[#737373]'
 
 /* ─── Constructores ─── */
 function newExercise(): RoutineExercise {
@@ -446,6 +450,77 @@ function ProgressionEditor({
   )
 }
 
+/**
+ * Instrucciones adicionales del ejercicio (los "comentarios" del coach).
+ *
+ * Es el canal del coach para hablarle al atleta dentro de la rutina — core del
+ * producto —, así que está en todas las cuentas y en todos los planes, no solo
+ * en la fila v2.
+ */
+function ExerciseNotesButton({
+  ex, onUpdate,
+}: {
+  ex: RoutineExercise
+  onUpdate: (p: Partial<RoutineExercise>) => void
+}) {
+  const [open, setOpen] = React.useState(false)
+  const has = !!ex.notes?.trim()
+
+  function confirm() {
+    const el = document.getElementById(`notes-${ex.id}`) as HTMLTextAreaElement | null
+    const v = el?.value.trim() ?? ''
+    onUpdate({ notes: v })
+    setOpen(false)
+    if (v && !has) toast.success('Comentario agregado')
+    else if (!v && has) toast('Comentario quitado')
+  }
+
+  return (
+    <>
+      <IconTooltip label={has ? 'Editar instrucciones' : 'Instrucciones adicionales'}>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Instrucciones adicionales"
+          className={`relative cursor-pointer rounded-lg p-2 transition-colors ${
+            has ? 'text-[#2a6b4a]' : 'text-[#737373] hover:bg-[#F5F5F5] hover:text-[#525252]'
+          }`}
+        >
+          <MessageSquare className="size-4" />
+          {has && (
+            <span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-[#2a6b4a] text-[9px] font-bold text-white">1</span>
+          )}
+        </button>
+      </IconTooltip>
+
+      {open && createPortal(
+        <div role="presentation" className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}>
+          <div className="absolute inset-0 bg-black/45" onClick={() => setOpen(false)} />
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-5">
+            <h3 className="text-[15px] font-bold text-[#0A0A0A]">Instrucciones adicionales</h3>
+            <p className="mt-0.5 text-[12px] text-[#737373]">{ex.name?.trim() || 'Ejercicio sin nombre'}</p>
+            <textarea
+              autoFocus
+              defaultValue={ex.notes ?? ''}
+              id={`notes-${ex.id}`}
+              rows={4}
+              placeholder="Indicaciones para el atleta: técnica, sensación, advertencias…"
+              className="mt-3 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setOpen(false)}
+                className="h-10 cursor-pointer rounded-xl border border-[#E5E5E5] bg-white px-4 text-[13px] font-bold text-[#525252]">Cancelar</button>
+              <button type="button" onClick={confirm}
+                className="h-10 cursor-pointer rounded-xl bg-[var(--admin-btn)] px-5 text-[13px] font-bold text-[var(--admin-btn-fg)]">Confirmar</button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
+  )
+}
+
 /* ─── Fila de ejercicio — layout de 2 filas para mobile ─── */
 function ExerciseRow({
   ex, index, totalWeeks, onUpdate, onRemove,
@@ -520,6 +595,7 @@ function ExerciseRow({
               </button>
             </IconTooltip>
           )}
+          <ExerciseNotesButton ex={ex} onUpdate={onUpdate} />
           <IconTooltip label={ex.videoUrl ? 'Editar link de video' : 'Agregar link de video'}>
             <button
               type="button"
@@ -736,8 +812,12 @@ function ExerciseRow({
 }
 
 /* ─── Fila de ejercicio v2 — prescripción adaptativa (gated superadmin) ─── */
-const NUM_INPUT_CLS =
-  'rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] py-2 text-center text-[13px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]'
+// Todos los controles de la fila miden 38px de alto: inputs, selectores y cajas
+// inertes. Así la fila no cambia de altura ni de línea base al cambiar de medida.
+const INPUT_BASE_CLS =
+  'h-[38px] rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] text-[13px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]'
+const NUM_INPUT_CLS = INPUT_BASE_CLS + ' px-1 text-center'
+const TEXT_INPUT_CLS = INPUT_BASE_CLS + ' px-2.5 text-left'
 
 /**
  * Dropdown propio (estética Blox, no el nativo del SO). El menú se renderiza en
@@ -745,7 +825,7 @@ const NUM_INPUT_CLS =
  * fila (que scrollea en horizontal). `variant='header'` = título verde; 'input' = campo.
  */
 function MenuSelect<T extends string>({
-  value, options, onChange, variant = 'input', minW = 120, ariaLabel,
+  value, options, onChange, variant = 'input', minW = 120, ariaLabel, className = '',
 }: {
   value: T
   options: readonly { value: T; label: string }[]
@@ -753,15 +833,30 @@ function MenuSelect<T extends string>({
   variant?: 'header' | 'input'
   minW?: number
   ariaLabel?: string
+  className?: string
 }) {
   const [open, setOpen] = React.useState(false)
-  const [pos, setPos] = React.useState<{ top: number; left: number; minWidth: number } | null>(null)
+  const [pos, setPos] = React.useState<{ top?: number; bottom?: number; left: number; minWidth: number; maxHeight: number } | null>(null)
   const btnRef = React.useRef<HTMLButtonElement>(null)
+  const menuRef = React.useRef<HTMLDivElement>(null)
   const current = options.find((o) => o.value === value)
 
+  // Ancla el menú al botón. Si abajo no entra, abre hacia arriba: la lista de
+  // medidas tiene 8 ítems y en las filas de abajo quedaba cortada contra el borde.
   const place = React.useCallback(() => {
     const r = btnRef.current?.getBoundingClientRect()
-    if (r) setPos({ top: r.bottom + 4, left: r.left, minWidth: Math.max(minW, r.width) })
+    if (!r) return
+    const GAP = 4
+    const below = window.innerHeight - r.bottom - GAP - 8
+    const above = r.top - GAP - 8
+    const up = below < 200 && above > below
+    const minWidth = Math.max(minW, r.width)
+    const maxHeight = Math.max(140, Math.min(300, up ? above : below))
+    setPos(
+      up
+        ? { bottom: window.innerHeight - r.top + GAP, left: r.left, minWidth, maxHeight }
+        : { top: r.bottom + GAP, left: r.left, minWidth, maxHeight },
+    )
   }, [minW])
 
   function openMenu() {
@@ -771,32 +866,41 @@ function MenuSelect<T extends string>({
 
   React.useEffect(() => {
     if (!open) return
-    const onScroll = () => setOpen(false)
+    // Ojo: `capture: true` también atrapa el scroll DENTRO del menú. Cerrarlo acá
+    // era el bug que hacía imposible scrollear la lista para ver las últimas opciones.
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Node && menuRef.current?.contains(e.target)) return
+      place()
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', onScroll)
+    window.addEventListener('resize', place)
+    window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', place)
+      window.removeEventListener('keydown', onKey)
     }
-  }, [open])
+  }, [open, place])
 
   const btnCls =
     variant === 'header'
-      ? 'flex items-center gap-1 bg-transparent text-[11px] font-bold text-[#2a6b4a] outline-none'
+      ? 'flex h-4 w-full items-center gap-1 bg-transparent text-[9px] font-bold uppercase tracking-wide text-[#2a6b4a] outline-none'
       : 'flex h-[38px] items-center justify-between gap-1 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-2 text-[13px] font-semibold text-[#0A0A0A] outline-none focus:border-[#2a6b4a]'
 
   return (
     <>
-      <button ref={btnRef} type="button" onClick={() => (open ? setOpen(false) : openMenu())} className={`cursor-pointer ${btnCls}`} aria-label={ariaLabel} aria-haspopup="listbox">
+      <button ref={btnRef} type="button" onClick={() => (open ? setOpen(false) : openMenu())} className={`cursor-pointer ${btnCls} ${className}`} aria-label={ariaLabel} aria-haspopup="listbox">
         <span className="truncate">{current?.label ?? value}</span>
-        <ChevronDown className="size-3 shrink-0 text-[#737373]" />
+        <ChevronDown className={`size-3 shrink-0 ${variant === 'header' ? 'text-[#2a6b4a]' : 'text-[#737373]'}`} />
       </button>
       {open && pos && createPortal(
         <>
           <div className="fixed inset-0 z-[80]" onClick={() => setOpen(false)} />
           <div
-            className="fixed z-[81] max-h-[260px] overflow-auto rounded-xl border border-[#E5E5E5] bg-white py-1 shadow-lg"
-            style={{ top: pos.top, left: pos.left, minWidth: pos.minWidth }}
+            ref={menuRef}
+            className="fixed z-[81] overflow-y-auto overscroll-contain rounded-xl border border-[#E5E5E5] bg-white py-1 shadow-lg"
+            style={{ top: pos.top, bottom: pos.bottom, left: pos.left, minWidth: pos.minWidth, maxHeight: pos.maxHeight }}
           >
             {options.map((o) => (
               <button
@@ -834,7 +938,6 @@ function PrescriptionRow({
   const p: Prescription = ex.prescription ?? prescriptionFromLegacy(ex)
   const [showVideo, setShowVideo] = React.useState(!!ex.videoUrl)
   const [showProgression, setShowProgression] = React.useState(false)
-  const [notesOpen, setNotesOpen] = React.useState(false)
   const hasProg = !!ex.progression?.weeks?.length
   const { plantillas: hasPlantillas } = useFeatures()
 
@@ -875,19 +978,7 @@ function PrescriptionRow({
               </button>
             </IconTooltip>
           )}
-          <IconTooltip label={ex.notes?.trim() ? 'Editar instrucciones' : 'Instrucciones adicionales'}>
-            <button
-              type="button"
-              onClick={() => setNotesOpen(true)}
-              aria-label="Instrucciones adicionales"
-              className={`relative cursor-pointer rounded-lg p-2 transition-colors ${ex.notes?.trim() ? 'text-[#2a6b4a]' : 'text-[#737373] hover:bg-[#F5F5F5]'}`}
-            >
-              <MessageSquare className="size-4" />
-              {ex.notes?.trim() && (
-                <span className="absolute -right-0.5 -top-0.5 flex size-3.5 items-center justify-center rounded-full bg-[#2a6b4a] text-[9px] font-bold text-white">1</span>
-              )}
-            </button>
-          </IconTooltip>
+          <ExerciseNotesButton ex={ex} onUpdate={onUpdate} />
           <IconTooltip label={ex.videoUrl ? 'Editar video' : 'Agregar video'}>
             <button type="button" onClick={() => setShowVideo((v) => !v)} aria-label="Video"
               className={`cursor-pointer rounded-lg p-2 transition-colors ${ex.videoUrl ? 'text-[#2a6b4a]' : 'text-[#737373] hover:bg-[#F5F5F5]'}`}>
@@ -906,43 +997,47 @@ function PrescriptionRow({
       {/* Fila 2: Series + medida (adaptativa) + carga (adaptativa) + descanso — una línea */}
       <div className="flex items-start gap-3 overflow-x-auto px-3 pb-3 pl-10">
         {/* Series */}
-        <label className="shrink-0">
+        <label className="shrink-0" style={{ width: SERIES_W }}>
           <span className={ROW_LABEL_CLS}>Series</span>
-          <input className={NUM_INPUT_CLS + ' w-14'} value={p.series}
+          <input className={NUM_INPUT_CLS + ' w-full'} value={p.series}
             onChange={(e) => updateP({ series: e.target.value })} placeholder="3" inputMode="numeric" aria-label="Series" />
         </label>
 
         {/* Medida */}
-        <div className="shrink-0">
-          <MenuSelect
-            variant="header"
-            value={p.measure}
-            options={MEASURE_OPTIONS}
-            onChange={(v) => updateP({ measure: v, value: '', valueTo: '' })}
-            ariaLabel="Tipo de medida"
-          />
-          <div className="mt-1">{measureInput(p, updateP)}</div>
+        <div className="shrink-0" style={{ width: COL_W }}>
+          <div className="mb-1">
+            <MenuSelect
+              variant="header"
+              value={p.measure}
+              options={MEASURE_OPTIONS}
+              onChange={(v) => updateP({ measure: v, value: '', valueTo: '' })}
+              ariaLabel="Tipo de medida"
+            />
+          </div>
+          {measureInput(p, updateP)}
         </div>
 
         {/* Carga */}
-        <div className="shrink-0">
-          <MenuSelect
-            variant="header"
-            value={p.load}
-            options={LOAD_OPTIONS}
-            onChange={(v) => updateP({ load: v, loadValue: '' })}
-            ariaLabel="Tipo de carga"
-          />
-          <div className="mt-1">{loadInput(p, updateP)}</div>
+        <div className="shrink-0" style={{ width: COL_W }}>
+          <div className="mb-1">
+            <MenuSelect
+              variant="header"
+              value={p.load}
+              options={LOAD_OPTIONS}
+              onChange={(v) => updateP({ load: v, loadValue: '' })}
+              ariaLabel="Tipo de carga"
+            />
+          </div>
+          {loadInput(p, updateP)}
         </div>
 
         {/* Descanso */}
-        <label className="shrink-0">
+        <label className="shrink-0" style={{ width: VALUE_W }}>
           <span className={ROW_LABEL_CLS}>Descanso</span>
-          <div className="flex items-center gap-1">
-            <input className={NUM_INPUT_CLS + ' w-14'} value={ex.rest}
+          <div className="flex h-[38px] items-center gap-1">
+            <input className={NUM_INPUT_CLS + ' min-w-0 flex-1'} value={ex.rest}
               onChange={(e) => onUpdate({ rest: e.target.value })} placeholder="90" inputMode="numeric" aria-label="Descanso en segundos" />
-            <span className="text-[11px] text-[#525252]">s</span>
+            <span className="shrink-0 text-[11px] text-[#525252]">s</span>
           </div>
         </label>
       </div>
@@ -963,100 +1058,111 @@ function PrescriptionRow({
         </div>
       )}
 
-      {/* Modal: instrucciones adicionales */}
-      {notesOpen && createPortal(
-        <div role="presentation" className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ fontFamily: "var(--font-dm-sans), system-ui, sans-serif" }}>
-          <div className="absolute inset-0 bg-black/45" onClick={() => setNotesOpen(false)} />
-          <div className="relative w-full max-w-md rounded-2xl bg-white p-5">
-            <h3 className="text-[15px] font-bold text-[#0A0A0A]">Instrucciones adicionales</h3>
-            <p className="mt-0.5 text-[12px] text-[#737373]">{ex.name?.trim() || 'Ejercicio sin nombre'}</p>
-            <textarea
-              autoFocus
-              defaultValue={ex.notes ?? ''}
-              id={`notes-${ex.id}`}
-              rows={4}
-              placeholder="Indicaciones para el alumno: técnica, sensación, advertencias…"
-              className="mt-3 w-full rounded-xl border border-[#E5E5E5] bg-white px-3 py-2.5 text-[14px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
-            />
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => setNotesOpen(false)}
-                className="h-10 rounded-xl border border-[#E5E5E5] bg-white px-4 text-[13px] font-bold text-[#525252]">Cancelar</button>
-              <button type="button"
-                onClick={() => {
-                  const el = document.getElementById(`notes-${ex.id}`) as HTMLTextAreaElement | null
-                  const v = el?.value.trim() ?? ''
-                  const had = !!ex.notes?.trim()
-                  onUpdate({ notes: v })
-                  setNotesOpen(false)
-                  if (v && !had) toast.success('Comentario agregado')
-                  else if (!v && had) toast('Comentario quitado')
-                }}
-                className="h-10 rounded-xl bg-[var(--admin-btn)] px-5 text-[13px] font-bold text-[var(--admin-btn-fg)]">Confirmar</button>
-            </div>
-          </div>
-        </div>,
-        document.body,
-      )}
     </div>
   )
 }
+
+/**
+ * Grilla fija de la fila de prescripción.
+ *
+ * Cambiar de medida (reps → RPE → duración…) o de carga (peso → ritmo → sin
+ * carga) no puede mover un solo pixel: cada columna tiene ancho fijo y adentro
+ * el valor y el sufijo (unidad) tienen su lugar reservado aunque estén vacíos.
+ */
+const SERIES_W = 56
+const VALUE_W = 96
+const SUFFIX_W = 68
+const COL_W = VALUE_W + 4 + SUFFIX_W
+
+/** Valor + sufijo con ancho reservado: el input siempre mide lo mismo. */
+function Slot({ children, suffix }: { children: React.ReactNode; suffix?: React.ReactNode }) {
+  return (
+    <div className="flex h-[38px] items-center gap-1">
+      <div className="flex h-[38px] shrink-0 items-center gap-1" style={{ width: VALUE_W }}>{children}</div>
+      <div className="flex h-[38px] shrink-0 items-center" style={{ width: SUFFIX_W }}>{suffix}</div>
+    </div>
+  )
+}
+
+/** Caja inerte con la forma de un input (al fallo, sin carga): no cambia el peso visual de la fila. */
+function InertBox() {
+  return (
+    <div className="flex h-[38px] w-full items-center justify-center rounded-lg border border-dashed border-[#E5E5E5] bg-[#FAFAFA] text-[13px] text-[#a3a3a3]" aria-hidden>
+      —
+    </div>
+  )
+}
+
+const UNIT_CLS = 'text-[11px] text-[#525252]'
 
 /** Input(s) adaptativos según la medida elegida. */
 function measureInput(p: Prescription, updateP: (patch: Partial<Prescription>) => void) {
   switch (p.measure) {
     case 'to_failure':
-      return <span className="inline-flex h-[38px] items-center text-[13px] text-[#737373]">—</span>
+      return <Slot><InertBox /></Slot>
     case 'rep_range':
       return (
-        <div className="flex items-center gap-1">
-          <input className={NUM_INPUT_CLS + ' w-12'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="8" inputMode="numeric" aria-label="Reps mínimas" />
-          <span className="text-[12px] text-[#737373]">-</span>
-          <input className={NUM_INPUT_CLS + ' w-12'} value={p.valueTo ?? ''} onChange={(e) => updateP({ valueTo: e.target.value })} placeholder="12" inputMode="numeric" aria-label="Reps máximas" />
-        </div>
+        <Slot suffix={<span className={UNIT_CLS}>reps</span>}>
+          <input className={NUM_INPUT_CLS + ' min-w-0 flex-1'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="8" inputMode="numeric" aria-label="Reps mínimas" />
+          <span className="shrink-0 text-[12px] text-[#737373]">-</span>
+          <input className={NUM_INPUT_CLS + ' min-w-0 flex-1'} value={p.valueTo ?? ''} onChange={(e) => updateP({ valueTo: e.target.value })} placeholder="12" inputMode="numeric" aria-label="Reps máximas" />
+        </Slot>
       )
     case 'rpe':
-      return <MenuSelect value={p.value ?? ''} options={RPE_OPTIONS} onChange={(v) => updateP({ value: v })} minW={72} ariaLabel="RPE" />
-
+      return (
+        <Slot>
+          <MenuSelect className="w-full" value={p.value ?? ''} options={RPE_OPTIONS} onChange={(v) => updateP({ value: v })} minW={VALUE_W} ariaLabel="RPE" />
+        </Slot>
+      )
     case 'rir':
-      return <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="RIR" inputMode="numeric" aria-label="RIR" />
+      return (
+        <Slot suffix={<span className={UNIT_CLS}>en reserva</span>}>
+          <input className={NUM_INPUT_CLS + ' w-full'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="2" inputMode="numeric" aria-label="RIR" />
+        </Slot>
+      )
     case 'duration':
       return (
-        <div className="flex items-center gap-1">
-          <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="30" inputMode="numeric" aria-label="Segundos" />
-          <span className="text-[11px] text-[#525252]">seg</span>
-        </div>
+        <Slot suffix={<span className={UNIT_CLS}>seg</span>}>
+          <input className={NUM_INPUT_CLS + ' w-full'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="30" inputMode="numeric" aria-label="Segundos" />
+        </Slot>
       )
     case 'distance':
       return (
-        <div className="flex items-center gap-1">
-          <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="400" inputMode="numeric" aria-label="Metros" />
-          <span className="text-[11px] text-[#525252]">m</span>
-        </div>
+        <Slot suffix={<span className={UNIT_CLS}>m</span>}>
+          <input className={NUM_INPUT_CLS + ' w-full'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="400" inputMode="numeric" aria-label="Metros" />
+        </Slot>
       )
     case 'free':
-      return <input className="w-64 max-w-[70vw] rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-2 text-[13px] text-[#0A0A0A] outline-none focus:border-[#2a6b4a]" value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="Escribí el detalle…" aria-label="Texto libre" />
+      // Único caso que usa toda la columna: es texto, no un número con unidad.
+      return (
+        <div className="flex h-[38px] items-center" style={{ width: COL_W }}>
+          <input className={TEXT_INPUT_CLS + ' w-full'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="Escribí el detalle…" aria-label="Texto libre" />
+        </div>
+      )
     default: // reps
-      return <input className={NUM_INPUT_CLS + ' w-16'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="10" inputMode="numeric" aria-label="Repeticiones" />
+      return (
+        <Slot suffix={<span className={UNIT_CLS}>reps</span>}>
+          <input className={NUM_INPUT_CLS + ' w-full'} value={p.value ?? ''} onChange={(e) => updateP({ value: e.target.value })} placeholder="10" inputMode="numeric" aria-label="Repeticiones" />
+        </Slot>
+      )
   }
 }
 
 /** Input adaptativo de la carga. */
 function loadInput(p: Prescription, updateP: (patch: Partial<Prescription>) => void) {
-  if (p.load === 'none') return <span className="inline-flex h-[38px] items-center text-[13px] text-[#737373]">—</span>
+  if (p.load === 'none') return <Slot><InertBox /></Slot>
   if (p.load === 'weight') {
     return (
-      <div className="flex items-center gap-1">
-        <input className={NUM_INPUT_CLS + ' w-16'} value={p.loadValue ?? ''} onChange={(e) => updateP({ loadValue: e.target.value })} placeholder="0" inputMode="decimal" aria-label="Carga" />
-        <MenuSelect value={p.loadUnit ?? 'kg'} options={WEIGHT_UNIT_OPTIONS} onChange={(v) => updateP({ loadUnit: v })} minW={80} ariaLabel="Unidad" />
-      </div>
+      <Slot suffix={<MenuSelect className="w-full" value={p.loadUnit ?? 'kg'} options={WEIGHT_UNIT_OPTIONS} onChange={(v) => updateP({ loadUnit: v })} minW={SUFFIX_W} ariaLabel="Unidad de carga" />}>
+        <input className={NUM_INPUT_CLS + ' w-full'} value={p.loadValue ?? ''} onChange={(e) => updateP({ loadValue: e.target.value })} placeholder="0" inputMode="decimal" aria-label="Carga" />
+      </Slot>
     )
   }
-  const unit = p.load === 'duration' ? 's' : p.load === 'pace' ? 'min/km' : p.load === 'speed' ? 'km/h' : '%'
+  const unit = p.load === 'duration' ? 'seg' : p.load === 'pace' ? 'min/km' : p.load === 'speed' ? 'km/h' : '%'
   return (
-    <div className="flex items-center gap-1">
-      <input className={NUM_INPUT_CLS + ' w-16'} value={p.loadValue ?? ''} onChange={(e) => updateP({ loadValue: e.target.value })} placeholder="0" inputMode="decimal" aria-label="Carga" />
-      <span className="text-[11px] text-[#525252]">{unit}</span>
-    </div>
+    <Slot suffix={<span className={UNIT_CLS}>{unit}</span>}>
+      <input className={NUM_INPUT_CLS + ' w-full'} value={p.loadValue ?? ''} onChange={(e) => updateP({ loadValue: e.target.value })} placeholder="0" inputMode="decimal" aria-label="Carga" />
+    </Slot>
   )
 }
 
@@ -1957,6 +2063,9 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   )
   const [activeDayIdx, setActiveDayIdx] = React.useState(0)
   const [confirmRemoveDay, setConfirmRemoveDay] = React.useState<number | null>(null)
+  /* Rutina existente con el mismo nombre: bloquea el guardado y ofrece abrir esa. */
+  const [duplicate, setDuplicate] = React.useState<RoutineRow | null>(null)
+  const nameInputRef = React.useRef<HTMLInputElement>(null)
 
   /* ─── Draft: banner de recuperación + indicador de guardado ─── */
   const [pendingDraft, setPendingDraft] = React.useState<DraftData | null>(null)
@@ -2215,6 +2324,25 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
     }
 
     setSaving(true)
+
+    // Dos sesiones parecidas son dos rutinas distintas y las dos tienen que
+    // convivir — pero dos rutinas con el MISMO nombre no se distinguen en
+    // ninguna lista. Si ya hay una, se lo decimos antes de crear la gemela y le
+    // ofrecemos abrir esa. Si la consulta falla, no bloqueamos el guardado.
+    try {
+      const existing = await findRoutineByName(supabase, {
+        name: n,
+        trainerId,
+        clubId: isClubMode ? clubId : null,
+        excludeRoutineId: routineId ?? null,
+      })
+      if (existing) {
+        setDuplicate(existing)
+        setSaving(false)
+        return
+      }
+    } catch { /* la verificación es una cortesía, no un requisito */ }
+
     const startDate = initialData?.startDateIso
       ? initialData.startDateIso
       : new Date(todayLocalDateKey() + 'T12:00:00').toISOString()
@@ -2274,6 +2402,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
       <header className="sticky top-0 z-20 border-b border-[#E5E5E5] bg-white">
         <div className="flex items-center gap-3 px-4 py-3">
           <input
+            ref={nameInputRef}
             className="min-w-0 flex-1 bg-transparent text-[15px] font-bold text-[#0A0A0A] outline-none placeholder:text-[#737373]"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -2633,6 +2762,32 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
           const idx = confirmRemoveDay
           setConfirmRemoveDay(null)
           if (idx !== null) doRemoveDay(idx)
+        }}
+      />
+
+      {/* Nombre repetido. Primero le ofrecemos la salida inteligente —abrir la
+          que ya existe— y recién después le pedimos que renombre. */}
+      <ConfirmDialog
+        open={duplicate !== null}
+        onOpenChange={(open) => {
+          if (open) return
+          setDuplicate(null)
+          // Cerrar = "le cambio el nombre": lo dejamos escribiendo en el campo.
+          nameInputRef.current?.focus()
+          nameInputRef.current?.select()
+        }}
+        title="Ya tenés una rutina con este nombre"
+        description={
+          duplicate
+            ? `"${duplicate.name}" ya está en ${isClubMode ? 'las rutinas del club' : 'tu biblioteca'} desde el ${new Date(duplicate.created_at).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}. Si es la misma sesión, abrí esa en vez de crear una igual. Si es una nueva, cambiale el nombre para poder distinguirlas.`
+            : undefined
+        }
+        confirmLabel="Abrir la que existe"
+        cancelLabel="Cambiar el nombre"
+        onConfirm={() => {
+          const id = duplicate?.id
+          setDuplicate(null)
+          if (id) router.push(`${basePath}/${id}`)
         }}
       />
     </div>
