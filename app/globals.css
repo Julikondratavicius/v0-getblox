@@ -749,6 +749,74 @@ body::after {
 }
 .teams-marquee:hover .teams-marquee-track { animation-play-state: paused; }
 
+/* ─────────────────────────────────────────────────────────────────────────
+   Blox Sessions — landing de las experiencias presenciales (/sessions/[slug]).
+   Scope propio sobre la paleta de marca: lienzo casi-negro con dos "plates"
+   sólidos (papel claro y verde profundo) que marcan el ritmo editorial.
+   No repinta nada fuera de .blox-session.
+   ───────────────────────────────────────────────────────────────────────── */
+.blox-session {
+  --session-ink:    #0C0E0B;  /* negro Blox — lienzo */
+  --session-paper:  #F4FEF7;  /* blanco Blox — plate claro */
+  --session-deep:   #002500;  /* verde profundo — plate de inscripción */
+  --session-forest: #004C15;
+  --session-live:   #007633;
+  --session-vivid:  #00A158;
+  --session-mint:   #5AE493;
+  --session-soft:   #90F8B4;
+  --session-ease:   cubic-bezier(0.22, 1, 0.36, 1);
+
+  background: var(--session-ink);
+  color: var(--session-paper);
+}
+
+.blox-session h1,
+.blox-session h2,
+.blox-session h3,
+.blox-session h4 {
+  font-family: var(--font-sans);
+}
+
+/* El header flotante no debe tapar el destino de un ancla. */
+.blox-session [id] {
+  scroll-margin-top: 96px;
+}
+
+/* Plate claro: invierte la tinta sin tocar los tokens globales. */
+.session-plate {
+  background: var(--session-paper);
+  color: var(--session-ink);
+}
+
+/* Card de experiencia: elevación por borde y 3px, nunca por sombra. */
+.session-card {
+  transition:
+    transform 240ms var(--session-ease),
+    border-color 240ms var(--session-ease),
+    background-color 240ms var(--session-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .session-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(90, 228, 147, 0.3);
+    background-color: rgba(255, 255, 255, 0.028);
+  }
+
+  /* La flecha del CTA se corre; sin glow, sin rebote. */
+  .session-cta:hover .session-cta-arrow { transform: translateX(3px); }
+}
+
+.session-cta-arrow {
+  transition: transform 200ms var(--session-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body { scroll-behavior: auto; }
+  .session-card:hover { transform: none; }
+  .session-cta-arrow { transition: none; }
+}
+
 /* Partners — motion mínimo, con profundidad y feedback precisos. */
 @keyframes partnersOrbit {
   to { transform: rotate(360deg); }
