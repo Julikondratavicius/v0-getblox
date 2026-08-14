@@ -34,6 +34,7 @@ import {
 } from '@/lib/timezone'
 import type { ClubEvent, EventPlanItem, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_LABEL } from '@/lib/club/calendar-types'
+import { eventPublicUrl } from '@/lib/client-app-origin'
 
 type StaffPerms = {
   can_create_match_events: boolean
@@ -685,12 +686,7 @@ export function EventEditorView({
 
   /** Link a la app del jugador. El staff está en club.*, el jugador en el dominio principal. */
   function playerLink(matchId: string) {
-    if (typeof window === 'undefined') return `/e/${matchId}`
-    const host = window.location.host
-    const origin = host.startsWith('club.')
-      ? `${window.location.protocol}//${host.slice(5)}`
-      : window.location.origin
-    return `${origin}/e/${matchId}`
+    return eventPublicUrl(matchId)
   }
 
   if (createdMatchId) {

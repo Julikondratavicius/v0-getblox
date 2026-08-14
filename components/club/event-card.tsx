@@ -13,6 +13,7 @@ import { AVAILABILITY_OPTIONS } from '@/components/club/brand'
 import { ConvocatoriaBuilder } from '@/components/club/convocatoria-builder'
 import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { downloadBlob, generateCardPng } from '@/lib/athletes/export/generateCard'
+import { eventPublicUrl } from '@/lib/client-app-origin'
 
 const EVENT_SHARE_CARD_WIDTH = 1080
 const EVENT_SHARE_CARD_MIN_HEIGHT = 1920
@@ -50,11 +51,6 @@ function safeFilename(value: string) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 48) || 'evento'
-}
-
-function eventPublicUrl(eventId: string) {
-  if (typeof window === 'undefined') return `/e/${eventId}`
-  return `${window.location.origin}/e/${eventId}`
 }
 
 function formatAgendaDuration(duration: string | null | undefined, fallback?: string) {

@@ -17,12 +17,10 @@ import { useCoach } from '@/components/blox-admin/coach-context'
 import { Avatar } from '@/components/shared/avatar'
 import { ListPagination, usePaginated } from '@/components/shared/list-pagination'
 import type { BloxClient } from '@/lib/blox-admin/types'
+import { clientAppOrigin } from '@/lib/client-app-origin'
 
-// URL base siempre apunta a getblox.io (no al subdominio coach)
-const CLIENT_APP_ORIGIN =
-  typeof window !== 'undefined' && window.location.hostname === 'localhost'
-    ? window.location.origin
-    : 'https://getblox.io'
+// URL base siempre apunta al dominio del atleta (no al subdominio coach)
+const CLIENT_APP_ORIGIN = clientAppOrigin()
 
 // ── Tipos internos ───────────────────────────────────────────────────────────
 

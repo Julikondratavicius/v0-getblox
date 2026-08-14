@@ -7,6 +7,7 @@ import { IconX as X, IconLoader2 as Loader2, IconCheck as Check, IconAlertCircle
 import { useClubCtx } from '@/components/club/club-session-context'
 import { Avatar, avatarInitials } from '@/components/shared/avatar'
 import { BAJA_STATUSES } from '@/lib/intelligence/thresholds'
+import { eventPublicUrl } from '@/lib/client-app-origin'
 import {
   AVAILABILITY_REASON_LABEL,
   type AvailabilityCondition,
@@ -315,12 +316,7 @@ export function ConvocatoriaBuilder({
     )
     const dateCap = date.charAt(0).toUpperCase() + date.slice(1)
     // El link va a la app del JUGADOR (dominio principal), no al panel del staff.
-    // El staff está en club.getblox.io → derivamos getblox.io quitando el prefijo "club.".
-    const host = window.location.host
-    const playerOrigin = host.startsWith('club.')
-      ? `${window.location.protocol}//${host.slice(5)}`
-      : window.location.origin
-    const link = `${playerOrigin}/e/${event.id}`
+    const link = eventPublicUrl(event.id)
 
     const lines: string[] = []
     lines.push(`🏉 *Convocatoria · ${event.title}*`)

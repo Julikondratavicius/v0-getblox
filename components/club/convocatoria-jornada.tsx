@@ -44,6 +44,7 @@ import { ConvocatoriaShareCard } from '@/components/club/convocatoria-share-card
 import { downloadBlob, generateCardPng } from '@/lib/athletes/export/generateCard'
 import { useUnsavedChanges, UnsavedChangesDialog } from '@/components/shared/unsaved-changes'
 import { POS_GROUP_LABEL, posGroupRank, positionNumber } from '@/lib/club/positions'
+import { eventPublicUrl } from '@/lib/client-app-origin'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -571,15 +572,9 @@ export function ConvocatoriaJornada({ slug, eventId }: { slug: string; eventId: 
    * qué plantel pertenece. El coach no tiene que mandar un link por categoría.
    */
   function convocatoriaUrl() {
-    const target = first?.id ?? eventId
-    if (typeof window === 'undefined') return `/e/${target}`
-    // El staff está en club.getblox.io; el link va a la app del jugador, que vive
-    // en el dominio principal.
-    const host = window.location.host
-    const origin = host.startsWith('club.')
-      ? `${window.location.protocol}//${host.slice(5)}`
-      : window.location.origin
-    return `${origin}/e/${target}`
+    // El staff está en club.getblox.io; el link va a la app del jugador, que
+    // vive en el dominio principal (ver lib/client-app-origin).
+    return eventPublicUrl(first?.id ?? eventId)
   }
 
   /** La lista final de una categoría, en texto, para pegar donde sea. */

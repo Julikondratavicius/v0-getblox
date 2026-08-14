@@ -6,6 +6,7 @@ import { IconMessageCircle as MessageCircle, IconSearch as Search, IconSend as S
 import { useCoach } from '@/components/blox-admin/coach-context'
 import type { ClientRow } from '@/lib/supabase/clientsRepo'
 import { localDateKey } from '@/lib/timezone'
+import { clientAppUrl } from '@/lib/client-app-origin'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 
@@ -306,9 +307,8 @@ export function MensajesPageClient() {
 
   function applyTemplate(body: string) {
     const name = selectedClient?.name.split(' ')[0] ?? 'vos'
-    const link = selectedClient?.client_token
-      ? `${window.location.origin}/c/${selectedClient.client_token}`
-      : ''
+    // El coach está en coach.getblox.io; el link es de la app del atleta.
+    const link = selectedClient?.client_token ? clientAppUrl(selectedClient.client_token) : ''
     const resolved = body
       .replace(/{nombre}/g, name)
       .replace(/{link}/g, link)

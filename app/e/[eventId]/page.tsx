@@ -1,8 +1,27 @@
+import type { Metadata } from 'next'
 import { EventAccessClient } from '@/components/club/event-access-client'
+import { eventPreview, shareMetadata } from '@/lib/share/link-preview'
+import { getEventShareInfo } from '@/lib/share/share-sources'
 
-export const metadata = {
-  title: 'BLOX — Responder convocatoria',
-  robots: { index: false, follow: false },
+/**
+ * El link del evento se pega en el grupo del plantel. Sin preview, ahí abajo
+ * de treinta mensajes queda una URL muda que nadie abre: el preview dice si es
+ * una convocatoria a un partido o un entrenamiento, cuándo y dónde.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ eventId: string }>
+}): Promise<Metadata> {
+  const { eventId } = await params
+  const preview = eventPreview(await getEventShareInfo(eventId))
+
+  return shareMetadata({
+    title: preview.title,
+    description: preview.description,
+    path: `/e/${eventId}`,
+    image: `/og/evento/${eventId}`,
+  })
 }
 
 /**

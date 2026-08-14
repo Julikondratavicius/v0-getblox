@@ -3,6 +3,7 @@ import { ConditionalShell } from '@/components/client-app/conditional-shell'
 import { AppThemeProvider } from '@/components/client-app/app-theme'
 import { SwRegister } from '@/components/client-app/sw-register'
 import { BloxSplash } from '@/components/shared/blox-splash'
+import { ATHLETE_APP_PREVIEW, shareMetadata } from '@/lib/share/link-preview'
 
 export async function generateMetadata({
   params,
@@ -10,10 +11,17 @@ export async function generateMetadata({
   params: Promise<{ token: string }>
 }): Promise<Metadata> {
   const { token } = await params
+  // El coach manda este link uno a uno. El preview dice qué es, sin decir de
+  // quién: el link se reenvía y no hay nada personal que mostrar en un grupo.
+  const share = shareMetadata({
+    title: ATHLETE_APP_PREVIEW.title,
+    description: ATHLETE_APP_PREVIEW.description,
+    path: `/c/${token}`,
+    image: '/og/blox',
+  })
+
   return {
-    title: 'BLOX — Mi Entrenamiento',
-    description: 'Tu rutina personalizada y seguimiento de progreso.',
-    robots: { index: false, follow: false },
+    ...share,
     manifest: `/c/${token}/manifest.webmanifest`,
     icons: {
       apple: [{ url: '/pwa-512.png', sizes: '512x512', type: 'image/png' }],
