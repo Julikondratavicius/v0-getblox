@@ -5,7 +5,6 @@ import { useState } from 'react'
 import {
   IconBarbell as Dumbbell,
   IconClock as Clock3,
-  IconExternalLink as ExternalLink,
   IconListCheck as ListChecks,
   IconMapPin as MapPin,
   IconPlayerPlay as Play,
@@ -18,7 +17,6 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from '@/components/ui/drawer'
-import { validVideoUrl } from '@/lib/utils'
 import {
   AVAILABILITY_CONDITION_LABEL,
   AVAILABILITY_REASON_LABEL,
@@ -53,6 +51,12 @@ const AVAILABILITY_CHOICES: { value: AvailabilityValue; label: string }[] = [
   { value: 'duda', label: 'No sé' },
   { value: 'no_disponible', label: 'No' },
 ]
+
+function formatPlanItemDuration(duration: string | null | undefined) {
+  const value = duration?.trim()
+  if (!value) return '-'
+  return /^\d+$/.test(value) ? `${value} min` : value
+}
 
 const CONDITION_CHOICES: { value: AvailabilityCondition; label: string }[] = [
   { value: 'pleno', label: 'Pleno' },
@@ -359,25 +363,10 @@ export function PlayerEventSheet({
                   <div key={item.id ?? `${item.activity}-${index}`} className="rounded-xl border border-(color:--app-border) bg-(--app-surface) p-3.5">
                     <div className="flex items-start gap-3">
                       <span className="min-w-[48px] rounded-lg bg-(--app-accent-soft) px-2 py-1 text-center text-[12px] font-black tabular-nums text-(color:--app-accent-fg)">
-                        {item.duration || '-'}
+                        {formatPlanItemDuration(item.duration)}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-black text-(color:--app-text)">{item.activity}</p>
-                        {(item.group || item.notes) && (
-                          <p className="mt-1 text-[12px] leading-5 text-(color:--app-text-muted)">
-                            {[item.group, item.notes].filter(Boolean).join(' · ')}
-                          </p>
-                        )}
-                        {validVideoUrl(item.video_url) && (
-                          <a
-                            href={validVideoUrl(item.video_url)!}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-(--app-accent-soft) px-3 text-[12px] font-black text-(color:--app-accent-fg) transition-transform duration-150 active:scale-[0.97]"
-                          >
-                            Ver video <ExternalLink className="size-3.5" />
-                          </a>
-                        )}
                       </div>
                     </div>
                   </div>

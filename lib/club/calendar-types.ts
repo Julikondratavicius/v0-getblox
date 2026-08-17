@@ -77,9 +77,6 @@ export interface EventPlanItem {
   id?: string
   duration?: string
   activity: string
-  group?: string
-  notes?: string
-  video_url?: string
 }
 
 /** Cómo llega físicamente el que dijo que sí. */

@@ -7,7 +7,7 @@ import { IconX, IconHelpCircle } from '@tabler/icons-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { toast } from 'sonner'
-import type { ClubEvent, CallUp, EventCardState, EventPlanItem, EventType } from '@/lib/club/calendar-types'
+import type { ClubEvent, CallUp, EventCardState, EventType } from '@/lib/club/calendar-types'
 import { EVENT_TYPE_COLOR, EVENT_TYPE_LABEL, PARTIDO_GRADIENT } from '@/lib/club/calendar-types'
 import { AVAILABILITY_OPTIONS } from '@/components/club/brand'
 import { ConvocatoriaBuilder } from '@/components/club/convocatoria-builder'
@@ -60,31 +60,10 @@ function formatAgendaDuration(duration: string | null | undefined, fallback?: st
   return value
 }
 
-type AgendaSection = {
-  label: string
-  items: Array<{ item: EventPlanItem; originalIndex: number }>
-}
-
-/** Agrupa etiquetas consecutivas sin alterar el orden planificado del entrenamiento. */
-function buildAgendaSections(items: EventPlanItem[]): AgendaSection[] {
-  return items.reduce<AgendaSection[]>((sections, item, originalIndex) => {
-    const label = item.group?.trim() ?? ''
-    const current = sections[sections.length - 1]
-
-    if (current?.label === label) {
-      current.items.push({ item, originalIndex })
-      return sections
-    }
-
-    sections.push({ label, items: [{ item, originalIndex }] })
-    return sections
-  }, [])
-}
-
 function buildEventShareText(event: ClubEvent, clubName?: string) {
   const blocks = (event.plan_items ?? [])
     .slice(0, 5)
-    .map((item, index) => `${index + 1}. ${item.duration ? `${formatAgendaDuration(item.duration)} - ` : ''}${item.activity}${item.group ? ` (${item.group})` : ''}`)
+    .map((item, index) => `${index + 1}. ${item.duration ? `${formatAgendaDuration(item.duration)} - ` : ''}${item.activity}`)
 
   return [
     `*${EVENT_TYPE_LABEL[event.type]}*`,
@@ -694,7 +673,6 @@ function HiddenEventShareCard({
 
 function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: string }) {
   const planItems = event.plan_items ?? []
-  const agendaSections = buildAgendaSections(planItems)
   const isMatch = event.type === 'partido'
   const title = isMatch && event.opponent ? `vs ${event.opponent}` : event.title
   const date = formatEventDate(event.starts_at)
@@ -755,59 +733,40 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
           )}
 
           {planItems.length > 0 ? (
-            <div style={{ marginTop: 34, display: 'grid', gap: 30 }}>
-              {agendaSections.map((section, sectionIndex) => (
-                <div key={`${section.label || 'agenda'}-${sectionIndex}`}>
-                  {section.label && (
-                    <div style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12, color: '#2a6b4a' }}>
-                      <span style={{ width: 9, height: 9, flexShrink: 0, borderRadius: 999, background: '#72e0a0' }} />
-                      <span style={{ fontSize: 21, fontWeight: 1000, letterSpacing: 1.5, textTransform: 'uppercase' }}>{section.label}</span>
-                      <span style={{ height: 2, flex: 1, background: '#E3EAE4' }} />
-                    </div>
-                  )}
-
-                  <div style={{ display: 'grid', gap: 12 }}>
-                    {section.items.map(({ item, originalIndex }) => (
-                      <div
-                        key={item.id ?? `${item.activity}-${originalIndex}`}
-                        style={{
-                          minHeight: 82,
-                          display: 'grid',
-                          gridTemplateColumns: '132px 1fr',
-                          gap: 20,
-                          alignItems: 'center',
-                          border: '1px solid #E4EAE4',
-                          borderRadius: 20,
-                          background: '#F7F9F6',
-                          padding: '18px 20px',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'inline-flex',
-                            minWidth: 104,
-                            justifyContent: 'center',
-                            justifySelf: 'start',
-                            borderRadius: 999,
-                            background: '#E5F4EB',
-                            padding: '8px 12px',
-                            color: '#2a6b4a',
-                            fontSize: 23,
-                            fontWeight: 1000,
-                            fontVariantNumeric: 'tabular-nums',
-                          }}
-                        >
-                          {formatAgendaDuration(item.duration, `#${originalIndex + 1}`)}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                          <p style={{ margin: 0, color: '#0A0A0A', fontSize: 28, lineHeight: 1.2, fontWeight: 950 }}>{item.activity}</p>
-                          {item.notes && (
-                            <p style={{ margin: '7px 0 0', color: '#525252', fontSize: 22, lineHeight: 1.34, fontWeight: 650 }}>{item.notes}</p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+            <div style={{ marginTop: 34, display: 'grid', gap: 12 }}>
+              {planItems.map((item, index) => (
+                <div
+                  key={item.id ?? `${item.activity}-${index}`}
+                  style={{
+                    minHeight: 82,
+                    display: 'grid',
+                    gridTemplateColumns: '132px 1fr',
+                    gap: 20,
+                    alignItems: 'center',
+                    border: '1px solid #E4EAE4',
+                    borderRadius: 20,
+                    background: '#F7F9F6',
+                    padding: '18px 20px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      minWidth: 104,
+                      justifyContent: 'center',
+                      justifySelf: 'start',
+                      borderRadius: 999,
+                      background: '#E5F4EB',
+                      padding: '8px 12px',
+                      color: '#2a6b4a',
+                      fontSize: 23,
+                      fontWeight: 1000,
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {formatAgendaDuration(item.duration, `#${index + 1}`)}
                   </div>
+                  <p style={{ margin: 0, minWidth: 0, color: '#0A0A0A', fontSize: 28, lineHeight: 1.2, fontWeight: 950 }}>{item.activity}</p>
                 </div>
               ))}
             </div>
@@ -897,23 +856,6 @@ function EventDetails({
                         <p className={dark ? 'font-bold text-white' : 'font-bold text-[#0A0A0A]'}>
                           {item.activity}
                         </p>
-                        {(item.group || item.notes) && (
-                          <p className={dark ? 'mt-0.5 text-white/55' : 'mt-0.5 text-[#525252]'}>
-                            {[item.group, item.notes].filter(Boolean).join(' - ')}
-                          </p>
-                        )}
-                        {item.video_url && (
-                          <a
-                            href={item.video_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={`mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-black transition-[background-color,transform] active:scale-[0.97] ${
-                              dark ? 'bg-white/10 text-[#72e0a0] hover:bg-white/15' : 'bg-[#f0f9f4] text-[#2a6b4a] hover:bg-[#e5f6ec]'
-                            }`}
-                          >
-                            Ver video <ExternalLink className="size-3" />
-                          </a>
-                        )}
                       </div>
                     </div>
                   ))}

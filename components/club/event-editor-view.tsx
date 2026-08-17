@@ -223,7 +223,7 @@ function normalizeSquads(data: SquadRpcRow[] | null): Squad[] {
 }
 
 function newPlanItem(): EventPlanItem {
-  return { id: crypto.randomUUID(), duration: '', activity: '', group: '', notes: '', video_url: '' }
+  return { id: crypto.randomUUID(), duration: '', activity: '' }
 }
 
 function sanitizeMinutes(value: string) {
@@ -263,6 +263,7 @@ export function EventEditorView({
   const [createdMatchId, setCreatedMatchId] = React.useState<string | null>(null)
   // Fila recién creada: se le manda el foco para poder seguir tipeando.
   const [focusItemId, setFocusItemId] = React.useState<string | null>(null)
+  const planItemsRef = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
     let alive = true
@@ -462,6 +463,22 @@ export function EventEditorView({
     setFocusItemId(copy.id)
   }
 
+  /**
+   * En iOS el último valor del teclado puede llegar al input antes que al estado
+   * controlado si el coach toca Guardar inmediatamente. Leemos la grilla visible
+   * al enviar para que ese último bloque no se pierda en el detalle del evento.
+   */
+  function planItemsForSave(): EventPlanItem[] {
+    const rows = planItemsRef.current?.querySelectorAll<HTMLElement>('[data-plan-item-row]')
+    if (!rows?.length) return form.planItems
+
+    return Array.from(rows).map((row, index) => ({
+      id: row.dataset.planItemId || form.planItems[index]?.id || crypto.randomUUID(),
+      duration: row.querySelector<HTMLInputElement>('[data-plan-item-duration]')?.value ?? '',
+      activity: row.querySelector<HTMLInputElement>('[data-plan-item-activity]')?.value ?? '',
+    }))
+  }
+
   function toggleWeekday(day: number) {
     setForm((cur) => ({
       ...cur,
@@ -657,6 +674,9 @@ export function EventEditorView({
         }
       : { frequency: 'none' }
 
+    const planItems = supportsAgenda ? planItemsForSave() : []
+    setForm((current) => ({ ...current, planItems }))
+
     await save({
       club_id: clubInfo.club.id,
       squad_id: form.squadId === ALL_SQUADS_VALUE ? null : form.squadId,
@@ -677,7 +697,7 @@ export function EventEditorView({
       // Sin `routine_assignments` en el body la API no toca las rutinas que el
       // evento ya tenga: el editor dejó de manejarlas, no las borra.
       recurrence_rule: recurrenceRule,
-      plan_items: supportsAgenda ? form.planItems : [],
+      plan_items: planItems,
       opponent: form.type === 'partido' ? form.opponent.trim() || null : null,
       competition: form.type === 'partido' ? form.competition.trim() || null : null,
       is_home: form.type === 'partido' ? form.isHome : null,
@@ -906,13 +926,13 @@ export function EventEditorView({
         </section>
 
         {supportsAgenda && (
-          <section className="rounded-lg border border-[#E5E5E5] bg-white p-4 sm:p-5">
+          <section className="rounded-lg border border-[#E5E5E5] bg-white p-3 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               {/* El botón de agregar vive al final de las filas, que es donde está
                   la mano del coach cuando termina de escribir la última. */}
               <SectionTitle icon={<ClipboardList className="size-4" />} title="Agenda del evento" />
             </div>
-            <div className="mt-4">
+            <div ref={planItemsRef} className="mt-4">
               {form.planItems.length === 0 ? (
                 <button
                   type="button"
@@ -923,13 +943,10 @@ export function EventEditorView({
                 </button>
               ) : (
                 <div className="overflow-hidden rounded-lg border border-[#E5E5E5] bg-[#FAFAFA]">
-                  <div className="hidden grid-cols-[86px_minmax(180px,1.1fr)_minmax(120px,0.55fr)_minmax(180px,1fr)_96px_88px] gap-2 border-b border-[#E5E5E5] px-3 py-2 text-[11px] font-black uppercase tracking-widest text-[#525252] lg:grid">
-                    <span>Min</span>
-                    <span>Actividad</span>
-                    <span>Grupo</span>
-                    <span>Notas</span>
-                    <span>Video</span>
-                    <span />
+                  <div className="grid grid-cols-[76px_minmax(0,1fr)_80px] gap-2 border-b border-[#E5E5E5] px-2 py-2 text-[11px] font-black uppercase tracking-widest text-[#525252] sm:grid-cols-[104px_minmax(0,1fr)_88px] sm:px-3">
+                    <span>Tiempo</span>
+                    <span>Ejercicio</span>
+                    <span className="sr-only">Acciones</span>
                   </div>
                   <div className="divide-y divide-[#E5E5E5]">
                     {form.planItems.map((item, index) => (
@@ -1255,7 +1272,6 @@ function PlanItemEditor({
   onDuplicate: () => void
   onAddAfter: () => void
 }) {
-  const [showVideo, setShowVideo] = React.useState(Boolean(item.video_url))
   const activityRef = React.useRef<HTMLInputElement>(null)
 
   React.useEffect(() => {
@@ -1269,76 +1285,47 @@ function PlanItemEditor({
   }
 
   return (
-    <div className="p-3">
-      <div className="grid gap-2 lg:grid-cols-[86px_minmax(180px,1.1fr)_minmax(120px,0.55fr)_minmax(180px,1fr)_96px_88px] lg:items-center">
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#525252] lg:hidden">Min</span>
-          <div className="relative">
-            <input
-              type="number"
-              min={0}
-              step={1}
-              inputMode="numeric"
-              value={item.duration ?? ''}
-              onChange={(e) => onChange({ duration: sanitizeMinutes(e.target.value) })}
-              onKeyDown={handleEnter}
-              className={cn(inputClass, 'pr-10 tabular-nums')}
-              placeholder="10"
-              aria-label={`Minutos del bloque ${index + 1}`}
-            />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-bold text-[#737373]">min</span>
-          </div>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#525252] lg:hidden">Actividad</span>
-          <input ref={activityRef} value={item.activity} onChange={(e) => onChange({ activity: e.target.value })} onKeyDown={handleEnter} className={inputClass} placeholder={`Bloque ${index + 1}`} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#525252] lg:hidden">Grupo</span>
-          <input value={item.group ?? ''} onChange={(e) => onChange({ group: e.target.value })} onKeyDown={handleEnter} className={inputClass} placeholder="Todos" />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-widest text-[#525252] lg:hidden">Notas</span>
-          <input value={item.notes ?? ''} onChange={(e) => onChange({ notes: e.target.value })} onKeyDown={handleEnter} className={inputClass} placeholder="Consigna breve" />
-        </label>
-        <button
-          type="button"
-          onClick={() => setShowVideo((current) => !current)}
-          className={cn(
-            'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-[12px] font-black transition-[background-color,border-color,color,transform] active:scale-[0.98]',
-            item.video_url || showVideo
-              ? 'border-[#2a6b4a] bg-[#f0f9f4] text-[#2a6b4a]'
-              : 'border-[#E5E5E5] bg-white text-[#525252] hover:border-[#cfd8cf]',
-          )}
-        >
-          <Link2 className="size-4" />
-          Video
-        </button>
-        <div className="flex items-center">
+    <div data-plan-item-row data-plan-item-id={item.id ?? ''} className="p-2 sm:p-3">
+      <div className="grid grid-cols-[76px_minmax(0,1fr)_80px] items-center gap-2 sm:grid-cols-[104px_minmax(0,1fr)_88px]">
+        <div className="relative">
+          <input
+            data-plan-item-duration
+            type="number"
+            min={0}
+            step={1}
+            inputMode="numeric"
+            value={item.duration ?? ''}
+            onChange={(e) => onChange({ duration: sanitizeMinutes(e.target.value) })}
+            onKeyDown={handleEnter}
+            className={cn(inputClass, 'pr-8 tabular-nums sm:pr-10')}
+            placeholder="10"
+            aria-label={`Tiempo del bloque ${index + 1} en minutos`}
+          />
+          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#737373] sm:right-3 sm:text-[12px]">min</span>
+        </div>
+        <input
+          ref={activityRef}
+          data-plan-item-activity
+          value={item.activity}
+          onChange={(e) => onChange({ activity: e.target.value })}
+          onKeyDown={handleEnter}
+          className={inputClass}
+          placeholder={`Ejercicio ${index + 1}`}
+          aria-label={`Ejercicio del bloque ${index + 1}`}
+        />
+        <div className="flex items-center justify-end">
           <IconTooltip label="Duplicar bloque">
-            <button type="button" onClick={onDuplicate} aria-label="Duplicar bloque" className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-[#525252] hover:bg-[#f0efea] hover:text-[#0A0A0A]">
+            <button type="button" onClick={onDuplicate} aria-label="Duplicar bloque" className="flex size-10 cursor-pointer items-center justify-center rounded-lg text-[#525252] transition-[background-color,color,transform] hover:bg-[#f0efea] hover:text-[#0A0A0A] active:scale-[0.97] sm:size-11">
               <Copy className="size-4" />
             </button>
           </IconTooltip>
           <IconTooltip label="Eliminar bloque">
-            <button type="button" onClick={onRemove} aria-label="Eliminar bloque" className="flex size-11 cursor-pointer items-center justify-center rounded-lg text-[#dc2626] hover:bg-[#fee2e2]">
+            <button type="button" onClick={onRemove} aria-label="Eliminar bloque" className="flex size-10 cursor-pointer items-center justify-center rounded-lg text-[#dc2626] transition-[background-color,transform] hover:bg-[#fee2e2] active:scale-[0.97] sm:size-11">
               <Trash2 className="size-4" />
             </button>
           </IconTooltip>
         </div>
       </div>
-      {showVideo && (
-        <div className="mt-2 lg:ml-[88px]">
-          <input
-            type="url"
-            value={item.video_url ?? ''}
-            onChange={(e) => onChange({ video_url: e.target.value })}
-            className={inputClass}
-            placeholder="https://youtube.com/... o https://vimeo.com/..."
-          />
-          <p className="mt-1 text-[11px] font-bold text-[#737373]">Solo links de video. Si no hay video, dejalo vacío.</p>
-        </div>
-      )}
     </div>
   )
 }

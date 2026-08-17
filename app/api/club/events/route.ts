@@ -235,18 +235,6 @@ const EMPTY_RECURRENCE: RecurrenceRule = {
   count: null,
 }
 
-function normalizeVideoUrl(value: unknown) {
-  if (typeof value !== 'string') return ''
-  const raw = value.trim()
-  if (!raw) return ''
-  try {
-    const url = new URL(raw)
-    return url.protocol === 'https:' ? url.href : ''
-  } catch {
-    return ''
-  }
-}
-
 function normalizePlanItems(value: unknown) {
   if (!Array.isArray(value)) return []
   return value
@@ -259,9 +247,6 @@ function normalizePlanItems(value: unknown) {
         id: typeof row.id === 'string' ? row.id : crypto.randomUUID(),
         duration: typeof row.duration === 'string' ? row.duration.trim() : '',
         activity,
-        group: typeof row.group === 'string' ? row.group.trim() : '',
-        notes: typeof row.notes === 'string' ? row.notes.trim() : '',
-        video_url: normalizeVideoUrl(row.video_url),
       }
     })
     .filter(Boolean)
