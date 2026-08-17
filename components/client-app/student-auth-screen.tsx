@@ -484,12 +484,6 @@ export function StudentAuthScreen({ token, onSuccess }: Props) {
         paddingBottom: 'max(48px, env(safe-area-inset-bottom, 48px))',
         paddingTop: 'max(64px, env(safe-area-inset-top, 64px))',
       }}>
-        {/* Blobs decorativos */}
-        <div className="pointer-events-none absolute -right-20 -top-10 size-80 rounded-full opacity-60"
-          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.08), transparent)' }} />
-        <div className="pointer-events-none absolute -left-16 bottom-1/4 size-60 rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.05), transparent)' }} />
-
         {/* Logo + tagline */}
         <div className="flex flex-1 flex-col items-center justify-center text-center">
           <div className="mb-6 flex h-[88px] w-[88px] items-center justify-center rounded-[26px]"

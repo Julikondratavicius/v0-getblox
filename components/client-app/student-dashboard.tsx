@@ -728,10 +728,6 @@ export function StudentDashboard({ token }: { token: string }) {
               className="relative overflow-hidden px-5 py-5"
               style={{ background: '#1a3829' }}
             >
-              <div
-                className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full"
-                style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.12), transparent)' }}
-              />
               <p className="text-[10px] font-bold uppercase tracking-widest text-[#72e0a0]">
                 Próximo entrenamiento
               </p>

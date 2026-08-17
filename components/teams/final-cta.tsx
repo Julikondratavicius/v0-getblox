@@ -7,15 +7,7 @@ export function FinalCTA() {
   return (
     <Section id="cta">
       <Reveal>
-        <div className="relative overflow-hidden rounded-[var(--teams-radius-xl)] border border-[var(--blox-border)] px-6 py-16 text-center sm:px-16 sm:py-20">
-          <div
-            className="pointer-events-none absolute inset-0 -z-10"
-            style={{
-              background:
-                'radial-gradient(80% 120% at 50% 0%, rgba(90,228,147,0.14), transparent 62%), rgba(255,255,255,0.02)',
-            }}
-            aria-hidden
-          />
+        <div className="relative overflow-hidden rounded-[var(--teams-radius-xl)] border border-[var(--blox-border)] bg-white/[0.02] px-6 py-16 text-center sm:px-16 sm:py-20">
           <h2 className="mx-auto max-w-[680px] text-[30px] font-medium leading-[1.1] tracking-[-0.03em] text-white sm:text-[46px]">
             Más contexto. <span className="text-[var(--blox-mint)]">Mejores decisiones.</span>
           </h2>

@@ -18,17 +18,6 @@ export function CoachesHero() {
       id="demo"
       className="relative overflow-hidden scroll-mt-28 bg-background px-4 pb-20 pt-24 sm:px-8 sm:pb-24 sm:pt-28"
     >
-      {/* Glow ambiental */}
-      <div
-        className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2"
-        aria-hidden
-        style={{
-          width: 900,
-          height: 400,
-          background: 'radial-gradient(ellipse at 50% 0%, rgba(42,107,74,0.09) 0%, transparent 70%)',
-        }}
-      />
-
       <div className="relative mx-auto flex max-w-[900px] flex-col items-center text-center">
         {/* Badge */}
         <motion.div {...e(14, 0)}>

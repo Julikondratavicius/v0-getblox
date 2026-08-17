@@ -116,10 +116,6 @@ function AthleteAppMock() {
 function HeroSection() {
   return (
     <section className="relative px-4 pb-20 pt-28 sm:px-8 sm:pt-36 sm:pb-24" style={{ background: C.bg }}>
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        <div className="absolute right-[-10%] top-[-15%] h-[600px] w-[600px] rounded-full" style={{ background: 'radial-gradient(circle, rgba(42,107,74,0.15) 0%, transparent 65%)' }} />
-      </div>
-
       <div className="relative mx-auto max-w-[1200px]">
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
 

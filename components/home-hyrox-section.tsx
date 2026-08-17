@@ -48,17 +48,6 @@ export function HomeHyroxSection() {
 
   return (
     <section style={{ background: BG }} className="relative overflow-hidden px-4 py-24 sm:px-8 sm:py-32">
-      {/* Glow ambiental */}
-      <div
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2"
-        aria-hidden
-        style={{
-          width: 800,
-          height: 400,
-          background: 'radial-gradient(ellipse at 50% 50%, rgba(42,107,74,0.12) 0%, transparent 70%)',
-        }}
-      />
-
       <div className="relative mx-auto max-w-[1200px]">
         {/* Header centrado */}
         <div className="mb-14 flex flex-col items-center text-center">

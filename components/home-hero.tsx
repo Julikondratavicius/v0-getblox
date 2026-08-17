@@ -33,17 +33,6 @@ export function HomeHero() {
 
   return (
     <header className="relative overflow-hidden bg-background px-4 pb-20 pt-28 sm:px-8 sm:pb-28 sm:pt-32 md:pb-36">
-      {/* Glow ambiental */}
-      <div
-        className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2"
-        aria-hidden
-        style={{
-          width: 900,
-          height: 500,
-          background: 'radial-gradient(ellipse at 50% 0%, rgba(42,107,74,0.09) 0%, transparent 70%)',
-        }}
-      />
-
       <div className="relative mx-auto flex max-w-[900px] flex-col items-center text-center">
 
         {/* Eyebrow */}

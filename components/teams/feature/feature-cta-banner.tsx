@@ -11,11 +11,6 @@ export function FeatureCTABanner({ title, cta = 'Empezar ahora' }: { title: stri
       <div className="mx-auto" style={{ maxWidth: 'var(--teams-container)' }}>
         <Reveal>
           <div className="relative overflow-hidden rounded-[var(--teams-radius-xl)] border border-[rgba(90,228,147,0.2)] bg-[rgba(90,228,147,0.05)] px-6 py-10 text-center sm:px-10 sm:py-12">
-            <div
-              className="pointer-events-none absolute left-1/2 top-0 -z-0 h-[240px] w-[500px] max-w-[90vw] -translate-x-1/2 rounded-full opacity-60 blur-[100px]"
-              style={{ background: 'radial-gradient(closest-side, rgba(90,228,147,0.18), transparent)' }}
-              aria-hidden
-            />
             <div className="relative">
               <h2 className="mx-auto max-w-[560px] text-[26px] font-medium leading-[1.18] tracking-[-0.02em] text-white sm:text-[34px]">
                 {title}

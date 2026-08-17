@@ -59,9 +59,6 @@ function UpgradeInner() {
           className="relative overflow-hidden px-7 pb-8 pt-9 text-center"
           style={{ background: '#1a3829' }}
         >
-          <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full" style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.22), transparent 70%)' }} />
-          <div className="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full" style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.10), transparent 70%)' }} />
-
           <span className="relative inline-flex items-center gap-1.5 rounded-full border border-[#72e0a0]/30 bg-[#72e0a0]/12 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-[#72e0a0]">
             <Sparkles className="size-3" strokeWidth={2.5} />
             Plan {planMeta.label}

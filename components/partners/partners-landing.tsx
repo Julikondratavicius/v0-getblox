@@ -427,7 +427,6 @@ function CaranchosAllianceSection() {
       id="alianza-caranchos"
       className="relative scroll-mt-20 overflow-hidden border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16"
     >
-      <div className="pointer-events-none absolute left-[-12rem] top-1/2 size-[32rem] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(90,228,147,0.075),transparent_70%)]" aria-hidden />
       <div className="relative mx-auto max-w-[1180px]">
         <div className="grid gap-14 lg:grid-cols-[0.94fr_1.06fr] lg:items-center lg:gap-20">
           <Reveal>
@@ -592,7 +591,7 @@ function EcosystemVisual() {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[500px]">
       <div className="absolute inset-[9%] rounded-full border border-white/[0.07]" aria-hidden />
-      <div className="absolute inset-[25%] rounded-full border border-[rgba(90,228,147,0.14)] bg-[radial-gradient(circle,rgba(90,228,147,0.12),rgba(90,228,147,0.02)_58%,transparent_72%)]" aria-hidden />
+      <div className="absolute inset-[25%] rounded-full border border-[rgba(90,228,147,0.14)] bg-[rgba(90,228,147,0.04)]" aria-hidden />
       <div className="absolute left-1/2 top-1/2 flex size-[126px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-[rgba(90,228,147,0.28)] bg-[#111611] shadow-[0_0_80px_rgba(90,228,147,0.12)]">
         <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/34">Conexión</span>
         <span className="mt-1 text-[22px] font-semibold text-white">BLOX</span>

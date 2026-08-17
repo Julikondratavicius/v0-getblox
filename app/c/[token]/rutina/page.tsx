@@ -88,11 +88,6 @@ export default async function ClientRutinaPage({
           className="relative overflow-hidden px-5 pb-6 pt-5"
           style={{ background: 'linear-gradient(145deg, #183625 0%, #10251a 100%)' }}
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-14 size-40 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(114,224,160,0.16), transparent 68%)' }}
-          />
           <p className="relative text-[10px] font-bold uppercase tracking-[0.18em] text-[#72e0a0]">
             Rutina activa
           </p>

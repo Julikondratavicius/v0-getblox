@@ -3,8 +3,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * Shell de sección Teams: padding vertical consistente (--teams-section-py),
- * container centrado (--teams-container) y contexto de apilamiento sobre el
- * glow de fondo (.blox-teams::before).
+ * container centrado (--teams-container) y contexto de apilamiento estable.
  */
 export function Section({
   id,

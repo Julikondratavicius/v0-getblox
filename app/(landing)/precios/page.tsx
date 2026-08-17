@@ -70,11 +70,6 @@ export default function PreciosPage() {
 
           {/* CTA final → demo */}
           <Section className="relative border-t border-[var(--blox-border)]">
-            <div
-              className="pointer-events-none absolute left-1/2 top-0 -z-0 h-[340px] w-[580px] max-w-[92vw] -translate-x-1/2 rounded-full opacity-60 blur-[120px]"
-              style={{ background: 'radial-gradient(closest-side, rgba(90,228,147,0.16), transparent)' }}
-              aria-hidden
-            />
             <div className="relative mx-auto max-w-[680px] text-center">
               <Reveal as="h2">
                 <span className="block text-[30px] font-medium leading-[1.1] tracking-[-0.03em] text-white sm:text-[44px]">

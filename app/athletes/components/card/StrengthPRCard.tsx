@@ -53,14 +53,6 @@ export function StrengthPRCard({
         backgroundSize: '260px',
       }} />
 
-      {/* Glow */}
-      <div style={{
-        position: 'absolute', top: 600, left: '50%', transform: 'translateX(-50%)',
-        width: 600, height: 600,
-        background: 'radial-gradient(circle, rgba(42,107,74,0.25) 0%, transparent 70%)',
-        pointerEvents: 'none',
-      }} />
-
       {/* Safe zone content */}
       <div style={{
         position: 'absolute',

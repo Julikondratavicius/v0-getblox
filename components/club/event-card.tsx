@@ -694,7 +694,6 @@ function EventShareCard({ event, clubName }: { event: ClubEvent; clubName?: stri
         display: 'flex',
       }}
     >
-      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 82% 12%, rgba(114,224,160,0.2), transparent 30%)' }} />
       <div style={{ position: 'relative', width: '100%', minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 28 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, border: '2px solid rgba(114,224,160,0.38)', background: 'rgba(114,224,160,0.12)', borderRadius: 999, padding: '14px 24px', color: '#72e0a0', fontSize: 28, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 2 }}>

@@ -339,14 +339,6 @@ export function AthleteCard(props: AthleteCardProps) {
         backgroundSize: '260px',
       }} />
 
-      {/* Radial glow */}
-      <div style={{
-        position: 'absolute', top: 550, left: '50%', transform: 'translateX(-50%)',
-        width: 700, height: 700,
-        background: 'radial-gradient(circle, rgba(42,107,74,0.2) 0%, transparent 70%)',
-        pointerEvents: 'none',
-      }} />
-
       {/* Safe zone content */}
       <div style={{
         position: 'absolute',

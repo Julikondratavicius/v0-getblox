@@ -44,11 +44,6 @@ export function HeroSection() {
 
         {/* Visual — panel de progreso + nodos glass flotantes */}
         <Reveal delay={0.14} className="relative">
-          <div
-            className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[460px] w-[460px] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-70 blur-3xl"
-            style={{ background: 'radial-gradient(closest-side, rgba(90,228,147,0.18), transparent)' }}
-            aria-hidden
-          />
           <div className="relative mx-auto min-h-[380px] w-full max-w-[440px] sm:min-h-[420px]">
             {/* Panel principal: progreso ascendente */}
             <div className="teams-float rounded-[var(--teams-radius-lg)] border border-[var(--blox-border)] bg-[var(--blox-surface-2)] p-6 shadow-[0_32px_80px_rgba(0,0,0,0.5)] backdrop-blur-md">

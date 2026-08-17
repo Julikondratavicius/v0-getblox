@@ -56,7 +56,6 @@ export function PartnersSection() {
         <Reveal delay={0.1}>
           <article className="partners-card relative overflow-hidden rounded-[30px] border border-[rgba(90,228,147,0.18)] bg-[linear-gradient(145deg,rgba(90,228,147,0.075),rgba(255,255,255,0.018)_46%,rgba(7,14,9,0.72))] p-5 shadow-[0_28px_90px_rgba(0,0,0,0.28)] sm:p-7">
             <div className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full border border-[rgba(90,228,147,0.10)]" aria-hidden />
-            <div className="pointer-events-none absolute -bottom-28 -left-20 size-80 rounded-full bg-[radial-gradient(circle,rgba(90,228,147,0.09),transparent_70%)]" aria-hidden />
 
             <div className="relative flex items-center justify-between gap-4">
               <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(90,228,147,0.24)] bg-[rgba(90,228,147,0.08)] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--blox-mint)] sm:text-[10px]">

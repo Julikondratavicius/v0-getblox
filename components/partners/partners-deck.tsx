@@ -138,8 +138,6 @@ export function PartnersDeck() {
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-[var(--blox-deep)] text-white">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_12%,rgba(90,228,147,0.10),transparent_31%),linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:auto,56px_56px,56px_56px]" aria-hidden />
-
       <header className="fixed inset-x-0 top-0 z-40 flex h-[66px] items-center justify-between border-b border-white/[0.07] bg-[rgba(12,14,11,0.82)] px-4 backdrop-blur-xl sm:px-7">
         <div className="flex items-center gap-3">
           <TeamsLogo widthPx={72} />
@@ -289,7 +287,6 @@ export function PartnersDeck() {
             </div>
 
             <div className="relative mx-auto w-full max-w-[440px]">
-              <div className="pointer-events-none absolute -inset-3 rounded-[32px] bg-[radial-gradient(circle_at_50%_40%,rgba(90,228,147,0.14),transparent_68%)] blur-xl" aria-hidden />
               <article className="relative overflow-hidden rounded-[24px] border border-[rgba(90,228,147,0.18)] bg-[linear-gradient(145deg,rgba(90,228,147,0.075),rgba(255,255,255,0.018)_48%,rgba(6,13,8,0.78))] p-4 text-white shadow-[0_24px_80px_rgba(0,0,0,0.34)] sm:rounded-[28px] sm:p-6 lg:p-7">
                 <div className="pointer-events-none absolute -right-16 -top-20 size-60 rounded-full border border-[rgba(90,228,147,0.09)]" aria-hidden />
                 <div className="flex items-center justify-between gap-3">

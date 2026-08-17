@@ -12,11 +12,6 @@ export function ManifiestoSection() {
       className="relative z-[1] overflow-hidden border-y border-[var(--blox-border)] px-5 sm:px-8"
       style={{ paddingTop: 'var(--teams-section-py)', paddingBottom: 'var(--teams-section-py)' }}
     >
-      <div
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[520px] w-[900px] max-w-[95vw] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-50 blur-[120px]"
-        style={{ background: 'radial-gradient(closest-side, rgba(90,228,147,0.14), transparent)' }}
-        aria-hidden
-      />
       <div className="mx-auto max-w-[900px]">
         {LINES.map((line, i) => (
           <Reveal key={line} delay={0.1 * i} as="p">

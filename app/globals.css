@@ -673,18 +673,6 @@ body::after {
   background-color: var(--blox-soft-mint);
 }
 
-/* Grain overlay del body compite con el fondo oscuro Teams: lo neutralizamos
-   dentro del scope para mantener el look limpio premium. */
-.blox-teams::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(52% 38% at 50% -2%, rgba(90, 228, 147, 0.07) 0%, transparent 72%);
-}
-
 /* Glow suave para elementos activos (CTA, bordes vivos) */
 @keyframes teamsGlow {
   0%, 100% { box-shadow: 0 0 0 0 rgba(90, 228, 147, 0.0); }
