@@ -8,8 +8,10 @@ const COACH_HOST    = 'coach.getblox.io'
 const ATHLETES_HOST = 'athletes.getblox.io'
 const CLUB_HOST     = 'club.getblox.io'
 const MAIN_HOST     = 'getblox.io'
+const HQ_HOST       = 'hq.getblox.io'
 const ADMIN_BASE    = '/blox/admin'
 const ATHLETES_BASE = '/athletes'
+const HQ_BASE       = '/hq'
 const CLUB_BASE     = '/club'
 
 /** Rutas de athletes que requieren sesión activa */
@@ -55,6 +57,25 @@ export async function middleware(request: NextRequest) {
   const isAthletesSubdomain = host === ATHLETES_HOST || host.startsWith(`${ATHLETES_HOST}:`)
   const isClubSubdomain     = host === CLUB_HOST     || host.startsWith(`${CLUB_HOST}:`)
   const isMainDomain        = host === MAIN_HOST || host === `www.${MAIN_HOST}` || host.startsWith(`${MAIN_HOST}:`)
+  const isHqSubdomain       = host === HQ_HOST       || host.startsWith(`${HQ_HOST}:`)
+
+  // ── hq.getblox.io — dashboard interno de métricas ───────────────────────
+  // Vive en el mismo deploy pero con dominio propio: no es el producto y no
+  // tiene que parecerlo. En local se entra por /hq y esta rama no se ejecuta.
+  if (isHqSubdomain) {
+    if (isPassThrough(pathname)) return NextResponse.next()
+
+    if (isUnderBase(pathname, HQ_BASE)) {
+      const clean = pathname.slice(HQ_BASE.length) || '/'
+      const url = request.nextUrl.clone()
+      url.pathname = clean
+      return NextResponse.redirect(url, { status: 301 })
+    }
+
+    const url = request.nextUrl.clone()
+    url.pathname = pathname === '/' ? HQ_BASE : `${HQ_BASE}${pathname}`
+    return NextResponse.rewrite(url)
+  }
 
   // ── club.getblox.io — panel del cuerpo técnico ──────────────────────────
   // Reescribe /loscaranchos/plantel → /club/loscaranchos/plantel internamente.
