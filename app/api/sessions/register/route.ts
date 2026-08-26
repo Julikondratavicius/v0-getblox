@@ -194,53 +194,36 @@ export async function POST(request: NextRequest) {
 
     try {
       const totalSuffix = total !== null ? ` · #${total}` : ''
-      const totalRow =
-        total !== null
-          ? `<tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Total</td><td style="padding:7px 0;color:#007633;font-size:18px;font-weight:700;">${total} inscripciones</td></tr>`
-          : ''
 
-      const { error: emailError } = await resend.emails.send(
-        {
-          from: sessionsFrom(),
-          to: [sessionsNotificationEmail()],
-          replyTo: email,
-          subject: `Nueva inscripción · ${session.edition}${totalSuffix}`,
-          text: [
-            `Session: ${session.edition}`,
-            `Nombre: ${input.firstName} ${input.lastName}`,
-            `Email: ${email}`,
-            `Fecha: ${cuando}`,
-            ...(total !== null ? [`Total: ${total} inscripciones`] : []),
-          ].join('\n'),
-          html: `
-            <!doctype html>
-            <html lang="es">
-              <body style="margin:0;background:#f2f5f2;font-family:Arial,sans-serif;color:#182019;">
-                <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;background:#f2f5f2;">
-                  <tr><td align="center">
-                    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;overflow:hidden;border-radius:18px;background:#ffffff;">
-                      <tr><td style="padding:24px 28px;background:#0c0e0b;">
-                        <p style="margin:0;color:#5ae493;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">Blox · Sessions</p>
-                        <h1 style="margin:8px 0 0;color:#ffffff;font-size:24px;line-height:1.2;">Nueva inscripción</h1>
-                      </td></tr>
-                      <tr><td style="padding:26px 28px;">
-                        <table width="100%" cellpadding="0" cellspacing="0">
-                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Session</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(session.edition)}</td></tr>
-                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Nombre</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(`${input.firstName} ${input.lastName}`)}</td></tr>
-                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Email</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(email)}</td></tr>
-                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Fecha</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(cuando)}</td></tr>
-                          ${totalRow}
-                        </table>
-                      </td></tr>
-                    </table>
-                  </td></tr>
-                </table>
-              </body>
-            </html>
-          `,
-        },
-        { idempotencyKey: registrationEmailKey(session.eventId, email) },
-      )
+      /**
+       * Aviso interno en TEXTO PLANO, a propósito.
+       *
+       * Antes iba un HTML con tablas, colores y botón. Desde un remitente de
+       * dominio compartido (`resend.dev`), ese formato tiene toda la pinta de
+       * un mailing y Gmail lo filtra: el mismo par from/to en texto plano sí
+       * entraba. Un aviso operativo no necesita diseño — necesita llegar.
+       *
+       * Tampoco lleva `idempotencyKey`: si un envío falló, la clave repetida
+       * podía devolver la respuesta vieja en vez de reintentar. Un aviso
+       * duplicado no molesta a nadie; uno perdido sí.
+       *
+       * `replyTo` no se setea: apuntaba al mail del inscripto, que en las
+       * pruebas era un dominio inexistente y eso también penaliza la entrega.
+       */
+      const { error: emailError } = await resend.emails.send({
+        from: sessionsFrom(),
+        to: [sessionsNotificationEmail()],
+        subject: `Nueva inscripcion - ${session.edition}${totalSuffix}`,
+        text: [
+          `Session: ${session.edition}`,
+          `Nombre: ${input.firstName} ${input.lastName}`,
+          `Email: ${email}`,
+          `Fecha: ${cuando}`,
+          ...(total !== null ? [`Total: ${total} inscripciones`] : []),
+          '',
+          'Lista completa: https://www.getblox.io/hq/sessions',
+        ].join('\n'),
+      })
 
       if (emailError) {
         console.error('[sessions/register] Aviso interno falló:', emailError.message)

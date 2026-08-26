@@ -117,17 +117,23 @@ const SESSION_RECOVERY_01: BloxSession = {
       'La idea no es solamente conocer cómo funciona el recovery. Es experimentarlo.',
     ],
     logo: { src: null, alt: 'Logo de KSC Recovery' },
-    image: { src: '/sessions/session-recovery-01/ksc-recovery.jpg', alt: 'Atleta recuperando en un baño de hielo de KSC Recovery' },
+    image: { src: '/sessions/session-recovery-01/ksc-recovery.png', alt: 'Atleta recuperando en un baño de hielo de KSC Recovery' },
   },
 
   partners: {
     headline: 'El ecosistema también forma parte.',
     body: 'Marcas vinculadas al entrenamiento, nutrición, indumentaria y accesorios acompañarán la Session con productos, experiencias y premios.',
     items: [
-      { name: 'Partner 01', category: 'Nutrition' },
-      { name: 'Partner 02', category: 'Training' },
-      { name: 'Partner 03', category: 'Apparel' },
-      { name: 'Partner 04', category: 'Equipment' },
+      // Primera marca real del ecosistema. Sin el archivo del logo se muestra
+      // el nombre en versalitas, con la misma altura: la fila no se descuadra.
+      {
+        name: 'Delites',
+        category: 'Indumentaria',
+        logoSrc: '/sessions/session-recovery-01/delites.png',
+      },
+      { name: 'Partner 02', category: 'Nutrición' },
+      { name: 'Partner 03', category: 'Entrenamiento' },
+      { name: 'Partner 04', category: 'Equipamiento' },
     ],
   },
 

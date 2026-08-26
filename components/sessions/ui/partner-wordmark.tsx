@@ -1,12 +1,16 @@
+'use client'
+
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import type { SessionMedia as SessionMediaType } from '@/lib/sessions/types'
 
 /**
  * Lockup de una marca partner.
  *
- * Con logo, muestra el logo. Sin logo, muestra el nombre en versalitas dentro
- * de un contenedor de la misma altura — así la sección se ve terminada antes
- * de que lleguen los archivos, y cargarlos es cambiar `logoSrc` en el config.
+ * Con logo, muestra el logo. Sin logo —o si el archivo todavía no está y
+ * devuelve 404— muestra el nombre en versalitas dentro de un contenedor de la
+ * misma altura: la fila nunca se descuadra ni aparece un ícono roto. Cargar el
+ * archivo con el nombre esperado alcanza para que el logo aparezca.
  */
 export function PartnerWordmark({
   name,
@@ -15,14 +19,15 @@ export function PartnerWordmark({
   className,
 }: {
   name: string
-  logo?: SessionMediaType | { src?: string; alt?: string }
+  logo?: SessionMediaType | { src?: string | null; alt?: string }
   size?: 'md' | 'lg'
   className?: string
 }) {
+  const [failed, setFailed] = useState(false)
   const src = logo?.src ?? null
   const height = size === 'lg' ? 'h-11' : 'h-9'
 
-  if (src) {
+  if (src && !failed) {
     return (
       /* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized:true */
       <img
@@ -31,6 +36,7 @@ export function PartnerWordmark({
         className={cn(height, 'w-auto object-contain', className)}
         loading="lazy"
         decoding="async"
+        onError={() => setFailed(true)}
       />
     )
   }
