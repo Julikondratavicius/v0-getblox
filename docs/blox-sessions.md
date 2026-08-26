@@ -117,8 +117,33 @@ misma altura — la sección se ve terminada antes de que lleguen los archivos.
 
 La landing corre con `createApiAdapter()`. El formulario envía nombre, apellido
 y email a `POST /api/sessions/register`; el route handler guarda la alta en
-`session_registrations` usando `service_role` y notifica a
-`getbloxapp@gmail.com` mediante Resend.
+`session_registrations` usando `service_role` y después notifica por Resend.
+
+### La regla: el mail NO es el registro
+
+**Una inscripción se responde `ok` únicamente si quedó guardada en Postgres.**
+El mail es un aviso; si falla, la inscripción sigue existiendo y se ve en
+[`/hq/sessions`](#dónde-ver-quién-se-anotó), con `notified_at` en null para
+saber a quién no se le avisó.
+
+Antes era al revés y estaba mal: había un "respaldo durable" sobre `rate_limits`
+para cuando la migración no estaba corrida. **No era durable.** Si la función
+`consume_rate_limit` tampoco existe, el limiter cae a memoria, y en serverless
+la memoria muere con la lambda. Resultado: la API devolvía `ok: true` y la
+inscripción no existía en ninguna parte. Ese camino se eliminó: sin tabla, la
+API responde 503 con un mensaje claro. Es preferible una landing que avisa que
+no puede anotar a una que pierde gente en silencio.
+
+> **Si `/hq/sessions` dice que la tabla FALTA, el formulario está rechazando
+> inscripciones.** Correr `supabase/migrations/20260814170000_session_registrations.sql`.
+
+### Dónde ver quién se anotó
+
+`/hq/sessions` (dentro del panel interno, protegido por `HQ_PASSWORD`) lista las
+inscripciones leídas de Postgres, con botón para copiar todos los emails, y un
+bloque de diagnóstico que dice en el momento: si la tabla existe, si
+`RESEND_API_KEY` está cargada, cuál es el remitente efectivo, a qué casilla va
+el aviso interno y si se le puede escribir o no al inscripto.
 
 ### El límite del remitente compartido (importante)
 

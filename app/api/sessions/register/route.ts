@@ -5,23 +5,30 @@ import { Resend } from 'resend'
 import { z } from 'zod'
 import { getSession } from '@/lib/sessions/events'
 import { normalizeSessionEmail } from '@/lib/sessions/email'
+import {
+  canEmailRegistrant,
+  sessionsFrom,
+  sessionsNotificationEmail,
+} from '@/lib/sessions/email-config'
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/security/rate-limit'
 
-/**
- * Remitente compartido de Resend. Tiene un límite duro: sólo puede escribirle a
- * la casilla dueña de la cuenta (getbloxapp@gmail.com). Por eso, mientras no
- * haya un dominio verificado, el aviso interno es el ÚNICO mail que sale y
- * quien se anota no recibe nada.
- *
- * Para levantar el límite: verificar getblox.io en resend.com/domains y setear
- * SESSIONS_EMAIL_FROM (ej: "Blox Sessions <sessions@getblox.io>"). Desde ese
- * momento la confirmación al inscripto se envía sola, sin tocar código.
- */
-const SHARED_RESEND_SENDER = 'onboarding@resend.dev'
-const RESEND_FROM = process.env.SESSIONS_EMAIL_FROM || `Blox Sessions <${SHARED_RESEND_SENDER}>`
-const NOTIFICATION_EMAIL = process.env.SESSIONS_NOTIFICATION_EMAIL || 'getbloxapp@gmail.com'
-const CAN_EMAIL_REGISTRANT = !RESEND_FROM.includes(SHARED_RESEND_SENDER)
 const EMAIL_FLOW_VERSION = 'v2'
+
+/**
+ * Contrato de esta API: una inscripción se responde OK únicamente si quedó
+ * guardada en Postgres.
+ *
+ * Antes había un "respaldo durable" sobre `rate_limits` para cuando la
+ * migración todavía no estaba corrida. No era durable: si la función
+ * `consume_rate_limit` tampoco existe, el limiter cae a memoria, y en serverless
+ * la memoria muere con la lambda. Resultado: la API devolvía `ok: true` y la
+ * inscripción no existía en ninguna parte. Eso ya no puede pasar — sin tabla,
+ * la API falla fuerte y a la vista.
+ *
+ * El mail es una NOTIFICACIÓN, no el registro. Si Resend falla, la inscripción
+ * sigue guardada y se ve en /hq/sessions; `notified_at` queda en null para saber
+ * exactamente a quién no se le avisó.
+ */
 
 const registrationSchema = z.object({
   eventId: z.string().trim().min(3).max(80).regex(/^[a-z0-9-]+$/),
@@ -42,20 +49,16 @@ function escapeHtml(value: string): string {
 
 function isMissingRegistrationTable(error: { code?: string; message?: string } | null): boolean {
   if (!error) return false
-  return error.code === 'PGRST205' || error.code === '42P01' || /session_registrations.*not found/i.test(error.message ?? '')
+  return (
+    error.code === 'PGRST205' ||
+    error.code === '42P01' ||
+    /session_registrations.*not found/i.test(error.message ?? '')
+  )
 }
 
 function registrationEmailKey(eventId: string, email: string): string {
   const digest = createHash('sha256').update(email).digest('hex').slice(0, 32)
   return `session-registration/${EMAIL_FLOW_VERSION}/${eventId}/${digest}`
-}
-
-function rateLimitStorageKey(scope: string, identifier: string): string {
-  const digest = createHash('sha256')
-    .update(identifier.trim().toLowerCase())
-    .digest('hex')
-    .slice(0, 32)
-  return `${scope}:${digest}`
 }
 
 function isAllowedOrigin(request: NextRequest): boolean {
@@ -103,19 +106,7 @@ export async function POST(request: NextRequest) {
 
     const email = normalizeSessionEmail(input.email)
     if (!email) {
-      return NextResponse.json(
-        { error: 'Escribí un email válido.', field: 'email' },
-        { status: 400 },
-      )
-    }
-
-    const resendApiKey = process.env.RESEND_API_KEY
-    if (!resendApiKey) {
-      console.error('[sessions/register] Falta RESEND_API_KEY.')
-      return NextResponse.json(
-        { error: 'La inscripción no está disponible en este momento.' },
-        { status: 503 },
-      )
+      return NextResponse.json({ error: 'Escribí un email válido.', field: 'email' }, { status: 400 })
     }
 
     const emailLimit = await checkRateLimit({
@@ -142,6 +133,7 @@ export async function POST(request: NextRequest) {
       auth: { autoRefreshToken: false, persistSession: false },
     })
 
+    // ── 1. Guardar. Es lo único que define si la inscripción existe. ─────────
     const { data: registration, error: insertError } = await supabase
       .from('session_registrations')
       .insert({
@@ -151,7 +143,7 @@ export async function POST(request: NextRequest) {
         email,
         email_normalized: email,
       })
-      .select('id, created_at')
+      .select('id')
       .single()
 
     if (insertError?.code === '23505') {
@@ -161,83 +153,63 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    let registrationId = registration?.id ?? null
-    let total: number | null = null
-    let fallbackRateLimitKey: string | null = null
-
     if (isMissingRegistrationTable(insertError)) {
-      // Las migraciones de este proyecto se aplican manualmente. Mientras la
-      // tabla nueva todavía no exista, el rate limiter durable evita duplicados
-      // y el email funciona como registro operativo de la inscripción.
-      const fallbackScope = `session-registration:fallback:${EMAIL_FLOW_VERSION}:${session.eventId}`
-      const fallbackDedupe = await checkRateLimit({
-        scope: fallbackScope,
-        identifier: email,
-        limit: 1,
-        windowSeconds: 400 * 24 * 60 * 60,
-      })
+      console.error(
+        '[sessions/register] FALTA LA TABLA session_registrations. Correr la migración ' +
+          'supabase/migrations/20260814170000_session_registrations.sql. ' +
+          'Hasta entonces la inscripción se rechaza para no perder gente en silencio.',
+      )
+      return NextResponse.json(
+        { error: 'La inscripción no está disponible en este momento. Escribinos y te anotamos.' },
+        { status: 503 },
+      )
+    }
 
-      if (!fallbackDedupe.allowed) {
-        return NextResponse.json(
-          { error: 'Ya hay una inscripción con este email.', field: 'email' },
-          { status: 409 },
-        )
-      }
-
-      registrationId = null
-      fallbackRateLimitKey = rateLimitStorageKey(fallbackScope, email)
-      console.warn('[sessions/register] session_registrations pendiente; usando respaldo durable.')
-    } else if (insertError || !registration) {
+    if (insertError || !registration) {
       console.error('[sessions/register] Supabase insert error:', insertError?.message)
       return NextResponse.json(
         { error: 'No pudimos guardar la inscripción. Probá de nuevo.' },
         { status: 500 },
       )
-    } else {
-      const countResult = await supabase
-        .from('session_registrations')
-        .select('*', { count: 'exact', head: true })
-        .eq('event_id', session.eventId)
+    }
 
-      total = countResult.count
+    // A partir de acá la persona YA está anotada. Nada de lo que sigue puede
+    // hacerle creer lo contrario.
+    const { count } = await supabase
+      .from('session_registrations')
+      .select('*', { count: 'exact', head: true })
+      .eq('event_id', session.eventId)
+
+    const total = count ?? null
+
+    // ── 2. Avisar. Best-effort: `notified_at` deja el rastro de qué salió. ───
+    const resendApiKey = process.env.RESEND_API_KEY
+    if (!resendApiKey) {
+      console.error('[sessions/register] Falta RESEND_API_KEY: inscripción guardada sin aviso.')
+      return NextResponse.json({ ok: true })
     }
 
     const resend = new Resend(resendApiKey)
-
-    async function rollbackUnnotifiedRegistration() {
-      if (registrationId) {
-        const { error } = await supabase
-          .from('session_registrations')
-          .delete()
-          .eq('id', registrationId)
-        if (error) console.error('[sessions/register] Registration rollback error:', error.message)
-      }
-
-      if (fallbackRateLimitKey) {
-        const { error } = await supabase
-          .from('rate_limits')
-          .delete()
-          .eq('key', fallbackRateLimitKey)
-        if (error) console.error('[sessions/register] Fallback rollback error:', error.message)
-      }
-    }
+    const cuando = `${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`
 
     try {
       const totalSuffix = total !== null ? ` · #${total}` : ''
-      const totalRow = total !== null
-        ? `<tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Total</td><td style="padding:7px 0;color:#007633;font-size:18px;font-weight:700;">${total} inscripciones</td></tr>`
-        : ''
+      const totalRow =
+        total !== null
+          ? `<tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Total</td><td style="padding:7px 0;color:#007633;font-size:18px;font-weight:700;">${total} inscripciones</td></tr>`
+          : ''
+
       const { error: emailError } = await resend.emails.send(
         {
-          from: RESEND_FROM,
-          to: [NOTIFICATION_EMAIL],
+          from: sessionsFrom(),
+          to: [sessionsNotificationEmail()],
           replyTo: email,
           subject: `Nueva inscripción · ${session.edition}${totalSuffix}`,
           text: [
             `Session: ${session.edition}`,
             `Nombre: ${input.firstName} ${input.lastName}`,
             `Email: ${email}`,
-            `Fecha: ${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`,
+            `Fecha: ${cuando}`,
             ...(total !== null ? [`Total: ${total} inscripciones`] : []),
           ].join('\n'),
           html: `
@@ -256,7 +228,7 @@ export async function POST(request: NextRequest) {
                           <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Session</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(session.edition)}</td></tr>
                           <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Nombre</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(`${input.firstName} ${input.lastName}`)}</td></tr>
                           <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Email</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(email)}</td></tr>
-                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Fecha</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(`${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`)}</td></tr>
+                          <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Fecha</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(cuando)}</td></tr>
                           ${totalRow}
                         </table>
                       </td></tr>
@@ -271,48 +243,34 @@ export async function POST(request: NextRequest) {
       )
 
       if (emailError) {
-        console.error('[sessions/register] Resend error:', emailError.message)
-        await rollbackUnnotifiedRegistration()
-        return NextResponse.json(
-          { error: 'No pudimos enviar la inscripción. Probá de nuevo.' },
-          { status: 502 },
-        )
-      }
-
-      if (registrationId) {
+        console.error('[sessions/register] Aviso interno falló:', emailError.message)
+      } else {
         const { error: notifiedError } = await supabase
           .from('session_registrations')
           .update({ notified_at: new Date().toISOString() })
-          .eq('id', registrationId)
+          .eq('id', registration.id)
         if (notifiedError) {
           console.error('[sessions/register] notified_at update error:', notifiedError.message)
         }
       }
     } catch (emailError) {
-      console.error('[sessions/register] Email exception:', emailError)
-      await rollbackUnnotifiedRegistration()
-      return NextResponse.json(
-        { error: 'No pudimos enviar la inscripción. Probá de nuevo.' },
-        { status: 502 },
-      )
+      console.error('[sessions/register] Aviso interno falló:', emailError)
     }
 
-    // Confirmación a quien se anota. Best-effort a propósito: la inscripción ya
-    // está guardada y avisada, así que un fallo acá NO puede tirarla abajo ni
-    // devolverle un error a alguien que quedó anotado de verdad.
-    if (CAN_EMAIL_REGISTRANT) {
+    // ── 3. Confirmar a quien se anota. Sólo con dominio propio verificado. ───
+    if (canEmailRegistrant()) {
       try {
         const { error: confirmationError } = await resend.emails.send(
           {
-            from: RESEND_FROM,
+            from: sessionsFrom(),
             to: [email],
-            replyTo: NOTIFICATION_EMAIL,
+            replyTo: sessionsNotificationEmail(),
             subject: `Estás anotado · ${session.edition}`,
             text: [
               `Hola ${input.firstName},`,
               '',
               `Confirmamos tu lugar en ${session.edition}.`,
-              `${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`,
+              cuando,
               '',
               'Te vamos a escribir con los detalles antes del evento.',
               session.registration.publicUrl,
@@ -331,7 +289,7 @@ export async function POST(request: NextRequest) {
                         <tr><td style="padding:26px 28px;">
                           <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Hola ${escapeHtml(input.firstName)}, confirmamos tu lugar.</p>
                           <table width="100%" cellpadding="0" cellspacing="0">
-                            <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Cuándo</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(`${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`)}</td></tr>
+                            <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Cuándo</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(cuando)}</td></tr>
                           </table>
                           <p style="margin:18px 0 0;font-size:14px;line-height:1.6;color:#4a544b;">Te vamos a escribir con los detalles antes del evento.</p>
                           <p style="margin:22px 0 0;"><a href="${escapeHtml(session.registration.publicUrl)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#5ae493;color:#0c0e0b;font-size:14px;font-weight:700;text-decoration:none;">Ver la Session</a></p>

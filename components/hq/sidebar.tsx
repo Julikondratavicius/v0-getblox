@@ -11,6 +11,7 @@ const NAV = [
   { href: '/hq/retencion', label: 'Retención' },
   { href: '/hq/cuentas', label: 'Cuentas' },
   { href: '/hq/voz', label: 'Voz y actividad' },
+  { href: '/hq/sessions', label: 'Sessions' },
 ]
 
 export function HqSidebar() {
