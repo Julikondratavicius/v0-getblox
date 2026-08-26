@@ -186,9 +186,10 @@ export async function POST(request: NextRequest) {
 
     // ── 2. Avisar. Best-effort: `notified_at` deja el rastro de qué salió. ───
     const resendApiKey = process.env.RESEND_API_KEY
+    let notificationStatus: 'accepted' | 'failed' | 'not_configured' = 'not_configured'
     if (!resendApiKey) {
       console.error('[sessions/register] Falta RESEND_API_KEY: inscripción guardada sin aviso.')
-      return NextResponse.json({ ok: true })
+      return NextResponse.json({ ok: true, notificationStatus })
     }
 
     const resend = new Resend(resendApiKey)
@@ -218,6 +219,7 @@ export async function POST(request: NextRequest) {
       if (emailError) {
         console.error('[sessions/register] Aviso interno falló:', emailError.message)
       } else {
+        notificationStatus = 'accepted'
         const { error: notifiedError } = await supabase
           .from('session_registrations')
           .update({ notified_at: new Date().toISOString() })
@@ -230,7 +232,8 @@ export async function POST(request: NextRequest) {
       console.error('[sessions/register] Aviso interno falló:', emailError)
     }
 
-    return NextResponse.json({ ok: true })
+    if (notificationStatus !== 'accepted') notificationStatus = 'failed'
+    return NextResponse.json({ ok: true, notificationStatus })
   } catch (error) {
     console.error('[sessions/register] Unexpected error:', error)
     return NextResponse.json(
