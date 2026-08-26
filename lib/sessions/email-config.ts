@@ -13,7 +13,7 @@
  * `resend.dev` lo comparten miles de cuentas y no está alineado con Blox.
  */
 export const SHARED_RESEND_SENDER = 'onboarding@resend.dev'
-export const DEFAULT_SESSIONS_NOTIFICATION_FROM = 'Blox Sessions <noreply@getblox.io>'
+export const SESSIONS_NOTIFICATION_FROM = `Blox Sessions <${SHARED_RESEND_SENDER}>`
 
 /** Remitente efectivo de los mails de Sessions. */
 export function sessionsFrom(): string {
@@ -27,7 +27,13 @@ export function sessionsNotificationEmail(): string {
 
 /** Remitente del aviso operativo que recibe el equipo por cada inscripción. */
 export function sessionsNotificationFrom(): string {
-  return process.env.SESSIONS_NOTIFICATION_FROM || DEFAULT_SESSIONS_NOTIFICATION_FROM
+  /**
+   * Tiene que ser el mismo sender que la waitlist: `resend.dev` sólo admite
+   * enviar a la casilla dueña de la cuenta, que es justamente el destino
+   * interno (`getbloxapp@gmail.com`). No dependemos así de que un dominio
+   * propio esté verificado para recibir una inscripción.
+   */
+  return SESSIONS_NOTIFICATION_FROM
 }
 
 /**
