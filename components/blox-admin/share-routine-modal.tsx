@@ -41,6 +41,9 @@ export function ShareRoutineModal({
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [shareToken, setShareToken] = React.useState<string | null>(null)
+  // Sello de la última edición: hace que la URL cambie cuando cambia la rutina,
+  // así WhatsApp vuelve a leer el preview en vez de servir el que cacheó.
+  const [version, setVersion] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
 
   React.useEffect(() => {
@@ -64,10 +67,11 @@ export function ShareRoutineModal({
           headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
           body: JSON.stringify({ routine_id: routineId }),
         })
-        const data = await res.json() as { share_token?: string; error?: string }
+        const data = await res.json() as { share_token?: string; version?: string | null; error?: string }
         if (cancelled) return
         if (!res.ok || !data.share_token) { setError(data.error ?? 'No se pudo generar el link'); return }
         setShareToken(data.share_token)
+        setVersion(data.version ?? null)
       } catch {
         if (!cancelled) setError('Sin conexión. Probá de nuevo.')
       } finally {
@@ -78,7 +82,7 @@ export function ShareRoutineModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routineId])
 
-  const url = shareToken ? routineShareUrl(shareToken) : ''
+  const url = shareToken ? routineShareUrl(shareToken, version) : ''
 
   async function copyLink() {
     if (!url) return

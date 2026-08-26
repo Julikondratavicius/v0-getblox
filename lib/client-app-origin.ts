@@ -30,9 +30,32 @@ export function clientAppOrigin(): string {
   return canonical(protocol, host)
 }
 
+/**
+ * Sello de version de un link compartido, derivado de la ultima edicion.
+ *
+ * WhatsApp scrapea el preview UNA vez por URL y despues sirve esa copia
+ * durante semanas. Como el link de una rutina es estable (el mismo token toda
+ * la vida de la rutina), el coach que renombraba "Caranchos MIERCOLES lineal
+ * 22-7" a "...26-8" y volvia a pegar el mismo link seguia viendo la tarjeta
+ * vieja. Con el sello la URL cambia en cada edicion y el crawler vuelve a
+ * leerla. Base36 de los segundos: corto y siempre [a-z0-9].
+ */
+export function shareVersion(updatedAt: string | null | undefined): string | null {
+  if (!updatedAt) return null
+  const ms = new Date(updatedAt).getTime()
+  if (!Number.isFinite(ms)) return null
+  return Math.floor(ms / 1000).toString(36)
+}
+
+/** El sello viaja por la URL: solo se acepta de vuelta si sigue siendo un sello. */
+export function isShareVersion(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z0-9]{1,12}$/.test(value)
+}
+
 /** URL completa del link para compartir una rutina. */
-export function routineShareUrl(shareToken: string): string {
-  return `${clientAppOrigin()}/r/${shareToken}`
+export function routineShareUrl(shareToken: string, version?: string | null): string {
+  const base = `${clientAppOrigin()}/r/${shareToken}`
+  return isShareVersion(version) ? `${base}?v=${version}` : base
 }
 
 /** URL pública de un evento de club (partido, entrenamiento) para el plantel. */

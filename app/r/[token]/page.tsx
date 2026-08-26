@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { RoutineShareAccess } from '@/components/client-app/routine-share-access'
 import { routinePreview, shareMetadata } from '@/lib/share/link-preview'
 import { getRoutineShareInfo } from '@/lib/share/share-sources'
+import { isShareVersion } from '@/lib/client-app-origin'
 
 /**
  * La preview del link (WhatsApp, Telegram, iOS) tiene que decir que esto es una
@@ -13,17 +14,27 @@ import { getRoutineShareInfo } from '@/lib/share/share-sources'
  */
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<Metadata> {
   const { token } = await params
   const preview = routinePreview(await getRoutineShareInfo(token))
 
+  // `v` es el sello de la última edición que el coach copió junto con el link.
+  // No lo usamos para leer nada: solo lo arrastramos hasta la imagen para que
+  // WhatsApp, que cachea la placa por URL, no siga sirviendo la de la rutina
+  // con el nombre viejo. Si viene cualquier otra cosa, se ignora.
+  const raw = (await searchParams).v
+  const version = isShareVersion(raw) ? raw : null
+  const suffix = version ? `?v=${version}` : ''
+
   return shareMetadata({
     title: preview.title,
     description: preview.description,
-    path: `/r/${token}`,
-    image: `/og/rutina/${token}`,
+    path: `/r/${token}${suffix}`,
+    image: `/og/rutina/${token}${suffix}`,
   })
 }
 

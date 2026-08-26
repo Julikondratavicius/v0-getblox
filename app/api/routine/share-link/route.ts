@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { shareVersion } from '@/lib/client-app-origin'
 
 function getAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -40,7 +41,7 @@ async function authorize(req: NextRequest, routineId: string) {
 
   const { data: routine } = await supabase
     .from('routines')
-    .select('id, trainer_id, club_id, share_token, share_enabled, status')
+    .select('id, trainer_id, club_id, share_token, share_enabled, status, updated_at')
     .eq('id', routineId)
     .maybeSingle()
   if (!routine) return { error: NextResponse.json({ error: 'Rutina no encontrada' }, { status: 404 }) }
@@ -76,6 +77,7 @@ async function authorize(req: NextRequest, routineId: string) {
       share_token: string | null
       share_enabled: boolean | null
       status: string
+      updated_at: string | null
     },
   }
 }
@@ -90,7 +92,11 @@ export async function POST(req: NextRequest) {
   const { supabase, routine } = auth
 
   if (routine.share_token) {
-    return NextResponse.json({ share_token: routine.share_token, share_enabled: routine.share_enabled ?? true })
+    return NextResponse.json({
+      share_token: routine.share_token,
+      share_enabled: routine.share_enabled ?? true,
+      version: shareVersion(routine.updated_at),
+    })
   }
 
   const shareToken = crypto.randomUUID().replace(/-/g, '')
@@ -98,11 +104,15 @@ export async function POST(req: NextRequest) {
     .from('routines')
     .update({ share_token: shareToken, share_enabled: true })
     .eq('id', routineId)
-    .select('share_token, share_enabled')
+    .select('share_token, share_enabled, updated_at')
     .single()
 
   if (error || !data) return NextResponse.json({ error: 'No se pudo generar el link' }, { status: 500 })
-  return NextResponse.json({ share_token: data.share_token, share_enabled: data.share_enabled ?? true })
+  return NextResponse.json({
+    share_token: data.share_token,
+    share_enabled: data.share_enabled ?? true,
+    version: shareVersion(data.updated_at as string | null),
+  })
 }
 
 export async function PATCH(req: NextRequest) {
@@ -120,9 +130,13 @@ export async function PATCH(req: NextRequest) {
     .from('routines')
     .update({ share_enabled: body.enabled })
     .eq('id', routineId)
-    .select('share_token, share_enabled')
+    .select('share_token, share_enabled, updated_at')
     .single()
 
   if (error || !data) return NextResponse.json({ error: 'No se pudo actualizar el link' }, { status: 500 })
-  return NextResponse.json({ share_token: data.share_token, share_enabled: data.share_enabled ?? true })
+  return NextResponse.json({
+    share_token: data.share_token,
+    share_enabled: data.share_enabled ?? true,
+    version: shareVersion(data.updated_at as string | null),
+  })
 }
