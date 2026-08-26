@@ -132,6 +132,8 @@ export type SavedRoutine = {
   id: string
   name: string
   durationWeeks: number
+  /** Duración real en días. Null en rutinas anteriores a la migración. */
+  durationDays?: number | null
   createdAt: string
   days: RoutineDay[]
   assignedClientIds: string[]

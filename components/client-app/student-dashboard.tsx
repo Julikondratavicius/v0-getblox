@@ -19,6 +19,7 @@ import { usePendingShareClaim } from '@/hooks/usePendingShareClaim'
 import { useSplashGate } from '@/lib/ui/splash-gate'
 import { localDateKey, todayLocalDateKey } from '@/lib/timezone'
 import { computeWeekStateFallback, parseWeekStateRpc, type WeekState } from '@/lib/weekly-streak'
+import { routineDurationDays } from '@/lib/blox-admin/duration'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -47,6 +48,7 @@ type Routine = {
   id: string
   name: string
   duration_weeks: number | null
+  duration_days?: number | null
   start_date: string | null
   starts_on?: string | null
   end_date: string | null
@@ -123,10 +125,10 @@ function isRoutineExpired(routine: Routine | null, todayKey: string): boolean {
   if (routine.end_date) {
     return routine.end_date.slice(0, 10) < todayKey
   }
-  // Fallback si el RPC viejo no trajo end_date: start_date + duration_weeks.
-  if (routine.start_date && routine.duration_weeks) {
+  // Fallback si el RPC viejo no trajo end_date: start_date + duración.
+  if (routine.start_date && (routine.duration_days || routine.duration_weeks)) {
     const end = new Date(routine.start_date + 'T00:00:00')
-    end.setDate(end.getDate() + routine.duration_weeks * 7)
+    end.setDate(end.getDate() + routineDurationDays(routine))
     return localDateKey(end) < todayKey
   }
   return false
@@ -225,7 +227,7 @@ async function loadRoutinePreview(
   if (!assignRow) return null
   const routineId = assignRow.routine_id
   const { data: routineRow } = await supabase
-    .from('routines').select('id, name, duration_weeks, start_date').eq('id', routineId).neq('status', 'archived').maybeSingle()
+    .from('routines').select('id, name, duration_weeks, duration_days, start_date').eq('id', routineId).neq('status', 'archived').maybeSingle()
   if (!routineRow) return null
   const { data: days } = await supabase
     .from('routine_days').select('id, name, order_index').eq('routine_id', routineId).order('order_index')
@@ -255,7 +257,7 @@ async function loadRoutinePreview(
     secByDay.set(s.day_id, arr)
   }
   return {
-    ...(routineRow as { id: string; name: string; duration_weeks: number | null; start_date: string | null }),
+    ...(routineRow as { id: string; name: string; duration_weeks: number | null; duration_days: number | null; start_date: string | null }),
     starts_on: assignRow.starts_on ?? null,
     start_date: assignRow.starts_on ?? (routineRow as { start_date: string | null }).start_date,
     end_date: assignRow.end_date ?? null,

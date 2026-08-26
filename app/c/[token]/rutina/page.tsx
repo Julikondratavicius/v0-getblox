@@ -9,6 +9,7 @@ import {
   IconStack2 as Layers,
 } from '@tabler/icons-react'
 import { getClientAppData } from '@/lib/supabase/clientAppRepo'
+import { durationLabel, routineDurationDays } from '@/lib/blox-admin/duration'
 
 export default async function ClientRutinaPage({
   params,
@@ -52,7 +53,7 @@ export default async function ClientRutinaPage({
   const stats = [
     {
       label: 'Duración',
-      value: `${routine.duration_weeks} ${routine.duration_weeks === 1 ? 'semana' : 'semanas'}`,
+      value: durationLabel(routineDurationDays(routine)),
       Icon: CalendarDays,
     },
     {

@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { IconBook as BookOpen, IconPlus as Plus, IconX as X } from '@tabler/icons-react'
 import type { RoutineRow } from '@/lib/supabase/routinesRepo'
 import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
+import { durationShort, routineDurationDays } from '@/lib/blox-admin/duration'
 
 export type AssignClient = {
   id: string
@@ -155,7 +156,7 @@ export function AssignRoutineModal({
                       <div className="min-w-0">
                         <p className="text-[14px] font-semibold text-[#111827]">{r.name}</p>
                         <p className="text-[12px] text-[#6b7280]">
-                          {r.duration_weeks} sem.{' '}
+                          {durationShort(routineDurationDays(r))}{' '}
                           <span
                             className={`inline-block rounded-full px-1.5 py-0.5 text-[11px] font-medium ${
                               r.status === 'active'

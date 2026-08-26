@@ -36,6 +36,7 @@ import { IconTooltip } from '@/components/shared/icon-tooltip'
 import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
 import { ShareRoutineModal } from '@/components/blox-admin/share-routine-modal'
 import type { RoutineDay } from '@/lib/blox-admin/types'
+import { durationLabel, durationShort, routineDurationDays } from '@/lib/blox-admin/duration'
 
 const FONT = { fontFamily: "var(--font-dm-sans), system-ui, sans-serif" } as const
 
@@ -145,7 +146,7 @@ function RutinaCard({
       <div className="flex flex-wrap gap-3 text-[12px] text-[#525252]">
         <span className="flex items-center gap-1">
           <Calendar className="size-3.5" strokeWidth={1.75} />
-          {r.duration_weeks} sem.
+          {durationShort(routineDurationDays(r))}
         </span>
         {stamp && (
           <span className="flex items-center gap-1">
@@ -335,7 +336,7 @@ function RutinasTable({
                 </td>
 
                 {/* Duración */}
-                <td className="whitespace-nowrap px-4 py-3 text-[13px] text-[#525252]">{r.duration_weeks} sem.</td>
+                <td className="whitespace-nowrap px-4 py-3 text-[13px] text-[#525252]">{durationShort(routineDurationDays(r))}</td>
 
                 {/* Asignada a */}
                 <td className="px-4 py-3 text-[13px]">
@@ -461,7 +462,7 @@ function TemplateCard({
       <div className="flex flex-wrap gap-3 text-[12px] text-[#525252]">
         <span className="flex items-center gap-1">
           <Calendar className="size-3.5" strokeWidth={1.75} />
-          {r.duration_weeks} sem.
+          {durationShort(routineDurationDays(r))}
         </span>
         {r.is_global && <BloxAIBadge />}
         {showCreator && !r.is_global && r.creator_name && (
@@ -796,7 +797,7 @@ function TemplateDetailModal({
               </span>
             )}
             <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#525252]">
-              {template.duration_weeks} semanas
+              {durationLabel(routineDurationDays(template))}
             </span>
             {totals.days > 0 && (
               <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#525252]">

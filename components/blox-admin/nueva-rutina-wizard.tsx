@@ -63,6 +63,15 @@ import {
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { TestBatteryPicker } from '@/components/blox-admin/test-battery-picker'
 import { inputHint } from '@/lib/marks/test-format'
+import {
+  DURATION_UNITS,
+  durationFromDays,
+  durationToDays,
+  durationToWeeks,
+  maxAmountFor,
+  routineDurationDays,
+  type DurationUnit,
+} from '@/lib/blox-admin/duration'
 
 /* ─── Colores de sección (mismo sistema que client-session-view) ─── */
 const SECTION_ACCENT: Record<string, { bg: string; text: string; border: string }> = {
@@ -1770,7 +1779,7 @@ function DayEditor({
 
 /* ─── Draft persistence ─── */
 const DRAFT_KEY = 'blox_draft_routine'
-type DraftData = { name: string; days: RoutineDay[]; durAmt: number; durUnit: 'weeks' | 'months' }
+type DraftData = { name: string; days: RoutineDay[]; durAmt: number; durUnit: DurationUnit }
 
 /* ─── Componente principal ─── */
 type Props = { initialData?: SavedRoutine; routineId?: string; basePath?: string; clubSlug?: string }
@@ -1812,8 +1821,15 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
 
   /* ─── Estado del programa ─── */
   const [name, setName] = React.useState(() => initialData?.name ?? '')
-  const [durAmt, setDurAmt] = React.useState(() => initialData?.durationWeeks ?? 4)
-  const [durUnit, setDurUnit] = React.useState<'weeks' | 'months'>('weeks')
+  const initialDuration = React.useMemo(
+    () => durationFromDays(routineDurationDays({
+      duration_days: initialData?.durationDays,
+      duration_weeks: initialData?.durationWeeks,
+    })),
+    [initialData?.durationDays, initialData?.durationWeeks],
+  )
+  const [durAmt, setDurAmt] = React.useState(() => initialDuration.amount)
+  const [durUnit, setDurUnit] = React.useState<DurationUnit>(() => initialDuration.unit)
   const [days, setDays] = React.useState<RoutineDay[]>(() =>
     initialData?.days.length ? structuredClone(initialData.days) : [newDay()],
   )
@@ -2065,8 +2081,9 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
   }
 
   /* ─── Guardar ─── */
-  function durWeeksApprox() {
-    return durUnit === 'weeks' ? durAmt : durAmt * 4
+  /** Duración en días: la unidad chica. Semanas y meses son formas de escribirla. */
+  function durDays() {
+    return durationToDays(durAmt, durUnit)
   }
 
   /**
@@ -2076,7 +2093,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
    * no se pierde nada. Editando sí: borrás un ejercicio, te vas y se perdía.
    */
   const currentSnapshot = React.useMemo(
-    () => JSON.stringify({ name: name.trim(), weeks: durUnit === 'weeks' ? durAmt : durAmt * 4, days }),
+    () => JSON.stringify({ name: name.trim(), durationDays: durationToDays(durAmt, durUnit), days }),
     [name, days, durAmt, durUnit],
   )
   const [savedSnapshot, setSavedSnapshot] = React.useState<string | null>(null)
@@ -2134,7 +2151,8 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
       clubId: isClubMode ? clubId : undefined,
       name: n,
       description: null,
-      durationWeeks: durWeeksApprox(),
+      durationWeeks: durationToWeeks(durDays()),
+      durationDays: durDays(),
       startDateIso: startDate,
       days: structuredClone(days),
       assignedClientIds: initialData?.assignedClientIds ?? [],
@@ -2181,7 +2199,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
 
   /* ─── Periodización: curva del mesociclo computada en vivo ─── */
   const periodization = React.useMemo(
-    () => computePeriodization(days, durWeeksApprox()),
+    () => computePeriodization(days, durationToWeeks(durDays())),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [days, durAmt, durUnit],
   )
@@ -2271,16 +2289,27 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             <input
               type="number"
               min={1}
-              max={52}
+              max={maxAmountFor(durUnit)}
               value={durAmt}
-              onChange={(e) => {
-                setDurUnit('weeks')
-                setDurAmt(Math.max(1, Math.min(52, Number(e.target.value) || 1)))
-              }}
+              onChange={(e) => setDurAmt(Math.max(1, Math.min(maxAmountFor(durUnit), Number(e.target.value) || 1)))}
               className="h-7 w-12 rounded-lg border border-[#E5E5E5] bg-white px-1.5 text-center text-[12px] font-bold text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
-              aria-label="Duración en semanas"
+              aria-label="Duración"
             />
-            <span>sem.</span>
+            {/* La sesión suelta del club dura un día, no una semana. */}
+            <select
+              value={durUnit}
+              onChange={(e) => {
+                const next = e.target.value as DurationUnit
+                setDurUnit(next)
+                setDurAmt((a) => Math.min(a, maxAmountFor(next)))
+              }}
+              className="h-7 rounded-lg border border-[#E5E5E5] bg-white px-1.5 text-[12px] font-bold text-[#0A0A0A] outline-none focus:border-[#2a6b4a]"
+              aria-label="Unidad de la duración"
+            >
+              {DURATION_UNITS.map((u) => (
+                <option key={u.value} value={u.value}>{u.label.toLowerCase()}</option>
+              ))}
+            </select>
           </label>
           <span className="text-[11px] text-[#525252]">
             <strong className="text-[#0A0A0A]">{days.length}</strong> días
@@ -2372,7 +2401,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
             day={activeDay}
             dayIdx={activeDayIdx}
             exercises={libraryExercises}
-            totalWeeks={durWeeksApprox()}
+            totalWeeks={durationToWeeks(durDays())}
             onUpdateDay={(p) => updateDay(activeDayIdx, p)}
             onRemoveDay={() => removeDay(activeDayIdx)}
             onDuplicateDay={() => duplicateDay(activeDayIdx)}
@@ -2418,7 +2447,7 @@ export function NuevaRutinaWizard({ initialData, routineId, basePath = '/blox/ad
                   Periodización
                 </h2>
                 <p className="text-[12px] text-[#525252]">
-                  La curva de carga de las {durWeeksApprox()} semanas del programa
+                  La curva de carga de las {durationToWeeks(durDays())} semanas del programa
                 </p>
               </div>
               <button

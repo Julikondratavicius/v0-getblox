@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { RoutineDay, RoutineSection, RoutineExercise, SavedRoutine, WeightType, ExerciseProgression, Prescription } from '@/lib/blox-admin/types'
 import type { BlockConfig } from '@/lib/blox-admin/block-types'
 import { collapsePrescription, isPrescription } from '@/lib/blox-admin/prescription'
+import { durationToWeeks, routineDurationDays } from '@/lib/blox-admin/duration'
 
 // ──────────────────────────────────────────────────────────────
 // Tipos de fila (espejan las migraciones de Supabase)
@@ -14,6 +15,8 @@ export type RoutineRow = {
   name: string
   description: string | null
   duration_weeks: number
+  /** Fuente de verdad de la duración. Null en las rutinas anteriores a la migración. */
+  duration_days: number | null
   start_date: string | null
   share_token: string | null
   status: 'draft' | 'active' | 'archived'
@@ -112,7 +115,10 @@ export type SaveRoutineInput = {
   clubId?: string | null
   name: string
   description?: string | null
+  /** Compat: se sigue escribiendo, pero el que manda es `durationDays`. */
   durationWeeks: number
+  /** Duración real. Si no viene, se deriva de `durationWeeks`. */
+  durationDays?: number | null
   startDateIso: string | null
   days: RoutineDay[]                 // del tipo local (wizard)
   assignedClientIds: string[]
@@ -124,17 +130,25 @@ export type SaveRoutineInput = {
 
 /**
  * Vencimiento de una asignación = base (fecha de inicio o hoy) + duración en
- * semanas. Guardar end_date en la asignación permite que la app del atleta
- * saque la rutina de la Home cuando venció (mismo criterio que el coach).
+ * días. Guardar end_date en la asignación permite que la app del atleta saque
+ * la rutina de la Home cuando venció (mismo criterio que el coach).
+ *
+ * La cuenta va en días y no en semanas justamente por la sesión suelta: la
+ * rutina del miércoles vence el jueves, no el miércoles siguiente.
  */
+/** Días pedidos; si el formulario todavía manda semanas, se derivan de ahí. */
+function resolveDurationDays(input: Pick<SaveRoutineInput, 'durationDays' | 'durationWeeks'>): number {
+  return routineDurationDays({ duration_days: input.durationDays, duration_weeks: input.durationWeeks })
+}
+
 function assignmentStartDate(startDateIso: string | null): string {
   return (startDateIso ? new Date(startDateIso) : new Date()).toISOString().slice(0, 10)
 }
 
-function computeAssignmentEndDate(startDateIso: string | null, durationWeeks: number | null): string {
+function computeAssignmentEndDate(startDateIso: string | null, durationDays: number | null): string {
   const base = new Date(`${assignmentStartDate(startDateIso)}T12:00:00`)
   const end = new Date(base)
-  end.setDate(end.getDate() + (durationWeeks && durationWeeks > 0 ? durationWeeks : 4) * 7)
+  end.setDate(end.getDate() + (durationDays && durationDays > 0 ? durationDays : 28))
   return end.toISOString()
 }
 
@@ -172,22 +186,37 @@ export async function saveRoutine(
   const trainerId = input.trainerId
 
   // 1) Insert routines
-  const { data: routine, error: eRoutine } = await supabase
+  const durationDays = resolveDurationDays(input)
+  const routinePayload = {
+    trainer_id: trainerId,
+    club_id: input.clubId ?? null,
+    name: input.name.trim(),
+    description: input.description ?? null,
+    duration_weeks: durationToWeeks(durationDays),
+    duration_days: durationDays,
+    start_date: input.startDateIso ? input.startDateIso.slice(0, 10) : null,
+    share_token: input.shareToken ?? null,
+    status: input.status ?? 'active',
+    is_template: input.isTemplate ?? false,
+    template_category: input.templateCategory ?? null,
+  }
+
+  let { data: routine, error: eRoutine } = await supabase
     .from('routines')
-    .insert({
-      trainer_id: trainerId,
-      club_id: input.clubId ?? null,
-      name: input.name.trim(),
-      description: input.description ?? null,
-      duration_weeks: input.durationWeeks,
-      start_date: input.startDateIso ? input.startDateIso.slice(0, 10) : null,
-      share_token: input.shareToken ?? null,
-      status: input.status ?? 'active',
-      is_template: input.isTemplate ?? false,
-      template_category: input.templateCategory ?? null,
-    })
+    .insert(routinePayload)
     .select()
     .single()
+
+  // Sin la columna todavía (la migración se corre a mano), la rutina se guarda
+  // igual: pierde el detalle en días y queda con las semanas redondeadas.
+  if (eRoutine && isMissingDurationDaysColumn(eRoutine)) {
+    const { duration_days: _omit, ...legacy } = routinePayload
+    ;({ data: routine, error: eRoutine } = await supabase
+      .from('routines')
+      .insert(legacy)
+      .select()
+      .single())
+  }
 
   if (eRoutine || !routine) throw supabaseErr('insert routine', eRoutine)
   const routineRow = routine as RoutineRow
@@ -262,15 +291,20 @@ export async function saveRoutine(
     // 5) Insert assignments (con vencimiento: duración + end_date)
     if (input.assignedClientIds.length > 0) {
       const startsOn = assignmentStartDate(input.startDateIso)
-      const endDate = computeAssignmentEndDate(input.startDateIso, input.durationWeeks)
+      const endDate = computeAssignmentEndDate(input.startDateIso, durationDays)
       const assignPayload = input.assignedClientIds.map((clientId) => ({
         routine_id: routineRow.id,
         client_id: clientId,
         starts_on: startsOn,
-        duration_weeks: input.durationWeeks,
+        duration_weeks: durationToWeeks(durationDays),
+        duration_days: durationDays,
         end_date: endDate,
       }))
-      const { error: eAssign } = await supabase.from('routine_assignments').insert(assignPayload)
+      let { error: eAssign } = await supabase.from('routine_assignments').insert(assignPayload)
+      if (eAssign && isMissingDurationDaysColumn(eAssign)) {
+        const legacy = assignPayload.map(({ duration_days: _omit, ...rest }) => rest)
+        ;({ error: eAssign } = await supabase.from('routine_assignments').insert(legacy))
+      }
       if (eAssign) throw supabaseErr('insert assignments', eAssign)
     }
 
@@ -302,10 +336,12 @@ export async function updateRoutine(
   routineId: string,
   input: SaveRoutineInput,
 ): Promise<RoutineRow> {
+  const durationDays = resolveDurationDays(input)
   const routineUpdate: Record<string, unknown> = {
     name: input.name.trim(),
     description: input.description ?? null,
-    duration_weeks: input.durationWeeks,
+    duration_weeks: durationToWeeks(durationDays),
+    duration_days: durationDays,
     start_date: input.startDateIso ? input.startDateIso.slice(0, 10) : null,
     share_token: input.shareToken ?? null,
     status: input.status ?? 'active',
@@ -316,12 +352,22 @@ export async function updateRoutine(
   }
 
   // 1) Update routines row
-  const { data: routine, error: eRoutine } = await supabase
+  let { data: routine, error: eRoutine } = await supabase
     .from('routines')
     .update(routineUpdate)
     .eq('id', routineId)
     .select()
     .single()
+
+  if (eRoutine && isMissingDurationDaysColumn(eRoutine)) {
+    const { duration_days: _omit, ...legacy } = routineUpdate
+    ;({ data: routine, error: eRoutine } = await supabase
+      .from('routines')
+      .update(legacy)
+      .eq('id', routineId)
+      .select()
+      .single())
+  }
 
   if (eRoutine || !routine) throw supabaseErr('update routine', eRoutine)
   const routineRow = routine as RoutineRow
@@ -417,20 +463,28 @@ export async function updateRoutine(
  * (migración 20260803120000, que el founder corre a mano). Mientras no esté,
  * la asignación funciona igual: solo se pierde la agenda de la semana.
  */
-function isMissingDaysOfWeekColumn(error: { code?: string; message?: string } | null): boolean {
+function isMissingColumn(error: { code?: string; message?: string } | null, column: string): boolean {
   if (!error) return false
   // 42703 = undefined_column. PostgREST devuelve PGRST204 si no la encuentra.
   return (
     (error.code === '42703' || error.code === 'PGRST204') &&
-    /days_of_week/i.test(error.message ?? '')
+    new RegExp(column, 'i').test(error.message ?? '')
   )
+}
+
+function isMissingDaysOfWeekColumn(error: { code?: string; message?: string } | null): boolean {
+  return isMissingColumn(error, 'days_of_week')
+}
+
+function isMissingDurationDaysColumn(error: { code?: string; message?: string } | null): boolean {
+  return isMissingColumn(error, 'duration_days')
 }
 
 export async function syncRoutineAssignments(
   supabase: SupabaseClient,
   routineId: string,
   clientIds: string[],
-  opts: { durationWeeks: number; startDateIso: string | null; daysOfWeek?: number[] | null },
+  opts: { durationWeeks: number; durationDays?: number | null; startDateIso: string | null; daysOfWeek?: number[] | null },
 ): Promise<void> {
   const startsOn = assignmentStartDate(opts.startDateIso)
   const startsImmediately = assignmentIsImmediate(opts.startDateIso)
@@ -475,7 +529,8 @@ export async function syncRoutineAssignments(
       if (eUnassignOthers) throw supabaseErr('sync assignments: unassign others', eUnassignOthers)
     }
 
-    const endDate = computeAssignmentEndDate(opts.startDateIso, opts.durationWeeks)
+    const durationDays = routineDurationDays({ duration_days: opts.durationDays, duration_weeks: opts.durationWeeks })
+    const endDate = computeAssignmentEndDate(opts.startDateIso, durationDays)
     // Días de la semana elegidos por el coach (1=lunes … 7=domingo). Sin días,
     // la rutina no se ubica en la agenda: se llega por "Mi plan".
     const daysOfWeek = opts.daysOfWeek?.length
@@ -485,13 +540,24 @@ export async function syncRoutineAssignments(
       routine_id: routineId,
       client_id: clientId,
       starts_on: startsOn,
-      duration_weeks: opts.durationWeeks,
+      duration_weeks: durationToWeeks(durationDays),
+      duration_days: durationDays,
       end_date: endDate,
       days_of_week: daysOfWeek,
       kickoff_sent_at: startsImmediately ? now : null,
     }))
+    // Las dos columnas nuevas llegan por migraciones que se corren a mano. Si
+    // falta alguna, la asignación entra igual: `end_date` ya viene calculado en
+    // días, así que el vencimiento es correcto aunque no se guarde el detalle.
     let { error: eIns } = await supabase.from('routine_assignments').insert(payload)
-    if (eIns && isMissingDaysOfWeekColumn(eIns)) {
+    if (eIns && isMissingDurationDaysColumn(eIns)) {
+      const withoutDuration = payload.map(({ duration_days: _omit, ...rest }) => rest)
+      ;({ error: eIns } = await supabase.from('routine_assignments').insert(withoutDuration))
+      if (eIns && isMissingDaysOfWeekColumn(eIns)) {
+        const bare = withoutDuration.map(({ days_of_week: _omit, ...rest }) => rest)
+        ;({ error: eIns } = await supabase.from('routine_assignments').insert(bare))
+      }
+    } else if (eIns && isMissingDaysOfWeekColumn(eIns)) {
       const withoutDays = payload.map(({ days_of_week: _omit, ...rest }) => rest)
       ;({ error: eIns } = await supabase.from('routine_assignments').insert(withoutDays))
     }
@@ -545,6 +611,7 @@ export async function duplicateRoutine(
     name: `Copia de ${full.routine.name}`,
     description: full.routine.description,
     durationWeeks: full.routine.duration_weeks,
+    durationDays: full.routine.duration_days,
     startDateIso: null,
     shareToken: null,
     status: 'draft',
@@ -1042,6 +1109,7 @@ export async function saveAsTemplate(
     name: opts?.name?.trim() || full.routine.name,
     description: full.routine.description,
     durationWeeks: full.routine.duration_weeks,
+    durationDays: full.routine.duration_days,
     startDateIso: null,
     shareToken: null,
     status: 'active',
@@ -1069,7 +1137,7 @@ export async function applyTemplate(
   supabase: SupabaseClient,
   templateId: string,
   trainerId: string,
-  opts: { name?: string; clientIds?: string[]; startDateIso?: string | null; durationWeeks?: number | null; clubId?: string | null },
+  opts: { name?: string; clientIds?: string[]; startDateIso?: string | null; durationWeeks?: number | null; durationDays?: number | null; clubId?: string | null },
 ): Promise<RoutineRow> {
   const full = await getFullRoutine(supabase, templateId)
   if (!full) throw new Error('Plantilla no encontrada')
@@ -1080,6 +1148,7 @@ export async function applyTemplate(
     name: opts.name?.trim() || full.routine.name,
     description: full.routine.description,
     durationWeeks: opts.durationWeeks ?? full.routine.duration_weeks,
+    durationDays: opts.durationDays ?? (opts.durationWeeks ? null : full.routine.duration_days),
     startDateIso: opts.startDateIso ?? new Date().toISOString(),
     shareToken: null,
     status: 'active',
@@ -1353,6 +1422,7 @@ export function fullRoutineToSavedRoutine(full: FullRoutine): SavedRoutine {
     id: full.routine.id,
     name: full.routine.name,
     durationWeeks: full.routine.duration_weeks,
+    durationDays: full.routine.duration_days,
     createdAt: full.routine.created_at,
     days,
     assignedClientIds: full.assignedClientIds,

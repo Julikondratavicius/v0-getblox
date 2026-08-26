@@ -32,6 +32,16 @@ import { listClientsByTrainer, listClientsByClub } from '@/lib/supabase/clientsR
 import { syncRoutineAssignments } from '@/lib/supabase/routinesRepo'
 import { listLastSessionPerClient } from '@/lib/supabase/sessionLogsRepo'
 import { BloxDatePicker } from '@/components/blox-admin/blox-date-picker'
+import {
+  DURATION_UNITS,
+  durationFromDays,
+  durationLabel,
+  durationToDays,
+  durationToWeeks,
+  maxAmountFor,
+  routineDurationDays,
+  type DurationUnit,
+} from '@/lib/blox-admin/duration'
 
 type PosGroup = 'Forwards' | 'Tres cuartos'
 
@@ -130,7 +140,8 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
   const [athletes, setAthletes] = React.useState<Athlete[]>([])
   const [lastActivity, setLastActivity] = React.useState<Map<string, string>>(new Map())
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
-  const [durationWeeks, setDurationWeeks] = React.useState(4)
+  const [durAmount, setDurAmount] = React.useState(4)
+  const [durUnit, setDurUnit] = React.useState<DurationUnit>('weeks')
   const [startDate, setStartDate] = React.useState(todayKey())
   // Días de la semana en que corre la rutina (1=lunes … 7=domingo). Vacío =
   // sin agenda: la rutina existe pero no se ubica en ningún día.
@@ -157,17 +168,29 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     ;(async () => {
       try {
         const [routineRes, assignRes, daysRes] = await Promise.all([
-          supabase.from('routines').select('name, duration_weeks, start_date, club_id').eq('id', routineId).maybeSingle(),
+          supabase.from('routines').select('name, duration_weeks, duration_days, start_date, club_id').eq('id', routineId).maybeSingle(),
           supabase.from('routine_assignments').select('client_id').eq('routine_id', routineId).is('unassigned_at', null),
           supabase.from('routine_days').select('id').eq('routine_id', routineId),
         ])
         if (cancelled) return
-        const routine = routineRes.data as { name?: string; duration_weeks?: number; start_date?: string; club_id?: string | null } | null
+        const routine = routineRes.data as { name?: string; duration_weeks?: number; duration_days?: number | null; start_date?: string; club_id?: string | null } | null
         if (!routine) { toast.error('No se encontró la rutina'); router.push(basePath); return }
 
         setRoutineName(routine.name ?? 'Rutina')
-        if (routine.duration_weeks && routine.duration_weeks > 0) setDurationWeeks(routine.duration_weeks)
-        if (routine.start_date) setStartDate(routine.start_date.slice(0, 10))
+
+        const savedDays = routineDurationDays(routine)
+        if (savedDays > 0) {
+          const { amount, unit } = durationFromDays(savedDays)
+          setDurAmount(amount)
+          setDurUnit(unit)
+        }
+
+        // La fecha guardada solo vale si todavía no pasó. Antes se cargaba tal
+        // cual: el coach abría en agosto una rutina que arrancaba el 22 de
+        // julio, asignaba, y la asignación nacía vencida —end_date en el
+        // pasado— así que la rutina no aparecía nunca en la Home del atleta.
+        const saved = routine.start_date?.slice(0, 10)
+        if (saved && saved > todayKey()) setStartDate(saved)
         setRoutineDayCount(((daysRes.data ?? []) as unknown[]).length)
         const assignedIds = ((assignRes.data ?? []) as { client_id: string }[]).map((a) => a.client_id)
         initialAssigned.current = assignedIds
@@ -259,6 +282,8 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     return arr
   }, [filtered, sort, lastActivity])
 
+  const durationDays = durationToDays(durAmount, durUnit)
+
   const filteredIds = filtered.map((a) => a.id)
   const allFilteredSelected = filteredIds.length > 0 && filteredIds.every((id) => selected.has(id))
 
@@ -285,11 +310,22 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     return `La rutina tiene ${routineDayCount} días: ${picked - routineDayCount} de los días marcados quedan vacíos.`
   }, [weekDays, routineDayCount])
 
-  const startLabel = React.useMemo(() => {
-    if (startDate <= todayKey()) return 'Empieza hoy, al asignar'
-    const d = new Date(startDate + 'T12:00:00')
-    return `Programada para el ${d.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })}`
-  }, [startDate])
+  /**
+   * Qué va a pasar al apretar el botón, en una línea.
+   *
+   * Decimos el vencimiento junto con el arranque porque son la misma decisión:
+   * una rutina de un día que empieza el miércoles se apaga el jueves, y eso
+   * antes no se veía en ninguna parte hasta que el atleta se quedaba sin nada.
+   */
+  const runLabel = React.useMemo(() => {
+    const fmt = (key: string) =>
+      new Date(key + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })
+    const end = new Date(startDate + 'T12:00:00')
+    end.setDate(end.getDate() + durationDays)
+    const endKey = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`
+    const arranque = startDate <= todayKey() ? 'Empieza hoy' : `Empieza el ${fmt(startDate)}`
+    return `${arranque} · dura ${durationLabel(durationDays)} · vence el ${fmt(endKey)}`
+  }, [startDate, durationDays])
 
   function toggleWeekDay(value: number) {
     setWeekDays((prev) => {
@@ -314,7 +350,8 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
     if (assigning) return
     setAssigning(true)
     const opts = {
-      durationWeeks,
+      durationWeeks: durationToWeeks(durationDays),
+      durationDays,
       startDateIso: new Date(startDate + 'T12:00:00').toISOString(),
       daysOfWeek: [...weekDays],
     }
@@ -428,15 +465,40 @@ export function AssignRoutineView({ routineId, basePath }: { routineId: string; 
             {/* Programa */}
             <div className="mb-5 grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#525252]">Duración (semanas)</label>
-                <input type="number" min={1} max={52} className="blox-input" style={{ borderRadius: 10 }}
-                  value={durationWeeks} onChange={(e) => setDurationWeeks(Math.max(1, Math.min(52, Number(e.target.value) || 1)))} />
+                <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#525252]">Duración</label>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={maxAmountFor(durUnit)}
+                    className="blox-input w-20 shrink-0 text-center"
+                    style={{ borderRadius: 10 }}
+                    value={durAmount}
+                    aria-label="Duración"
+                    onChange={(e) => setDurAmount(Math.max(1, Math.min(maxAmountFor(durUnit), Number(e.target.value) || 1)))}
+                  />
+                  <select
+                    className="blox-input min-w-0 flex-1"
+                    style={{ borderRadius: 10 }}
+                    value={durUnit}
+                    aria-label="Unidad de la duración"
+                    onChange={(e) => {
+                      const next = e.target.value as DurationUnit
+                      setDurUnit(next)
+                      setDurAmount((a) => Math.min(a, maxAmountFor(next)))
+                    }}
+                  >
+                    {DURATION_UNITS.map((u) => (
+                      <option key={u.value} value={u.value}>{u.label}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div>
                 <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#525252]">Fecha de inicio</label>
                 <BloxDatePicker value={startDate} min={todayKey()} onChange={setStartDate} label="Fecha de inicio" />
               </div>
-              <p className="col-span-2 -mt-1 text-[11px] font-medium text-[#2a6b4a]">{startLabel}</p>
+              <p className="col-span-2 -mt-1 text-[11px] font-medium text-[#2a6b4a]">{runLabel}</p>
 
               {/* Días de la semana — lo que ubica la rutina en la agenda del atleta */}
               <div className="col-span-2">
