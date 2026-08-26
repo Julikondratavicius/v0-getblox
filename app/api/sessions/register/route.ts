@@ -8,6 +8,7 @@ import {
   canEmailRegistrant,
   sessionsFrom,
   sessionsNotificationEmail,
+  sessionsNotificationFrom,
 } from '@/lib/sessions/email-config'
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/security/rate-limit'
 
@@ -214,7 +215,7 @@ export async function POST(request: NextRequest) {
        * pruebas era un dominio inexistente y eso también penaliza la entrega.
        */
       const { error: emailError } = await resend.emails.send({
-        from: sessionsFrom(),
+        from: sessionsNotificationFrom(),
         to: [sessionsNotificationEmail()],
         subject: `Nueva inscripcion - ${session.edition}${totalSuffix}`,
         text: [

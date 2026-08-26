@@ -7,6 +7,7 @@ import {
   canEmailRegistrant,
   sessionsFrom,
   sessionsNotificationEmail,
+  sessionsNotificationFrom,
 } from '@/lib/sessions/email-config'
 
 /**
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest) {
       // Hash, no la key: sirve para comparar local vs produccion.
       huella: fingerprint(resendKey),
       from: sessionsFrom(),
+      avisoInternoDesde: sessionsNotificationFrom(),
       avisoInternoA: sessionsNotificationEmail(),
       puedeEscribirleAlInscripto: canEmailRegistrant(),
     },
@@ -122,7 +124,7 @@ export async function POST(request: NextRequest) {
     const marca = new Date().toISOString()
     try {
       const { data, error } = await resend.emails.send({
-        from: sessionsFrom(),
+        from: sessionsNotificationFrom(),
         to: [sessionsNotificationEmail()],
         subject: `Prueba de entrega Sessions ${body.html ? '(html)' : '(texto)'} ${marca}`,
         text: `Prueba de entrega desde produccion.\nFormato: ${body.html ? 'html' : 'texto plano'}\nMarca: ${marca}`,

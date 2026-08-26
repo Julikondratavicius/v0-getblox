@@ -59,6 +59,10 @@ export default async function HqSessionsPage() {
               <td>{diagnostics.notificationEmail}</td>
             </tr>
             <tr>
+              <th>Aviso interno sale desde</th>
+              <td>{diagnostics.notificationFrom}</td>
+            </tr>
+            <tr>
               <th>RESEND_API_KEY</th>
               <td>{diagnostics.resendConfigured ? 'configurada' : 'FALTA'}</td>
             </tr>

@@ -1,6 +1,12 @@
 import { hqSupabase } from '@/lib/hq/source'
 import { listSessionSlugs, getSession } from './events'
-import { canEmailRegistrant, sessionsFrom, sessionsNotificationEmail, SHARED_RESEND_SENDER } from './email-config'
+import {
+  canEmailRegistrant,
+  sessionsFrom,
+  sessionsNotificationEmail,
+  sessionsNotificationFrom,
+  SHARED_RESEND_SENDER,
+} from './email-config'
 
 /**
  * Lectura de inscripciones para HQ.
@@ -27,6 +33,7 @@ export type RegistrationsDiagnostics = {
   tableExists: boolean
   resendConfigured: boolean
   from: string
+  notificationFrom: string
   notificationEmail: string
   /** Con remitente compartido, quien se anota no puede recibir confirmación. */
   usingSharedSender: boolean
@@ -60,6 +67,7 @@ export async function loadSessionRegistrations(): Promise<RegistrationsReport> {
     tableExists: false,
     resendConfigured: Boolean(process.env.RESEND_API_KEY),
     from: sessionsFrom(),
+    notificationFrom: sessionsNotificationFrom(),
     notificationEmail: sessionsNotificationEmail(),
     usingSharedSender: sessionsFrom().includes(SHARED_RESEND_SENDER),
     canEmailRegistrant: canEmailRegistrant(),
@@ -72,9 +80,9 @@ export async function loadSessionRegistrations(): Promise<RegistrationsReport> {
 
   if (diagnostics.usingSharedSender) {
     problems.push(
-      `Remitente compartido (${SHARED_RESEND_SENDER}): Resend sólo acepta como destinatario a ${diagnostics.notificationEmail}, ` +
-        'y Gmail suele mandarlo a spam. Quien se anota NO recibe confirmación. ' +
-        'Se resuelve verificando un dominio propio en resend.com/domains y seteando SESSIONS_EMAIL_FROM.',
+      `La confirmación al inscripto sigue usando el remitente compartido (${SHARED_RESEND_SENDER}), ` +
+        'por eso está bloqueada hasta configurar SESSIONS_EMAIL_FROM. ' +
+        `El aviso interno sale por separado desde ${diagnostics.notificationFrom}.`,
     )
   }
 
