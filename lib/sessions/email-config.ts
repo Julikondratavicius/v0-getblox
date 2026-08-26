@@ -14,6 +14,7 @@
  */
 export const SHARED_RESEND_SENDER = 'onboarding@resend.dev'
 export const SESSIONS_NOTIFICATION_FROM = `Blox Sessions <${SHARED_RESEND_SENDER}>`
+export const SESSIONS_NOTIFICATION_EMAIL = 'getbloxapp@gmail.com'
 
 /** Remitente efectivo de los mails de Sessions. */
 export function sessionsFrom(): string {
@@ -22,7 +23,12 @@ export function sessionsFrom(): string {
 
 /** Casilla interna que recibe el aviso de cada inscripción. */
 export function sessionsNotificationEmail(): string {
-  return process.env.SESSIONS_NOTIFICATION_EMAIL || 'getbloxapp@gmail.com'
+  /**
+   * Es el mismo destino de la waitlist. No se lee de variables de entorno:
+   * una configuración vieja en Vercel no puede derivar las inscripciones a
+   * otra casilla sin que el equipo lo advierta.
+   */
+  return SESSIONS_NOTIFICATION_EMAIL
 }
 
 /** Remitente del aviso operativo que recibe el equipo por cada inscripción. */
