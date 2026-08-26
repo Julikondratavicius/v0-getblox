@@ -1,12 +1,10 @@
-'use client'
-
 import type { ReactNode } from 'react'
 import { BloxButton } from './blox-button'
-import { useRequestAccess } from '../request-access'
+import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 
-/** CTA "Pedir acceso" reutilizable: abre el modal compartido del provider. */
+/** CTA de agendamiento reutilizable, sin modal ni captura intermedia. */
 export function RequestAccessButton({
-  children = 'Pedir acceso',
+  children = 'Agendar una charla',
   variant = 'primary',
   size = 'md',
   className,
@@ -16,9 +14,15 @@ export function RequestAccessButton({
   size?: 'md' | 'lg'
   className?: string
 }) {
-  const { open } = useRequestAccess()
   return (
-    <BloxButton variant={variant} size={size} className={className} onClick={open}>
+    <BloxButton
+      variant={variant}
+      size={size}
+      className={className}
+      href={DEMO_CALENDLY_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       {children}
     </BloxButton>
   )

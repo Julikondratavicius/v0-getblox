@@ -154,9 +154,9 @@ export default function PrivacidadPage() {
               <li>Cookies y tokens de sesión (ver sección 10).</li>
             </ul>
 
-            <h3 className="mb-2 mt-5 text-[16px] font-semibold">2.5. Lista de espera</h3>
+            <h3 className="mb-2 mt-5 text-[16px] font-semibold">2.5. Registros comerciales históricos</h3>
             <ul className="list-disc space-y-1 pl-6">
-              <li>Email, código de referido utilizado (si aplica).</li>
+              <li>Email y código de referido de campañas anteriores (si aplica).</li>
             </ul>
           </section>
 
@@ -313,7 +313,7 @@ export default function PrivacidadPage() {
                     ['Datos de cuenta cancelada', '30 días para descarga, luego eliminación permanente'],
                     ['Datos de facturación', '10 años (obligación fiscal argentina)'],
                     ['Logs de seguridad y acceso', '12 meses'],
-                    ['Datos de lista de espera', '24 meses desde el registro, o hasta que solicitás la baja'],
+                    ['Datos de campañas anteriores', '24 meses desde el registro, o hasta que solicitás la baja'],
                     ['Datos de salud (clientes de Coaches)', 'Mismo plazo que la cuenta del Coach; el cliente puede solicitar eliminación antes'],
                     ['Perfil público Athletes', 'Hasta que el atleta elimine su cuenta o solicite la baja'],
                     ['Emails transaccionales', '6 meses en logs del proveedor'],

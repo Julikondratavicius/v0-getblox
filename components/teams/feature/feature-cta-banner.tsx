@@ -2,7 +2,7 @@ import { Reveal } from '../ui/reveal'
 import { AccessButton } from '../ui/access-button'
 
 /** CTA banner liviano entre bloques de una feature-page. */
-export function FeatureCTABanner({ title, cta = 'Empezar ahora' }: { title: string; cta?: string }) {
+export function FeatureCTABanner({ title, cta = 'Agendar una charla' }: { title: string; cta?: string }) {
   return (
     <section
       className="relative z-[1] px-5 sm:px-8"

@@ -48,7 +48,7 @@ export default function CoachesPage() {
     <div className="min-h-screen bg-background">
       <SiteNavbar />
       <main className="mt-[110px]">
-        {/* Hero con waitlist */}
+        {/* Hero con agenda de demo */}
         <CoachesHero />
 
         {/* Social proof sutil */}

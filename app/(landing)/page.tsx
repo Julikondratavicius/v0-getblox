@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next'
-import { AccessRequestProvider } from '@/components/teams/request-access'
 import { TeamsNavbar } from '@/components/teams/teams-navbar'
 import { HeroSection } from '@/components/teams/hero-section'
 import { EcosistemaSection } from '@/components/teams/ecosistema-section'
@@ -119,8 +118,7 @@ export default function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaOrg) }}
       />
-      <AccessRequestProvider>
-        <div className="blox-teams relative min-h-screen overflow-x-hidden">
+      <div className="blox-teams relative min-h-screen overflow-x-hidden">
           <TeamsNavbar />
           <main>
             <HeroSection />
@@ -137,8 +135,7 @@ export default function HomePage() {
           <div className="relative z-[1]">
             <LandingFooter forceDark />
           </div>
-        </div>
-      </AccessRequestProvider>
+      </div>
     </>
   )
 }

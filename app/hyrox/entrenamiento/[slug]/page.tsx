@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { stations, getStationBySlug } from '@/lib/hyrox-stations-data'
+import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 
 export function generateStaticParams() {
   return stations.map((s) => ({ slug: s.slug }))
@@ -236,12 +237,14 @@ export default async function StationPage({
           <p className="mb-7 text-[15px] leading-relaxed text-muted-foreground">
             Rutinas, seguimiento de progresión y cobros en un solo lugar. Hecho para entrenadores de LATAM.
           </p>
-          <Link
-            href="/#waitlist"
+          <a
+            href={DEMO_CALENDLY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-block rounded-lg bg-primary px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[var(--blox-primary-dark)]"
           >
-            Sumarme como fundador →
-          </Link>
+            Agendar una charla →
+          </a>
         </div>
       </div>
     </>

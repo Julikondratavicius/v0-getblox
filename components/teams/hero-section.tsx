@@ -33,7 +33,7 @@ export function HeroSection() {
           </Reveal>
           <Reveal delay={0.18}>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <AccessButton size="lg">Empezar ahora</AccessButton>
+              <AccessButton size="lg">Agendar una charla</AccessButton>
               <BloxButton href="#ecosistema" variant="secondary" size="lg">
                 Ver cómo funciona
                 <ArrowDown className="size-4" strokeWidth={2} aria-hidden />

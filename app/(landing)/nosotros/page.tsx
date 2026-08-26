@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { ArrowRight } from 'lucide-react'
-import { AccessRequestProvider } from '@/components/teams/request-access'
 import { TeamsNavbar } from '@/components/teams/teams-navbar'
 import { LandingFooter } from '@/components/landing-footer'
 import { Section } from '@/components/teams/ui/section'
@@ -22,8 +21,7 @@ export const viewport: Viewport = {
 
 export default function NosotrosPage() {
   return (
-    <AccessRequestProvider>
-      <div className="blox-teams relative min-h-screen overflow-x-hidden">
+    <div className="blox-teams relative min-h-screen overflow-x-hidden">
         <TeamsNavbar />
         <main>
           {/* Hero */}
@@ -148,7 +146,7 @@ export default function NosotrosPage() {
               </Reveal>
               <Reveal delay={0.1}>
                 <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                  <AccessButton>Pedir acceso</AccessButton>
+                  <AccessButton>Agendar una charla</AccessButton>
                   <BloxButton href="mailto:getbloxapp@gmail.com" variant="secondary" size="lg">
                     Hablar con nosotros
                   </BloxButton>
@@ -160,7 +158,6 @@ export default function NosotrosPage() {
         <div className="relative z-[1]">
           <LandingFooter forceDark />
         </div>
-      </div>
-    </AccessRequestProvider>
+    </div>
   )
 }

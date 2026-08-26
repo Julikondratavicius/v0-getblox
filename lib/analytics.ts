@@ -17,21 +17,6 @@ function track(event: string, params?: Record<string, unknown>) {
 }
 
 export const analytics = {
-  /** Formulario de waitlist enviado exitosamente */
-  formSubmit(location: 'hero' | 'cta') {
-    track('generate_lead', {
-      form_name: 'waitlist',
-      form_location: location,
-      currency: 'USD',
-      value: 1,
-    })
-  },
-
-  /** Click en el botón de WhatsApp (share o routine) */
-  whatsappClick(context: 'share_waitlist' | 'share_routine') {
-    track('whatsapp_click', { click_context: context })
-  },
-
   /** Click en un CTA principal */
   ctaClick(label: string, destination?: string) {
     track('cta_click', { cta_label: label, destination })

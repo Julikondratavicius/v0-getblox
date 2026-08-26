@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 import {
   ciudades,
   getCiudadBySlug,
@@ -472,12 +473,14 @@ export default async function CiudadPage({
             Rutinas, seguimiento de progresión y cobros automáticos en un solo lugar. Hecho para
             entrenadores de LATAM.
           </p>
-          <Link
-            href="/#waitlist"
+          <a
+            href={DEMO_CALENDLY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-block rounded-lg bg-primary px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[var(--blox-primary-dark)]"
           >
-            Sumarme como fundador →
-          </Link>
+            Agendar una charla →
+          </a>
         </div>
       </div>
     </>

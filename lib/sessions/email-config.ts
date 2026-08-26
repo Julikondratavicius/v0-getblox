@@ -23,22 +23,13 @@ export function sessionsFrom(): string {
 
 /** Casilla interna que recibe el aviso de cada inscripción. */
 export function sessionsNotificationEmail(): string {
-  /**
-   * Es el mismo destino de la waitlist. No se lee de variables de entorno:
-   * una configuración vieja en Vercel no puede derivar las inscripciones a
-   * otra casilla sin que el equipo lo advierta.
-   */
+  /** El destinatario operativo es fijo y no depende de Vercel. */
   return SESSIONS_NOTIFICATION_EMAIL
 }
 
 /** Remitente del aviso operativo que recibe el equipo por cada inscripción. */
 export function sessionsNotificationFrom(): string {
-  /**
-   * Tiene que ser el mismo sender que la waitlist: `resend.dev` sólo admite
-   * enviar a la casilla dueña de la cuenta, que es justamente el destino
-   * interno (`getbloxapp@gmail.com`). No dependemos así de que un dominio
-   * propio esté verificado para recibir una inscripción.
-   */
+  /** Usamos el remitente compartido permitido por la cuenta de Resend. */
   return SESSIONS_NOTIFICATION_FROM
 }
 

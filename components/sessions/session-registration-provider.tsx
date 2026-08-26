@@ -304,7 +304,7 @@ function ConfirmedContent({ session }: { session: BloxSession }) {
         Ya estás anotado.
       </DialogTitle>
       <DialogDescription className="mx-auto mt-4 max-w-[34ch] text-[15px] leading-[1.6] text-white/60">
-        Te vamos a enviar la información de {session.name} antes del evento.
+        Tu lugar para {session.name} quedó confirmado.
       </DialogDescription>
       <DialogClose className="session-cta mt-7 inline-flex min-h-[48px] items-center justify-center rounded-full bg-[var(--session-mint)] px-8 text-[15px] font-semibold text-[var(--session-ink)] hover:bg-[var(--session-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--session-soft)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--session-ink)]">
         Listo

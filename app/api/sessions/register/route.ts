@@ -5,8 +5,6 @@ import { z } from 'zod'
 import { getSession } from '@/lib/sessions/events'
 import { normalizeSessionEmail } from '@/lib/sessions/email'
 import {
-  canEmailRegistrant,
-  sessionsFrom,
   sessionsNotificationEmail,
   sessionsNotificationFrom,
 } from '@/lib/sessions/email-config'
@@ -199,34 +197,22 @@ export async function POST(request: NextRequest) {
     try {
       const totalSuffix = total !== null ? ` · #${total}` : ''
 
-      /**
-       * Aviso interno en TEXTO PLANO, a propósito.
-       *
-       * Antes iba un HTML con tablas, colores y botón. Desde un remitente de
-       * dominio compartido (`resend.dev`), ese formato tiene toda la pinta de
-       * un mailing y Gmail lo filtra: el mismo par from/to en texto plano sí
-       * entraba. Un aviso operativo no necesita diseño — necesita llegar.
-       *
-       * Tampoco lleva `idempotencyKey`: si un envío falló, la clave repetida
-       * podía devolver la respuesta vieja en vez de reintentar. Un aviso
-       * duplicado no molesta a nadie; uno perdido sí.
-       *
-       * `replyTo` no se setea: apuntaba al mail del inscripto, que en las
-       * pruebas era un dominio inexistente y eso también penaliza la entrega.
-       */
+      // Un solo correo HTML a la casilla interna. No se le manda nada a la
+      // persona que se anotó; este flujo sólo confirma su lugar en la landing.
       const { error: emailError } = await resend.emails.send({
         from: sessionsNotificationFrom(),
         to: [sessionsNotificationEmail()],
         subject: `Nueva inscripcion - ${session.edition}${totalSuffix}`,
-        text: [
-          `Session: ${session.edition}`,
-          `Nombre: ${input.firstName} ${input.lastName}`,
-          `Email: ${email}`,
-          `Fecha: ${cuando}`,
-          ...(total !== null ? [`Total: ${total} inscripciones`] : []),
-          '',
-          'Lista completa: https://www.getblox.io/hq/sessions',
-        ].join('\n'),
+        html: `
+          <div style="font-family:Arial,sans-serif;padding:24px;color:#182019">
+            <h2 style="margin:0 0 20px;color:#2a6b4a">Nueva inscripción a ${escapeHtml(session.edition)}</h2>
+            <p><strong>Nombre:</strong> ${escapeHtml(`${input.firstName} ${input.lastName}`)}</p>
+            <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+            <p><strong>Cuándo:</strong> ${escapeHtml(cuando)}</p>
+            ${total !== null ? `<p><strong>Total:</strong> ${total} inscripciones</p>` : ''}
+            <p style="margin-top:24px"><a href="https://www.getblox.io/hq/sessions">Ver inscripciones</a></p>
+          </div>
+        `,
       })
 
       if (emailError) {
@@ -242,61 +228,6 @@ export async function POST(request: NextRequest) {
       }
     } catch (emailError) {
       console.error('[sessions/register] Aviso interno falló:', emailError)
-    }
-
-    // ── 3. Confirmar a quien se anota. Sólo con dominio propio verificado. ───
-    if (canEmailRegistrant()) {
-      try {
-        // Temporalmente sin idempotencia: durante la prueba del flujo cada
-        // reintento tiene que generar un email nuevo. Restaurar la clave por
-        // evento + email cuando la entrega esté validada.
-        const { error: confirmationError } = await resend.emails.send({
-          from: sessionsFrom(),
-          to: [email],
-          replyTo: sessionsNotificationEmail(),
-          subject: `Estás anotado · ${session.edition}`,
-          text: [
-              `Hola ${input.firstName},`,
-              '',
-              `Confirmamos tu lugar en ${session.edition}.`,
-              cuando,
-              '',
-              'Te vamos a escribir con los detalles antes del evento.',
-              session.registration.publicUrl,
-          ].join('\n'),
-          html: `
-              <!doctype html>
-              <html lang="es">
-                <body style="margin:0;background:#f2f5f2;font-family:Arial,sans-serif;color:#182019;">
-                  <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;background:#f2f5f2;">
-                    <tr><td align="center">
-                      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;overflow:hidden;border-radius:18px;background:#ffffff;">
-                        <tr><td style="padding:28px;background:#0c0e0b;">
-                          <p style="margin:0;color:#5ae493;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">${escapeHtml(session.edition)}</p>
-                          <h1 style="margin:10px 0 0;color:#ffffff;font-size:28px;line-height:1.15;">Estás anotado.</h1>
-                        </td></tr>
-                        <tr><td style="padding:26px 28px;">
-                          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Hola ${escapeHtml(input.firstName)}, confirmamos tu lugar.</p>
-                          <table width="100%" cellpadding="0" cellspacing="0">
-                            <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Cuándo</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(cuando)}</td></tr>
-                          </table>
-                          <p style="margin:18px 0 0;font-size:14px;line-height:1.6;color:#4a544b;">Te vamos a escribir con los detalles antes del evento.</p>
-                          <p style="margin:22px 0 0;"><a href="${escapeHtml(session.registration.publicUrl)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#5ae493;color:#0c0e0b;font-size:14px;font-weight:700;text-decoration:none;">Ver la Session</a></p>
-                        </td></tr>
-                      </table>
-                    </td></tr>
-                  </table>
-                </body>
-              </html>
-          `,
-        })
-
-        if (confirmationError) {
-          console.error('[sessions/register] Confirmación al inscripto falló:', confirmationError.message)
-        }
-      } catch (confirmationError) {
-        console.error('[sessions/register] Confirmación al inscripto falló:', confirmationError)
-      }
     }
 
     return NextResponse.json({ ok: true })

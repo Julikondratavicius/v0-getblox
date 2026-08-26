@@ -80,7 +80,7 @@ export function FeaturePage(d: FeaturePageData) {
           </Reveal>
           <Reveal delay={0.24}>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <AccessButton>Empezar ahora</AccessButton>
+              <AccessButton>Agendar una charla</AccessButton>
               <BloxButton href="/#funcionalidades" variant="secondary" size="lg">
                 Ver todas las funcionalidades
               </BloxButton>

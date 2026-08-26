@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { ArrowRight } from 'lucide-react'
-import { AccessRequestProvider } from '@/components/teams/request-access'
 import { TeamsNavbar } from '@/components/teams/teams-navbar'
 import { LandingFooter } from '@/components/landing-footer'
 import { Section } from '@/components/teams/ui/section'
@@ -33,8 +32,7 @@ const FAQ = [
 
 export default function PreciosPage() {
   return (
-    <AccessRequestProvider>
-      <div className="blox-teams relative min-h-screen overflow-x-hidden">
+    <div className="blox-teams relative min-h-screen overflow-x-hidden">
         <TeamsNavbar />
         <main>
           {/* Hero */}
@@ -98,7 +96,6 @@ export default function PreciosPage() {
         <div className="relative z-[1]">
           <LandingFooter forceDark />
         </div>
-      </div>
-    </AccessRequestProvider>
+    </div>
   )
 }

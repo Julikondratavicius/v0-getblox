@@ -71,7 +71,7 @@ export default function FuncionalidadesIndexPage() {
           </Reveal>
           <Reveal delay={0.18}>
             <div className="mt-9 flex justify-center">
-              <AccessButton>Empezar ahora</AccessButton>
+              <AccessButton>Agendar una charla</AccessButton>
             </div>
           </Reveal>
         </div>

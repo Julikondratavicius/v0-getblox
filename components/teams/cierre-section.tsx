@@ -20,7 +20,7 @@ export function CierreSection() {
         </Reveal>
         <Reveal delay={0.14}>
           <div className="mt-9 flex flex-col items-center justify-center gap-4">
-            <AccessButton size="lg">Pedir acceso a la plataforma</AccessButton>
+            <AccessButton size="lg">Agendar una charla</AccessButton>
             <a
               href="mailto:getbloxapp@gmail.com"
               className="text-[14.5px] text-white/60 underline-offset-4 transition-colors hover:text-[var(--blox-mint)] hover:underline"
