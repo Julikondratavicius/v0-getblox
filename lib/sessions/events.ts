@@ -117,7 +117,7 @@ const SESSION_RECOVERY_01: BloxSession = {
       'La idea no es solamente conocer cómo funciona el recovery. Es experimentarlo.',
     ],
     logo: { src: null, alt: 'Logo de KSC Recovery' },
-    image: { src: null, alt: 'Herramientas de recuperación de KSC Recovery' },
+    image: { src: '/sessions/session-recovery-01/ksc-recovery.jpg', alt: 'Atleta recuperando en un baño de hielo de KSC Recovery' },
   },
 
   partners: {

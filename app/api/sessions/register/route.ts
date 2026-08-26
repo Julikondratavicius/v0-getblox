@@ -7,8 +7,20 @@ import { getSession } from '@/lib/sessions/events'
 import { normalizeSessionEmail } from '@/lib/sessions/email'
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/security/rate-limit'
 
-const NOTIFICATION_EMAIL = 'getbloxapp@gmail.com'
-const RESEND_FROM = 'Blox Sessions <onboarding@resend.dev>'
+/**
+ * Remitente compartido de Resend. Tiene un límite duro: sólo puede escribirle a
+ * la casilla dueña de la cuenta (getbloxapp@gmail.com). Por eso, mientras no
+ * haya un dominio verificado, el aviso interno es el ÚNICO mail que sale y
+ * quien se anota no recibe nada.
+ *
+ * Para levantar el límite: verificar getblox.io en resend.com/domains y setear
+ * SESSIONS_EMAIL_FROM (ej: "Blox Sessions <sessions@getblox.io>"). Desde ese
+ * momento la confirmación al inscripto se envía sola, sin tocar código.
+ */
+const SHARED_RESEND_SENDER = 'onboarding@resend.dev'
+const RESEND_FROM = process.env.SESSIONS_EMAIL_FROM || `Blox Sessions <${SHARED_RESEND_SENDER}>`
+const NOTIFICATION_EMAIL = process.env.SESSIONS_NOTIFICATION_EMAIL || 'getbloxapp@gmail.com'
+const CAN_EMAIL_REGISTRANT = !RESEND_FROM.includes(SHARED_RESEND_SENDER)
 const EMAIL_FLOW_VERSION = 'v2'
 
 const registrationSchema = z.object({
@@ -92,7 +104,7 @@ export async function POST(request: NextRequest) {
     const email = normalizeSessionEmail(input.email)
     if (!email) {
       return NextResponse.json(
-        { error: 'Escribí un email válido.' },
+        { error: 'Escribí un email válido.', field: 'email' },
         { status: 400 },
       )
     }
@@ -144,7 +156,7 @@ export async function POST(request: NextRequest) {
 
     if (insertError?.code === '23505') {
       return NextResponse.json(
-        { error: 'Ya hay una inscripción con este email.' },
+        { error: 'Ya hay una inscripción con este email.', field: 'email' },
         { status: 409 },
       )
     }
@@ -167,7 +179,7 @@ export async function POST(request: NextRequest) {
 
       if (!fallbackDedupe.allowed) {
         return NextResponse.json(
-          { error: 'Ya hay una inscripción con este email.' },
+          { error: 'Ya hay una inscripción con este email.', field: 'email' },
           { status: 409 },
         )
       }
@@ -283,6 +295,63 @@ export async function POST(request: NextRequest) {
         { error: 'No pudimos enviar la inscripción. Probá de nuevo.' },
         { status: 502 },
       )
+    }
+
+    // Confirmación a quien se anota. Best-effort a propósito: la inscripción ya
+    // está guardada y avisada, así que un fallo acá NO puede tirarla abajo ni
+    // devolverle un error a alguien que quedó anotado de verdad.
+    if (CAN_EMAIL_REGISTRANT) {
+      try {
+        const { error: confirmationError } = await resend.emails.send(
+          {
+            from: RESEND_FROM,
+            to: [email],
+            replyTo: NOTIFICATION_EMAIL,
+            subject: `Estás anotado · ${session.edition}`,
+            text: [
+              `Hola ${input.firstName},`,
+              '',
+              `Confirmamos tu lugar en ${session.edition}.`,
+              `${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`,
+              '',
+              'Te vamos a escribir con los detalles antes del evento.',
+              session.registration.publicUrl,
+            ].join('\n'),
+            html: `
+              <!doctype html>
+              <html lang="es">
+                <body style="margin:0;background:#f2f5f2;font-family:Arial,sans-serif;color:#182019;">
+                  <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;background:#f2f5f2;">
+                    <tr><td align="center">
+                      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;overflow:hidden;border-radius:18px;background:#ffffff;">
+                        <tr><td style="padding:28px;background:#0c0e0b;">
+                          <p style="margin:0;color:#5ae493;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">${escapeHtml(session.edition)}</p>
+                          <h1 style="margin:10px 0 0;color:#ffffff;font-size:28px;line-height:1.15;">Estás anotado.</h1>
+                        </td></tr>
+                        <tr><td style="padding:26px 28px;">
+                          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Hola ${escapeHtml(input.firstName)}, confirmamos tu lugar.</p>
+                          <table width="100%" cellpadding="0" cellspacing="0">
+                            <tr><td style="padding:7px 0;color:#7c857d;font-size:12px;">Cuándo</td><td style="padding:7px 0;color:#182019;font-size:13px;font-weight:600;">${escapeHtml(`${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`)}</td></tr>
+                          </table>
+                          <p style="margin:18px 0 0;font-size:14px;line-height:1.6;color:#4a544b;">Te vamos a escribir con los detalles antes del evento.</p>
+                          <p style="margin:22px 0 0;"><a href="${escapeHtml(session.registration.publicUrl)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#5ae493;color:#0c0e0b;font-size:14px;font-weight:700;text-decoration:none;">Ver la Session</a></p>
+                        </td></tr>
+                      </table>
+                    </td></tr>
+                  </table>
+                </body>
+              </html>
+            `,
+          },
+          { idempotencyKey: `${registrationEmailKey(session.eventId, email)}/confirmation` },
+        )
+
+        if (confirmationError) {
+          console.error('[sessions/register] Confirmación al inscripto falló:', confirmationError.message)
+        }
+      } catch (confirmationError) {
+        console.error('[sessions/register] Confirmación al inscripto falló:', confirmationError)
+      }
     }
 
     return NextResponse.json({ ok: true })

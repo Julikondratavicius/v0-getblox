@@ -6,6 +6,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -18,7 +19,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
-import { createApiAdapter } from '@/lib/sessions/registration'
+import {
+  createApiAdapter,
+  validateRegistration,
+  REGISTRATION_FIELD_ORDER,
+  type FieldErrors,
+  type RegistrationField as FieldName,
+} from '@/lib/sessions/registration'
 import type { BloxSession } from '@/lib/sessions/types'
 
 type RegistrationContextValue = { openRegistration: () => void }
@@ -43,23 +50,59 @@ export function SessionRegistrationProvider({
   const adapter = useMemo(() => createApiAdapter(), [])
   const [open, setOpen] = useState(false)
   const [phase, setPhase] = useState<Phase>('form')
-  const [error, setError] = useState<string | null>(null)
+  /** Errores atados a su campo: se pintan debajo del input que los provocó. */
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  /** Sólo para lo que no pertenece a ningún campo (red caída, servidor). */
+  const [formError, setFormError] = useState<string | null>(null)
   const [values, setValues] = useState({ firstName: '', lastName: '', email: '' })
   const [honeypot, setHoneypot] = useState('')
   const fieldId = useId()
+  const inputs = useRef<Partial<Record<FieldName, HTMLInputElement | null>>>({})
 
   useEffect(() => {
     if (adapter.getStatus(session.eventId) === 'confirmed') setPhase('confirmed')
   }, [adapter, session.eventId])
 
+  /** Al corregir un campo su error se va solo: no espera al próximo submit. */
+  function updateField(field: FieldName, value: string) {
+    setValues((current) => ({ ...current, [field]: value }))
+    setFieldErrors((current) => {
+      if (!current[field]) return current
+      const next = { ...current }
+      delete next[field]
+      return next
+    })
+  }
+
+  function focusFirstInvalid(errors: FieldErrors) {
+    const first = REGISTRATION_FIELD_ORDER.find((field) => errors[field])
+    if (first) inputs.current[first]?.focus()
+  }
+
   async function handleRegistration(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError(null)
+    setFormError(null)
+
+    // Todos los errores de una vez, no de a uno por intento.
+    const errors = validateRegistration(values)
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors)
+      focusFirstInvalid(errors)
+      return
+    }
+
+    setFieldErrors({})
     setPhase('loading')
 
     const result = await adapter.reserve(session.eventId, { ...values, website: honeypot })
     if (!result.ok) {
-      setError(result.message)
+      if (result.field) {
+        const serverErrors: FieldErrors = { [result.field]: result.message }
+        setFieldErrors(serverErrors)
+        focusFirstInvalid(serverErrors)
+      } else {
+        setFormError(result.message)
+      }
       setPhase('form')
       return
     }
@@ -69,7 +112,10 @@ export function SessionRegistrationProvider({
 
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen)
-    if (!nextOpen) setError(null)
+    if (!nextOpen) {
+      setFieldErrors({})
+      setFormError(null)
+    }
   }
 
   return (
@@ -113,14 +159,18 @@ export function SessionRegistrationProvider({
                     autoFocus
                     autoComplete="given-name"
                     value={values.firstName}
-                    onChange={(value) => setValues((current) => ({ ...current, firstName: value }))}
+                    error={fieldErrors.firstName}
+                    inputRef={(el) => { inputs.current.firstName = el }}
+                    onChange={(value) => updateField('firstName', value)}
                   />
                   <RegistrationField
                     id={`${fieldId}-last`}
                     label="Apellido"
                     autoComplete="family-name"
                     value={values.lastName}
-                    onChange={(value) => setValues((current) => ({ ...current, lastName: value }))}
+                    error={fieldErrors.lastName}
+                    inputRef={(el) => { inputs.current.lastName = el }}
+                    onChange={(value) => updateField('lastName', value)}
                   />
                 </div>
 
@@ -132,13 +182,15 @@ export function SessionRegistrationProvider({
                     inputMode="email"
                     autoComplete="email"
                     value={values.email}
-                    onChange={(value) => setValues((current) => ({ ...current, email: value }))}
+                    error={fieldErrors.email}
+                    inputRef={(el) => { inputs.current.email = el }}
+                    onChange={(value) => updateField('email', value)}
                   />
                 </div>
 
-                {error && (
+                {formError && (
                   <p role="alert" className="mt-4 text-[14px] font-medium leading-[1.45] text-[#F7C6C0]">
-                    {error}
+                    {formError}
                   </p>
                 )}
 
@@ -160,7 +212,7 @@ export function SessionRegistrationProvider({
                   )}
                 </button>
 
-                <p className="mt-4 text-center text-[12.5px] leading-[1.5] text-white/45">
+                <p className="mt-4 text-center text-[12.5px] leading-[1.5] text-white/55">
                   Usamos tu email solamente para gestionar esta Session.
                 </p>
               </form>
@@ -181,6 +233,8 @@ function RegistrationField({
   autoComplete,
   inputMode,
   autoFocus = false,
+  error,
+  inputRef,
 }: {
   id: string
   label: string
@@ -190,26 +244,47 @@ function RegistrationField({
   autoComplete: string
   inputMode?: 'text' | 'email'
   autoFocus?: boolean
+  error?: string
+  inputRef?: (el: HTMLInputElement | null) => void
 }) {
+  const errorId = `${id}-error`
+
   return (
     <div>
       <label
         htmlFor={id}
-        className="block text-[11.5px] font-semibold uppercase tracking-[0.14em] text-white/50"
+        className="block text-[11.5px] font-semibold uppercase tracking-[0.14em] text-white/55"
       >
         {label}
       </label>
       <input
         id={id}
+        ref={inputRef}
         type={type}
         value={value}
         autoComplete={autoComplete}
         inputMode={inputMode}
         autoFocus={autoFocus}
         required
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 block min-h-[50px] w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-[16px] text-[var(--session-paper)] outline-none transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-white/25 hover:bg-white/[0.075] focus:border-[var(--session-mint)] focus:ring-2 focus:ring-[rgba(90,228,147,0.28)]"
+        className={
+          'mt-2 block min-h-[50px] w-full rounded-xl border bg-white/[0.06] px-4 py-3 text-[16px] text-[var(--session-paper)] outline-none transition-[border-color,box-shadow,background-color] duration-150 hover:bg-white/[0.075] ' +
+          (error
+            ? 'border-[#F7A8A0] focus:border-[#F7A8A0] focus:ring-2 focus:ring-[rgba(247,168,160,0.3)]'
+            : 'border-white/15 focus:border-[var(--session-mint)] focus:ring-2 focus:ring-[rgba(90,228,147,0.28)]')
+        }
       />
+      {error && (
+        <p
+          id={errorId}
+          role="alert"
+          className="mt-2 text-[13px] font-medium leading-[1.4] text-[#F7C6C0]"
+        >
+          {error}
+        </p>
+      )}
     </div>
   )
 }

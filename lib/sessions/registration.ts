@@ -14,6 +14,12 @@ export type SessionRegistrationStatus =
   | 'logged_out'
   | 'confirmed'
 
+/** Campos del formulario. El error viaja etiquetado para poder mostrarlo
+ *  debajo del input que lo provocó, nunca como un cartel suelto al final. */
+export type RegistrationField = 'firstName' | 'lastName' | 'email'
+
+export type FieldErrors = Partial<Record<RegistrationField, string>>
+
 export type ReserveInput = {
   firstName: string
   lastName: string
@@ -24,7 +30,7 @@ export type ReserveInput = {
 
 export type ReserveResult =
   | { ok: true }
-  | { ok: false; message: string }
+  | { ok: false; message: string; field?: RegistrationField }
 
 export interface SessionRegistrationAdapter {
   /** Estado conocido del atleta para esta Session. */
@@ -33,11 +39,34 @@ export interface SessionRegistrationAdapter {
   reserve(eventId: string, input: ReserveInput): Promise<ReserveResult>
 }
 
+/** Orden de los campos en el formulario: define a cuál mandar el foco primero. */
+export const REGISTRATION_FIELD_ORDER: RegistrationField[] = ['firstName', 'lastName', 'email']
+
+/**
+ * Valida los tres campos de una sola pasada.
+ *
+ * Devuelve TODOS los errores juntos —no el primero— para que quien deja dos
+ * campos vacíos los vea señalados a la vez y no de a uno por intento.
+ */
+export function validateRegistration(input: {
+  firstName: string
+  lastName: string
+  email: string
+}): FieldErrors {
+  const errors: FieldErrors = {}
+
+  if (input.firstName.trim().length < 2) errors.firstName = 'Escribí tu nombre.'
+  if (input.lastName.trim().length < 2) errors.lastName = 'Escribí tu apellido.'
+  if (!normalizeSessionEmail(input.email)) errors.email = 'Escribí un email válido.'
+
+  return errors
+}
+
 // V3 permite reintentar las reservas que la versión anterior confirmó aunque
 // Resend hubiera rechazado la notificación.
 const STORAGE_PREFIX = 'blox_session_registration_v3_'
 
-type RegistrationResponse = { ok?: boolean; error?: string }
+type RegistrationResponse = { ok?: boolean; error?: string; field?: RegistrationField }
 
 /** Adapter real: guarda en Supabase a través de una API server-side. */
 export function createApiAdapter(): SessionRegistrationAdapter {
@@ -56,13 +85,15 @@ export function createApiAdapter(): SessionRegistrationAdapter {
     async reserve(eventId, input) {
       const firstName = input.firstName.trim()
       const lastName = input.lastName.trim()
-      const email = normalizeSessionEmail(input.email)
 
-      if (firstName.length < 2) return { ok: false, message: 'Escribí tu nombre.' }
-      if (lastName.length < 2) return { ok: false, message: 'Escribí tu apellido.' }
-      if (!email) {
-        return { ok: false, message: 'Escribí un email válido.' }
+      // Red de seguridad: el formulario ya validó, pero el adapter es público.
+      const errors = validateRegistration({ firstName, lastName, email: input.email })
+      const firstInvalid = REGISTRATION_FIELD_ORDER.find((field) => errors[field])
+      if (firstInvalid) {
+        return { ok: false, message: errors[firstInvalid]!, field: firstInvalid }
       }
+
+      const email = normalizeSessionEmail(input.email)!
 
       try {
         const response = await fetch('/api/sessions/register', {
@@ -82,6 +113,7 @@ export function createApiAdapter(): SessionRegistrationAdapter {
           return {
             ok: false,
             message: payload.error ?? 'No pudimos reservar tu lugar. Probá de nuevo.',
+            field: payload.field,
           }
         }
 

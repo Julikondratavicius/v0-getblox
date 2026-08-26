@@ -120,10 +120,32 @@ y email a `POST /api/sessions/register`; el route handler guarda la alta en
 `session_registrations` usando `service_role` y notifica a
 `getbloxapp@gmail.com` mediante Resend.
 
-La cuenta gratuita envía desde `Blox Sessions <onboarding@resend.dev>`, el mismo
-remitente verificado que usa la waitlist. Si Resend rechaza el envío, la API
-revierte la inscripción y devuelve error: la UI nunca confirma un alta que no
-generó su notificación.
+### El límite del remitente compartido (importante)
+
+Hoy se envía desde `Blox Sessions <onboarding@resend.dev>`, el remitente
+compartido de Resend. Tiene un límite duro, verificado contra la API:
+
+> *You can only send testing emails to your own email address
+> (getbloxapp@gmail.com). To send emails to other recipients, please verify a
+> domain at resend.com/domains.*
+
+Dos consecuencias:
+
+1. **El aviso interno llega sólo a `getbloxapp@gmail.com`.** No a una cuenta
+   personal. Si parece que "no llega nada", hay que mirar esa casilla.
+2. **Quien se anota NO recibe confirmación.** El único mail que sale es el
+   interno. Es la razón por la que la landing parecía muda.
+
+**Cómo se levanta:** verificar `getblox.io` en resend.com/domains y setear
+`SESSIONS_EMAIL_FROM` en Vercel (ej: `Blox Sessions <sessions@getblox.io>`).
+Desde ese momento la confirmación al inscripto sale sola, sin tocar código:
+el handler la envía cuando el remitente ya no es el compartido.
+`SESSIONS_NOTIFICATION_EMAIL` cambia el destino del aviso interno.
+
+El mail al inscripto es **best-effort a propósito**: si falla, se loguea y la
+inscripción queda igual. Sólo el aviso interno es crítico — si Resend lo
+rechaza, la API revierte el alta y devuelve error, así la UI nunca confirma
+una inscripción que nadie recibió.
 
 La clave única `(event_id, email_normalized)` impide que un mismo email se
 registre dos veces en la misma Session. El email se normaliza en minúsculas.
@@ -139,17 +161,37 @@ nombre, apellido y email. El adapter conserva una marca en `localStorage` sólo
 para reconocer el estado en ese dispositivo; la fuente de verdad y la
 deduplicación viven en Postgres.
 
+### Errores del formulario
+
+Cada error se muestra **debajo del input que lo provocó**, nunca como un cartel
+suelto al final. `validateRegistration()` (en `lib/sessions/registration.ts`)
+devuelve todos los errores juntos, así quien deja dos campos vacíos los ve
+señalados a la vez y no de a uno por intento. Al corregir un campo su error
+desaparece solo, sin esperar al próximo submit.
+
+Los errores del servidor que pertenecen a un campo viajan etiquetados
+(`{ error, field }`) y se pintan en el mismo lugar — por ejemplo el 409 de
+email repetido cae bajo el campo Email. Lo que no pertenece a ningún campo
+(sin conexión, servidor caído) va a un aviso general arriba del botón.
+
 ---
 
 ## Lo que queda pendiente de cargar
 
 | Qué | Dónde | Estado |
 |---|---|---|
-| Fotos reales de la experiencia | `public/sessions/session-recovery-01/` | falta — se dibuja la composición de marca |
+| **Foto de KSC (baño de hielo)** | `public/sessions/session-recovery-01/ksc-recovery.jpg` | **ruta ya configurada** — falta subir el archivo |
+| Dominio verificado en Resend | `SESSIONS_EMAIL_FROM` en Vercel | falta — sin esto el inscripto no recibe confirmación |
+| Resto de las fotos | `public/sessions/session-recovery-01/` | falta — se dibuja la composición de marca |
 | Logo de KSC | `featuredPartner.logo.src` | falta — se muestra el wordmark |
 | Marcas del ecosistema | `partners.items` | nombres genéricos, listos para reemplazar |
 | QR de escritorio | `registration.qr.src` | falta — se muestra el link + botón de copiar |
 | Ubicación final | `venue.name` / `venue.address` | a confirmar |
+
+Los slots de imagen toleran que el archivo todavía no exista: si la ruta
+devuelve 404, `SessionMedia` cae en la composición de marca en vez de mostrar
+un ícono de imagen rota. Por eso la ruta de la foto de KSC ya quedó apuntada —
+subiendo el archivo con ese nombre exacto, la foto aparece sin tocar código.
 
 El QR se genera con cualquier herramienta apuntando a
 `registration.publicUrl` y se guarda como PNG cuadrado. Sirve para cartelería,
