@@ -4,23 +4,23 @@ import type { BloxSession } from '@/lib/sessions/types'
 
 /**
  * Manifiesto. Continúa el lienzo oscuro del hero: el ritmo lo construyen la
- * tipografía y los hairlines, sin cortar la experiencia con otro fondo.
+ * tipografía y el espacio, sin cortar la experiencia con otro fondo.
  */
 export function SessionManifesto({ session }: { session: BloxSession }) {
   const { manifesto } = session
 
   return (
-    <SessionSection id="manifiesto" className="border-t border-white/[0.08]" narrow>
+    <SessionSection id="manifiesto" narrow>
       <Reveal as="h2">
         <span className="block max-w-[16ch] text-[clamp(30px,5.4vw,58px)] font-medium leading-[1.04] tracking-[-0.035em] text-[var(--session-paper)]">
           {manifesto.headline}
         </span>
       </Reveal>
 
-      <ul className="mt-12 border-t border-white/[0.09]">
+      <ul className="mt-12 space-y-3">
         {manifesto.lines.map((line, i) => (
           <Reveal key={line} as="li" delay={0.06 * i} y={12}>
-            <span className="block border-b border-white/[0.09] py-4 text-[clamp(19px,2.6vw,28px)] font-normal leading-[1.3] tracking-[-0.02em] text-white/60">
+            <span className="block text-[clamp(19px,2.6vw,28px)] font-normal leading-[1.3] tracking-[-0.02em] text-white/60">
               {line}
             </span>
           </Reveal>

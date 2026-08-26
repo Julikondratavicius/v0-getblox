@@ -11,7 +11,7 @@ export function SessionPartners({ session }: { session: BloxSession }) {
   const { partners } = session
 
   return (
-    <SessionSection id="partners" className="border-t border-white/[0.08]">
+    <SessionSection id="partners">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
         <div>
           <Reveal>
@@ -57,12 +57,12 @@ function PartnerSlot({ partner }: { partner: SessionPartner }) {
         href={partner.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="block border-t border-white/[0.09] pt-6 transition-colors hover:border-[rgba(90,228,147,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--session-mint)]"
+        className="block transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--session-mint)]"
       >
         {content}
       </a>
     )
   }
 
-  return <div className="border-t border-white/[0.09] pt-6">{content}</div>
+  return <div>{content}</div>
 }

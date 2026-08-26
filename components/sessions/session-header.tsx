@@ -7,11 +7,10 @@ import type { BloxSession } from '@/lib/sessions/types'
 
 const LINKS = [
   { label: 'Partners', href: '#partners' },
-  { label: 'Información', href: '#informacion' },
 ] as const
 
 /**
- * Header de la Session: logo, dos anclas y el CTA siempre presente.
+ * Header de la Session: logo, ancla a partners y CTA siempre presente.
  * Sin menú hamburguesa — en mobile las anclas se caen y queda logo + CTA,
  * que es lo único que el jugador necesita desde el teléfono.
  */
@@ -27,11 +26,9 @@ export function SessionHeader({ session }: { session: BloxSession }) {
 
   return (
     <header
-      className="fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300"
+      className="fixed inset-x-0 top-0 z-50 transition-colors duration-300"
       style={{
-        borderColor: scrolled ? 'rgba(244,254,247,0.1)' : 'transparent',
-        backgroundColor: scrolled ? 'rgba(12,14,11,0.82)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(14px) saturate(1.1)' : 'none',
+        backgroundColor: scrolled ? 'var(--session-ink)' : 'transparent',
       }}
     >
       <div className="mx-auto flex h-16 w-full max-w-[1180px] items-center justify-between gap-4 px-5 sm:h-[72px] sm:px-8">

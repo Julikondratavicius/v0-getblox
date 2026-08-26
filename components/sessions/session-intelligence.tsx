@@ -19,7 +19,7 @@ export function SessionIntelligence({ session }: { session: BloxSession }) {
   const signals = intelligence.signals
 
   return (
-    <SessionSection className="border-t border-white/[0.08]">
+    <SessionSection>
       <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-20">
         {/* Idea */}
         <div>
@@ -48,7 +48,7 @@ export function SessionIntelligence({ session }: { session: BloxSession }) {
 
         {/* Señales */}
         <div className="rounded-[28px] border border-white/[0.09] bg-white/[0.018] p-6 sm:p-9">
-          <ul>
+          <ul className="space-y-1">
             {signals.map((signal, i) => (
               <SignalRow
                 key={signal.label}
@@ -77,7 +77,7 @@ export function SessionIntelligence({ session }: { session: BloxSession }) {
             </span>
           </motion.div>
 
-          <div className="mt-6 flex items-center gap-2.5 border-t border-white/[0.08] pt-5">
+          <div className="mt-7 flex items-center gap-2.5">
             <BloxMark />
             <span className="text-[11.5px] font-medium uppercase tracking-[0.18em] text-white/55">
               Blox
@@ -100,7 +100,7 @@ function SignalRow({
 }) {
   return (
     <motion.li
-      className="grid grid-cols-[minmax(84px,auto)_minmax(0,1fr)_auto] items-center gap-4 border-b border-white/[0.07] py-4 last:border-b-0 sm:gap-6"
+      className="grid grid-cols-[minmax(84px,auto)_minmax(0,1fr)_auto] items-center gap-4 py-4 sm:gap-6"
       initial={reduce ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}

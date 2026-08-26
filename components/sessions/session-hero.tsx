@@ -9,7 +9,7 @@ import type { BloxSession } from '@/lib/sessions/types'
  * `prefers-reduced-motion` ya la neutraliza globalmente.
  */
 export function SessionHero({ session }: { session: BloxSession }) {
-  const { hero, edition, when } = session
+  const { hero, edition, venue, when } = session
   const step = (ms: number) => ({ animationDelay: `${ms}ms` })
 
   return (
@@ -57,11 +57,13 @@ export function SessionHero({ session }: { session: BloxSession }) {
           className="animate-fade-up mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px]"
           style={step(480)}
         >
-          <div className="flex items-baseline gap-2">
-            <dt className="sr-only">Fecha y hora</dt>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <dt className="sr-only">Fecha, hora y sede</dt>
             <dd className="font-semibold tracking-[0.04em] text-[var(--session-paper)]">
               {when.stamp}
             </dd>
+            <span className="text-white/45" aria-hidden>·</span>
+            <dd className="font-medium text-white/75">{venue.name}</dd>
           </div>
         </dl>
 

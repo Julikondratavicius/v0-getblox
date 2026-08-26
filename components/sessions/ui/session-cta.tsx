@@ -11,7 +11,8 @@ type Size = 'md' | 'lg'
 
 /* Flat: la jerarquía la dan tamaño, color y peso. Nunca sombra. */
 const VARIANTS: Record<Variant, string> = {
-  mint: 'bg-[var(--session-mint)] text-[var(--session-ink)] hover:bg-[var(--session-soft)]',
+  mint:
+    'teams-sweep bg-[var(--session-mint)] text-[var(--session-ink)] shadow-[0_10px_30px_-8px_rgba(90,228,147,0.5)] hover:bg-[var(--session-soft)] hover:shadow-[0_16px_44px_-8px_rgba(90,228,147,0.7)]',
   outline:
     'border border-white/20 text-[var(--session-paper)] hover:border-[var(--session-mint)] hover:bg-white/[0.04]',
   ink: 'bg-[var(--session-ink)] text-[var(--session-paper)] hover:bg-[var(--session-deep)]',
@@ -57,10 +58,12 @@ export function SessionCta({
         className,
       )}
     >
-      {children}
-      {withArrow && (
-        <ArrowRight className="session-cta-arrow size-4 shrink-0" strokeWidth={2.2} aria-hidden />
-      )}
+      <span className="relative z-[1] inline-flex items-center gap-2">
+        {children}
+        {withArrow && (
+          <ArrowRight className="session-cta-arrow size-4 shrink-0" strokeWidth={2.2} aria-hidden />
+        )}
+      </span>
     </button>
   )
 }

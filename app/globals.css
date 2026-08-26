@@ -800,7 +800,7 @@ body::after {
 }
 
 .session-cta {
-  transition-property: transform, color, background-color, border-color, opacity;
+  transition-property: transform, color, background-color, border-color, box-shadow, opacity;
   transition-duration: 160ms;
   transition-timing-function: var(--session-ease);
 }

@@ -9,7 +9,7 @@ export function SessionFeaturedPartner({ session }: { session: BloxSession }) {
   const partner = session.featuredPartner
 
   return (
-    <SessionSection className="border-t border-white/[0.08]">
+    <SessionSection>
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-center lg:gap-20">
         <Reveal>
           <div className="aspect-[4/3] overflow-hidden rounded-[28px] border border-white/[0.09] lg:aspect-[4/5]">

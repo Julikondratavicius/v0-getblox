@@ -30,7 +30,7 @@ const SESSION_RECOVERY_01: BloxSession = {
   },
 
   venue: {
-    name: 'Ubicación a confirmar',
+    name: 'Club Los Caranchos',
   },
 
   hero: {
