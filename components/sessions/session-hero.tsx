@@ -71,7 +71,7 @@ export function SessionHero({ session }: { session: BloxSession }) {
         >
           <SessionCta session={session}>{hero.primaryCta}</SessionCta>
           <a
-            href="#experiencia"
+            href="#manifiesto"
             className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/20 px-7 py-4 text-[15px] font-semibold text-[var(--session-paper)] transition-colors duration-200 hover:border-[var(--session-mint)] hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--session-mint)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--session-ink)]"
           >
             {hero.secondaryCta}

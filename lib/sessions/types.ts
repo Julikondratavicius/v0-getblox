@@ -15,21 +15,6 @@ export type SessionMedia = {
   alt: string
 }
 
-/** Un módulo de la experiencia (las cuatro estaciones de la mañana). */
-export type SessionExperience = {
-  /** '01' … '04' — se muestra como índice editorial. */
-  index: string
-  /** Nombre corto de la estación. Ej: 'Recovery'. */
-  name: string
-  /** Verbo en imperativo. Ej: 'Recuperá mejor.' */
-  headline: string
-  body: string
-  /** Microcopy de cierre, en tono de manifiesto. */
-  kicker: string
-  /** Señales/etiquetas opcionales (las usa el Performance Lab). */
-  tags?: readonly string[]
-}
-
 /** Partner principal de la Session (hoy: KSC Recovery). */
 export type SessionFeaturedPartner = {
   eyebrow: string
@@ -127,12 +112,6 @@ export type BloxSession = {
     lines: readonly string[]
     closing: string
     body: string
-  }
-
-  experiences: {
-    headline: string
-    body: string
-    items: readonly SessionExperience[]
   }
 
   intelligence: {

@@ -6,13 +6,12 @@ import { SessionCta } from './ui/session-cta'
 import type { BloxSession } from '@/lib/sessions/types'
 
 const LINKS = [
-  { label: 'Experiencia', href: '#experiencia' },
   { label: 'Partners', href: '#partners' },
   { label: 'Información', href: '#informacion' },
 ] as const
 
 /**
- * Header de la Session: logo, tres anclas y el CTA siempre presente.
+ * Header de la Session: logo, dos anclas y el CTA siempre presente.
  * Sin menú hamburguesa — en mobile las anclas se caen y queda logo + CTA,
  * que es lo único que el jugador necesita desde el teléfono.
  */

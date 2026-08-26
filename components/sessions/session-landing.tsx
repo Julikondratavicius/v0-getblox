@@ -1,5 +1,4 @@
 import { SessionDetails } from './session-details'
-import { SessionExperiences } from './session-experiences'
 import { SessionFaq } from './session-faq'
 import { SessionFeaturedPartner } from './session-featured-partner'
 import { SessionFinalCta } from './session-final-cta'
@@ -48,10 +47,11 @@ export function SessionLanding({ session }: { session: BloxSession }) {
       <main>
         <SessionHero session={session} />
         <SessionManifesto session={session} />
-        <SessionExperiences session={session} />
-        <SessionIntelligence session={session} />
+        {/* KSC es lo mas importante de la pagina: va tercero, apenas termina
+            el manifiesto. El ecosistema lo sigue inmediatamente. */}
         <SessionFeaturedPartner session={session} />
         <SessionPartners session={session} />
+        <SessionIntelligence session={session} />
         <SessionDetails session={session} />
         <SessionRegistration session={session} />
         <SessionFaq session={session} />

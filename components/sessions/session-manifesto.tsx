@@ -10,7 +10,7 @@ export function SessionManifesto({ session }: { session: BloxSession }) {
   const { manifesto } = session
 
   return (
-    <SessionSection className="border-t border-white/[0.08]" narrow>
+    <SessionSection id="manifiesto" className="border-t border-white/[0.08]" narrow>
       <Reveal as="h2">
         <span className="block max-w-[16ch] text-[clamp(30px,5.4vw,58px)] font-medium leading-[1.04] tracking-[-0.035em] text-[var(--session-paper)]">
           {manifesto.headline}

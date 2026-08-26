@@ -12,10 +12,10 @@ const SESSION_RECOVERY_01: BloxSession = {
   eventId: 'session-recovery-01',
   name: 'Session Recovery',
   edition: 'Session Recovery 01',
-  partnerLine: 'Recovery × Performance',
+  partnerLine: 'Recuperación × Rendimiento',
 
   meta: {
-    title: 'Session Recovery 01 — Recovery & Performance',
+    title: 'Session Recovery 01 — Recuperación y Rendimiento',
     description:
       'Una experiencia de rugby performance para potenciar la recuperación, leer las señales del cuerpo y volver mejor al próximo desafío.',
   },
@@ -38,7 +38,7 @@ const SESSION_RECOVERY_01: BloxSession = {
     body: 'Una experiencia de rugby performance para potenciar la recuperación, entender las señales del cuerpo y volver mejor al próximo desafío.',
     primaryCta: 'Confirmar asistencia',
     secondaryCta: 'Conocer la experiencia',
-    formatLabel: 'Recovery · Performance',
+    formatLabel: 'Recuperación · Rendimiento',
     media: {
       src: null,
       alt: 'Atletas entrando en calor antes de una experiencia de performance',
@@ -57,64 +57,27 @@ const SESSION_RECOVERY_01: BloxSession = {
     body: 'Session Recovery nace para acercar esas señales al atleta y convertirlas en una experiencia concreta.',
   },
 
-  experiences: {
-    headline: 'Una mañana. Cuatro experiencias.',
-    body: 'Recovery, conocimiento, performance y competencia en un formato diseñado para participar, no para mirar.',
-    items: [
-      {
-        index: '01',
-        name: 'Recovery',
-        headline: 'Recuperá mejor.',
-        body: 'Experiencias prácticas junto a KSC Recovery para conocer y probar distintas herramientas de recuperación.',
-        kicker: 'Probá. Entendé. Recuperá.',
-      },
-      {
-        index: '02',
-        name: 'Active Recovery',
-        headline: 'Prepará el cuerpo para volver.',
-        body: 'Movilidad, descarga y diferentes estrategias aplicables después del entrenamiento y la competencia.',
-        kicker: 'Recovery también es movimiento.',
-      },
-      {
-        index: '03',
-        name: 'Blox Performance Lab',
-        headline: 'Escuchá las señales.',
-        body: 'Un espacio para entender cómo llega el atleta a través de señales simples de bienestar, recuperación y readiness.',
-        kicker: 'Lo que sentís también es información.',
-        tags: ['Sueño', 'Fatiga', 'Soreness', 'Recuperación', 'Disponibilidad'],
-      },
-      {
-        index: '04',
-        name: 'Blox Challenge',
-        headline: 'Competí.',
-        body: 'Una dinámica corta por equipos donde fuerza, estrategia y espíritu competitivo entran en juego.',
-        kicker: 'Porque seguimos siendo jugadores de rugby.',
-        tags: ['Leaderboard', 'Final', 'Premios'],
-      },
-    ],
-  },
-
   intelligence: {
     headline: 'El cuerpo deja señales.',
     body: 'Cada entrenamiento genera información. Blox conecta cómo entrenás, cómo recuperás y cómo llegás al próximo estímulo para darle más contexto a cada decisión.',
     // Valores ilustrativos: muestran la forma del dato, no el dato de nadie.
     signals: [
-      { label: 'Recovery', value: '78%', level: 0.78 },
-      { label: 'Sleep', value: '7.4 h', level: 0.82 },
-      { label: 'Fatigue', value: 'Low', level: 0.3 },
-      { label: 'Readiness', value: 'Good', level: 0.74 },
-      { label: 'Available', value: 'Yes', level: 1 },
+      { label: 'Recuperación', value: '78%', level: 0.78 },
+      { label: 'Sueño', value: '7.4 h', level: 0.82 },
+      { label: 'Fatiga', value: 'Baja', level: 0.3 },
+      { label: 'Disposición', value: 'Buena', level: 0.74 },
+      { label: 'Disponible', value: 'Sí', level: 1 },
     ],
-    resolveLabel: 'Athlete context',
+    resolveLabel: 'Contexto del atleta',
     closing: ['Más contexto.', 'Mejores decisiones.', 'Mejor cuidado del atleta.'],
   },
 
   featuredPartner: {
-    eyebrow: 'Recovery partner',
+    eyebrow: 'Partner de recuperación',
     name: 'KSC Recovery',
     body: [
-      'KSC será parte central de la experiencia, acercando herramientas, conocimiento y prácticas de recovery directamente a los jugadores.',
-      'La idea no es solamente conocer cómo funciona el recovery. Es experimentarlo.',
+      'KSC será parte central de la experiencia, acercando herramientas, conocimiento y prácticas de recuperación directamente a los jugadores.',
+      'La idea no es solamente conocer cómo funciona la recuperación. Es experimentarlo.',
     ],
     logo: { src: null, alt: 'Logo de KSC Recovery' },
     image: { src: '/sessions/session-recovery-01/ksc-recovery.png', alt: 'Atleta recuperando en un baño de hielo de KSC Recovery' },
@@ -142,9 +105,9 @@ const SESSION_RECOVERY_01: BloxSession = {
     { label: 'Fecha', value: 'Sábado', hint: '05.09' },
     { label: 'Horario', value: '10:00 → 12:00' },
     { label: 'Formato', value: 'Experiencia', hint: 'presencial' },
-    { label: 'Recovery', value: 'Herramientas', hint: 'y práctica' },
-    { label: 'Performance', value: 'Señales', hint: 'y contexto' },
-    { label: 'Cierre', value: 'Challenge', hint: 'por equipos' },
+    { label: 'Recuperación', value: 'Herramientas', hint: 'y práctica' },
+    { label: 'Rendimiento', value: 'Señales', hint: 'y contexto' },
+    { label: 'Cierre', value: 'Competencia', hint: 'por equipos' },
   ],
 
   registration: {
@@ -153,7 +116,7 @@ const SESSION_RECOVERY_01: BloxSession = {
 
     eyebrow: 'Inscripción abierta',
     headline: 'Tu lugar empieza acá.',
-    body: 'Sumate a una experiencia práctica de recovery, movimiento y performance. Dejanos tus datos para confirmar tu asistencia.',
+    body: 'Sumate a una experiencia práctica de recuperación, movimiento y rendimiento. Dejanos tus datos para confirmar tu asistencia.',
     cta: 'Confirmar mi asistencia',
     microcopy: 'Toma menos de 30 segundos. No compartimos tus datos.',
   },
@@ -161,7 +124,7 @@ const SESSION_RECOVERY_01: BloxSession = {
   faq: [
     {
       q: '¿Para quién es esta Session?',
-      a: 'Para personas que entrenan, compiten o trabajan alrededor del rugby y quieren incorporar mejores herramientas de recuperación y performance.',
+      a: 'Para personas que entrenan, compiten o trabajan alrededor del rugby y quieren incorporar mejores herramientas de recuperación y rendimiento.',
     },
     {
       q: '¿Cuándo es?',
@@ -169,7 +132,7 @@ const SESSION_RECOVERY_01: BloxSession = {
     },
     {
       q: '¿Qué vamos a hacer?',
-      a: 'La experiencia combina recovery, dinámicas de performance, actividades prácticas, challenge y presencia de marcas vinculadas al deporte.',
+      a: 'La experiencia combina recuperación, dinámicas de rendimiento, actividades prácticas, competencia y presencia de marcas vinculadas al deporte.',
     },
     {
       q: '¿Tengo que llevar algo?',
@@ -191,11 +154,11 @@ const SESSION_RECOVERY_01: BloxSession = {
 
   finalCta: {
     eyebrow: '05 · 09',
-    headline: 'Recovery is part of performance.',
-    lines: ['Recovery, movimiento y contexto.', 'Una experiencia para entender mejor tu cuerpo y volver listo para lo que sigue.'],
+    headline: 'Recuperar también es rendir.',
+    lines: ['Recuperación, movimiento y contexto.', 'Una experiencia para entender mejor tu cuerpo y volver listo para lo que sigue.'],
     cta: 'Quiero estar',
-    footnote: 'Session Recovery 01 · Recovery · Performance · Challenge',
-    media: { src: null, alt: 'Atletas después de una experiencia de recovery y performance' },
+    footnote: 'Session Recovery 01 · Recuperación · Rendimiento · Competencia',
+    media: { src: null, alt: 'Atletas después de una experiencia de recuperación y rendimiento' },
   },
 }
 

@@ -2,7 +2,6 @@ import { ArrowUpRight } from 'lucide-react'
 import { Reveal } from '@/components/teams/ui/reveal'
 import { SessionSection, SessionEyebrow } from './ui/session-section'
 import { SessionMedia } from './ui/session-media'
-import { PartnerWordmark } from './ui/partner-wordmark'
 import type { BloxSession } from '@/lib/sessions/types'
 
 /** Partner principal de recovery (hoy: KSC). Bloque editorial, imagen grande. */
@@ -41,7 +40,6 @@ export function SessionFeaturedPartner({ session }: { session: BloxSession }) {
 
           <Reveal delay={0.18}>
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <PartnerWordmark name={partner.name} logo={partner.logo} size="lg" />
               {partner.cta && (
                 <a
                   href={partner.cta.href}
