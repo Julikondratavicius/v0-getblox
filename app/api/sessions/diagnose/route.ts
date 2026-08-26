@@ -30,7 +30,7 @@ function fingerprint(value: string | undefined): string | null {
 }
 
 export async function POST(request: NextRequest) {
-  let body: { password?: string; resendFingerprint?: string; send?: boolean; html?: boolean } = {}
+  let body: { password?: string; resendFingerprint?: string; resendKey?: string; send?: boolean; html?: boolean } = {}
   try {
     body = (await request.json()) as typeof body
   } catch {
@@ -57,9 +57,21 @@ export async function POST(request: NextRequest) {
     Boolean(expectedFingerprint) &&
     body.resendFingerprint === expectedFingerprint
 
-  if (!byPassword && !byFingerprint) {
+  // La key completa también sirve, comparada sin espacios: si en Vercel quedó
+  // guardada con un salto de línea o un espacio al final, la huella no coincide
+  // aunque el valor sea "el mismo". Esta comparación lo detecta igual.
+  const byKey =
+    Boolean(body.resendKey) &&
+    Boolean(resendKey) &&
+    body.resendKey!.trim() === resendKey!.trim()
+
+  if (!byPassword && !byFingerprint && !byKey) {
     return NextResponse.json(
-      { error: 'No autorizado.', pista: 'ni la password de HQ ni la huella de RESEND_API_KEY coinciden' },
+      {
+        error: 'No autorizado.',
+        pista: 'ni la password de HQ ni la RESEND_API_KEY enviada coinciden con las del entorno',
+        keyCargadaEnEsteEntorno: Boolean(resendKey),
+      },
       { status: 401 },
     )
   }

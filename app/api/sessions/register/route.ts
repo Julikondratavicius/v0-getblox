@@ -74,10 +74,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Origen no autorizado.' }, { status: 403 })
     }
 
+    // Tope alto: sólo frena un bot. Probar la inscripción muchas veces seguidas
+    // desde la misma IP tiene que poder hacerse sin chocarse con el limitador.
     const ipLimit = await checkRateLimit({
       scope: `session-registration:${EMAIL_FLOW_VERSION}:ip`,
       identifier: getClientIp(request),
-      limit: 8,
+      limit: 120,
       windowSeconds: 60 * 60,
     })
     if (!ipLimit.allowed) {
@@ -109,15 +111,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Escribí un email válido.', field: 'email' }, { status: 400 })
     }
 
-    const emailLimit = await checkRateLimit({
-      scope: `session-registration:${EMAIL_FLOW_VERSION}:${session.eventId}`,
-      identifier: email,
-      limit: 4,
-      windowSeconds: 24 * 60 * 60,
-    })
-    if (!emailLimit.allowed) {
-      return tooManyRequests(emailLimit, 'Ya recibimos varios intentos con este email.')
-    }
+    // Sin tope por email: hay que poder anotarse y volver a probar con el mismo
+    // mail las veces que haga falta. Lo único que frena abuso es el tope por IP.
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -134,7 +129,7 @@ export async function POST(request: NextRequest) {
     })
 
     // ── 1. Guardar. Es lo único que define si la inscripción existe. ─────────
-    const { data: registration, error: insertError } = await supabase
+    let { data: registration, error: insertError } = await supabase
       .from('session_registrations')
       .insert({
         event_id: session.eventId,
@@ -146,11 +141,25 @@ export async function POST(request: NextRequest) {
       .select('id')
       .single()
 
+    /**
+     * Mail repetido: NO se rechaza.
+     *
+     * El índice único sigue existiendo (una persona = una fila), pero volver a
+     * anotarse con el mismo mail actualiza la fila y vuelve a mandar el aviso,
+     * en vez de devolver un 409. Así se puede probar el circuito completo las
+     * veces que haga falta sin quedar bloqueado por el propio mail.
+     */
     if (insertError?.code === '23505') {
-      return NextResponse.json(
-        { error: 'Ya hay una inscripción con este email.', field: 'email' },
-        { status: 409 },
-      )
+      const { data: updated, error: updateError } = await supabase
+        .from('session_registrations')
+        .update({ first_name: input.firstName, last_name: input.lastName, email })
+        .eq('event_id', session.eventId)
+        .eq('email_normalized', email)
+        .select('id')
+        .single()
+
+      registration = updated
+      insertError = updateError
     }
 
     if (isMissingRegistrationTable(insertError)) {
