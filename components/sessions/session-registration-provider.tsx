@@ -3,7 +3,6 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -59,10 +58,6 @@ export function SessionRegistrationProvider({
   const fieldId = useId()
   const inputs = useRef<Partial<Record<FieldName, HTMLInputElement | null>>>({})
 
-  useEffect(() => {
-    if (adapter.getStatus(session.eventId) === 'confirmed') setPhase('confirmed')
-  }, [adapter, session.eventId])
-
   /** Al corregir un campo su error se va solo: no espera al próximo submit. */
   function updateField(field: FieldName, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -113,13 +108,23 @@ export function SessionRegistrationProvider({
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen)
     if (!nextOpen) {
+      setPhase('form')
       setFieldErrors({})
       setFormError(null)
     }
   }
 
+  function openRegistration() {
+    // Temporalmente ignoramos la confirmación guardada en el dispositivo para
+    // poder repetir la inscripción y verificar todos los emails del flujo.
+    setPhase('form')
+    setFieldErrors({})
+    setFormError(null)
+    setOpen(true)
+  }
+
   return (
-    <RegistrationContext.Provider value={{ openRegistration: () => setOpen(true) }}>
+    <RegistrationContext.Provider value={{ openRegistration }}>
       {children}
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
