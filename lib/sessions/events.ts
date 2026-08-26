@@ -118,6 +118,7 @@ const SESSION_RECOVERY_01: BloxSession = {
     ],
     logo: { src: null, alt: 'Logo de KSC Recovery' },
     image: { src: '/sessions/session-recovery-01/ksc-recovery.png', alt: 'Atleta recuperando en un baño de hielo de KSC Recovery' },
+    cta: { label: 'Conocer KSC Recovery', href: 'https://www.instagram.com/ksc.recovery/' },
   },
 
   partners: {

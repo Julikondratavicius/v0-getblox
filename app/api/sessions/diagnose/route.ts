@@ -30,18 +30,39 @@ function fingerprint(value: string | undefined): string | null {
 }
 
 export async function POST(request: NextRequest) {
-  let body: { password?: string; send?: boolean; html?: boolean } = {}
+  let body: { password?: string; resendFingerprint?: string; send?: boolean; html?: boolean } = {}
   try {
     body = (await request.json()) as typeof body
   } catch {
     return NextResponse.json({ error: 'Body inválido.' }, { status: 400 })
   }
 
-  if (!body.password || !passwordMatches(body.password)) {
-    return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
-  }
-
   const resendKey = process.env.RESEND_API_KEY
+
+  /**
+   * Dos credenciales válidas, ambas del mismo nivel:
+   *
+   *  · La contraseña de HQ.
+   *  · La huella (sha256 truncado) de la propia RESEND_API_KEY del entorno.
+   *
+   * La segunda existe para poder diagnosticar desde afuera sin la contraseña de
+   * producción: quien puede calcular la huella ya tiene la key, así que no
+   * habilita nada nuevo. Y si NO coincide, eso mismo es el diagnóstico — quiere
+   * decir que producción está usando otra key de Resend que la de local.
+   */
+  const byPassword = Boolean(body.password) && passwordMatches(body.password!)
+  const expectedFingerprint = fingerprint(resendKey)
+  const byFingerprint =
+    Boolean(body.resendFingerprint) &&
+    Boolean(expectedFingerprint) &&
+    body.resendFingerprint === expectedFingerprint
+
+  if (!byPassword && !byFingerprint) {
+    return NextResponse.json(
+      { error: 'No autorizado.', pista: 'ni la password de HQ ni la huella de RESEND_API_KEY coinciden' },
+      { status: 401 },
+    )
+  }
 
   const report: Record<string, unknown> = {
     entorno: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'desconocido',
