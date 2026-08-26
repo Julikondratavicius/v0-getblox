@@ -1289,6 +1289,53 @@ function HyroxStationConfig({
   )
 }
 
+/**
+ * Nombre del bloque.
+ *
+ * Es un textarea y no un input porque el input recorta: el coach escribía
+ * "Entrada en calor & movilidad" y veía "Entrada en Calor & Movi". Acá el campo
+ * crece hacia abajo y la frase se lee entera, sea la que sea. Enter no hace
+ * nada — el nombre es una sola línea, aunque ocupe varios renglones.
+ */
+function BlockNameField({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  const ref = React.useRef<HTMLTextAreaElement>(null)
+
+  // El alto sale del contenido. Se recalcula también al cambiar el ANCHO: al
+  // achicar la ventana el texto pasa a ocupar más renglones. Solo el ancho —
+  // escuchar el alto sería un loop, porque el alto lo estamos escribiendo acá.
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight}px`
+    }
+    fit()
+    let lastWidth = el.clientWidth
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? lastWidth
+      if (width === lastWidth) return
+      lastWidth = width
+      fit()
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [value])
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+      placeholder="Nombre del bloque"
+      aria-label="Nombre del bloque"
+      className="min-w-0 flex-1 resize-none overflow-hidden rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-1.5 text-[12px] font-semibold leading-snug text-[#0A0A0A] outline-none transition-colors placeholder:font-medium placeholder:text-[#a8a7a2] hover:border-[#d4d4d4] focus:border-[#2a6b4a] focus:bg-white focus:ring-2 focus:ring-[#2a6b4a]/15"
+    />
+  )
+}
+
 function SectionCard({
   section,
   dayId,
@@ -1366,8 +1413,14 @@ function SectionCard({
     <>
       <div className="rounded-lg border border-[#E5E5E5] bg-white">
         {/* Header de sección */}
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 py-3">
+          {/*
+            `basis` reclama un ancho mínimo para el nombre: cuando la fila no da
+            para el nombre entero y los botones, los botones bajan a la línea de
+            abajo en vez de comerse el input. El nombre del bloque es lo que el
+            coach escribe y lo que después lee el atleta: nunca se recorta.
+          */}
+          <div className="flex min-w-0 flex-1 basis-[15rem] items-center gap-2">
             {/* Tipo de bloque — badge no editable (viene de plantilla o rutina guardada) */}
             {typeMeta && (
               <span
@@ -1393,13 +1446,8 @@ function SectionCard({
               </button>
             </IconTooltip>
 
-            {/* Editar nombre */}
-            <input
-              className="min-w-0 flex-1 bg-transparent text-[12px] font-semibold text-[#0A0A0A] outline-none placeholder:text-[#737373] focus:text-[#0A0A0A]"
-              value={section.name}
-              onChange={(e) => onUpdate({ name: e.target.value })}
-              placeholder="Nombre del bloque"
-            />
+            {/* Editar nombre — campo de verdad: en reposo ya se ve que se escribe acá */}
+            <BlockNameField value={section.name} onChange={(name) => onUpdate({ name })} />
             {section.collapsed && cfgSummary && (
               <span className="shrink-0 text-[11px] font-medium" style={{ color: accent.text }}>{cfgSummary}</span>
             )}
