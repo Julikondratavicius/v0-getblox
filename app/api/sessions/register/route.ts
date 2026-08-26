@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createHash } from 'crypto'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { z } from 'zod'
@@ -54,11 +53,6 @@ function isMissingRegistrationTable(error: { code?: string; message?: string } |
     error.code === '42P01' ||
     /session_registrations.*not found/i.test(error.message ?? '')
   )
-}
-
-function registrationEmailKey(eventId: string, email: string): string {
-  const digest = createHash('sha256').update(email).digest('hex').slice(0, 32)
-  return `session-registration/${EMAIL_FLOW_VERSION}/${eventId}/${digest}`
 }
 
 function isAllowedOrigin(request: NextRequest): boolean {
@@ -252,13 +246,15 @@ export async function POST(request: NextRequest) {
     // ── 3. Confirmar a quien se anota. Sólo con dominio propio verificado. ───
     if (canEmailRegistrant()) {
       try {
-        const { error: confirmationError } = await resend.emails.send(
-          {
-            from: sessionsFrom(),
-            to: [email],
-            replyTo: sessionsNotificationEmail(),
-            subject: `Estás anotado · ${session.edition}`,
-            text: [
+        // Temporalmente sin idempotencia: durante la prueba del flujo cada
+        // reintento tiene que generar un email nuevo. Restaurar la clave por
+        // evento + email cuando la entrega esté validada.
+        const { error: confirmationError } = await resend.emails.send({
+          from: sessionsFrom(),
+          to: [email],
+          replyTo: sessionsNotificationEmail(),
+          subject: `Estás anotado · ${session.edition}`,
+          text: [
               `Hola ${input.firstName},`,
               '',
               `Confirmamos tu lugar en ${session.edition}.`,
@@ -266,8 +262,8 @@ export async function POST(request: NextRequest) {
               '',
               'Te vamos a escribir con los detalles antes del evento.',
               session.registration.publicUrl,
-            ].join('\n'),
-            html: `
+          ].join('\n'),
+          html: `
               <!doctype html>
               <html lang="es">
                 <body style="margin:0;background:#f2f5f2;font-family:Arial,sans-serif;color:#182019;">
@@ -291,10 +287,8 @@ export async function POST(request: NextRequest) {
                   </table>
                 </body>
               </html>
-            `,
-          },
-          { idempotencyKey: `${registrationEmailKey(session.eventId, email)}/confirmation` },
-        )
+          `,
+        })
 
         if (confirmationError) {
           console.error('[sessions/register] Confirmación al inscripto falló:', confirmationError.message)
