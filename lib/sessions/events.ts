@@ -93,7 +93,7 @@ const SESSION_RECOVERY_01: BloxSession = {
       {
         name: 'Delites',
         category: 'Indumentaria',
-        logoSrc: '/sessions/session-recovery-01/delites.png',
+        logoSrc: '/sessions/session-recovery-01/delites.png?v=20260826',
       },
       { name: 'Partner 02', category: 'Nutrición' },
       { name: 'Partner 03', category: 'Entrenamiento' },
