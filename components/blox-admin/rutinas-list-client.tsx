@@ -45,6 +45,30 @@ function asStringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : []
 }
 
+/**
+ * La fecha que le importa al coach es la de la última vez que la tocó.
+ *
+ * Mostrar siempre "Creada" mentía en el caso más común: el coach reusa una
+ * rutina de hace dos semanas, le cambia el nombre a "Caranchos miércoles 26/8"
+ * y la lista seguía diciendo la fecha del molde original. Si hubo una edición
+ * posterior al alta, mandamos esa. El margen de un minuto se come el ruido del
+ * propio alta, que escribe la fila en más de un paso.
+ */
+const EDIT_NOISE_MS = 60_000
+
+function routineStamp(r: Pick<RoutineRow, 'created_at' | 'updated_at'>): { label: 'Creada' | 'Editada'; text: string } | null {
+  const created = r.created_at ? new Date(r.created_at) : null
+  const updated = r.updated_at ? new Date(r.updated_at) : null
+  const validCreated = created && !Number.isNaN(created.getTime()) ? created : null
+  const validUpdated = updated && !Number.isNaN(updated.getTime()) ? updated : null
+
+  const edited = !!(validCreated && validUpdated && validUpdated.getTime() - validCreated.getTime() > EDIT_NOISE_MS)
+  const date = edited ? validUpdated : (validCreated ?? validUpdated)
+  if (!date) return null
+
+  return { label: edited ? 'Editada' : 'Creada', text: format(date, 'd MMM yyyy', { locale: es }) }
+}
+
 type UiState =
   | { kind: 'loading' }
   | { kind: 'empty' }
@@ -100,6 +124,7 @@ function RutinaCard({
   assignment?: AssignmentMeta
 }) {
   const s = statusLabel(r.status)
+  const stamp = routineStamp(r)
   const assignLabel = assignmentLabel(assignment)
 
   return (
@@ -122,9 +147,9 @@ function RutinaCard({
           <Calendar className="size-3.5" strokeWidth={1.75} />
           {r.duration_weeks} sem.
         </span>
-        {r.created_at && (
+        {stamp && (
           <span className="flex items-center gap-1">
-            {format(new Date(r.created_at), 'd MMM yyyy', { locale: es })}
+            {stamp.label} {stamp.text}
           </span>
         )}
         {r.has_template && (
@@ -261,13 +286,14 @@ function RutinasTable({
             <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#737373]">Rutina</th>
             <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#737373]">Duración</th>
             <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#737373]">Asignada a</th>
-            <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#737373]">Creada</th>
+            <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[#737373]">Fecha</th>
             <th className="px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider text-[#737373]">Acciones</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => {
             const s = statusLabel(r.status)
+            const stamp = routineStamp(r)
             const assignLabel = assignmentLabel(assignments[r.id])
             return (
               <tr
@@ -318,9 +344,9 @@ function RutinasTable({
                     : <span className="text-[#a8a7a2]">Sin asignar</span>}
                 </td>
 
-                {/* Creada */}
+                {/* Fecha: la de la última edición, si la hubo */}
                 <td className="whitespace-nowrap px-4 py-3 text-[13px] text-[#525252]">
-                  {r.created_at ? format(new Date(r.created_at), 'd MMM yyyy', { locale: es }) : '—'}
+                  {stamp ? <><span className="text-[#a8a7a2]">{stamp.label}</span> {stamp.text}</> : '—'}
                 </td>
 
                 {/* Acciones */}
