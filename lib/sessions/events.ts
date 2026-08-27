@@ -77,7 +77,7 @@ const SESSION_RECOVERY_01: BloxSession = {
       'KSC será parte central de la experiencia, acercando herramientas, conocimiento y prácticas de recuperación directamente a los jugadores.',
       'La idea no es solamente conocer cómo funciona la recuperación. Es experimentarlo.',
     ],
-    logo: { src: '/sessions/session-recovery-01/ksc-recovery.svg', alt: 'Logo de KSC Recovery' },
+    logo: { src: '/sessions/session-recovery-01/ksc-recovery.svg?v=20260827', alt: 'Logo de KSC Recovery' },
     image: { src: '/sessions/session-recovery-01/ksc-recovery.png', alt: 'Atleta recuperando en un baño de hielo de KSC Recovery' },
     cta: { label: 'Conocer KSC Recovery', href: 'https://www.instagram.com/ksc.recovery/' },
   },
