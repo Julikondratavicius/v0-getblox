@@ -5,7 +5,7 @@ import type { BloxSession } from '@/lib/sessions/types'
 /** Información del evento. Mantiene el lienzo oscuro y se lee de un vistazo. */
 export function SessionDetails({ session }: { session: BloxSession }) {
   return (
-    <SessionSection id="informacion" className="border-t border-white/[0.08]">
+    <SessionSection id="informacion">
       {/* El nombre de la edición hace de encabezado de la sección: no hay otro
           título posible acá y sin él el bloque queda sin ancla para lectores. */}
       <Reveal as="h2">

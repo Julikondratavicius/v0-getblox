@@ -75,7 +75,6 @@ export default function CiudadesIndex() {
       </div>
 
       {/* Divider */}
-      <hr className="mb-10 border-border" />
 
       {/* Cities by country */}
       <div className="pb-20">

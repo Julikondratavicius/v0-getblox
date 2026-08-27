@@ -110,7 +110,6 @@ export default function HyroxHub() {
         </p>
       </div>
 
-      <hr className="mb-12 border-border" />
 
       {/* Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

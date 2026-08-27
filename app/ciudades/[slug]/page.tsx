@@ -172,7 +172,6 @@ export default async function CiudadPage({
       </header>
 
       <div className="pb-20">
-        <hr className="mb-10 border-border/40" />
 
         {/* Descripción */}
         <section className="mb-12">
@@ -461,7 +460,7 @@ export default async function CiudadPage({
       </div>
 
       {/* CTA Blox */}
-      <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
+      <div className="bg-[#f0faf5] px-6 py-12 dark:bg-[#141814]">
         <div className="mx-auto max-w-[540px] text-center">
           <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-primary">
             ¿Sos entrenador de Hyrox en {ciudad.pais}?
@@ -479,7 +478,7 @@ export default async function CiudadPage({
             rel="noopener noreferrer"
             className="inline-block rounded-lg bg-primary px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[var(--blox-primary-dark)]"
           >
-            Agendar una charla →
+            Agendar una llamada →
           </a>
         </div>
       </div>

@@ -23,7 +23,7 @@ const ROWS: { challenge: string; blox: string; old: string }[] = [
 
 export function ComparativaSection() {
   return (
-    <Section id="comparativa" className="border-t border-[var(--blox-border)]">
+    <Section id="comparativa">
       <div className="mx-auto max-w-[720px] text-center">
         <Reveal className="flex justify-center">
           <SectionLabel>La comparativa</SectionLabel>

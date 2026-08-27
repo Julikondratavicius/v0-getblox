@@ -157,7 +157,6 @@ export function BlogArticleLayout({
               <span>·</span>
               <time dateTime={meta.date}>{meta.dateLabel}</time>
             </div>
-            <hr className="mt-8 border-border" />
           </header>
 
           {/* Article body */}
@@ -188,7 +187,7 @@ export function BlogArticleLayout({
       </div>
 
       {/* CTA — full width con inner centrado */}
-      <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-4 py-12 sm:px-8 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
+      <div className="bg-[#f0faf5] px-4 py-12 sm:px-8 dark:bg-[#141814]">
         <div className="mx-auto max-w-[560px] text-center">
           <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-primary">
             ¿Entrenás atletas?

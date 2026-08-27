@@ -482,7 +482,7 @@ export default function PrivacidadPage() {
         </div>
 
         {/* Footer nav */}
-        <div className="mt-14 flex flex-wrap items-center gap-6 border-t border-[#edece7] pt-8 text-[13px] text-[#726f6b]">
+        <div className="mt-14 flex flex-wrap items-center gap-6 pt-8 text-[13px] text-[#726f6b]">
           <Link href="/" className="hover:text-[#302f2b]">← Volver al inicio</Link>
           <Link href="/terminos" className="hover:text-[#302f2b]">Términos y Condiciones</Link>
           <span>© {new Date().getFullYear()} Blox Technologies S.R.L.</span>

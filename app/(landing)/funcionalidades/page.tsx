@@ -71,13 +71,13 @@ export default function FuncionalidadesIndexPage() {
           </Reveal>
           <Reveal delay={0.18}>
             <div className="mt-9 flex justify-center">
-              <AccessButton>Agendar una charla</AccessButton>
+              <AccessButton>Agendar una llamada</AccessButton>
             </div>
           </Reveal>
         </div>
       </Section>
 
-      <Section className="border-t border-[var(--blox-border)] !pt-0">
+      <Section className="!pt-0">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, name, desc, href }, i) => (
             <Reveal key={href} delay={0.05 * i}>

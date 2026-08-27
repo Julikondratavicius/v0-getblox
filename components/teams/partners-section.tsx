@@ -15,7 +15,7 @@ const ALLIANCE_ACCESS = [
 
 export function PartnersSection() {
   return (
-    <Section id="partners" className="border-t border-[var(--blox-border)]">
+    <Section id="partners">
       <div className="grid gap-12 lg:grid-cols-[0.82fr_1.18fr] lg:items-center lg:gap-16">
         <div>
           <Reveal>

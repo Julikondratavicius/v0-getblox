@@ -26,7 +26,7 @@ const PROOF: { n: string; icon: typeof MapPin; title: string; desc: string }[] =
 
 export function PruebaSocialSection() {
   return (
-    <Section id="respaldo" className="border-t border-[var(--blox-border)]">
+    <Section id="respaldo">
       <div className="mx-auto max-w-[760px] text-center">
         <Reveal className="flex justify-center">
           <SectionLabel>Infraestructura real</SectionLabel>

@@ -15,7 +15,7 @@ const sizes: Record<Size, string> = {
  * intermedio.
  */
 export function AccessButton({
-  children = 'Agendar una charla',
+  children = 'Agendar una llamada',
   size = 'lg',
   className,
 }: {

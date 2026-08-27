@@ -24,7 +24,7 @@ export function FeatureFAQ({ items }: { items: { q: string; a: string }[] }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Section className="border-t border-[var(--blox-border)]">
+      <Section>
         <div className="mx-auto max-w-[760px]">
           <Reveal className="flex justify-center">
             <SectionLabel>Preguntas frecuentes</SectionLabel>

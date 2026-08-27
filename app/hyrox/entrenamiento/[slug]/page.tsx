@@ -88,7 +88,6 @@ export default async function StationPage({
           </div>
         </header>
 
-        <hr className="mb-10 border-border" />
 
         {/* Contenido */}
         <div className="grid grid-cols-1 gap-8 pb-20 lg:grid-cols-2">
@@ -192,7 +191,7 @@ export default async function StationPage({
         </div>
 
         {/* Navegación entre estaciones */}
-        <div className="mb-20 flex items-center justify-between gap-4 border-t border-border pt-8">
+        <div className="mb-20 flex items-center justify-between gap-4 pt-8">
           {prev ? (
             <Link
               href={`/hyrox/entrenamiento/${prev.slug}`}
@@ -226,7 +225,7 @@ export default async function StationPage({
       </div>
 
       {/* CTA */}
-      <div className="border-t border-[#c6e8d6] bg-[#f0faf5] px-6 py-12 dark:border-[rgba(42,107,74,0.25)] dark:bg-[#141814]">
+      <div className="bg-[#f0faf5] px-6 py-12 dark:bg-[#141814]">
         <div className="mx-auto max-w-[540px] text-center">
           <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-primary">
             ¿Sos entrenador de Hyrox?
@@ -243,7 +242,7 @@ export default async function StationPage({
             rel="noopener noreferrer"
             className="inline-block rounded-lg bg-primary px-7 py-3.5 text-[15px] font-semibold text-white hover:bg-[var(--blox-primary-dark)]"
           >
-            Agendar una charla →
+            Agendar una llamada →
           </a>
         </div>
       </div>

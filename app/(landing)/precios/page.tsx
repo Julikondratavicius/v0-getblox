@@ -67,7 +67,7 @@ export default function PreciosPage() {
           <FeatureFAQ items={FAQ} />
 
           {/* CTA final → demo */}
-          <Section className="relative border-t border-[var(--blox-border)]">
+          <Section className="relative">
             <div className="relative mx-auto max-w-[680px] text-center">
               <Reveal as="h2">
                 <span className="block text-[30px] font-medium leading-[1.1] tracking-[-0.03em] text-white sm:text-[44px]">

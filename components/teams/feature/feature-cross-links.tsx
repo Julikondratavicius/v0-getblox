@@ -14,7 +14,7 @@ export function FeatureCrossLinks({
   title?: string
 }) {
   return (
-    <Section className="border-t border-[var(--blox-border)]">
+    <Section>
       <Reveal className="flex justify-center">
         <SectionLabel>{title}</SectionLabel>
       </Reveal>

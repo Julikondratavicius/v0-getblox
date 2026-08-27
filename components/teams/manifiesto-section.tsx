@@ -9,7 +9,7 @@ const LINES = [
 export function ManifiestoSection() {
   return (
     <section
-      className="relative z-[1] overflow-hidden border-y border-[var(--blox-border)] px-5 sm:px-8"
+      className="relative z-[1] overflow-hidden px-5 sm:px-8"
       style={{ paddingTop: 'var(--teams-section-py)', paddingBottom: 'var(--teams-section-py)' }}
     >
       <div className="mx-auto max-w-[900px]">

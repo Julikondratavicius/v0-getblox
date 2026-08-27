@@ -10,7 +10,7 @@ export function SessionFooter({ session }: { session: BloxSession }) {
   ]
 
   return (
-    <footer className="border-t border-white/[0.08] px-5 py-14 sm:px-8">
+    <footer className="px-5 py-14 sm:px-8">
       <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-10 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <TeamsLogo widthPx={86} />

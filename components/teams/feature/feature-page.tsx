@@ -80,7 +80,7 @@ export function FeaturePage(d: FeaturePageData) {
           </Reveal>
           <Reveal delay={0.24}>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <AccessButton>Agendar una charla</AccessButton>
+              <AccessButton>Agendar una llamada</AccessButton>
               <BloxButton href="/#funcionalidades" variant="secondary" size="lg">
                 Ver todas las funcionalidades
               </BloxButton>
@@ -90,7 +90,7 @@ export function FeaturePage(d: FeaturePageData) {
       </Section>
 
       {/* 3. Problema */}
-      <Section className="border-t border-[var(--blox-border)]">
+      <Section>
         <div className="mx-auto max-w-[860px]">
           <Reveal>
             <SectionLabel>El problema real</SectionLabel>
@@ -128,7 +128,7 @@ export function FeaturePage(d: FeaturePageData) {
       </Section>
 
       {/* 4. Paso a paso */}
-      <Section className="border-t border-[var(--blox-border)]">
+      <Section>
         <div className="mx-auto max-w-[720px] text-center">
           <Reveal className="flex justify-center">
             <SectionLabel>{d.stepsLabel}</SectionLabel>
@@ -176,7 +176,7 @@ export function FeaturePage(d: FeaturePageData) {
       </Section>
 
       {/* 5. Detalle técnico */}
-      <Section className="border-t border-[var(--blox-border)]">
+      <Section>
         <div className="mx-auto max-w-[760px]">
           <Reveal>
             <div className="rounded-[var(--teams-radius-lg)] border border-[var(--blox-border)] bg-[var(--blox-surface)] p-7 sm:p-9">
@@ -193,7 +193,7 @@ export function FeaturePage(d: FeaturePageData) {
       <FeatureCTABanner title={d.ctaBanner} />
 
       {/* 7. Profundización */}
-      <Section className="border-t border-[var(--blox-border)]">
+      <Section>
         <div className="mx-auto max-w-[900px]">
           <Reveal>
             <SectionLabel>{d.deepDiveLabel}</SectionLabel>

@@ -94,7 +94,6 @@ export default function RankingsPage() {
           </div>
         </div>
 
-        <hr className="mb-8 border-border" />
 
         {/* Cards por grupo */}
         {GRUPOS.map((g) => {

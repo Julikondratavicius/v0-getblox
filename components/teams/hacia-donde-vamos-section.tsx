@@ -26,7 +26,7 @@ const HORIZONS: { icon: typeof Link2; phase: string; title: string; desc: string
 
 export function HaciaDondeVamosSection() {
   return (
-    <Section id="futuro" className="border-t border-[var(--blox-border)]">
+    <Section id="futuro">
       <div className="mx-auto max-w-[760px] text-center">
         <Reveal className="flex justify-center">
           <SectionLabel>Hacia dónde vamos</SectionLabel>

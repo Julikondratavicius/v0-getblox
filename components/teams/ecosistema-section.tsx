@@ -127,7 +127,7 @@ export function EcosistemaSection() {
   const tab = TABS.find((t) => t.key === active) ?? TABS[0]
 
   return (
-    <Section id="ecosistema" className="border-t border-[var(--blox-border)]">
+    <Section id="ecosistema">
       <div className="mx-auto max-w-[760px] text-center">
         <Reveal className="flex justify-center">
           <SectionLabel>El ecosistema central</SectionLabel>

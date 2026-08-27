@@ -4,7 +4,7 @@ import { DEMO_CALENDLY_URL } from '@/lib/marketing'
 
 /** CTA de agendamiento reutilizable, sin modal ni captura intermedia. */
 export function RequestAccessButton({
-  children = 'Agendar una charla',
+  children = 'Agendar una llamada',
   variant = 'primary',
   size = 'md',
   className,

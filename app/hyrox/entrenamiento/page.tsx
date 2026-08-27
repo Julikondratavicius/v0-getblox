@@ -38,7 +38,6 @@ export default function EntrenamientoIndex() {
         </p>
       </div>
 
-      <hr className="mb-10 border-border" />
 
       {/* Grid de estaciones */}
       <div className="grid grid-cols-2 gap-4 pb-24 sm:grid-cols-2 lg:grid-cols-4">

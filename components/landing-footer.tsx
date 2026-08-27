@@ -43,7 +43,6 @@ const D = {
   bg:      '#0c0c0a',
   text:    '#a0a89e',
   textHi:  '#edeae2',
-  border:  'rgba(255,255,255,0.07)',
   mono:    '#5a5a56',
 } as const
 
@@ -87,8 +86,7 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
           </div>
 
           <div
-            className="flex flex-col gap-2 border-t pt-8 sm:flex-row sm:items-center sm:justify-between"
-            style={{ borderColor: D.border }}
+            className="flex flex-col gap-2 pt-8 sm:flex-row sm:items-center sm:justify-between"
           >
             <p className="font-mono text-[11.5px]" style={{ color: D.mono }}>
               © 2026 Blox. Todos los derechos reservados.
@@ -144,7 +142,7 @@ export function LandingFooter({ forceDark = false }: { forceDark?: boolean }) {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-[11.5px] text-muted-foreground">
             © 2026 Blox. Todos los derechos reservados.
           </p>

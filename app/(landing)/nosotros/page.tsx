@@ -49,7 +49,7 @@ export default function NosotrosPage() {
           </Section>
 
           {/* El porqué */}
-          <Section className="border-t border-[var(--blox-border)]">
+          <Section>
             <div className="mx-auto max-w-[760px]">
               <Reveal>
                 <SectionLabel>El porqué</SectionLabel>
@@ -72,7 +72,7 @@ export default function NosotrosPage() {
           </Section>
 
           {/* La creencia */}
-          <Section className="border-t border-[var(--blox-border)]">
+          <Section>
             <div className="mx-auto max-w-[820px] text-center">
               <Reveal className="flex justify-center">
                 <SectionLabel>La creencia</SectionLabel>
@@ -87,7 +87,7 @@ export default function NosotrosPage() {
           </Section>
 
           {/* Lo que construimos */}
-          <Section className="border-t border-[var(--blox-border)]">
+          <Section>
             <div className="mx-auto max-w-[760px]">
               <Reveal>
                 <SectionLabel>Lo que construimos</SectionLabel>
@@ -114,7 +114,7 @@ export default function NosotrosPage() {
           </Section>
 
           {/* Hacia dónde vamos */}
-          <Section className="border-t border-[var(--blox-border)]">
+          <Section>
             <div className="mx-auto max-w-[760px]">
               <Reveal>
                 <SectionLabel>Hacia dónde vamos</SectionLabel>
@@ -137,7 +137,7 @@ export default function NosotrosPage() {
           </Section>
 
           {/* CTA */}
-          <Section className="relative border-t border-[var(--blox-border)]">
+          <Section className="relative">
             <div className="relative mx-auto max-w-[720px] text-center">
               <Reveal as="h2">
                 <span className="block text-[30px] font-medium leading-[1.1] tracking-[-0.03em] text-white sm:text-[44px]">
@@ -146,7 +146,7 @@ export default function NosotrosPage() {
               </Reveal>
               <Reveal delay={0.1}>
                 <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                  <AccessButton>Agendar una charla</AccessButton>
+                  <AccessButton>Agendar una llamada</AccessButton>
                   <BloxButton href="mailto:getbloxapp@gmail.com" variant="secondary" size="lg">
                     Hablar con nosotros
                   </BloxButton>

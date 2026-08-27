@@ -14,7 +14,7 @@ const FEATURES: { icon: typeof Bell; name: string; benefit: string; href: string
 
 export function ExploraEcosistemaSection() {
   return (
-    <Section id="funcionalidades" className="border-t border-[var(--blox-border)]">
+    <Section id="funcionalidades">
       <div className="mx-auto max-w-[720px] text-center">
         <Reveal className="flex justify-center">
           <SectionLabel>Explorá el ecosistema</SectionLabel>

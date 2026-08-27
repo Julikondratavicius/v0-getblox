@@ -26,7 +26,7 @@ export function SessionFaq({ session }: { session: BloxSession }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <SessionSection className="border-t border-white/[0.08]" narrow>
+      <SessionSection narrow>
         <Reveal>
           <SessionEyebrow>Antes de venir</SessionEyebrow>
         </Reveal>

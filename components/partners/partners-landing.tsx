@@ -116,7 +116,7 @@ export function PartnersLanding() {
       <TeamsNavbar />
 
       <main>
-        <section className="relative flex min-h-[100svh] items-center overflow-hidden border-b border-white/[0.07] px-5 pb-20 pt-28 sm:px-10 lg:px-16">
+        <section className="relative flex min-h-[100svh] items-center overflow-hidden px-5 pb-20 pt-28 sm:px-10 lg:px-16">
           <div className="partners-orbit pointer-events-none absolute -right-[18rem] top-[-18rem] size-[48rem] rounded-full border border-[rgba(90,228,147,0.12)]" aria-hidden />
           <div className="pointer-events-none absolute left-[12%] top-[18%] size-2 rounded-full bg-[var(--blox-mint)] shadow-[0_0_36px_rgba(90,228,147,0.8)]" aria-hidden />
 
@@ -164,7 +164,7 @@ export function PartnersLanding() {
           </div>
         </section>
 
-        <section className="relative border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
+        <section className="relative px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto max-w-[1180px]">
             <div className="grid gap-12 lg:grid-cols-[0.92fr_1.08fr] lg:items-end">
               <Reveal>
@@ -204,7 +204,7 @@ export function PartnersLanding() {
           </div>
         </section>
 
-        <section className="relative border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
+        <section className="relative px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto max-w-[1180px]">
             <Reveal className="mx-auto max-w-[820px] text-center">
               <SectionEyebrow number="02" centered>Qué es Blox Partners</SectionEyebrow>
@@ -240,7 +240,7 @@ export function PartnersLanding() {
 
         <CaranchosAllianceSection />
 
-        <section className="border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
+        <section className="px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto max-w-[1180px]">
             <Reveal>
               <SectionEyebrow number="04">Formas de sumarse</SectionEyebrow>
@@ -271,7 +271,7 @@ export function PartnersLanding() {
           </div>
         </section>
 
-        <section className="border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
+        <section className="px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto grid max-w-[1180px] gap-14 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
             <Reveal>
               <div className="lg:sticky lg:top-28">
@@ -310,7 +310,7 @@ export function PartnersLanding() {
           </div>
         </section>
 
-        <section className="border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
+        <section className="px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto max-w-[1180px]">
             <Reveal className="max-w-[760px]">
               <SectionEyebrow number="06">Activaciones posibles</SectionEyebrow>
@@ -341,7 +341,7 @@ export function PartnersLanding() {
           </div>
         </section>
 
-        <section className="border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
+        <section className="px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto max-w-[1180px]">
             <Reveal className="text-center">
               <SectionEyebrow number="07" centered>Cómo arrancamos</SectionEyebrow>
@@ -367,7 +367,7 @@ export function PartnersLanding() {
           </div>
         </section>
 
-        <section id="sumarte" className="scroll-mt-20 border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
+        <section id="sumarte" className="scroll-mt-20 px-5 py-24 sm:px-10 sm:py-32 lg:px-16">
           <div className="mx-auto grid max-w-[1180px] gap-12 lg:grid-cols-[0.78fr_1.22fr] lg:items-start">
             <Reveal>
               <div>
@@ -425,7 +425,7 @@ function CaranchosAllianceSection() {
   return (
     <section
       id="alianza-caranchos"
-      className="relative scroll-mt-20 overflow-hidden border-b border-white/[0.07] px-5 py-24 sm:px-10 sm:py-32 lg:px-16"
+      className="relative scroll-mt-20 overflow-hidden px-5 py-24 sm:px-10 sm:py-32 lg:px-16"
     >
       <div className="relative mx-auto max-w-[1180px]">
         <div className="grid gap-14 lg:grid-cols-[0.94fr_1.06fr] lg:items-center lg:gap-20">

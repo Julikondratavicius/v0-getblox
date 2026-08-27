@@ -11,7 +11,7 @@ const ALERTS: { icon: typeof CalendarX; text: string; action: string }[] = [
 
 export function InteligenciaSection() {
   return (
-    <Section id="inteligencia" className="border-t border-[var(--blox-border)]">
+    <Section id="inteligencia">
       <Reveal className="flex justify-center">
         <SectionLabel>Inteligencia & comunicación</SectionLabel>
       </Reveal>

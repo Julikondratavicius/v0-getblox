@@ -34,7 +34,7 @@ function Cell({ v }: { v: Val }) {
 
 export function PricingCompare() {
   return (
-    <Section className="border-t border-[var(--blox-border)]">
+    <Section>
       <div className="mx-auto max-w-[720px] text-center">
         <Reveal className="flex justify-center">
           <SectionLabel>Comparativa</SectionLabel>
