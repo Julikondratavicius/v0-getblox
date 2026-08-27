@@ -43,11 +43,11 @@ export function SessionLanding({ session }: { session: BloxSession }) {
 
       <main>
         <SessionHero session={session} />
-        <SessionManifesto session={session} />
-        {/* KSC es lo mas importante de la pagina: va tercero, apenas termina
-            el manifiesto. El ecosistema lo sigue inmediatamente. */}
+        {/* Después del hero, los partners hacen visible quién acompaña la
+            experiencia. El manifiesto continúa el relato a continuación. */}
         <SessionFeaturedPartner session={session} />
         <SessionPartners session={session} />
+        <SessionManifesto session={session} />
         <SessionIntelligence session={session} />
         <SessionFinalCta session={session} />
       </main>
