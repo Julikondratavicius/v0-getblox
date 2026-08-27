@@ -83,15 +83,21 @@ const SESSION_RECOVERY_01: BloxSession = {
   },
 
   partners: {
-    headline: 'El ecosistema también forma parte.',
-    body: 'Marcas vinculadas al entrenamiento, nutrición, indumentaria y accesorios acompañarán la Session con productos, experiencias y premios.',
+    headline: 'Marcas Invitadas',
+    body: 'Marcas vinculadas al entrenamiento, nutrición e indumentaria. Acompañarán la Session con productos, experiencias y premios.',
     items: [
       {
         name: 'Delites',
         logoSrc: '/sessions/session-recovery-01/delites.png?v=20260827',
+        description: 'Indumentaria deportiva pensada para acompañar el movimiento.',
+        href: 'https://delites.com.ar/',
       },
-      { name: 'Five Food', logoSrc: '/sessions/session-recovery-01/five-food.webp' },
-      { name: 'Partner 03', reserved: true },
+      {
+        name: 'Five Food',
+        logoSrc: '/sessions/session-recovery-01/five-food.webp',
+        description: 'Snacks saludables y proteicos para una rutina activa.',
+        href: 'https://fivefood.com.ar/',
+      },
     ],
   },
 

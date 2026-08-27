@@ -1,10 +1,11 @@
+import { ArrowUpRight } from 'lucide-react'
 import { Reveal } from '@/components/teams/ui/reveal'
 import { SessionSection, SessionEyebrow } from './ui/session-section'
 import { PartnerWordmark } from './ui/partner-wordmark'
 import type { BloxSession, SessionPartner } from '@/lib/sessions/types'
 
 /**
- * Ecosistema de marcas, presentado como lockups sin etiquetas de categoría.
+ * Marcas invitadas: cada partner tiene su propio espacio, contexto y enlace.
  */
 export function SessionPartners({ session }: { session: BloxSession }) {
   const { partners } = session
@@ -29,15 +30,14 @@ export function SessionPartners({ session }: { session: BloxSession }) {
         </Reveal>
       </div>
 
-      <ul className="mt-14 grid grid-cols-2 gap-x-6 gap-y-8 sm:mt-16 lg:grid-cols-3">
+      <ul className="mt-12 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-5">
         {partners.items.map((partner, i) => (
           <Reveal
             key={partner.name}
-            delay={0.05 * i}
+            delay={0.06 * i}
             as="li"
-            className={partner.reserved ? 'hidden lg:block' : undefined}
           >
-            <PartnerSlot partner={partner} />
+            <PartnerCard partner={partner} />
           </Reveal>
         ))}
       </ul>
@@ -45,27 +45,35 @@ export function SessionPartners({ session }: { session: BloxSession }) {
   )
 }
 
-function PartnerSlot({ partner }: { partner: SessionPartner }) {
-  if (partner.reserved) {
-    return <div className="h-14" aria-hidden />
-  }
+function PartnerCard({ partner }: { partner: SessionPartner }) {
+  return (
+    <article className="flex min-h-[236px] flex-col rounded-[24px] border border-white/10 bg-white/[0.035] p-6 sm:min-h-[252px] sm:p-7">
+      <h3 className="sr-only">{partner.name}</h3>
+      <PartnerWordmark
+        name={partner.name}
+        logo={{ src: partner.logoSrc }}
+        size="lg"
+        className="max-w-[220px]"
+      />
 
-  const content = (
-    <PartnerWordmark name={partner.name} logo={{ src: partner.logoSrc }} />
-  )
+      <p className="mt-7 max-w-[33ch] text-[15px] leading-[1.58] text-white/62 sm:text-[16px]">
+        {partner.description}
+      </p>
 
-  if (partner.href) {
-    return (
       <a
         href={partner.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="block transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--session-mint)]"
+        aria-label={`Conocer ${partner.name}`}
+        className="mt-auto inline-flex w-fit items-center gap-1.5 pt-7 text-[14px] font-semibold text-white/65 transition-[color,transform] duration-150 hover:text-[var(--session-mint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--session-mint)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--session-ink)] active:scale-[0.98]"
       >
-        {content}
+        Conocer la marca
+        <ArrowUpRight
+          className="size-4"
+          strokeWidth={2.1}
+          aria-hidden
+        />
       </a>
-    )
-  }
-
-  return <div>{content}</div>
+    </article>
+  )
 }
