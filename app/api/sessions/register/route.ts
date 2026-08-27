@@ -13,9 +13,8 @@ import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/security/rat
 const EMAIL_FLOW_VERSION = 'v3'
 
 /**
- * Contrato de esta API: la landing se confirma sólo cuando Resend aceptó el
- * aviso para getbloxapp@gmail.com. Guardar la fila en Supabase queda como
- * respaldo operativo y nunca puede impedir ese aviso.
+ * Contrato de esta API: la landing se confirma sólo cuando la inscripción
+ * quedó guardada y Resend aceptó el aviso para getbloxapp@gmail.com.
  */
 
 const registrationSchema = z.object({
@@ -23,7 +22,6 @@ const registrationSchema = z.object({
   firstName: z.string().trim().min(2).max(80),
   lastName: z.string().trim().min(2).max(80),
   email: z.string().trim().min(5).max(254),
-  website: z.string().max(200).optional().default(''),
 })
 
 function escapeHtml(value: string): string {
@@ -69,11 +67,6 @@ export async function POST(request: NextRequest) {
     }
 
     const input = parsed.data
-
-    // Honeypot: éxito silencioso para no enseñarle el filtro al bot.
-    if (input.website) {
-      return NextResponse.json({ ok: true })
-    }
 
     const session = getSession(input.eventId)
     if (!session) {
@@ -132,12 +125,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // ── 2. Guardar. Es un respaldo de la inscripción, no un bloqueo del mail.
+    // ── 2. Guardar. La pantalla sólo confirma una inscripción completa. ──────
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!supabaseUrl || !serviceRoleKey) {
       console.error('[sessions/register] Aviso enviado, pero falta configuración de Supabase.')
-      return NextResponse.json({ ok: true, notificationStatus: 'accepted' })
+      return NextResponse.json(
+        { error: 'No pudimos registrar la inscripción. Probá de nuevo.' },
+        { status: 503 },
+      )
     }
 
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
@@ -172,7 +168,10 @@ export async function POST(request: NextRequest) {
 
     if (insertError || !registration) {
       console.error('[sessions/register] Aviso enviado, pero Supabase no guardó la inscripción:', insertError?.message)
-      return NextResponse.json({ ok: true, notificationStatus: 'accepted' })
+      return NextResponse.json(
+        { error: 'No pudimos registrar la inscripción. Probá de nuevo.' },
+        { status: 503 },
+      )
     }
 
     const { error: notifiedError } = await supabase

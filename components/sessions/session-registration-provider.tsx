@@ -17,7 +17,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { LandingHoneypotInput } from '@/components/landing-honeypot-input'
 import {
   createApiAdapter,
   validateRegistration,
@@ -54,7 +53,6 @@ export function SessionRegistrationProvider({
   /** Sólo para lo que no pertenece a ningún campo (red caída, servidor). */
   const [formError, setFormError] = useState<string | null>(null)
   const [values, setValues] = useState({ firstName: '', lastName: '', email: '' })
-  const [honeypot, setHoneypot] = useState('')
   const fieldId = useId()
   const inputs = useRef<Partial<Record<FieldName, HTMLInputElement | null>>>({})
 
@@ -89,7 +87,7 @@ export function SessionRegistrationProvider({
     setFieldErrors({})
     setPhase('loading')
 
-    const result = await adapter.reserve(session.eventId, { ...values, website: honeypot })
+    const result = await adapter.reserve(session.eventId, values)
     if (!result.ok) {
       if (result.field) {
         const serverErrors: FieldErrors = { [result.field]: result.message }
@@ -155,8 +153,6 @@ export function SessionRegistrationProvider({
               </DialogDescription>
 
               <form onSubmit={handleRegistration} className="mt-8" noValidate>
-                <LandingHoneypotInput value={honeypot} onChange={setHoneypot} />
-
                 <div className="grid gap-4 sm:grid-cols-2">
                   <RegistrationField
                     id={`${fieldId}-first`}

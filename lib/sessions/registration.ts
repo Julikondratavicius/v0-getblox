@@ -24,8 +24,6 @@ export type ReserveInput = {
   firstName: string
   lastName: string
   email: string
-  /** Honeypot: una persona nunca lo ve ni lo completa. */
-  website?: string
 }
 
 export type ReserveResult =
@@ -104,7 +102,6 @@ export function createApiAdapter(): SessionRegistrationAdapter {
             firstName,
             lastName,
             email,
-            website: input.website ?? '',
           }),
         })
 
