@@ -29,9 +29,10 @@ export type SessionFeaturedPartner = {
 /** Marca del ecosistema que acompaña la Session. */
 export type SessionPartner = {
   name: string
-  category: string
   logoSrc?: string
   href?: string
+  /** Reserva el lugar de una marca todavía sin confirmar. */
+  reserved?: boolean
 }
 
 /** Una fila del bloque de información del evento. */
@@ -145,7 +146,6 @@ export type BloxSession = {
     headline: string
     lines: readonly string[]
     cta: string
-    footnote: string
     media: SessionMedia
   }
 }

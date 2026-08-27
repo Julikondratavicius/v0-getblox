@@ -77,7 +77,7 @@ const SESSION_RECOVERY_01: BloxSession = {
       'KSC será parte central de la experiencia, acercando herramientas, conocimiento y prácticas de recuperación directamente a los jugadores.',
       'La idea no es solamente conocer cómo funciona la recuperación. Es experimentarlo.',
     ],
-    logo: { src: null, alt: 'Logo de KSC Recovery' },
+    logo: { src: '/sessions/session-recovery-01/ksc-recovery.svg', alt: 'Logo de KSC Recovery' },
     image: { src: '/sessions/session-recovery-01/ksc-recovery.png', alt: 'Atleta recuperando en un baño de hielo de KSC Recovery' },
     cta: { label: 'Conocer KSC Recovery', href: 'https://www.instagram.com/ksc.recovery/' },
   },
@@ -86,16 +86,12 @@ const SESSION_RECOVERY_01: BloxSession = {
     headline: 'El ecosistema también forma parte.',
     body: 'Marcas vinculadas al entrenamiento, nutrición, indumentaria y accesorios acompañarán la Session con productos, experiencias y premios.',
     items: [
-      // Primera marca real del ecosistema. Sin el archivo del logo se muestra
-      // el nombre en versalitas, con la misma altura: la fila no se descuadra.
       {
         name: 'Delites',
-        category: 'Indumentaria',
         logoSrc: '/sessions/session-recovery-01/delites.png?v=20260826',
       },
-      { name: 'Partner 02', category: 'Nutrición' },
-      { name: 'Partner 03', category: 'Entrenamiento' },
-      { name: 'Partner 04', category: 'Equipamiento' },
+      { name: 'Five Food', logoSrc: '/sessions/session-recovery-01/five-food.svg' },
+      { name: 'Partner 03', reserved: true },
     ],
   },
 
@@ -154,8 +150,7 @@ const SESSION_RECOVERY_01: BloxSession = {
     eyebrow: '05 · 09',
     headline: 'Recuperar también es rendir.',
     lines: ['Recuperación, movimiento y contexto.', 'Una experiencia para entender mejor tu cuerpo y volver listo para lo que sigue.'],
-    cta: 'Quiero estar',
-    footnote: 'Session Recovery 01 · Competencia',
+    cta: 'Confirmar asistencia',
     media: { src: null, alt: 'Atletas después de una experiencia de recuperación y rendimiento' },
   },
 }

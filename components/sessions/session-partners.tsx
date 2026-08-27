@@ -4,8 +4,7 @@ import { PartnerWordmark } from './ui/partner-wordmark'
 import type { BloxSession, SessionPartner } from '@/lib/sessions/types'
 
 /**
- * Ecosistema de marcas. Deliberadamente contenido: hairlines en vez de cards,
- * para que no compita con la experiencia ni parezca una pared de sponsors.
+ * Ecosistema de marcas, presentado como lockups sin etiquetas de categoría.
  */
 export function SessionPartners({ session }: { session: BloxSession }) {
   const { partners } = session
@@ -30,9 +29,14 @@ export function SessionPartners({ session }: { session: BloxSession }) {
         </Reveal>
       </div>
 
-      <ul className="mt-14 grid grid-cols-2 gap-x-6 gap-y-8 sm:mt-16 lg:grid-cols-4">
+      <ul className="mt-14 grid grid-cols-2 gap-x-6 gap-y-8 sm:mt-16 lg:grid-cols-3">
         {partners.items.map((partner, i) => (
-          <Reveal key={partner.name} delay={0.05 * i} as="li">
+          <Reveal
+            key={partner.name}
+            delay={0.05 * i}
+            as="li"
+            className={partner.reserved ? 'hidden lg:block' : undefined}
+          >
             <PartnerSlot partner={partner} />
           </Reveal>
         ))}
@@ -42,13 +46,12 @@ export function SessionPartners({ session }: { session: BloxSession }) {
 }
 
 function PartnerSlot({ partner }: { partner: SessionPartner }) {
+  if (partner.reserved) {
+    return <div className="h-14" aria-hidden />
+  }
+
   const content = (
-    <>
-      <PartnerWordmark name={partner.name} logo={{ src: partner.logoSrc }} />
-      <span className="mt-4 block text-[11.5px] font-semibold uppercase tracking-[0.18em] text-white/55">
-        {partner.category}
-      </span>
-    </>
+    <PartnerWordmark name={partner.name} logo={{ src: partner.logoSrc }} />
   )
 
   if (partner.href) {

@@ -38,12 +38,6 @@ export function SessionFinalCta({ session }: { session: BloxSession }) {
             <SessionCta session={session}>{finalCta.cta}</SessionCta>
           </div>
         </Reveal>
-
-        <Reveal delay={0.24}>
-          <p className="mt-8 text-[12.5px] font-medium uppercase tracking-[0.16em] text-white/55">
-            {finalCta.footnote}
-          </p>
-        </Reveal>
       </div>
     </section>
   )

@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import { Reveal } from '@/components/teams/ui/reveal'
 import { SessionSection, SessionEyebrow } from './ui/session-section'
 import { SessionMedia } from './ui/session-media'
+import { PartnerWordmark } from './ui/partner-wordmark'
 import type { BloxSession } from '@/lib/sessions/types'
 
 /** Partner principal de recovery (hoy: KSC). Bloque editorial, imagen grande. */
@@ -22,11 +23,17 @@ export function SessionFeaturedPartner({ session }: { session: BloxSession }) {
             <SessionEyebrow>{partner.eyebrow}</SessionEyebrow>
           </Reveal>
 
-          <Reveal delay={0.06} as="h2">
-            <span className="mt-6 block text-[clamp(30px,5vw,52px)] font-medium leading-[1.06] tracking-[-0.035em] text-[var(--session-paper)]">
-              {partner.name}
-            </span>
-          </Reveal>
+          {partner.logo.src ? (
+            <Reveal delay={0.06}>
+              <PartnerWordmark name={partner.name} logo={partner.logo} size="lg" className="mt-6" />
+            </Reveal>
+          ) : (
+            <Reveal delay={0.06} as="h2">
+              <span className="mt-6 block text-[clamp(30px,5vw,52px)] font-medium leading-[1.06] tracking-[-0.035em] text-[var(--session-paper)]">
+                {partner.name}
+              </span>
+            </Reveal>
+          )}
 
           <Reveal delay={0.12}>
             <div className="mt-6 space-y-4">
