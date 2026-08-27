@@ -90,7 +90,7 @@ const SESSION_RECOVERY_01: BloxSession = {
         name: 'Delites',
         logoSrc: '/sessions/session-recovery-01/delites.png?v=20260826',
       },
-      { name: 'Five Food', logoSrc: '/sessions/session-recovery-01/five-food.svg' },
+      { name: 'Five Food', logoSrc: '/sessions/session-recovery-01/five-food.webp' },
       { name: 'Partner 03', reserved: true },
     ],
   },
