@@ -15,7 +15,7 @@ export function SessionLanding({ session }: { session: BloxSession }) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SportsEvent',
-    name: `${session.edition} — ${session.partnerLine}`,
+    name: session.edition,
     description: session.meta.description,
     url: session.registration.publicUrl,
     startDate: session.when.startsAt,

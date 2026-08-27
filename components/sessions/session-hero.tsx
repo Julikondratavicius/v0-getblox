@@ -22,17 +22,13 @@ export function SessionHero({ session }: { session: BloxSession }) {
       </div>
 
       <div className="relative mx-auto w-full max-w-[1180px] px-5 pb-14 sm:px-8 sm:pb-20">
-        {/* Rótulo de edición + formato */}
+        {/* Rótulo de edición */}
         <div
-          className="animate-fade-up flex flex-wrap items-center gap-x-4 gap-y-2"
+          className="animate-fade-up"
           style={step(120)}
         >
           <p className="text-[11.5px] font-semibold uppercase tracking-[0.24em] text-[var(--session-mint)]">
             {edition}
-          </p>
-          <span className="h-3 w-px bg-white/20" aria-hidden />
-          <p className="text-[11.5px] font-medium uppercase tracking-[0.18em] text-white/55">
-            {hero.formatLabel}
           </p>
         </div>
 
@@ -63,7 +59,7 @@ export function SessionHero({ session }: { session: BloxSession }) {
               {when.stamp}
             </dd>
             <span className="text-white/45" aria-hidden>·</span>
-            <dd className="font-medium text-white/75">{venue.name}</dd>
+            <dd className="font-medium text-[var(--session-paper)]">{venue.name}</dd>
           </div>
         </dl>
 

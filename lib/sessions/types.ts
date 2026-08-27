@@ -71,7 +71,6 @@ export type BloxSession = {
   name: string
   /** 'SESSION RECOVERY 01' — el rótulo editorial. */
   edition: string
-  partnerLine: string
 
   meta: {
     title: string
@@ -103,7 +102,6 @@ export type BloxSession = {
     body: string
     primaryCta: string
     secondaryCta: string
-    formatLabel: string
     media: SessionMedia
   }
 

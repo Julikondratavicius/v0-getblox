@@ -1,6 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
+import { TeamsLogo } from '@/components/teams/ui/teams-logo'
 import { SessionSection, SessionEyebrow } from './ui/session-section'
 import type { BloxSession, SessionSignal } from '@/lib/sessions/types'
 
@@ -77,12 +78,7 @@ export function SessionIntelligence({ session }: { session: BloxSession }) {
             </span>
           </motion.div>
 
-          <div className="mt-7 flex items-center gap-2.5">
-            <BloxMark />
-            <span className="text-[11.5px] font-medium uppercase tracking-[0.18em] text-white/55">
-              Blox
-            </span>
-          </div>
+          <TeamsLogo widthPx={74} className="mt-7" />
         </div>
       </div>
     </SessionSection>
@@ -124,17 +120,5 @@ function SignalRow({
         {signal.value}
       </span>
     </motion.li>
-  )
-}
-
-/** Isotipo Blox en mint — atribución discreta del bloque. */
-function BloxMark() {
-  return (
-    <svg width="12" height="24" viewBox="0 0 31 63" fill="none" aria-hidden className="shrink-0">
-      <path
-        d="M30.0916 0H24.4139C23.7868 0 23.2784 0.508217 23.2784 1.13514V16.4066C23.2784 17.4383 22.013 17.9351 21.3107 17.179L13.0286 8.26293C12.5832 7.78345 11.8256 7.77863 11.3742 8.25249L7.26172 12.5691C6.84952 13.0017 6.84339 13.6797 7.24764 14.1198L17.5558 25.3403C18.2245 26.0682 17.708 27.2432 16.7194 27.2432H1.13553C0.508395 27.2432 0 27.7514 0 28.3784V34.6216C0 35.2486 0.508394 35.7568 1.13553 35.7568H16.643C17.6431 35.7568 18.1548 36.9555 17.4629 37.6773L6.99601 48.5954C6.57603 49.0335 6.57495 49.7243 6.99357 50.1637L11.1107 54.4851C11.5544 54.9509 12.2964 54.9554 12.7457 54.4949L21.33 45.6991C22.0412 44.9703 23.2784 45.4737 23.2784 46.4917V61.8649C23.2784 62.492 23.7868 63 24.4139 63H30.0916C30.7187 63 31.2271 62.492 31.2271 61.8649V38.4972C31.2271 38.1962 31.1075 37.9074 30.8945 37.6945L26.9201 33.7216C26.4767 33.2783 26.4767 32.5595 26.9201 32.1163L30.8945 28.1433C31.1075 27.9304 31.2271 27.6417 31.2271 27.3406V1.13514C31.2271 0.508218 30.7187 0 30.0916 0Z"
-        fill="var(--session-mint)"
-      />
-    </svg>
   )
 }

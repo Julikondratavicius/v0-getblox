@@ -12,12 +12,11 @@ const SESSION_RECOVERY_01: BloxSession = {
   eventId: 'session-recovery-01',
   name: 'Session Recovery',
   edition: 'Session Recovery 01',
-  partnerLine: 'Recuperación × Rendimiento',
 
   meta: {
-    title: 'Session Recovery 01 — Recuperación y Rendimiento',
+    title: 'Session Recovery 01',
     description:
-      'Una experiencia de rugby performance para potenciar la recuperación, leer las señales del cuerpo y volver mejor al próximo desafío.',
+      'Una experiencia para potenciar la recuperación, entender las señales del cuerpo y volver mejor al próximo desafío.',
   },
 
   when: {
@@ -35,10 +34,9 @@ const SESSION_RECOVERY_01: BloxSession = {
 
   hero: {
     headline: ['Recuperar también', 'es entrenar.'],
-    body: 'Una experiencia de rugby performance para potenciar la recuperación, entender las señales del cuerpo y volver mejor al próximo desafío.',
+    body: 'Una experiencia para potenciar la recuperación, entender las señales del cuerpo y volver mejor al próximo desafío.',
     primaryCta: 'Confirmar asistencia',
     secondaryCta: 'Conocer la experiencia',
-    formatLabel: 'Recuperación · Rendimiento',
     media: {
       src: null,
       alt: 'Atletas entrando en calor antes de una experiencia de performance',
@@ -157,7 +155,7 @@ const SESSION_RECOVERY_01: BloxSession = {
     headline: 'Recuperar también es rendir.',
     lines: ['Recuperación, movimiento y contexto.', 'Una experiencia para entender mejor tu cuerpo y volver listo para lo que sigue.'],
     cta: 'Quiero estar',
-    footnote: 'Session Recovery 01 · Recuperación · Rendimiento · Competencia',
+    footnote: 'Session Recovery 01 · Competencia',
     media: { src: null, alt: 'Atletas después de una experiencia de recuperación y rendimiento' },
   },
 }
