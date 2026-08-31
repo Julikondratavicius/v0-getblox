@@ -1,17 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { denyCron } from '@/lib/cron-auth'
 
 // Vercel Cron llama este endpoint con Authorization: Bearer {CRON_SECRET}.
-// Sin la variable seteada (dev local), se acepta igual para facilitar pruebas.
+// En local, sin la variable, se acepta igual. Ver lib/cron-auth.
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET
-  if (cronSecret) {
-    const auth = request.headers.get('Authorization')
-    if (auth !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-  }
+  const denied = denyCron(request)
+  if (denied) return denied
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
