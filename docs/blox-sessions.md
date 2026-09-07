@@ -122,9 +122,11 @@ y email a `POST /api/sessions/register`; el route handler guarda la alta en
 ### La regla: el mail NO es el registro
 
 **Una inscripción se responde `ok` únicamente si quedó guardada en Postgres.**
-El mail es un aviso; si falla, la inscripción sigue existiendo y se ve en
-[`/hq/sessions`](#dónde-ver-quién-se-anotó), con `notified_at` en null para
-saber a quién no se le avisó.
+Después del alta, la API espera dos envíos de Resend: el aviso operativo a la
+casilla configurada y la confirmación al email que completó la persona. Si un
+envío falla, la inscripción sigue existiendo y se ve en
+[`/hq/sessions`](#dónde-ver-quién-se-anotó). `notified_at` queda en null cuando
+el aviso operativo no fue aceptado por Resend.
 
 Antes era al revés y estaba mal: había un "respaldo durable" sobre `rate_limits`
 para cuando la migración no estaba corrida. **No era durable.** Si la función
@@ -145,41 +147,26 @@ bloque de diagnóstico que dice en el momento: si la tabla existe, si
 `RESEND_API_KEY` está cargada, cuál es el remitente efectivo, a qué casilla va
 el aviso interno y si se le puede escribir o no al inscripto.
 
-### El límite del remitente compartido (importante)
+### Configuración de correo
 
-Hoy se envía desde `Blox Sessions <onboarding@resend.dev>`, el remitente
-compartido de Resend. Tiene un límite duro, verificado contra la API:
+Por defecto, ambos correos salen desde
+`Blox Sessions <noreply@getblox.io>`. `SESSIONS_EMAIL_FROM` permite cambiar el
+remitente sin modificar el código y `SESSIONS_NOTIFICATION_EMAIL` define la
+casilla que recibe cada nueva alta (por defecto `getbloxapp@gmail.com`).
 
-> *You can only send testing emails to your own email address
-> (getbloxapp@gmail.com). To send emails to other recipients, please verify a
-> domain at resend.com/domains.*
+El dominio del remitente tiene que estar verificado en la cuenta de Resend. Si
+se configura el remitente compartido `onboarding@resend.dev`, el aviso sólo
+puede llegar a la casilla dueña de esa cuenta y la confirmación al inscripto se
+bloquea de forma explícita.
 
-Dos consecuencias:
-
-1. **El aviso interno llega sólo a `getbloxapp@gmail.com`.** No a una cuenta
-   personal. Si parece que "no llega nada", hay que mirar esa casilla.
-2. **Quien se anota NO recibe confirmación.** El único mail que sale es el
-   interno. Es la razón por la que la landing parecía muda.
-
-**Cómo se levanta:** verificar `getblox.io` en resend.com/domains y setear
-`SESSIONS_EMAIL_FROM` en Vercel (ej: `Blox Sessions <sessions@getblox.io>`).
-Desde ese momento la confirmación al inscripto sale sola, sin tocar código:
-el handler la envía cuando el remitente ya no es el compartido.
-`SESSIONS_NOTIFICATION_EMAIL` cambia el destino del aviso interno.
-
-El mail al inscripto es **best-effort a propósito**: si falla, se loguea y la
-inscripción queda igual. Sólo el aviso interno es crítico — si Resend lo
-rechaza, la API revierte el alta y devuelve error, así la UI nunca confirma
-una inscripción que nadie recibió.
+Los dos envíos son **best-effort a propósito**: si uno falla, se registra el
+error y la inscripción queda guardada. La persona no pierde su lugar por un
+problema temporal del proveedor de correo.
 
 La clave única `(event_id, email_normalized)` impide que un mismo email se
-registre dos veces en la misma Session. El email se normaliza en minúsculas.
-
-Como las migraciones se aplican manualmente, el endpoint tiene un respaldo
-temporal sobre `rate_limits`: si `session_registrations` todavía no existe,
-mantiene la deduplicación durable y envía igualmente la notificación. Al aplicar
-la migración, el alta pasa automáticamente a la tabla y suma el total exacto en
-el asunto del email.
+registre dos veces en la misma Session. El email se normaliza en minúsculas; si
+la persona repite el envío, se actualizan sus datos y se vuelven a intentar los
+correos sin crear una fila duplicada.
 
 Todos los CTA de confirmación abren un único modal compartido con tres campos:
 nombre, apellido y email. El adapter conserva una marca en `localStorage` sólo
@@ -195,9 +182,9 @@ señalados a la vez y no de a uno por intento. Al corregir un campo su error
 desaparece solo, sin esperar al próximo submit.
 
 Los errores del servidor que pertenecen a un campo viajan etiquetados
-(`{ error, field }`) y se pintan en el mismo lugar — por ejemplo el 409 de
-email repetido cae bajo el campo Email. Lo que no pertenece a ningún campo
-(sin conexión, servidor caído) va a un aviso general arriba del botón.
+(`{ error, field }`) y se pintan en el mismo lugar. Lo que no pertenece a
+ningún campo (sin conexión, servidor caído) va a un aviso general arriba del
+botón.
 
 ---
 
@@ -206,7 +193,7 @@ email repetido cae bajo el campo Email. Lo que no pertenece a ningún campo
 | Qué | Dónde | Estado |
 |---|---|---|
 | **Foto de KSC (baño de hielo)** | `public/sessions/session-recovery-01/ksc-recovery.jpg` | **ruta ya configurada** — falta subir el archivo |
-| Dominio verificado en Resend | `SESSIONS_EMAIL_FROM` en Vercel | falta — sin esto el inscripto no recibe confirmación |
+| Dominio verificado en Resend | `noreply@getblox.io` | requerido para aviso y confirmación |
 | Resto de las fotos | `public/sessions/session-recovery-01/` | falta — se dibuja la composición de marca |
 | Logo de KSC | `featuredPartner.logo.src` | falta — se muestra el wordmark |
 | Marcas del ecosistema | `partners.items` | nombres genéricos, listos para reemplazar |
