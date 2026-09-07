@@ -13,24 +13,22 @@
  * `resend.dev` lo comparten miles de cuentas y no está alineado con Blox.
  */
 export const SHARED_RESEND_SENDER = 'onboarding@resend.dev'
-export const SESSIONS_NOTIFICATION_FROM = `Blox Sessions <${SHARED_RESEND_SENDER}>`
-export const SESSIONS_NOTIFICATION_EMAIL = 'getbloxapp@gmail.com'
+export const DEFAULT_SESSIONS_FROM = 'Blox Sessions <noreply@getblox.io>'
+export const DEFAULT_SESSIONS_NOTIFICATION_EMAIL = 'getbloxapp@gmail.com'
 
 /** Remitente efectivo de los mails de Sessions. */
 export function sessionsFrom(): string {
-  return process.env.SESSIONS_EMAIL_FROM || `Blox Sessions <${SHARED_RESEND_SENDER}>`
+  return process.env.SESSIONS_EMAIL_FROM?.trim() || DEFAULT_SESSIONS_FROM
 }
 
 /** Casilla interna que recibe el aviso de cada inscripción. */
 export function sessionsNotificationEmail(): string {
-  /** El destinatario operativo es fijo y no depende de Vercel. */
-  return SESSIONS_NOTIFICATION_EMAIL
+  return process.env.SESSIONS_NOTIFICATION_EMAIL?.trim() || DEFAULT_SESSIONS_NOTIFICATION_EMAIL
 }
 
 /** Remitente del aviso operativo que recibe el equipo por cada inscripción. */
 export function sessionsNotificationFrom(): string {
-  /** Usamos el remitente compartido permitido por la cuenta de Resend. */
-  return SESSIONS_NOTIFICATION_FROM
+  return sessionsFrom()
 }
 
 /**
