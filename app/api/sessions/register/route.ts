@@ -5,16 +5,19 @@ import { z } from 'zod'
 import { getSession } from '@/lib/sessions/events'
 import { normalizeSessionEmail } from '@/lib/sessions/email'
 import {
+  canEmailRegistrant,
+  sessionsFrom,
   sessionsNotificationEmail,
   sessionsNotificationFrom,
 } from '@/lib/sessions/email-config'
 import { checkRateLimit, getClientIp, tooManyRequests } from '@/lib/security/rate-limit'
 
-const EMAIL_FLOW_VERSION = 'v3'
+const EMAIL_FLOW_VERSION = 'v4'
 
 /**
- * Contrato de esta API: la landing se confirma sólo cuando la inscripción
- * quedó guardada y Resend aceptó el aviso para getbloxapp@gmail.com.
+ * Contrato de esta API: la landing se confirma cuando la inscripción quedó
+ * guardada. Los correos se esperan y se registran, pero un problema de entrega
+ * no puede borrar ni rechazar una inscripción válida.
  */
 
 const registrationSchema = z.object({
@@ -81,55 +84,11 @@ export async function POST(request: NextRequest) {
     // Sin tope por email: hay que poder anotarse y volver a probar con el mismo
     // mail las veces que haga falta. Lo único que frena abuso es el tope por IP.
 
-    const resendApiKey = process.env.RESEND_API_KEY
-    if (!resendApiKey) {
-      console.error('[sessions/register] Falta RESEND_API_KEY.')
-      return NextResponse.json(
-        { error: 'No pudimos enviar la inscripción. Probá de nuevo.' },
-        { status: 503 },
-      )
-    }
-
-    const resend = new Resend(resendApiKey)
-    const cuando = `${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`
-
-    // ── 1. Avisar. Este es el resultado que importa para la landing. ────────
-    try {
-      const { error: emailError } = await resend.emails.send({
-        from: sessionsNotificationFrom(),
-        to: [sessionsNotificationEmail()],
-        subject: `Nueva inscripción - ${session.edition}`,
-        html: `
-          <div style="font-family:Arial,sans-serif;padding:24px;color:#182019">
-            <h2 style="margin:0 0 20px;color:#2a6b4a">Nueva inscripción a ${escapeHtml(session.edition)}</h2>
-            <p><strong>Nombre:</strong> ${escapeHtml(`${input.firstName} ${input.lastName}`)}</p>
-            <p><strong>Email:</strong> ${escapeHtml(email)}</p>
-            <p><strong>Cuándo:</strong> ${escapeHtml(cuando)}</p>
-            <p style="margin-top:24px"><a href="https://www.getblox.io/hq/sessions">Ver inscripciones</a></p>
-          </div>
-        `,
-      })
-
-      if (emailError) {
-        console.error('[sessions/register] Aviso interno falló:', emailError.message)
-        return NextResponse.json(
-          { error: 'No pudimos enviar la inscripción. Probá de nuevo.' },
-          { status: 502 },
-        )
-      }
-    } catch (emailError) {
-      console.error('[sessions/register] Aviso interno falló:', emailError)
-      return NextResponse.json(
-        { error: 'No pudimos enviar la inscripción. Probá de nuevo.' },
-        { status: 502 },
-      )
-    }
-
-    // ── 2. Guardar. La pantalla sólo confirma una inscripción completa. ──────
+    // ── 1. Guardar. Esta es la fuente de verdad de la inscripción. ──────────
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
     if (!supabaseUrl || !serviceRoleKey) {
-      console.error('[sessions/register] Aviso enviado, pero falta configuración de Supabase.')
+      console.error('[sessions/register] Falta configuración de Supabase.')
       return NextResponse.json(
         { error: 'No pudimos registrar la inscripción. Probá de nuevo.' },
         { status: 503 },
@@ -167,22 +126,113 @@ export async function POST(request: NextRequest) {
     }
 
     if (insertError || !registration) {
-      console.error('[sessions/register] Aviso enviado, pero Supabase no guardó la inscripción:', insertError?.message)
+      console.error('[sessions/register] Supabase no guardó la inscripción:', insertError?.message)
       return NextResponse.json(
         { error: 'No pudimos registrar la inscripción. Probá de nuevo.' },
         { status: 503 },
       )
     }
 
-    const { error: notifiedError } = await supabase
-      .from('session_registrations')
-      .update({ notified_at: new Date().toISOString() })
-      .eq('id', registration.id)
-    if (notifiedError) {
-      console.error('[sessions/register] notified_at update error:', notifiedError.message)
+    // ── 2. Avisar al equipo y confirmar a la persona que se anotó. ─────────
+    const resendApiKey = process.env.RESEND_API_KEY
+    if (!resendApiKey) {
+      console.error('[sessions/register] Falta RESEND_API_KEY: inscripción guardada sin correos.')
+      return NextResponse.json({
+        ok: true,
+        notificationStatus: 'not_configured',
+        confirmationStatus: 'not_configured',
+      })
     }
 
-    return NextResponse.json({ ok: true, notificationStatus: 'accepted' })
+    const resend = new Resend(resendApiKey)
+    const notificationEmail = sessionsNotificationEmail()
+    const cuando = `${session.when.weekday} ${session.when.shortDate} · ${session.when.timeRange}`
+    let notificationStatus: 'accepted' | 'failed' = 'failed'
+    let confirmationStatus: 'accepted' | 'failed' | 'blocked' = 'blocked'
+
+    try {
+      const { error: notificationError } = await resend.emails.send({
+        from: sessionsNotificationFrom(),
+        to: [notificationEmail],
+        replyTo: email,
+        subject: `Nueva inscripción · ${session.edition}`,
+        text: [
+          `Session: ${session.edition}`,
+          `Nombre: ${input.firstName} ${input.lastName}`,
+          `Email: ${email}`,
+          `Cuándo: ${cuando}`,
+          '',
+          'Ver inscripciones: https://www.getblox.io/hq/sessions',
+        ].join('\n'),
+        html: `
+          <div style="font-family:Arial,sans-serif;padding:24px;color:#182019">
+            <h2 style="margin:0 0 20px;color:#2a6b4a">Nueva inscripción a ${escapeHtml(session.edition)}</h2>
+            <p><strong>Nombre:</strong> ${escapeHtml(`${input.firstName} ${input.lastName}`)}</p>
+            <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+            <p><strong>Cuándo:</strong> ${escapeHtml(cuando)}</p>
+            <p style="margin-top:24px"><a href="https://www.getblox.io/hq/sessions">Ver inscripciones</a></p>
+          </div>
+        `,
+      })
+
+      if (notificationError) {
+        console.error('[sessions/register] Aviso interno falló:', notificationError.message)
+      } else {
+        notificationStatus = 'accepted'
+        const { error: notifiedError } = await supabase
+          .from('session_registrations')
+          .update({ notified_at: new Date().toISOString() })
+          .eq('id', registration.id)
+        if (notifiedError) {
+          console.error('[sessions/register] notified_at update error:', notifiedError.message)
+        }
+      }
+    } catch (notificationError) {
+      console.error('[sessions/register] Aviso interno falló:', notificationError)
+    }
+
+    if (canEmailRegistrant()) {
+      confirmationStatus = 'failed'
+      try {
+        const { error: confirmationError } = await resend.emails.send({
+          from: sessionsFrom(),
+          to: [email],
+          replyTo: notificationEmail,
+          subject: `Estás anotado · ${session.edition}`,
+          text: [
+            `Hola ${input.firstName},`,
+            '',
+            `Confirmamos tu lugar en ${session.edition}.`,
+            cuando,
+            '',
+            'Te vamos a escribir con los detalles antes del evento.',
+            session.registration.publicUrl,
+          ].join('\n'),
+          html: `
+            <div style="font-family:Arial,sans-serif;padding:24px;color:#182019">
+              <p style="margin:0 0 10px;color:#2a6b4a;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">Blox Sessions</p>
+              <h2 style="margin:0 0 20px">Ya estás anotado.</h2>
+              <p>Hola ${escapeHtml(input.firstName)}, confirmamos tu lugar en <strong>${escapeHtml(session.edition)}</strong>.</p>
+              <p><strong>Cuándo:</strong> ${escapeHtml(cuando)}</p>
+              <p>Te vamos a escribir con los detalles antes del evento.</p>
+              <p style="margin-top:24px"><a href="${escapeHtml(session.registration.publicUrl)}">Ver la Session</a></p>
+            </div>
+          `,
+        })
+
+        if (confirmationError) {
+          console.error('[sessions/register] Confirmación al inscripto falló:', confirmationError.message)
+        } else {
+          confirmationStatus = 'accepted'
+        }
+      } catch (confirmationError) {
+        console.error('[sessions/register] Confirmación al inscripto falló:', confirmationError)
+      }
+    } else {
+      console.error('[sessions/register] Confirmación bloqueada: el remitente configurado es compartido.')
+    }
+
+    return NextResponse.json({ ok: true, notificationStatus, confirmationStatus })
   } catch (error) {
     console.error('[sessions/register] Unexpected error:', error)
     return NextResponse.json(
