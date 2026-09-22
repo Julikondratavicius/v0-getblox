@@ -14,6 +14,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { athleteLinkOrigin } from '@/lib/brand'
 
 function getAdmin() {
   return createClient(
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ found: true, sent: false, reason: 'sin_acceso' })
     }
 
-    const playerOrigin = process.env.NEXT_PUBLIC_PLAYER_ORIGIN ?? 'https://getblox.io'
+    const playerOrigin = process.env.NEXT_PUBLIC_PLAYER_ORIGIN ?? athleteLinkOrigin()
     // Cae directo en la pantalla de respuesta de ese partido, no en la agenda.
     const link = `${playerOrigin}/c/${clientToken}/convocatoria/${eventId}`
     const isNew = !player.user_id

@@ -14,6 +14,7 @@ import * as React from 'react'
 import { IconChevronDown as ChevronDown, IconChevronUp as ChevronUp, IconLoader2 as Loader2, IconPlus as Plus, IconSend as Send, IconCheck as Check, IconX as X, IconUsers as Users, IconShieldCheck as ShieldCheck, IconBuilding as Building2, IconCopy as Copy, IconChecks as CheckCheck, IconPencil as Pencil, IconTrash as Trash2, IconAlertTriangle as AlertTriangle, IconLayoutDashboard as LayoutDashboard, IconCalendarMonth as CalendarDays } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
 import { clubPanelHref } from '@/lib/club/panel-href'
+import { clubPanelUrl } from '@/lib/club/panel-href'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -317,7 +318,7 @@ function ClubRow({
  * salen de clubPanelHref, que resuelve el subdominio en prod y la ruta en local.
  */
 function ClubPanelLinks({ slug }: { slug: string }) {
-  const url = `https://club.getblox.io/${slug}/plantel`
+  const url = clubPanelUrl(slug, 'plantel')
   const [copied, setCopied] = React.useState(false)
 
   function copy() {

@@ -9,6 +9,7 @@ import {
   type Discovery,
   type WeekState,
 } from '@/lib/weekly-streak'
+import { athleteLinkOrigin } from '@/lib/brand'
 
 // ─── Notificación al coach ────────────────────────────────────────────────────
 
@@ -60,7 +61,7 @@ async function notifyCoachSessionLogged(
     // b) Enviar email al coach (si tiene Resend configurado)
     if (!process.env.RESEND_API_KEY || !trainerEmail) return
 
-    const appOrigin    = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
+    const appOrigin    = process.env.NEXT_PUBLIC_APP_URL ?? athleteLinkOrigin()
     const clientPageUrl = `${appOrigin}/blox/admin/clientes`
 
     const resend = new Resend(process.env.RESEND_API_KEY)

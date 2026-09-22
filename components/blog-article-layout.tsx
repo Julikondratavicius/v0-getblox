@@ -1,6 +1,7 @@
 import Link from 'next/link'
+import { siteOrigin } from '@/lib/brand'
 
-const BASE_URL = 'https://www.getblox.io'
+const BASE_URL = siteOrigin()
 
 type BlogArticleMeta = {
   slug?: string

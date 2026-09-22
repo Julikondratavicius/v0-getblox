@@ -103,6 +103,40 @@ function deleteChunked(key: string): void {
 }
 
 /**
+ * Barrido de espejos huérfanos.
+ *
+ * La clave de sesión de Supabase se deriva del host: supabase-js usa
+ * `sb-<primer-label-del-host>-auth-token`. Con el custom domain era
+ * `sb-auth-auth-token`; con la URL nativa pasa a ser `sb-<ref>-auth-token`.
+ *
+ * O sea: cambiar NEXT_PUBLIC_SUPABASE_URL cambia la clave, y los espejos de la
+ * clave anterior quedan en .getblox.io con Max-Age de 400 días. Son inertes
+ * (nadie los lee) pero se mandan en TODOS los requests a TODOS los subdominios,
+ * y son chunks de 3.5KB: eso infla los headers al pedo y puede llegar a rozar el
+ * límite del server. Los barremos la primera vez que tocamos un espejo válido.
+ */
+let swept = false
+
+function sweepForeignMirrors(currentKey: string): void {
+  if (swept) return
+  swept = true
+  if (sharedDomain() === null) return
+  const keep = cookieBase(currentKey)
+  const seen = new Set<string>()
+  for (const part of document.cookie.split(';')) {
+    const name = part.split('=')[0]?.trim()
+    if (!name || !name.startsWith(COOKIE_PREFIX)) continue
+    // Sacamos el sufijo de chunk (".n" o ".0", ".1", …) para quedarnos con la base.
+    const base = name.replace(/\.(n|\d+)$/, '')
+    if (base === keep || seen.has(base)) continue
+    seen.add(base)
+    deleteCookie(name)
+    deleteCookie(`${base}.n`)
+    for (let i = 0; i < MAX_PROBE; i++) deleteCookie(`${base}.${i}`)
+  }
+}
+
+/**
  * Adapter compatible con la interfaz `storage` de Supabase (getItem/setItem/
  * removeItem). localStorage primario + espejo en cookie compartida.
  */
@@ -114,8 +148,13 @@ export const crossDomainStorage = {
     } catch {
       /* noop */
     }
+    if (!shouldMirror(key)) return ls
+    try {
+      sweepForeignMirrors(key)
+    } catch {
+      /* noop */
+    }
     if (ls != null) return ls
-    if (!shouldMirror(key)) return null
     try {
       const fromCookie = readChunked(key)
       // Rehidratamos localStorage para que el resto de la app lo encuentre normal.
@@ -138,6 +177,11 @@ export const crossDomainStorage = {
       /* noop */
     }
     if (!shouldMirror(key)) return
+    try {
+      sweepForeignMirrors(key)
+    } catch {
+      /* noop */
+    }
     try {
       writeChunked(key, value)
     } catch {

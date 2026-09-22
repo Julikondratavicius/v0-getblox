@@ -90,10 +90,15 @@ self.addEventListener('fetch', (e) => {
   // Supabase, rutas de API, RSC y todo lo que no sea GET: misma lógica, van
   // directo a la red sin que el SW se meta en el medio.
   //
-  // Supabase se detecta por PATH y no por dominio: en producción corre sobre
-  // un dominio propio (auth.getblox.io), así que el viejo chequeo de
-  // "supabase.co" no lo agarraba y las respuestas con datos del atleta
+  // Supabase se detecta por PATH y no por dominio. Nació porque en producción
+  // corría sobre un dominio propio (auth.getblox.io) y el viejo chequeo de
+  // "supabase.co" no lo agarraba: las respuestas con datos del atleta
   // terminaban en la caché del navegador.
+  //
+  // Ese custom domain se dio de baja al volver al plan Free y hoy la API vuelve
+  // a estar en *.supabase.co, pero el chequeo por path se queda igual: es el que
+  // aguanta cualquier cambio de host sin que haya que tocar el SW (y un SW viejo
+  // cacheado en el celu de un atleta puede seguir vivo semanas).
   if (
     url.includes('/rest/v1/') ||
     url.includes('/auth/v1/') ||

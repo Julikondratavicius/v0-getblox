@@ -44,6 +44,33 @@ async function safeJson(req: NextRequest): Promise<{ client_token?: string } | n
   try { return await req.clone().json() } catch { return null }
 }
 
+/**
+ * ¿El error es "no llegué al servidor" y no "la consulta falló"?
+ *
+ * PostgREST devuelve códigos/mensajes de Postgres cuando la base contesta. Si en
+ * cambio el fetch se cae a nivel red (DNS que no resuelve, TLS que no cierra),
+ * supabase-js sube un TypeError sin código. Eso NO es una migración que falta:
+ * es que NEXT_PUBLIC_SUPABASE_URL apunta a un host que ya no existe — el caso
+ * clásico es haber dado de baja el custom domain de Supabase sin actualizar la
+ * env var en Vercel. Distinguirlos evita mandar a correr migraciones al pedo.
+ */
+function looksUnreachable(err: { message?: string; code?: string } | null): boolean {
+  if (!err) return false
+  if (err.code) return false
+  return /fetch failed|network|ENOTFOUND|ECONNREFUSED|EAI_AGAIN|timeout|socket/i.test(
+    err.message ?? '',
+  )
+}
+
+/** Host de Supabase al que está pegando el server, sin exponer keys. */
+function supabaseHost(): string | null {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).host
+  } catch {
+    return null
+  }
+}
+
 // Acorta el endpoint para no exponer la URL completa del push service en la respuesta.
 function shorten(endpoint: string): string {
   try {
@@ -98,6 +125,9 @@ export async function GET(req: NextRequest) {
     .from('push_subscriptions')
     .select('id', { count: 'exact', head: true })
 
+  // Si ni siquiera llegamos al host, el error de arriba no dice nada sobre la tabla.
+  const unreachable = looksUnreachable(tableErr)
+
   let mySubs = 0
   if (userId && !tableErr) {
     const { count: c } = await supabase
@@ -113,19 +143,23 @@ export async function GET(req: NextRequest) {
     keysConfigured: keys.hasPublicKey && keys.hasPrivateKey,
     tableExists: !tableErr,
     tableError: tableErr?.message ?? null,
+    supabaseHost: supabaseHost(),
+    supabaseReachable: !unreachable,
     totalSubscriptions: tableErr ? null : (count ?? 0),
     authResolved: !!userId,
     userId: userId ?? null,
     mySubscriptions: mySubs,
     hint: !keys.hasPublicKey || !keys.hasPrivateKey
       ? 'Faltan las claves VAPID en el entorno del server (Vercel). Cargá NEXT_PUBLIC_VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY.'
-      : tableErr
-        ? 'La tabla push_subscriptions no existe: corré la migración 20260701120000_push_subscriptions.sql en Supabase.'
-        : !userId
-          ? 'No se pudo identificar al usuario. Mandá el Bearer token (coach) o ?client_token=... (atleta).'
-          : mySubs === 0
-            ? 'Este usuario no tiene ningún device suscripto. Activá las notificaciones desde la app y reintentá.'
-            : 'Todo en orden para recibir. Probá POST a este mismo endpoint para recibir un push de prueba.',
+      : unreachable
+        ? `El server no llega a Supabase (host: ${supabaseHost() ?? 'sin URL'}). No es una migración: revisá NEXT_PUBLIC_SUPABASE_URL en Vercel — si diste de baja el custom domain, tiene que volver a la URL nativa del proyecto (https://<ref>.supabase.co) y hay que redeployar.`
+        : tableErr
+          ? 'La tabla push_subscriptions no existe: corré la migración 20260701120000_push_subscriptions.sql en Supabase.'
+          : !userId
+            ? 'No se pudo identificar al usuario. Mandá el Bearer token (coach) o ?client_token=... (atleta).'
+            : mySubs === 0
+              ? 'Este usuario no tiene ningún device suscripto. Activá las notificaciones desde la app y reintentá.'
+              : 'Todo en orden para recibir. Probá POST a este mismo endpoint para recibir un push de prueba.',
   })
 }
 
