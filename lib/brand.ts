@@ -163,3 +163,25 @@ export function athleteLinkOrigin(): string {
   const origin = siteOrigin()
   return origin.includes(LEGACY_DOMAIN) ? `https://${LEGACY_HOSTS.www}` : origin
 }
+
+// ── Baja del dominio histórico ───────────────────────────────────────────────
+
+/**
+ * ¿Qué responde el dominio histórico?
+ *
+ *   live (default) — sigue sirviendo la app, como siempre
+ *   gone           — 404 en TODO: páginas, API, assets
+ *
+ * Por qué un interruptor y no un borrado: un dominio que ya no controlás no
+ * puede devolver 404 — el DNS deja de resolver y el navegador tira un error de
+ * red. Para responder 404 el dominio tiene que seguir apuntando acá. Lo que se
+ * da de baja es el servicio, no el registro.
+ *
+ * Arranca en `live` a propósito. Prenderlo antes de que el dominio nuevo esté
+ * andando deja la app muerta para todo el mundo.
+ */
+export type LegacyDomainStatus = 'live' | 'gone'
+
+export function legacyDomainStatus(): LegacyDomainStatus {
+  return process.env.LEGACY_DOMAIN_STATUS === 'gone' ? 'gone' : 'live'
+}
