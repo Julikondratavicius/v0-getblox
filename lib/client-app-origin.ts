@@ -12,16 +12,23 @@
  * derecho al host final.
  */
 
-const MAIN_HOST = 'getblox.io'
-const CANONICAL_HOST = `www.${MAIN_HOST}`
+import { LEGACY_HOSTS, siteOrigin } from '@/lib/brand'
+
+const MAIN_HOST = LEGACY_HOSTS.main
+const CANONICAL_HOST = LEGACY_HOSTS.www
 
 /** Salta el redirect de apex a www: los links compartidos van al host final. */
 function canonical(protocol: string, host: string): string {
   return `${protocol}//${host === MAIN_HOST ? CANONICAL_HOST : host}`
 }
 
+/**
+ * En host único no hay nada que derivar: la app del atleta vive en el mismo
+ * origen que el panel, así que el origin actual YA es la respuesta. El pelado
+ * de prefijos de abajo solo aplica al esquema viejo de subdominios.
+ */
 export function clientAppOrigin(): string {
-  if (typeof window === 'undefined') return `https://${CANONICAL_HOST}`
+  if (typeof window === 'undefined') return siteOrigin()
   const { protocol, host, origin, hostname } = window.location
   if (hostname === 'localhost' || hostname === '127.0.0.1') return origin
   for (const prefix of ['coach.', 'club.', 'athletes.']) {

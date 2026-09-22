@@ -593,7 +593,7 @@ export function MensajesPageClient() {
                 )}
                 {selectedClient.client_token && (
                   <a
-                    href={`https://getblox.io/c/${selectedClient.client_token}`}
+                    href={clientAppUrl(selectedClient.client_token)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-3 text-[12px] font-semibold text-[#2a6b4a] transition-colors hover:bg-[#f0f9f4]"

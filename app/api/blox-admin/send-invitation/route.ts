@@ -9,6 +9,7 @@
 import { Resend } from 'resend'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { athleteLinkOrigin } from '@/lib/brand'
 
 function f(s: string): string {
   return s
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, sent: false, reason: 'RESEND_API_KEY no configurado' })
     }
 
-    const appOrigin    = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
+    const appOrigin    = process.env.NEXT_PUBLIC_APP_URL ?? athleteLinkOrigin()
     const emailLower   = clientEmail.trim().toLowerCase()
     const directAppUrl = `${appOrigin}/c/${clientToken}`
     const isNewUser    = !clientRow.user_id

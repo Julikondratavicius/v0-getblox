@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { denyCron } from '@/lib/cron-auth'
+import { athleteLinkOrigin } from '@/lib/brand'
 
 // Vercel Cron llama este endpoint con Authorization: Bearer {CRON_SECRET}.
 // En local, sin la variable, se acepta igual. Ver lib/cron-auth.
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
     (trainers ?? []).map((t: { id: string; name: string }) => [t.id, t.name]),
   )
 
-  const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
+  const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? athleteLinkOrigin()
   const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
   let processed = 0

@@ -2,17 +2,17 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
+import { LEGACY_HOSTS, SURFACE_BASE, resolveHostRouting } from '@/lib/brand'
 
 // ── Constantes de routing ────────────────────────────────────────────────────
-const COACH_HOST    = 'coach.getblox.io'
-const ATHLETES_HOST = 'athletes.getblox.io'
-const CLUB_HOST     = 'club.getblox.io'
-const MAIN_HOST     = 'getblox.io'
-const HQ_HOST       = 'hq.getblox.io'
-const ADMIN_BASE    = '/blox/admin'
-const ATHLETES_BASE = '/athletes'
-const HQ_BASE       = '/hq'
-const CLUB_BASE     = '/club'
+// Los hosts y los paths base se declaran en lib/brand.ts — es el único lugar
+// del repo donde vive el dominio. Acá solo se decide qué hacer con el request.
+const COACH_HOST    = LEGACY_HOSTS.coach
+const MAIN_HOST     = LEGACY_HOSTS.main
+const ADMIN_BASE    = SURFACE_BASE.coach
+const ATHLETES_BASE = SURFACE_BASE.athletes
+const HQ_BASE       = SURFACE_BASE.hq
+const CLUB_BASE     = SURFACE_BASE.club
 
 /** Rutas de athletes que requieren sesión activa */
 function isAthletesProtected(pathname: string): boolean {
@@ -53,11 +53,55 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const host = request.headers.get('host') ?? ''
 
-  const isCoachSubdomain    = host === COACH_HOST    || host.startsWith(`${COACH_HOST}:`)
-  const isAthletesSubdomain = host === ATHLETES_HOST || host.startsWith(`${ATHLETES_HOST}:`)
-  const isClubSubdomain     = host === CLUB_HOST     || host.startsWith(`${CLUB_HOST}:`)
-  const isMainDomain        = host === MAIN_HOST || host === `www.${MAIN_HOST}` || host.startsWith(`${MAIN_HOST}:`)
-  const isHqSubdomain       = host === HQ_HOST       || host.startsWith(`${HQ_HOST}:`)
+  // El modo se deriva del host, no de un flag: así este código sirve a los dos
+  // mundos a la vez y el corte al dominio nuevo lo hace el DNS, no un deploy.
+  const routing = resolveHostRouting(host)
+  const legacy  = routing.mode === 'legacy-subdomain' ? routing.surface : null
+
+  const isCoachSubdomain    = legacy === 'coach'
+  const isAthletesSubdomain = legacy === 'athletes'
+  const isClubSubdomain     = legacy === 'club'
+  const isMainDomain        = legacy === 'main'
+  const isHqSubdomain       = legacy === 'hq'
+
+  // ── Host único — cada superficie se entra por su path posta ──────────────
+  // /blox/admin, /club, /athletes y /hq ya existen como rutas: el router de
+  // Next.js las resuelve solo y no hay nada que reescribir. Lo ÚNICO que no
+  // viene gratis es el guard de sesión de athletes, porque en el esquema de
+  // subdominios vivía adentro de la rama de athletes. Sin esto /athletes/dashboard
+  // quedaría abierto al público.
+  if (!legacy && isUnderBase(pathname, ATHLETES_BASE)) {
+    const relative = pathname.slice(ATHLETES_BASE.length) || '/'
+
+    if (isAthletesProtected(relative)) {
+      const response = NextResponse.next()
+
+      const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+          cookies: {
+            getAll: () => request.cookies.getAll(),
+            setAll: (cookiesToSet) => {
+              cookiesToSet.forEach(({ name, value, options }) =>
+                response.cookies.set(name, value, options),
+              )
+            },
+          },
+        },
+      )
+
+      const { data: { user } } = await supabase.auth.getUser()
+
+      if (!user) {
+        const loginUrl = request.nextUrl.clone()
+        loginUrl.pathname = `${ATHLETES_BASE}/login`
+        return NextResponse.redirect(loginUrl)
+      }
+
+      return response
+    }
+  }
 
   // ── hq.getblox.io — dashboard interno de métricas ───────────────────────
   // Vive en el mismo deploy pero con dominio propio: no es el producto y no

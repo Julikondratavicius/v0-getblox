@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { randomUUID } from 'crypto'
+import { athleteLinkOrigin } from '@/lib/brand'
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     )
   if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 })
 
-  const origin = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
+  const origin = process.env.NEXT_PUBLIC_APP_URL ?? athleteLinkOrigin()
   const acceptUrl = `${origin}/equipo/aceptar?token=${inviteToken}`
 
   // Invitar vía Supabase Auth (manda email con magic link → /equipo/aceptar)

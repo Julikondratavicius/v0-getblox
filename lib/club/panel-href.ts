@@ -9,8 +9,10 @@
  * los links no funcionan en local y no se puede probar nada.
  */
 
-const CLUB_HOST  = 'club.getblox.io'
-const COACH_HOST = 'coach.getblox.io'
+import { LEGACY_HOSTS, clubOrigin } from '@/lib/brand'
+
+const CLUB_HOST  = LEGACY_HOSTS.club
+const COACH_HOST = LEGACY_HOSTS.coach
 
 export function clubPanelHref(slug: string, section = 'dashboard'): string {
   const path = `/${slug}/${section}`.replace(/\/+$/, '')
@@ -30,4 +32,19 @@ export function clubPickerHref(): string {
     return `https://${CLUB_HOST}/`
   }
   return '/club'
+}
+
+/**
+ * URL ABSOLUTA de una sección del panel de club, para copiar y compartir.
+ *
+ * clubPanelHref() devuelve una ruta relativa cuando ya estás en el host
+ * correcto — perfecto para navegar, inservible para pegar en un mensaje. Esta
+ * siempre devuelve el link completo.
+ */
+export function clubPanelUrl(slug: string, section = 'dashboard'): string {
+  const origin = clubOrigin()
+  const path   = `/${slug}/${section}`.replace(/\/+$/, '')
+  // En el subdominio de club el prefijo /club lo agrega el middleware; en host
+  // único se entra por el path posta.
+  return origin.includes(LEGACY_HOSTS.club) ? `${origin}${path}` : `${origin}/club${path}`
 }

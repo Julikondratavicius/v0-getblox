@@ -12,6 +12,7 @@ import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { randomBytes } from 'crypto'
 import { ROLE_DEFAULTS, ROLE_LABELS, isStaffRole } from '@/lib/club/staff-roles'
+import { LEGACY_HOSTS, clubOrigin as defaultClubOrigin } from '@/lib/brand'
 
 function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -114,15 +115,15 @@ export async function POST(req: NextRequest) {
 
     if (upsertErr) return NextResponse.json({ error: upsertErr.message }, { status: 500 })
 
-    // ── Link de aceptación — siempre usa getblox.io como base ──────────
-    // NUNCA usar NEXT_PUBLIC_APP_URL acá porque apunta a coach.getblox.io.
-    // El club panel vive en getblox.io/club/* (y en club.getblox.io una vez
-    // que se configure DNS + Vercel). Ajustar con NEXT_PUBLIC_CLUB_ORIGIN
-    // cuando el subdominio esté activo.
-    // club.getblox.io → /unirse (sin /club/ porque el middleware lo agrega)
-    // getblox.io/club/unirse sería el fallback si el subdominio no está activo
-    const clubOrigin = process.env.NEXT_PUBLIC_CLUB_ORIGIN ?? 'https://club.getblox.io'
-    const acceptUrl  = clubOrigin.includes('club.getblox.io')
+    // ── Link de aceptación ────────────────────────────────────────────────
+    // NUNCA usar NEXT_PUBLIC_APP_URL acá: apunta al panel del coach.
+    // El path depende de la topología, por eso las dos ramas:
+    //   subdominio de club → /unirse        (el middleware agrega el /club)
+    //   host único         → /club/unirse   (se entra por el path posta)
+    // defaultClubOrigin() resuelve cuál corresponde; NEXT_PUBLIC_CLUB_ORIGIN
+    // lo pisa si hace falta forzarlo.
+    const clubOrigin = process.env.NEXT_PUBLIC_CLUB_ORIGIN ?? defaultClubOrigin()
+    const acceptUrl  = clubOrigin.includes(LEGACY_HOSTS.club)
       ? `${clubOrigin}/unirse?token=${inviteToken}`
       : `${clubOrigin}/club/unirse?token=${inviteToken}`
 

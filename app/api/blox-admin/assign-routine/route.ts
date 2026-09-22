@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { athleteLinkOrigin } from '@/lib/brand'
 
 export async function POST(request: NextRequest) {
   // Validar env vars al inicio para diagnóstico claro
@@ -168,7 +169,7 @@ async function notifyAthleteRoutineAssigned(
 
     if (!clientEmail || !clientToken) return
 
-    const appOrigin    = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
+    const appOrigin    = process.env.NEXT_PUBLIC_APP_URL ?? athleteLinkOrigin()
     const emailLower   = clientEmail.trim().toLowerCase()
     const firstName    = clientName.split(' ')[0] ?? clientName
     const routineLabel = opts.routineName ?? 'una nueva rutina'

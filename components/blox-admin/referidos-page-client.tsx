@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { IconCheck as Check, IconCopy as Copy, IconExternalLink as ExternalLink, IconGift as Gift, IconShare as Share2, IconUsers as Users, IconBolt as Zap, IconTrophy as Trophy, IconStar as Star } from '@tabler/icons-react'
 import { createBrowserSupabase } from '@/lib/supabase/browser'
+import { siteOrigin } from '@/lib/brand'
 
-const APP_URL = 'https://www.getblox.io'
 
 type ReferralData = {
   code: string
@@ -72,7 +72,7 @@ export function ReferidosPageClient() {
     })()
   }, [])
 
-  const referralLink = data ? `${APP_URL}/?ref=${data.code}` : ''
+  const referralLink = data ? `${siteOrigin()}/?ref=${data.code}` : ''
 
   async function handleCopy() {
     if (!referralLink) return

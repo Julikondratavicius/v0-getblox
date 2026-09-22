@@ -23,6 +23,7 @@ import { BreadcrumbProvider } from '@/components/shared/breadcrumb-context'
 import { PanelNavProvider } from '@/components/shared/panel-nav-context'
 import { WorkspaceSwitchCard } from '@/components/shared/workspace-switch-card'
 import { ClubAppTopbar, ClubMobileTopbar } from '@/components/club/club-app-topbar'
+import { LEGACY_HOSTS } from '@/lib/brand'
 
 /**
  * URL del panel de coach (negocio propio) desde el club. El panel de club vive
@@ -31,8 +32,8 @@ import { ClubAppTopbar, ClubMobileTopbar } from '@/components/club/club-app-topb
  * relativa /blox/admin/clientes.
  */
 function coachPanelHref(): string {
-  if (typeof window !== 'undefined' && window.location.host === 'club.getblox.io') {
-    return 'https://coach.getblox.io/clientes'
+  if (typeof window !== 'undefined' && window.location.host === LEGACY_HOSTS.club) {
+    return `https://${LEGACY_HOSTS.coach}/clientes`
   }
   return '/blox/admin/clientes'
 }

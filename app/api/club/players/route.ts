@@ -14,6 +14,7 @@ import { Resend } from 'resend'
 import { ensurePlayerClientLink } from '@/lib/club/player-client-link'
 import { findDuplicateByDocument } from '@/lib/club/player-dedup'
 import { documentKey } from '@/lib/identity/document'
+import { athleteLinkOrigin } from '@/lib/brand'
 
 function getAdmin() {
   return createClient(
@@ -291,7 +292,7 @@ export async function POST(req: NextRequest) {
         const { data: club } = await supabase
           .from('clubs').select('name, slug').eq('id', club_id).maybeSingle()
 
-        const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
+        const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? athleteLinkOrigin()
         const actionLink = `${appOrigin}/c/${clientLink.clientToken}`
         const resend   = new Resend(process.env.RESEND_API_KEY)
         const clubName = esc(club?.name ?? 'tu club')

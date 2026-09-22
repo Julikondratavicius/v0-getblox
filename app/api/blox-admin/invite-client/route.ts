@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
+import { athleteLinkOrigin } from '@/lib/brand'
 
 /**
  * POST /api/blox-admin/invite-client
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
 
   if (!clientRow) return NextResponse.json({ error: 'Cliente no encontrado' }, { status: 404 })
 
-  const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? 'https://getblox.io'
+  const appOrigin = process.env.NEXT_PUBLIC_APP_URL ?? athleteLinkOrigin()
   const clientAppUrl = `${appOrigin}/c/${clientToken}`
   const email = clientEmail.trim().toLowerCase()
   const firstName = clientName.trim().split(/\s+/)[0] ?? clientName
