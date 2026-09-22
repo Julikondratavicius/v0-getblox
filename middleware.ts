@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { BLOX_SESSION_COOKIE, verifySessionToken } from '@/lib/blox-session'
-import { LEGACY_HOSTS, SURFACE_BASE, resolveHostRouting } from '@/lib/brand'
+import { LEGACY_HOSTS, SURFACE_BASE, legacyDomainStatus, resolveHostRouting } from '@/lib/brand'
 
 // ── Constantes de routing ────────────────────────────────────────────────────
 // Los hosts y los paths base se declaran en lib/brand.ts — es el único lugar
@@ -49,6 +49,44 @@ function isUnderBase(pathname: string, base: string): boolean {
   return pathname === base || pathname.startsWith(`${base}/`)
 }
 
+/**
+ * Página del dominio dado de baja.
+ *
+ * Sin marca y sin decir a dónde se mudó: el dominio viejo no tiene que seguir
+ * comunicando nada. Sirve de cartel y de 404 al mismo tiempo.
+ */
+const GONE_HTML = `<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>404</title>
+<style>
+  :root{color-scheme:light dark}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;
+       font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:#fafafa;color:#1a1a1a}
+  @media(prefers-color-scheme:dark){body{background:#111;color:#e8e8e8}}
+  main{text-align:center;max-width:32ch}
+  h1{margin:0 0 8px;font-size:48px;font-weight:700;letter-spacing:-.02em}
+  p{margin:0;opacity:.65}
+</style></head>
+<body><main><h1>404</h1><p>Esta dirección ya no está en servicio.</p></main></body></html>`
+
+/**
+ * 404 real, no una página de 404 servida con 200: los buscadores necesitan el
+ * status para sacarla del índice.
+ */
+function legacyGoneResponse(): NextResponse {
+  return new NextResponse(GONE_HTML, {
+    status: 404,
+    headers: {
+      'content-type':  'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-robots-tag':  'noindex, nofollow',
+    },
+  })
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const host = request.headers.get('host') ?? ''
@@ -57,6 +95,13 @@ export async function middleware(request: NextRequest) {
   // mundos a la vez y el corte al dominio nuevo lo hace el DNS, no un deploy.
   const routing = resolveHostRouting(host)
   const legacy  = routing.mode === 'legacy-subdomain' ? routing.surface : null
+
+  // ── Baja del dominio histórico ───────────────────────────────────────────
+  // Con el interruptor en `gone`, getblox.io y sus cinco subdominios responden
+  // 404 a TODO — páginas, API y assets — mientras la app sigue viva en el host
+  // nuevo. Va primero que cualquier otra rama a propósito: así no queda nada
+  // servido desde el dominio viejo, ni un asset suelto.
+  if (legacy && legacyDomainStatus() === 'gone') return legacyGoneResponse()
 
   const isCoachSubdomain    = legacy === 'coach'
   const isAthletesSubdomain = legacy === 'athletes'
